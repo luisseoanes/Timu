@@ -134,17 +134,41 @@ Parcial.
 
 ## 12. Usuarios y permisos
 
+**Auditado el 2026-11-29.**
+
+**Lo que hay:**
+- **Ocho perfiles** (`Rol`, `backend/app/core/enums.py:4`): los seis del equipo que nombra el
+  documento, más la familia (el portal) y la clínica aliada. Lo que hace cada uno lo decidió el
+  usuario el 2026-11-19 ([perfiles y permisos](../perfiles-y-permisos.md)): **cada perfil hace lo
+  suyo y nada más**. El administrador configura y no ve nada operativo; Gerencia mide, con cifras
+  agregadas y sin fichas; Comercial capta, afilia y renueva; Atención al cliente lleva a la familia
+  afiliada, su cartera y sus remisiones; Operaciones, la agenda, las rutas y la red de aliadas; el
+  médico atiende y es el único que lee la historia clínica.
+- **Se hace cumplir en tres capas**: cada ruta de la API declara sus perfiles y una prueba compara
+  la matriz ruta por ruta; la base da a cada perfil solo las tablas que tocan sus rutas (RLS); y
+  el menú, las pestañas y las acciones del panel salen del mismo mapa. Además se filtra por fila:
+  el médico solo ve sus servicios y su ruta, y cada perfil solo las tareas de su área.
+- **Cada usuario tiene un solo perfil**, que la administración da al crearlo y puede cambiar, y
+  sus sesiones se cierran al cambiarlo. Una persona con dos funciones necesita dos cuentas.
+- **Los perfiles y sus permisos están en el código**: un perfil nuevo, o un permiso que se mueve
+  de uno a otro, es un valor del enum, una migración con sus políticas y su fila en la matriz.
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 12-01 | Manejar diferentes perfiles | Exige | Sin auditar | |
-| 12-02 | Perfil: administrador | Ejemplo | Sin auditar | |
-| 12-03 | Perfil: gerencia | Ejemplo | Sin auditar | |
-| 12-04 | Perfil: comercial | Ejemplo | Sin auditar | |
-| 12-05 | Perfil: atención al cliente | Ejemplo | Sin auditar | |
-| 12-06 | Perfil: operaciones | Ejemplo | Sin auditar | |
-| 12-07 | Perfil: personal médico | Ejemplo | Sin auditar | |
-| 12-08 | Perfil: otros que puedan incorporarse posteriormente | Ejemplo | Sin auditar | |
-| 12-09 | Cada perfil con permisos diferenciados de acuerdo con sus funciones | Exige | Sin auditar | |
+| 12-01 | Manejar diferentes perfiles | Exige | Cumple | Los ocho, con la matriz de cada ruta (`test_cada_ruta_del_equipo_admite_exactamente_sus_perfiles`, `backend/tests/test_permisos.py:338`; `test_toda_ruta_declara_permisos`, `:36`; `test_la_guarda_recorre_todas_las_rutas_de_la_api`, `:23`). La administración crea y cambia el perfil de cada usuario (`test_la_administracion_da_de_alta_usuarios_sin_duplicar`, `backend/tests/test_auth.py:393`; panel `admin.test.tsx:45` y `:120`). |
+| 12-02 | Perfil: administrador | Ejemplo | Cumple | Configura: usuarios, planes, reglas, catálogos, plantillas, IA, datos de TIMU y supresión de datos, y no ve nada operativo (`test_el_administrador_no_ve_nada_operativo`, `backend/tests/test_permisos.py:359`; panel `AppLayout.test.tsx:72`). Que no vea las familias ni la cartera lo decidió el usuario: si para TIMU el administrador lo ve todo, es una pregunta para ella. |
+| 12-03 | Perfil: gerencia | Ejemplo | Cumple | El tablero, sus exportables y reportes, las encuestas y la liquidación de aliadas como informe (`test_cada_perfil_ve_las_cifras_de_su_funcion`, `backend/tests/test_dashboard.py:286`; panel `DashboardPage.test.tsx:105`). Sin fichas, y sin el embudo comercial (8-02). |
+| 12-04 | Perfil: comercial | Ejemplo | Cumple | Interesados, conversaciones, afiliación asistida, renovaciones, campañas y segmentos, y las tareas de su área (matriz de `test_permisos.py`; `test_solo_comercial_o_admin_crean_campanas`, `backend/tests/test_campanas.py:172`; panel `DashboardPage.test.tsx:349`). |
+| 12-05 | Perfil: atención al cliente | Ejemplo | Cumple | La ficha de la familia sin la historia clínica, la cartera y los pagos, las solicitudes y autorizaciones, las remisiones y las encuestas con novedad (matriz de `test_permisos.py`; `test_solo_el_personal_medico_lee_la_historia`, `backend/tests/test_clinica.py:352`; panel `aliadas-en-portada.test.tsx:136`). |
+| 12-06 | Perfil: operaciones | Ejemplo | Cumple | Agenda, franjas, rutas, la bandeja de preventivos para agendar y la red de aliadas con su liquidación (matriz de `test_permisos.py`; panel `DashboardPage.test.tsx:319`). |
+| 12-07 | Perfil: personal médico | Ejemplo | Cumple | Su ruta y sus servicios, la historia clínica, la atención virtual y la aplicación de preventivos, filtrado por fila a lo suyo (matriz de `test_permisos.py`; panel `AppLayout.test.tsx:64` y `:132`; `DashboardPage.test.tsx:426`). |
+| 12-08 | Perfil: otros que puedan incorporarse posteriormente | Ejemplo | Cumple | Se leyó como 7-11: que se puedan añadir, no que TIMU los cree. La clínica aliada entró así, después de los seis (`backend/app/core/enums.py:15`), con su fila en la matriz y sus políticas, y las guardas fallan si un perfil nuevo deja una ruta o una tabla sin declarar (`test_toda_ruta_declara_permisos`; `test_toda_tabla_tiene_rls_y_las_politicas_de_la_matriz`, `backend/tests/test_persistencia.py:833`). **TIMU no puede crear un perfil ni ajustar los permisos de uno**: es trabajo de desarrollo, con una migración. |
+| 12-09 | Cada perfil con permisos diferenciados de acuerdo con sus funciones | Exige | Cumple | Cerrado en la API, en la base y en el panel (12-01; `test_perfil_no_autorizado_recibe_403`, `backend/tests/test_permisos.py:398`; `test_toda_tabla_tiene_rls_y_las_politicas_de_la_matriz`; panel `AppLayout.test.tsx:64` y `:72`), y por fila en el médico y en las tareas. Las funciones de cada perfil las decidió el usuario sin TIMU, y [perfiles y permisos](../perfiles-y-permisos.md) dice que se revisan cuando ella opine. Un usuario tiene un solo perfil: quien hace dos funciones necesita dos cuentas. |
+
+**Lo que hay que decidir:**
+- 02 a 07 y 09: que TIMU revise qué hace cada perfil, si el administrador debe verlo todo y si
+  alguien de su equipo tiene dos funciones (preguntas para TIMU). Lo que salga se mueve en el
+  código y en la matriz.
 
 ## 13. Experiencia de usuario
 
