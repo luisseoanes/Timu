@@ -76,7 +76,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 5. Comunicación y seguimiento | 6.11, 6.16, 6.18, 6.19, 6.20, 6.21 | [bloque-5-comunicacion-y-seguimiento](bloque-5-comunicacion-y-seguimiento.md) | Auditado (2026-11-27) |
 | 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
 | 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | Auditado (2026-11-29) |
-| 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | por extraer | Sin extraer |
+| 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | [bloque-8-tecnicas-y-externas](bloque-8-tecnicas-y-externas.md) | Extraído (2026-11-29), sin auditar |
 | Anexo | Lo que prometió la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B, secciones A, C, D y E) y [lo dicho de las integraciones](../integraciones-timu.md) | por extraer | Sin extraer |
 
 ### Cómo se extraen los bloques 7, 8 y el anexo
@@ -104,11 +104,19 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 
 | Sección | Obligaciones | Cumple | Equivalente | Parcial | Falta | Contradice | Decidido | Externo | Por decidir | Sin auditar |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 |
+| 3 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 |
+| 4 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 |
+| 5 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
 | 6 | 267 | 150 | 0 | 66 | 27 | 9 | 0 | 1 | 14 | 0 |
 | 7 | 11 | 2 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 8 | 21 | 8 | 0 | 8 | 3 | 0 | 0 | 0 | 2 | 0 |
+| 9 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
+| 10 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
+| 11 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 |
 | 12 | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13 | 11 | 5 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 14 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 |
 
 De las «Falta», 4 son obligaciones opcionales, que no incumplen el documento: 6.11-04, 05, 07 y 09
 (lo que el bot comercial no pregunta).
