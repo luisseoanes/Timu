@@ -168,14 +168,18 @@ proceso quede registrado. TIMU tiene que decidir por dónde le llega:
 **2. Qué pasa con una remisión emitida si la cartera de la familia cambia. Es delicado** (lo
 subrayó el usuario): toca a la vez lo que TIMU paga, la relación con las clínicas aliadas y la
 atención de un peludo que puede estar hospitalizado. Sigue **PENDIENTE** de resolverse con TIMU
-aunque ya haya un comportamiento provisional. Al emitirla se valida
-el plan vigente, la cartera al día y el beneficio disponible (`6.22`). Después no se vuelve a
+aunque ya haya un comportamiento provisional. Al emitirla se valida el plan vigente, que la
+afiliación no esté en mora ni congelada y el beneficio disponible (`6.22`); una cuota vencida que
+aún no ha pasado a mora no lo impide (6.22-07 de la
+[auditoría](auditoria-requisitos/bloque-6-clinicas-aliadas.md)). Después no se vuelve a
 mirar nada: la clínica la valida y reporta la atención hasta que vence, 30 días después. Esto
 implica que:
 
 - **Si la familia cae en mora o su plan se congela** después de la emisión, la clínica la atiende
-  y TIMU le paga a la clínica su parte (hasta el tope del convenio: $ 200.000 en la radiografía de
-  la demostración; en una hospitalización, el 40 % o el 80 % según el plan). El portal, en cambio,
+  y TIMU le paga a la clínica su parte: el porcentaje del convenio hasta su tope (el 80 % hasta
+  $ 200.000 en la radiografía de la demostración). El plegable dice que la hospitalización se
+  cubre al 40 % o al 80 % según el plan, pero la remisión aplica el porcentaje del convenio y no el
+  del plan (6.22-10 de la auditoría). El portal, en cambio,
   ya no le deja a esa familia agendar nada: la misma familia tiene cobertura en la aliada y no la
   tiene en TIMU.
 - **Si la familia se da de baja** (o se cancela su contrato): hasta el 2026-11-16 la remisión
