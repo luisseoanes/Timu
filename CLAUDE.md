@@ -27,7 +27,8 @@ literal del PDF (`~/Descargas/documento-requerimientos-funcionales.pdf`) que no 
   el valor oficial.
 - **Lo que cumple y lo que no.** La [auditoría del documento](docs/auditoria-requisitos/README.md)
   (del 2026-11-24 al 2026-11-29, cerrada) contrasta cada obligación con el código, con su evidencia:
-  su README tiene el método, el recuento, los problemas de diseño y las preguntas para TIMU. Lo que
+  su README tiene el método, el recuento y los problemas de diseño, y aparte están sus
+  [preguntas para TIMU](docs/auditoria-requisitos/preguntas-para-timu.md). Lo que
   sigue son las decisiones, agrupadas por problema de diseño; al arreglar, cada obligación queda
   atada a la prueba que lleva su ID (punto 5 de su método).
 - **Lo que se le dice a TIMU se comprueba antes**: un documento, una respuesta o una promesa a la

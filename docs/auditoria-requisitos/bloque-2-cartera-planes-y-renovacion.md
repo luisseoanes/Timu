@@ -79,7 +79,7 @@ los exige por sí mismos, pero describen el proceso que la plataforma sustituye.
 
 **El documento no dice qué es un «plan grupal», y el veredicto depende de eso.** El usuario decidió
 el 2026-11-25 auditarlo con las dos lecturas y pedirle a TIMU que lo aclare
-([preguntas para TIMU](README.md#preguntas-para-timu)):
+([preguntas para TIMU](preguntas-para-timu.md)):
 
 - **Lectura A, la del código: una familia con varios peludos.** Cada peludo tiene su plan, y todos
   pagan la tarifa de su plan para el número total de peludos, aunque estén en planes distintos. Hay
