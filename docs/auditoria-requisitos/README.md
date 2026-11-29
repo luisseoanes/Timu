@@ -77,7 +77,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
 | 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | Auditado (2026-11-29) |
 | 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | [bloque-8-tecnicas-y-externas](bloque-8-tecnicas-y-externas.md) | Auditado (2026-11-29) |
-| Anexo | Lo que se le prometió a TIMU: la [propuesta](../propuesta-timu-puntos-15-19.md) (A a E, tabla B, modelo económico y sección 18), [las integraciones](../integraciones-timu.md) y las promesas fechadas | [anexo-propuesta](anexo-propuesta.md) | En curso: la propuesta y las integraciones auditadas (2026-11-29) |
+| Anexo | Lo que se le prometió a TIMU: la [propuesta](../propuesta-timu-puntos-15-19.md) (A a E, tabla B, modelo económico y sección 18), [las integraciones](../integraciones-timu.md) y las promesas fechadas | [anexo-propuesta](anexo-propuesta.md) | Auditado (2026-11-29) |
 
 ### Cómo se extraen los bloques 7, 8 y el anexo
 
@@ -119,7 +119,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 12 | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13 | 11 | 5 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 14 | 13 | 11 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Anexo | 92 | 28 | 0 | 35 | 4 | 6 | 0 | 8 | 5 | 6 |
+| Anexo | 92 | 28 | 0 | 36 | 7 | 6 | 0 | 10 | 5 | 0 |
 
 De las «Falta», 5 son obligaciones opcionales, que no incumplen el documento: 6.11-04, 05, 07 y 09
 (lo que el bot comercial no pregunta) y 14-02 (la PWA). También es opcional una «Parcial»: 14-12.
@@ -254,6 +254,17 @@ suyos o amplía los que ya están.
     disponibilidad desplegada, ni alertas. Se arregla montando producción en cuentas de TIMU, con
     su respaldo, su restauración probada y sus alertas, antes de que entren datos reales.
     Obligaciones: 3-14, 4-03, 11-04, 11-05, 11-12 y 11-15.
+16. **Lo que se le dice a TIMU no se comprueba contra el código.** La propuesta, el documento de
+    integraciones y algunos textos de la propia plataforma prometen lo que no hace. La tabla B da
+    por cumplidos los 23 requisitos de la Sección 6, y ninguno cumple entero; cuatro de sus
+    observaciones no son verdad. El repositorio no está bajo control de TIMU, cada conversación
+    no queda en la ficha, y el cobro con la tarjeta guardada, la baja de los avisos y el respaldo
+    por correo no son como se dijeron. El panel dice que la familia recibe el código de su
+    remisión por WhatsApp, el portal que le confirman la cita y la clínica aliada que el equipo
+    lee su resumen, y nada de eso pasa. Y a lo que las Secciones 8 a 11 y 13 pedían indicar se
+    respondió poco. Se arregla con un documento para TIMU que diga lo que hay, comprobado contra
+    esta auditoría, y corrigiendo los textos de la interfaz. Obligaciones: 3-08, 3-10, 6.5-13,
+    6.19-08, 6.22-11, 9-05, B-05, B-09, B-13, B-23, C-09, I-02, I-04, I-07 e I-16.
 
 ## Preguntas para TIMU
 

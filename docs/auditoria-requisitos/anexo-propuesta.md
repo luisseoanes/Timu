@@ -172,13 +172,15 @@ si ya no espera nada de ella.
 
 ## Promesas fechadas
 
+**Auditado el 2026-11-29.**
+
 De [lo que falta en el código](../pendiente-en-el-codigo.md), con la fecha en que se le dijeron.
 
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| P-01 | 2026-11-21: «estamos adaptando» la matriz de tiempos de Maps a la Routes API (repite I-22) | Propuesta | Sin auditar | |
-| P-02 | 2026-11-21: «el freno real lo ponemos nosotros» en el gasto de Maps: un tope diario en la plataforma y cuotas diarias en la consola de Google | Propuesta | Sin auditar | |
-| P-03 | 2026-11-22: «el administrador de TIMU los va a poder ajustar desde la misma plataforma», los topes de gasto de Maps | Propuesta | Sin auditar | |
-| P-04 | 2026-11-21: sin saldo de Gemini, «la IA se detiene pero la plataforma sigue funcionando sin ella» (con I-25) | Propuesta | Sin auditar | |
-| P-05 | 2026-11-22: «un tope mensual en Gemini» dentro de Google, el tope de gasto del proyecto | Propuesta | Sin auditar | |
-| P-06 | 2026-11-21: la clave de Maps del servidor se restringe por la IP de salida del servidor de producción | Propuesta | Sin auditar | |
+| P-01 | 2026-11-21: «estamos adaptando» la matriz de tiempos de Maps a la Routes API (repite I-22) | Propuesta | Falta | I-22. |
+| P-02 | 2026-11-21: «el freno real lo ponemos nosotros» en el gasto de Maps: un tope diario en la plataforma y cuotas diarias en la consola de Google | Propuesta | Parcial | La plataforma topa la matriz de tiempos, pero **no la geocodificación**, y las cuotas diarias en la consola de Google no están puestas ([lo que falta en el código](../pendiente-en-el-codigo.md), fila del gasto de Maps). |
+| P-03 | 2026-11-22: «el administrador de TIMU los va a poder ajustar desde la misma plataforma», los topes de gasto de Maps | Propuesta | Falta | El tope sigue siendo una variable de entorno (`MAPS_TOPE_DIARIO`, `backend/app/core/config.py:128`), y el de la geocodificación no existe. |
+| P-04 | 2026-11-21: sin saldo de Gemini, «la IA se detiene pero la plataforma sigue funcionando sin ella» (con I-25) | Propuesta | Falta | El conector de Gemini no existe, y con él falta convertir su error de saldo en el mismo error que hoy deja seguir sin IA, y avisar a la administración (fila 6.11 y 6.17 de lo que falta en el código). Con Claude, al agotarse el presupuesto de la plataforma, sí sigue (I-25). |
+| P-05 | 2026-11-22: «un tope mensual en Gemini» dentro de Google, el tope de gasto del proyecto | Propuesta | Externo | Se pone en el proyecto de Gemini de TIMU, cuando lo active en la capa de pago (misma fila). |
+| P-06 | 2026-11-21: la clave de Maps del servidor se restringe por la IP de salida del servidor de producción | Propuesta | Externo | Espera a que se decida dónde va producción, y que su proveedor dé una IP de salida fija (fila de la sección D de lo que falta en el código). |
