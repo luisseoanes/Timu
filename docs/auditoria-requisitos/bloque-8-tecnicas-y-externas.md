@@ -178,22 +178,46 @@ incumple, y se anota qué hay. La propuesta adelantó cinco de esas funciones a 
 
 ## 3. Principio de escalabilidad
 
+**Auditado el 2026-11-29.** Lo que exige (01 a 07) se audita contra la regla y la guarda que le da
+[estándares de calidad](../estandares-calidad.md), y lo que pide indicar (08 a 14), contra la
+propuesta íntegra.
+
+**Lo que hay:**
+- **Las guardas existen y fallan cuando deben.** Comprobado el 2026-11-29 con dos ficheros
+  temporales, que no quedaron en el repositorio: uno en `app/core` que importaba un dominio, y uno
+  en `comunicaciones` que importaba `cartera`, que depende de él. Fallaron
+  `test_cada_capa_solo_importa_de_las_de_abajo` y
+  `test_ninguna_dependencia_nueva_entre_dominios_cierra_un_ciclo`
+  (`backend/tests/test_arquitectura.py:123` y `:149`); sin ellos, las ocho guardas de arquitectura
+  y de escalabilidad vuelven a pasar.
+- **La escalabilidad se mide**: índices en toda clave foránea y ningún listado ni tarea del beat
+  que recorra entera una tabla que crece (`test_toda_llave_foranea_tiene_indice`,
+  `backend/tests/test_persistencia.py:1109`; `test_los_caminos_calientes_no_recorren_tablas_enteras`,
+  `:1263`), listados paginados con un máximo (`test_listado_rechaza_limite_excesivo`,
+  `backend/tests/test_base_tecnica.py:320`), y una prueba de carga con el volumen a 12 meses: 5.000
+  familias y 20 usuarios a la vez, con un p95 de 68 ms en su última corrida completa, del
+  2026-11-16 ([prueba de carga](../prueba-de-carga.md)). El CI corre una versión reducida.
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 3-01 | La solución es: modular | Exige | Sin auditar | |
-| 3-02 | … escalable | Exige | Sin auditar | |
-| 3-03 | … preparada para crecimiento futuro | Exige | Sin auditar | |
-| 3-04 | Incorporar posteriormente, sin reemplazar la estructura base: nuevas funcionalidades | Exige | Sin auditar | |
-| 3-05 | … nuevos módulos | Exige | Sin auditar | |
-| 3-06 | … nuevas automatizaciones | Exige | Sin auditar | |
-| 3-07 | … nuevas integraciones | Exige | Sin auditar | |
-| 3-08 | Indicar: qué funcionalidades están contempladas en la propuesta inicial | Propuesta | Sin auditar | |
-| 3-09 | … qué funcionalidades pueden incorporarse posteriormente | Propuesta | Sin auditar | |
-| 3-10 | … qué integraciones soporta actualmente | Propuesta | Sin auditar | |
-| 3-11 | … qué arquitectura o tecnología utiliza | Propuesta | Sin auditar | |
-| 3-12 | … qué posibilidades de ampliación ofrece | Propuesta | Sin auditar | |
-| 3-13 | … qué costos podrían generarse por futuras ampliaciones | Propuesta | Sin auditar | |
-| 3-14 | … qué elementos quedan bajo propiedad o control de TIMU | Propuesta | Sin auditar | |
+| 3-01 | La solución es: modular | Exige | Cumple | Un dominio por carpeta, en el backend y en el panel, con las capas y los ciclos vigilados (comprobado, arriba; `frontend/src/test/arquitectura.test.ts`). |
+| 3-02 | … escalable | Exige | Cumple | Las guardas de índices y de caminos calientes, la paginación, la API sin estado entre peticiones (los límites en Redis) y la prueba de carga a 12 meses (arriba). |
+| 3-03 | … preparada para crecimiento futuro | Exige | Cumple | 14-01 y 14-13, con la prueba de carga del volumen proyectado. |
+| 3-04 | Incorporar posteriormente, sin reemplazar la estructura base: nuevas funcionalidades | Exige | Cumple | 14-01: lo que se añadió después entró sin rehacer la base. |
+| 3-05 | … nuevos módulos | Exige | Cumple | Un dominio nuevo es una carpeta en cada lado, su router y sus modelos, sin tocar la base; las aliadas, la portada y lo institucional entraron así. |
+| 3-06 | … nuevas automatizaciones | Exige | Cumple | 7-11: reglas nuevas sin desplegar, y momentos nuevos con desarrollo. |
+| 3-07 | … nuevas integraciones | Exige | Cumple | 14-09: cada una tras su cliente, sin que un dominio llame a un tercero por su cuenta. Falta el acceso para sistemas (claves de API y avisos salientes), que los estándares anotan como deuda. |
+| 3-08 | Indicar: qué funcionalidades están contempladas en la propuesta inicial | Propuesta | Cumple | La tabla B, requisito por requisito, y el reparto por fases (`docs/propuesta-timu-puntos-15-19.md:36` y `:87`). Que cada una diga «Cumple» es una promesa que se audita en el anexo: de los 23 requisitos de la Sección 6, la auditoría no encontró ninguno que cumpla entero. |
+| 3-09 | … qué funcionalidades pueden incorporarse posteriormente | Propuesta | Cumple | La PWA completa, nuevas integraciones y la IA ampliada (`docs/propuesta-timu-puntos-15-19.md:34`), y en el modelo económico, lo que se cotizaría aparte. |
+| 3-10 | … qué integraciones soporta actualmente | Propuesta | Parcial | Se dijeron WhatsApp, «Wompi / PayU», Google Maps con OR-Tools y el calendario (`docs/propuesta-timu-puntos-15-19.md:77` a `:83`). **PayU no está** (se decidió Wompi) **y el calendario tampoco** (9-04). Lo demás es verdad (9). |
+| 3-11 | … qué arquitectura o tecnología utiliza | Propuesta | Cumple | La sección C, y es el stack que hay: FastAPI, React con TypeScript, PostgreSQL, Celery con Redis y contenedores. El proveedor de nube que nombra ya no es el que se recomienda (11-10). |
+| 3-12 | … qué posibilidades de ampliación ofrece | Propuesta | Cumple | La arquitectura modular para crecer sin reconstruir (`docs/propuesta-timu-puntos-15-19.md:34`), que es verdad (14-01). |
+| 3-13 | … qué costos podrían generarse por futuras ampliaciones | Propuesta | Cumple | Que lo no contemplado se cotiza aparte, igual que el soporte después de los tres meses, y que los terceros cobran por uso (propuesta íntegra, modelo económico y secciones F y H); el documento de costos estima el crecimiento a 12 meses. Sin cifras de desarrollo, porque dependen del alcance. |
+| 3-14 | … qué elementos quedan bajo propiedad o control de TIMU | Propuesta | Parcial | La plataforma, el código, la base y las cuentas de terceros (`docs/propuesta-timu-puntos-15-19.md:85`; `docs/integraciones-timu.md:18`). **Hoy el repositorio y staging están en cuentas del proveedor** (11-12 y 11-15). |
+
+**Lo que hay que decidir:**
+- 10: decirle a TIMU que la pasarela es solo Wompi y que el calendario está por hacer.
+- 14: lo mismo que 11-12.
 
 ## 4. Principio de solución
 
