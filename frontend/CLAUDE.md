@@ -78,6 +78,9 @@ son lo único que usan los componentes, nunca un color de la paleta.
   surface-brief write <Pantalla.tsx> <contrato.md> [ficheros…]`, que lo deja en `.impeccable/surfaces/`.
 - **Una sola acción verde llena (`btn-primario`) por vista**; las confirmaciones destructivas, con
   `btn-peligro`.
+- **Un texto que promete algo a la familia o a la aliada** («te confirmamos por WhatsApp», «lo lee el
+  equipo») dice lo que la plataforma hace de verdad: si depende de una plantilla o una regla que
+  puede faltar, no lo promete (problema de diseño 16 de la auditoría).
 - **Las tablas nuevas usan `tabla-apilable`**, con `data-etiqueta` en cada celda y las acciones de fila
   en `td.tabla-acciones`.
 - **El título de una tarjeta de primer nivel es un `h2` en `.tarjeta-cabeza`** (Inter, no GeosansLight)

@@ -29,6 +29,9 @@ literal del PDF (`~/Descargas/documento-requerimientos-funcionales.pdf`) que no 
   su README tiene el método, el recuento, los problemas de diseño y las preguntas para TIMU. Lo que
   sigue son las decisiones, agrupadas por problema de diseño; al arreglar, cada obligación queda
   atada a la prueba que lleva su ID (punto 5 de su método).
+- **Lo que se le dice a TIMU se comprueba antes**: un documento, una respuesta o una promesa a la
+  cliente no afirma nada de la plataforma sin su `fichero:línea` o su prueba, y lo que aún no existe
+  se dice como pendiente (problema de diseño 16 de la auditoría).
 - **Diseño.** El frontend se rediseñó con la marca real de TIMU por unidades (`R0-…` a `R4-…`, en la
   [hoja de ruta](docs/hoja-de-ruta-rediseno.md)). La identidad está en el
   [manual de marca](docs/manual-de-marca.md), el sistema en [`DESIGN.md`](DESIGN.md) y el producto en
