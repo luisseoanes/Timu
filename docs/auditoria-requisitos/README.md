@@ -136,7 +136,8 @@ suyos o amplía los que ya están.
    6.23-07, 6.23-08, 6.2-05, 6.8-01 y 6.22-06.
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
-   formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó. En cartera,
+   formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó, después de
+   prometerle al agendarla que se la confirman por WhatsApp, cosa que nada hace. En cartera,
    queda lo que la plataforma le escribe a la familia, pero no que alguien del equipo la llamó ni
    qué prometió. Al programar, lo que la familia pide sin fecha no queda en ninguna parte, la
    autorización del servicio es la del médico y no la de la familia, y no hay confirmación.
