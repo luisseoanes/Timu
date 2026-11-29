@@ -1,6 +1,6 @@
 # Auditoría de cumplimiento del documento de requerimientos
 
-Empezada el 2026-11-24, decidida con el usuario. Contrasta **cada obligación** del [documento de
+Empezada el 2026-11-24, decidida con el usuario, y cerrada el 2026-11-29. Contrasta **cada obligación** del [documento de
 requerimientos](../documento-requerimientos-funcionales.md) con lo que hace la plataforma, para
 partir de una versión que cumple antes de cerrar la deuda y las integraciones, y antes de que el
 equipo de TIMU revise staging.

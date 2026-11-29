@@ -25,8 +25,10 @@ literal del PDF (`~/Descargas/documento-requerimientos-funcionales.pdf`) que no 
   pendiente aunque funcione**, y no se marca resuelto hasta que se informe explícitamente que TIMU dio
   el valor oficial.
 - **Lo que cumple y lo que no.** La [auditoría del documento](docs/auditoria-requisitos/README.md)
-  (empezada el 2026-11-24) contrasta cada obligación con el código, con su evidencia: su README dice
-  el método, el orden por bloques y por dónde va. Hasta cerrarla, se audita sin arreglar.
+  (del 2026-11-24 al 2026-11-29, cerrada) contrasta cada obligación con el código, con su evidencia:
+  su README tiene el método, el recuento, los problemas de diseño y las preguntas para TIMU. Lo que
+  sigue son las decisiones, agrupadas por problema de diseño; al arreglar, cada obligación queda
+  atada a la prueba que lleva su ID (punto 5 de su método).
 - **Diseño.** El frontend se rediseñó con la marca real de TIMU por unidades (`R0-…` a `R4-…`, en la
   [hoja de ruta](docs/hoja-de-ruta-rediseno.md)). La identidad está en el
   [manual de marca](docs/manual-de-marca.md), el sistema en [`DESIGN.md`](DESIGN.md) y el producto en
