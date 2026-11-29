@@ -76,7 +76,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 5. Comunicación y seguimiento | 6.11, 6.16, 6.18, 6.19, 6.20, 6.21 | [bloque-5-comunicacion-y-seguimiento](bloque-5-comunicacion-y-seguimiento.md) | Auditado (2026-11-27) |
 | 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
 | 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | Auditado (2026-11-29) |
-| 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | [bloque-8-tecnicas-y-externas](bloque-8-tecnicas-y-externas.md) | En curso: 9 a 11 auditadas (2026-11-29) |
+| 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | [bloque-8-tecnicas-y-externas](bloque-8-tecnicas-y-externas.md) | En curso: 9 a 11 y 14 auditadas (2026-11-29) |
 | Anexo | Lo que prometió la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B, secciones A, C, D y E) y [lo dicho de las integraciones](../integraciones-timu.md) | por extraer | Sin extraer |
 
 ### Cómo se extraen los bloques 7, 8 y el anexo
@@ -116,10 +116,10 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 11 | 17 | 2 | 0 | 9 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 12 | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13 | 11 | 5 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
-| 14 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 |
+| 14 | 13 | 11 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 
-De las «Falta», 4 son obligaciones opcionales, que no incumplen el documento: 6.11-04, 05, 07 y 09
-(lo que el bot comercial no pregunta).
+De las «Falta», 5 son obligaciones opcionales, que no incumplen el documento: 6.11-04, 05, 07 y 09
+(lo que el bot comercial no pregunta) y 14-02 (la PWA). También es opcional una «Parcial»: 14-12.
 
 ## Problemas de diseño que van apareciendo
 
@@ -211,7 +211,7 @@ suyos o amplía los que ya están.
     acciones: una automatización sobre otra fecha, un pago, una respuesta, la edad de la mascota,
     el barrio o un segmento necesita un desarrollador. Las Secciones 3 y 4 piden reglas que se
     modifiquen sin reconstruir la plataforma. Obligaciones: 6.3-09, 6.5-15, 6.7-12, 6.16-10, 7-01 a
-    7-07, 7-09 y 7-10 (y lo fijo de 6.4-02 y 6.7-06).
+    7-07, 7-09, 7-10 y 14-12 (y lo fijo de 6.4-02 y 6.7-06).
 11. **Lo clínico son consultas sueltas y texto libre.** La historia es una lista de consultas
     firmadas, bien protegida, pero sin episodios: una evolución, un control o un seguimiento son
     otra consulta, sin vínculo con la que los originó. Un procedimiento, una orden de examen o un

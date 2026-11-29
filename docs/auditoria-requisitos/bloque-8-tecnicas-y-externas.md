@@ -143,21 +143,38 @@ Falta y dice qué basta con contarle.
 
 ## 14. Escalabilidad futura
 
+**Auditado el 2026-11-29.** Lo que «podría contemplarse» (02 a 12) es opcional: no tenerlo no
+incumple, y se anota qué hay. La propuesta adelantó cinco de esas funciones a la primera fase
+(portal, historia, carnet, pagos y autogestión); esa promesa se audita en el anexo.
+
+**Lo que hay:**
+- **Un dominio por carpeta y capas que una prueba vigila** (`backend/app/modules/`): `core` y
+  `schemas` no importan ningún dominio, `integrations` solo la base, un dominio no usa el router de
+  otro y ninguna dependencia nueva entre dominios puede cerrar un ciclo
+  (`backend/tests/test_arquitectura.py:123`, `:136` y `:149`). Lo mismo en el panel
+  (`frontend/src/test/arquitectura.test.ts`). Las dependencias que irían hacia arriba se invierten
+  con un evento o inyectando la función ([estándares de calidad](../estandares-calidad.md)).
+- **Lo que se ha ido añadiendo entró sin rehacer la base**: los cinco módulos que la propuesta
+  adelantó, el perfil de la clínica aliada, la portada pública y la IA.
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 14-01 | Permitir incorporar posteriormente funcionalidades adicionales | Exige | Sin auditar | |
-| 14-02 | Podría contemplarse: PWA para familias | Opcional | Sin auditar | |
-| 14-03 | … portal de usuarios | Opcional | Sin auditar | |
-| 14-04 | … autogestión de servicios | Opcional | Sin auditar | |
-| 14-05 | … consulta de historia | Opcional | Sin auditar | |
-| 14-06 | … carnet digital | Opcional | Sin auditar | |
-| 14-07 | … pagos | Opcional | Sin auditar | |
-| 14-08 | … nuevos módulos comerciales | Opcional | Sin auditar | |
-| 14-09 | … nuevas integraciones | Opcional | Sin auditar | |
-| 14-10 | … nuevas automatizaciones | Opcional | Sin auditar | |
-| 14-11 | … inteligencia artificial como herramienta de apoyo | Opcional | Sin auditar | |
-| 14-12 | … nuevos servicios y productos | Opcional | Sin auditar | |
-| 14-13 | Evitar una arquitectura que impida su incorporación futura | Exige | Sin auditar | |
+| 14-01 | Permitir incorporar posteriormente funcionalidades adicionales | Exige | Cumple | Por dominios, con las capas y los ciclos vigilados (arriba), y probado en la práctica con lo que se añadió después. Es lo mismo que 3-04 y 14-13. |
+| 14-02 | Podría contemplarse: PWA para familias | Opcional | Falta | No hay manifiesto ni service worker (13-08). El portal funciona en el navegador del celular. |
+| 14-03 | … portal de usuarios | Opcional | Cumple | El portal de la familia: su plan, sus peludos, sus citas, sus pagos, su historia y su carnet (`backend/tests/test_portal.py`; [portal de familias](../portal-familias.md)). Entra solo el titular (6.1-03). |
+| 14-04 | … autogestión de servicios | Opcional | Cumple | La familia agenda, reprograma y cancela dentro de las reglas, y solo lo que se autogestiona (`test_agenda_reprograma_y_cancela_dentro_de_las_reglas`, `backend/tests/test_portal.py:196`; `test_no_agenda_lo_que_no_es_autogestionable`, `:230`). Al agendar, el portal promete una confirmación por WhatsApp que no sale (6.5-13). |
+| 14-05 | … consulta de historia | Opcional | Cumple | Solo lo firmado, sin las notas internas, con sus adjuntos (`test_historia_solo_lo_firmado_y_sin_notas_internas`, `backend/tests/test_portal.py:152`; `test_adjuntos_solo_de_su_historia_firmada`, `:537`). |
+| 14-06 | … carnet digital | Opcional | Cumple | En el portal y verificable por un tercero con su código (`test_carnet_de_sus_mascotas`, `backend/tests/test_portal.py:179`; 6.15). Arrastra lo de 6.15-06: a un adulto recién afiliado lo dice vencido (problema de diseño 3). |
+| 14-07 | … pagos | Opcional | Cumple | En línea por Wompi: la afiliación, el alta de peludos y las cuotas desde el portal, con su comprobante (`test_pago_en_linea_actualiza_y_da_comprobante`, `backend/tests/test_portal.py:301`). Sin probar aún contra Wompi real, y el cobro automático con tarjeta no se puede usar (9-05). |
+| 14-08 | … nuevos módulos comerciales | Opcional | Cumple | No hay ninguno nuevo, y la estructura lo admite (01). |
+| 14-09 | … nuevas integraciones | Opcional | Cumple | Cada integración va tras su cliente en `backend/app/integrations/`, que solo importa la base y se apaga sin su variable ([integraciones](../integraciones.md)). Una nueva es un cliente más; las por decidir están en 9. |
+| 14-10 | … nuevas automatizaciones | Opcional | Cumple | Reglas nuevas sin desplegar, y momentos nuevos del motor con desarrollo (7-11). Lo que les falta hoy está en la Sección 7. |
+| 14-11 | … inteligencia artificial como herramienta de apoyo | Opcional | Cumple | En el bot comercial, dentro del guion aprobado, y en los borradores de la orientación virtual, que siempre aprueba un médico, con un tope de gasto mensual que la administración cambia y nunca quita (`test_limite_de_gasto_mensual`, `backend/tests/test_ia.py:119`; `test_administracion_cambia_el_tope_y_nunca_lo_quita`, `:136`; `test_no_se_activa_sin_pasar_la_evaluacion`, `:178`). Hoy con Claude, y decidido pasar a Gemini. |
+| 14-12 | … nuevos servicios y productos | Opcional | Parcial | Un plan nuevo lo crea la administración, con sus tarifas, beneficios y ciudades (6.3). **Un tipo de servicio nuevo, no**: está en el código, y la administración solo apaga los que hay (6.5-15, problema de diseño 10). |
+| 14-13 | Evitar una arquitectura que impida su incorporación futura | Exige | Cumple | La de 01. Lo que TIMU no puede hacer sola (un tipo de servicio, un momento del motor, un perfil) no lo impide la arquitectura: pide desarrollo (problema de diseño 10). |
+
+**Lo que hay que decidir:**
+- 12: que la administración pueda crear un tipo de servicio, con el problema de diseño 10.
 
 ## 3. Principio de escalabilidad
 
