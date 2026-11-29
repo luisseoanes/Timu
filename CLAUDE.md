@@ -18,8 +18,9 @@ literal del PDF (`~/Descargas/documento-requerimientos-funcionales.pdf`) que no 
   sección 15 de la propuesta.
 - **Al implementar, se parte del requisito del documento**, no de un resumen intermedio, y se cita su
   número en el código y en el commit.
-- **Lo que falta.** Dentro del código, [`docs/pendiente-en-el-codigo.md`](docs/pendiente-en-el-codigo.md)
-  (el antiguo backlog por unidades se retiró el 2026-11-19 porque se había alejado de los requisitos).
+- **Lo que falta.** Dentro del código, [`docs/pendiente-en-el-codigo.md`](docs/pendiente-en-el-codigo.md),
+  con el trabajo concreto ya identificado; el mapa completo de lo que no cumple es la auditoría. El
+  antiguo backlog por unidades se retiró el 2026-11-19 porque se había alejado de los requisitos.
   Fuera (sandbox de Wompi, plantillas de Meta, decisiones de TIMU),
   [`docs/pendientes-externos.md`](docs/pendientes-externos.md): allí **un valor provisional sigue
   pendiente aunque funcione**, y no se marca resuelto hasta que se informe explícitamente que TIMU dio

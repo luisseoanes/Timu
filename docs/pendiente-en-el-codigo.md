@@ -2,6 +2,9 @@
 
 La lista del trabajo abierto **dentro** del código, cada punto con el requisito que lo pide en el
 [documento de requerimientos](documento-requerimientos-funcionales.md), la única fuente de verdad.
+**No es la lista completa de lo que no cumple**: esa es la [auditoría](auditoria-requisitos/README.md),
+cerrada el 2026-11-29, con cada obligación, su veredicto y sus problemas de diseño. Lo que se
+decida de ella para arreglar entra aquí como fila, con el ID de su obligación.
 Lo que depende de un tercero o de una decisión de TIMU (sandbox de Wompi, plantillas de Meta,
 valores provisionales) está en [pendientes externos](pendientes-externos.md); la deuda del rediseño
 del panel, en [deuda del rediseño](rediseno/deuda.md).

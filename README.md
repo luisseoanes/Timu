@@ -160,7 +160,7 @@ infra/carga/       escenario de k6 de la prueba de carga
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Cómo se escriben los commits, cómo se trabaja sobre `main` y cómo salen las versiones |
 | [docs/documento-requerimientos-funcionales.md](docs/documento-requerimientos-funcionales.md) | Lo que TIMU pidió, copia literal del PDF y única fuente de verdad: los requisitos que cita el código (6.10, Sección 8…) |
 | [docs/propuesta-timu-puntos-15-19.md](docs/propuesta-timu-puntos-15-19.md) | Contrato funcional: la propuesta que responde a ese documento (secciones A a E) |
-| [docs/pendiente-en-el-codigo.md](docs/pendiente-en-el-codigo.md) | Lo que falta en el código, con el requisito que lo pide: la lista del trabajo abierto |
+| [docs/pendiente-en-el-codigo.md](docs/pendiente-en-el-codigo.md) | Lo que falta en el código, con el requisito que lo pide: el trabajo concreto ya identificado (el mapa completo de lo que no cumple es la auditoría) |
 | [docs/auditoria-requisitos/](docs/auditoria-requisitos/README.md) | Auditoría de cumplimiento del documento de requerimientos (del 2026-11-24 al 2026-11-29, cerrada: 505 obligaciones y 16 problemas de diseño): cada obligación con su veredicto y su evidencia, por bloques, y las preguntas para TIMU |
 | [docs/pendientes-externos.md](docs/pendientes-externos.md) | Lo que falta fuera del código para cerrar un requisito: sandbox de Wompi, plantillas de Meta, decisiones de TIMU y sus valores provisionales |
 | [docs/estandares-calidad.md](docs/estandares-calidad.md) | Cada estándar de calidad pedido (Secciones 3 y 4) traducido a reglas, con la prueba que las hace cumplir y la deuda que queda |
