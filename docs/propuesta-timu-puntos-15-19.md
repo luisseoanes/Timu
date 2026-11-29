@@ -10,7 +10,10 @@ alcance: >
   (Sección E). Los comentarios del código y la documentación citan estas secciones por su letra.
 retirado: >
   Soporte, garantía, costos de terceros, modelo económico, criterios de evaluación y los
-  cierres comerciales: nada de eso condiciona una decisión de código.
+  cierres comerciales: nada de eso condiciona una decisión de código, salvo lo que el modelo
+  económico da por incluido en el precio (las integraciones con WhatsApp, la pasarela y el
+  calendario; la migración de información; la capacitación). Esas promesas, con su estado,
+  están en el anexo de la auditoría (docs/auditoria-requisitos/anexo-propuesta.md, M-01 a M-03).
 procedencia:
   fichero_original: Propuesta_TIMU_Puntos_15-19.docx
   sha256_original: ce6e40a3474ab8fd0765872b14f73f0acbd68bd534e919d3cf1f4b464f3f84da
