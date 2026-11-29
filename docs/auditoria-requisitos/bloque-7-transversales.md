@@ -73,29 +73,64 @@ hay, no como algo que TIMU pueda crear.
 
 ## 8. Dashboard y gestión gerencial
 
+**Auditado el 2026-11-29.** Cada indicador se busca primero en el dashboard, que es donde
+Gerencia decide: con su período, su ciudad, su serie y su exportación. Lo que solo se ve en una
+pantalla de trabajo, sin período ni exportación, o lo que Gerencia no puede leer, cuenta como
+Parcial.
+
+**Lo que hay:**
+- **El dashboard son diez indicadores** (`INDICADORES`, `backend/app/modules/dashboard/service.py:249`,
+  definidos en [indicadores](../indicadores.md)): afiliaciones, retiros, afiliados vigentes,
+  recaudo, facturado, recaudo sobre lo facturado, mora al cierre, cumplimiento de rutas, servicios
+  completados por tipo y satisfacción. Se calculan para un período y, si se quiere, una ciudad,
+  con su serie de 12 meses y su comparación con el período anterior. Se descargan en CSV o Excel,
+  y Gerencia los recibe además por correo cada día, semana o mes.
+- **Cada perfil ve los suyos en su Inicio** (`INDICADORES_POR_ROL`, `:332`): Gerencia, todos;
+  Comercial, afiliaciones, retiros y vigentes; Atención al cliente, los de cartera y la
+  satisfacción; Operaciones, las rutas, los servicios y la satisfacción. Debajo va la línea de su
+  día: lo vencido de su área, la agenda de Operaciones, y para Comercial las conversaciones que
+  esperan a un asesor y los contratos por renovar
+  (`frontend/src/features/dashboard/DashboardPage.tsx:261`).
+- **Fuera del dashboard**, Comercial ve en su lista cuántos interesados entraron este mes y la
+  conversión (`frontend/src/features/comercial/InteresadosLista.tsx:69`). La API da también el
+  origen de cada uno (`embudo`, `backend/app/modules/comercial/service.py:129`), pero ninguna
+  pantalla lo muestra. Encuestas da el resumen del mes y las calificaciones bajas (6.20).
+- **Comprobado el 2026-11-29 contra `db-test`**, con una prueba temporal que no quedó en el
+  repositorio: con cuatro interesados del mes, dos de la web (uno afiliado) y dos de WhatsApp, el
+  embudo le da a Comercial el total, las etapas, el origen y una conversión del 25 %. A Gerencia
+  le responde 403. Ninguna prueba del backend lo afirmaba: solo la de permisos.
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 8-01 | Generar información para la toma de decisiones | Exige | Sin auditar | |
-| 8-02 | Comercial: leads | Exige | Sin auditar | |
-| 8-03 | Comercial: conversión | Exige | Sin auditar | |
-| 8-04 | Comercial: ventas | Exige | Sin auditar | |
-| 8-05 | Comercial: fuente del lead | Exige | Sin auditar | |
-| 8-06 | Comercial: plan adquirido | Exige | Sin auditar | |
-| 8-07 | Comercial: seguimientos pendientes | Exige | Sin auditar | |
-| 8-08 | Usuarios: usuarios activos | Exige | Sin auditar | |
-| 8-09 | Usuarios: nuevos usuarios | Exige | Sin auditar | |
-| 8-10 | Usuarios: cancelaciones | Exige | Sin auditar | |
-| 8-11 | Usuarios: renovaciones | Exige | Sin auditar | |
-| 8-12 | Usuarios: morosidad | Exige | Sin auditar | |
-| 8-13 | Servicios: servicios realizados | Exige | Sin auditar | |
-| 8-14 | Servicios: servicios pendientes | Exige | Sin auditar | |
-| 8-15 | Servicios: servicios preventivos | Exige | Sin auditar | |
-| 8-16 | Servicios: servicios reprogramados | Exige | Sin auditar | |
-| 8-17 | Experiencia: satisfacción | Exige | Sin auditar | |
-| 8-18 | Experiencia: encuestas respondidas | Exige | Sin auditar | |
-| 8-19 | Experiencia: inconformidades | Exige | Sin auditar | |
-| 8-20 | Experiencia: seguimientos pendientes | Exige | Sin auditar | |
-| 8-21 | Indicar qué dashboards están incluidos en la propuesta inicial | Propuesta | Sin auditar | |
+| 8-01 | Generar información para la toma de decisiones | Exige | Cumple | Los diez indicadores con su fórmula a la vista, por período y ciudad, con su serie y su comparación, exportables y por correo (`test_indicadores_del_periodo`, `backend/tests/test_dashboard.py:108`; `test_evolucion_por_la_api`, `:260`; `test_exporta_csv_y_excel`, `:205`; `test_reporte_semanal_por_correo`, `:347`; `test_definiciones_documentadas`, `:186`; panel `DashboardPage.test.tsx:93`, `:111` y `:124`; `ReportesProgramados.test.tsx:14`). Lo que cubren es una parte de lo que pide la sección: las filas siguientes. |
+| 8-02 | Comercial: leads | Exige | Parcial | Cuántos interesados entraron, solo en la lista de Comercial y solo del mes en curso (comprobado; panel `ComercialPage.test.tsx:94`). **No está en el dashboard**: Gerencia no lo ve (403), no tiene serie ni otro período, y no se exporta. |
+| 8-03 | Comercial: conversión | Exige | Parcial | Los afiliados entre los interesados que entraron en el período, con el mismo alcance que 02: solo Comercial y solo este mes (comprobado; panel `ComercialPage.test.tsx:94`). |
+| 8-04 | Comercial: ventas | Exige | Por decidir | Depende de qué es una venta para TIMU. **Si es un contrato nuevo: Cumple**, con las afiliaciones del período (`afiliaciones`, `backend/app/modules/dashboard/service.py:70`; `test_indicadores_del_periodo`), que es la misma cifra de 09. **Si es cada peludo afiliado, el valor vendido o incluye las renovaciones y los cambios a un plan mayor: Falta**, porque no se cuenta. |
+| 8-05 | Comercial: fuente del lead | Exige | Parcial | Cada interesado guarda su origen, y la API cuenta los del período por origen con sus afiliados (comprobado). Pero **ninguna pantalla lo muestra**, y Gerencia no lo puede leer. |
+| 8-06 | Comercial: plan adquirido | Exige | Falta | Ningún indicador se parte por plan, y el dashboard solo filtra por ciudad. Cuántas familias o peludos compraron cada plan no se ve en ninguna parte. |
+| 8-07 | Comercial: seguimientos pendientes | Exige | Parcial | En el Inicio de Comercial, las tareas vencidas de su área, las conversaciones que esperan a un asesor y los contratos por renovar (panel `DashboardPage.test.tsx:349`), y en su lista, los interesados abiertos por etapa (`test_los_recuentos_siguen_el_embudo`, `backend/tests/test_comercial.py:400`). Es su trabajo del día, no un indicador: sin período, sin las tareas que aún no vencen y sin nada para Gerencia. |
+| 8-08 | Usuarios: usuarios activos | Exige | Por decidir | Depende de qué es «activo». **Si es una afiliación vigente: Cumple**, con los afiliados vigentes al cierre (`vigentes`, `backend/app/modules/dashboard/service.py:94`; `test_indicadores_del_periodo`). **Si es el estado «Activo» de 6.23, al día: Parcial**: esa cifra cuenta también las afiliaciones en mora y las congeladas, y ninguna dice cuántas están al día. |
+| 8-09 | Usuarios: nuevos usuarios | Exige | Cumple | Las afiliaciones del período (`test_indicadores_del_periodo`; `test_filtro_por_ciudad`, `backend/tests/test_dashboard.py:119`). Cuenta contratos, no peludos: un peludo que se suma a un contrato no es una afiliación nueva. |
+| 8-10 | Usuarios: cancelaciones | Exige | Cumple | Los retiros: contratos cancelados en el período (`retiros`, `backend/app/modules/dashboard/service.py:77`; `test_indicadores_del_periodo`). El retiro de un solo peludo no cuenta. |
+| 8-11 | Usuarios: renovaciones | Exige | Parcial | Lo que está por renovar sí se ve, en el Inicio de Comercial y en la vista «Por renovar» de Cartera (panel `DashboardPage.test.tsx:349`). **Las renovaciones hechas no se cuentan en ninguna parte**: renovar solo mueve la fecha del contrato y no deja un registro que un indicador pueda leer (problema de diseño 6). |
+| 8-12 | Usuarios: morosidad | Exige | Cumple | La mora al cierre: contratos con una cuota vencida, su porcentaje y el saldo, histórica para que un mes pasado no cambie al pagarse después (`test_mora_al_cierre`, `backend/tests/test_dashboard.py:124`; `test_la_mora_de_un_cierre_pasado_no_cambia_al_pagar_despues`, `:131`). |
+| 8-13 | Servicios: servicios realizados | Exige | Cumple | Los completados del período por tipo (`servicios_por_tipo`, `backend/app/modules/dashboard/service.py:214`; `test_indicadores_del_periodo`; panel `DashboardPage.test.tsx:208`). La orientación virtual no es un servicio y no cuenta (6.17). |
+| 8-14 | Servicios: servicios pendientes | Exige | Parcial | La agenda de Operaciones en su Inicio, con lo de hoy sin atender (panel `DashboardPage.test.tsx:269`), y los listados de Servicios por estado. **No es un indicador**: no hay cuántos quedan por hacer, ni por autorizar, ni por tipo, en el dashboard. |
+| 8-15 | Servicios: servicios preventivos | Exige | Cumple | Cada preventivo se atiende en su propio servicio de vacunación o desparasitación, que entra en los completados por tipo (`backend/app/modules/preventivos/service.py:520`; misma prueba de 13). Lo vencido y lo que falta autorizar está en la bandeja de Preventivos y en el Inicio (panel `DashboardPage.test.tsx:244`), no en el dashboard. |
+| 8-16 | Servicios: servicios reprogramados | Exige | Falta | No se cuentan. Un servicio pasa por «reprogramado» y vuelve a «agendado», y esa historia solo queda en la auditoría, que ningún indicador lee (problema de diseño 7). |
+| 8-17 | Experiencia: satisfacción | Exige | Cumple | El promedio de las encuestas de satisfacción respondidas del período (`satisfaccion`, `backend/app/modules/dashboard/service.py:229`; `test_indicadores_del_periodo`), y en Encuestas, por responsable y por tipo de atención (`test_resumen_por_responsable`, `backend/tests/test_encuestas.py:275`). |
+| 8-18 | Experiencia: encuestas respondidas | Exige | Cumple | Enviadas, respondidas y su tasa (misma prueba). Solo las de satisfacción: las respuestas al seguimiento no cuentan. |
+| 8-19 | Experiencia: inconformidades | Exige | Parcial | Las calificaciones bajas se ven una a una en Encuestas, y cada una deja su tarea (6.20-14). **No se cuentan**: ni en el dashboard ni en el resumen. Y el filtro de Encuestas corta en 3 (`frontend/src/features/campanas/Encuestas.tsx:37`), aunque el puntaje que alerta se configura. |
+| 8-20 | Experiencia: seguimientos pendientes | Exige | Parcial | Las tareas que deja un seguimiento con una novedad o una duda están en Tareas, y las vencidas en el Inicio de Atención. **No se cuentan**: ni los seguimientos por enviar, ni los que nadie respondió, ni las tareas abiertas que dejaron. |
+| 8-21 | Indicar qué dashboards están incluidos en la propuesta inicial | Propuesta | Falta | La propuesta no lo indica: solo nombra un «dashboard gerencial» en la fase 4 (`docs/propuesta-timu-puntos-15-19.md:96`). Lo que hay está en [indicadores](../indicadores.md), que la propuesta no cita. |
+
+**Lo que hay que decidir:**
+- 02, 03, 05 a 07, 11, 14, 16, 19 y 20: qué indicadores se añaden al dashboard, para que Gerencia
+  vea lo comercial, lo pendiente y la experiencia con su período, su serie y su exportación.
+  Contar las renovaciones hechas y los reprogramados necesita antes que se registren (problemas
+  de diseño 6 y 7).
+- 04 y 08: qué es una venta y qué es un usuario activo (preguntas para TIMU).
+- 21: decirle a TIMU qué dashboards incluye la plataforma.
 
 ## 12. Usuarios y permisos
 

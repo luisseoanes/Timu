@@ -75,7 +75,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 4. Lo clínico | 6.14, 6.15, 6.17 | [bloque-4-clinico](bloque-4-clinico.md) | Auditado (2026-11-27) |
 | 5. Comunicación y seguimiento | 6.11, 6.16, 6.18, 6.19, 6.20, 6.21 | [bloque-5-comunicacion-y-seguimiento](bloque-5-comunicacion-y-seguimiento.md) | Auditado (2026-11-27) |
 | 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
-| 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | En curso: 7 auditada (2026-11-29) |
+| 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | En curso: 7 y 8 auditadas (2026-11-29) |
 | 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | por extraer | Sin extraer |
 | Anexo | Lo que prometió la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B, secciones A, C, D y E) y [lo dicho de las integraciones](../integraciones-timu.md) | por extraer | Sin extraer |
 
@@ -106,7 +106,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 6 | 267 | 150 | 0 | 66 | 27 | 9 | 0 | 1 | 14 | 0 |
 | 7 | 11 | 2 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 8 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
+| 8 | 21 | 8 | 0 | 8 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 12 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 |
 | 13 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
 
@@ -165,16 +165,18 @@ suyos o amplía los que ya están.
    aplica ninguna regla, no actualiza el precio, no deja un registro que se vea y no cierra su
    tarea. El precio, en cambio, se vuelve a cotizar con la lista del día cada vez que entra o sale
    un peludo. Y no renovar solo impide agendar: la familia con el plan vencido sigue recibiendo
-   cuotas, cobros y avisos de mora. Obligaciones: 6.4-03, 6.4-04, 6.4-06 y 6.3-04.
+   cuotas, cobros y avisos de mora. Como renovar no deja un registro propio, el dashboard tampoco
+   puede contar las renovaciones hechas. Obligaciones: 6.4-03, 6.4-04, 6.4-06, 6.3-04 y 8-11.
 7. **Lo que se registra no se ve.** La base guarda cada aviso de mora con su regla, cada cambio
    de valor de un contrato (`cambios_plan`) y la auditoría de cada cambio del contrato, pero
    ninguna pantalla ni ruta los lee: el Historial de la familia solo muestra los cambios de su
    ficha. Lo mismo con la historia de estados de un servicio, de la que la ficha solo dice el
    motivo del último cambio, y con la de un pendiente. Y con las remisiones a una clínica aliada:
    ninguna ruta devuelve el resumen que escribe la clínica, a la que se le dice que lo lee el
-   equipo, ni quién la emitió, quién la reportó o por qué se anuló (reproducido el 2026-11-29). La
-   trazabilidad existe solo para quien consulta la base. Obligaciones: 6.2-20, 6.3-07, 6.4-06,
-   6.4-07, 6.5-14, 6.6-08 y 6.22-11.
+   equipo, ni quién la emitió, quién la reportó o por qué se anuló (reproducido el 2026-11-29). Ni
+   el dashboard: los servicios reprogramados no se cuentan porque esa historia solo está en la
+   auditoría. La trazabilidad existe solo para quien consulta la base. Obligaciones: 6.2-20,
+   6.3-07, 6.4-06, 6.4-07, 6.5-14, 6.6-08, 6.22-11 y 8-16.
 8. **El equipo solo le escribe a quien acaba de escribir, y solo desde Comercial.** Desde el
    panel, lo único que deja escribirle a alguien es la bandeja de conversaciones de Comercial: el
    asesor contesta, dentro de las 24 horas, a quien escribió y pasó a un asesor. Ni la ficha, ni la
