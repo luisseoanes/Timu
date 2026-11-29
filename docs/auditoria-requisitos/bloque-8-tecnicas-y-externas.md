@@ -248,19 +248,25 @@ las de arquitectura se hicieron fallar a propósito en la Sección 3.
 
 ## 5. Estructura general esperada
 
+**Auditado el 2026-11-29.** Cada componente resume los requisitos que lo forman, y su veredicto
+sale de las obligaciones de esos requisitos, sin contar las opcionales: **Cumple si cumplen todas,
+Falta si no cumple ninguna, Parcial en lo demás.** Ninguno de los 23 requisitos de la Sección 6
+cumple entero, así que ningún componente sale Cumple. Cada fila dice cuántas cumplen y lo más
+grave.
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 5-01 | Contemplar inicialmente: gestión de familias, usuarios y mascotas | Exige | Sin auditar | |
-| 5-02 | … gestión de planes y cartera | Exige | Sin auditar | |
-| 5-03 | … gestión comercial y adquisición de usuarios | Exige | Sin auditar | |
-| 5-04 | … programación y operación de servicios | Exige | Sin auditar | |
-| 5-05 | … gestión de rutas y servicios preventivos | Exige | Sin auditar | |
-| 5-06 | … gestión clínica veterinaria | Exige | Sin auditar | |
-| 5-07 | … comunicaciones y automatizaciones | Exige | Sin auditar | |
-| 5-08 | … seguimiento de experiencia y postatención | Exige | Sin auditar | |
-| 5-09 | … dashboard e información gerencial | Exige | Sin auditar | |
-| 5-10 | … integraciones con herramientas externas | Exige | Sin auditar | |
-| 5-11 | Los componentes están interconectados, sin que un módulo opere como una herramienta aislada | Exige | Sin auditar | |
+| 5-01 | Contemplar inicialmente: gestión de familias, usuarios y mascotas | Exige | Parcial | 6.1 y 6.12: de 34, cumplen 27; 5 parciales, 1 falta y 1 por decidir. Lo más grave: lo que la familia ya dio no siempre llega a su ficha (problema de diseño 3) y en el portal solo entra el titular (6.1-03). |
+| 5-02 | … gestión de planes y cartera | Exige | Parcial | 6.2, 6.3, 6.4 y 6.23: de 44, cumplen 19; 9 parciales, 6 faltan, 3 contradicen y 7 por decidir. Lo más grave: al reactivarse se cobran de golpe los meses congelados (6.2-06), la renovación conserva el precio (6.4-04) y una familia cancelada sigue en la bandeja de preventivos y en la ruta (6.23-07). |
+| 5-03 | … gestión comercial y adquisición de usuarios | Exige | Parcial | 6.11, 6.16 y 6.18: de 38, cumplen 27; 8 parciales, 2 faltan y 1 por decidir. Lo más grave: WhatsApp tiene una sola puerta, la de ventas (problema de diseño 13), y un segmento no sirve para seguimiento ni reportes. |
+| 5-04 | … programación y operación de servicios | Exige | Parcial | 6.5, 6.6, 6.10 y 6.22: de 46, cumplen 13; 19 parciales, 6 faltan, 4 contradicen y 4 por decidir. Es el componente más débil. Lo más grave: un servicio que espera autorización llega a la ruta (6.6-09), una cita del mes siguiente gasta el cupo de este (6.5-07), el portal dice «Confirmada» sin que nadie confirme (6.10-05) y la clínica aliada aplica el descuento del convenio, no el del plan (6.22-10). |
+| 5-05 | … gestión de rutas y servicios preventivos | Exige | Parcial | 6.7, 6.8, 6.9, 6.13 y 6.15: de 45, cumplen 27; 12 parciales, 5 faltan y 1 contradice. Lo más grave: el calendario no sabe qué recibió ya la mascota, y a un adulto recién afiliado su carnet lo dice vencido (6.13, problema de diseño 3); «ahora no» a un preventivo termina su serie (6.8-14). |
+| 5-06 | … gestión clínica veterinaria | Exige | Parcial | 6.14 y 6.17: de 21, cumplen 13; 5 parciales, 2 faltan y 1 por decidir. Lo más grave: la historia son consultas sueltas, sin episodios ni kardex (problema de diseño 11). |
+| 5-07 | … comunicaciones y automatizaciones | Exige | Parcial | 6.19 y la Sección 7: de 19, cumplen 7; 10 parciales, 1 contradice y 1 externa. Lo más grave: la respuesta del asesor no queda en la ficha de la familia (6.19-08), y el motor de reglas solo tiene siete momentos fijos (problemas de diseño 4 y 10). |
+| 5-08 | … seguimiento de experiencia y postatención | Exige | Parcial | 6.20 y 6.21: de 22, cumplen 15; 6 parciales y 1 falta. Lo más grave: las encuestas no se exportan (6.20-10) y el seguimiento solo se elige por tipo de atención desde la API (6.21-01). |
+| 5-09 | … dashboard e información gerencial | Exige | Parcial | La Sección 8: de 21, cumplen 8; 8 parciales, 3 faltan y 2 por decidir. Lo más grave: Gerencia no ve nada comercial (8-02 a 8-05). |
+| 5-10 | … integraciones con herramientas externas | Exige | Parcial | La Sección 9: de 11, cumplen 8 y 3 son parciales, y la capacidad de integración cumple (4-08). Lo más grave: ninguna integración se ha probado contra el proveedor real, y el cobro con tarjeta guardada no se puede usar (9-05). |
+| 5-11 | Los componentes están interconectados, sin que un módulo opere como una herramienta aislada | Exige | Parcial | **Lo que los une**: un solo modelo de datos, con la ficha de la familia que junta lo de cada dominio, los eventos del outbox entre dominios, el motor de reglas que leen cartera, planes y servicios, y el dashboard que cruza todo. **Lo que no se conecta** son cuatro problemas de diseño: los cambios de estado no llegan a los procesos que dependen de ellos (1: 6.23-06 a 6.23-08), lo que la familia dio no llega a su ficha (3), lo que cubre el plan solo se mira al agendar (12: 6.5-06, 6.6-02, 6.8-01, 6.17-01, 6.22-10) y WhatsApp solo tiene la puerta de ventas (13: 6.11-02, 6.17-01, 6.19-08). |
 
 ## 2. Objetivo general
 
