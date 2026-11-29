@@ -221,18 +221,30 @@ propuesta íntegra.
 
 ## 4. Principio de solución
 
+**Auditado el 2026-11-29.** Cada atributo se audita contra la tabla que le da [estándares de
+calidad](../estandares-calidad.md). Siete de los nueve la tienen; **la disponibilidad y la facilidad
+de uso no tienen ninguna regla ni guarda allí**. Comprobado el 2026-11-29 que las guardas existen
+y pasan: las de permisos, outbox, auditoría, RLS, valores inseguros, cabeceras y supresión de datos
+(297 pruebas). Muchas son negativas por construcción, porque afirman que algo se rechaza; dos de
+las de arquitectura se hicieron fallar a propósito en la Sección 3.
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 4-01 | Garantizar, en la medida técnicamente aplicable: escalabilidad | Exige | Sin auditar | |
-| 4-02 | … seguridad | Exige | Sin auditar | |
-| 4-03 | … disponibilidad | Exige | Sin auditar | |
-| 4-04 | … integridad de la información | Exige | Sin auditar | |
-| 4-05 | … trazabilidad | Exige | Sin auditar | |
-| 4-06 | … interoperabilidad | Exige | Sin auditar | |
-| 4-07 | … facilidad de uso | Exige | Sin auditar | |
-| 4-08 | … capacidad de integración | Exige | Sin auditar | |
-| 4-09 | … sostenibilidad tecnológica | Exige | Sin auditar | |
-| 4-10 | Indicar claramente cómo propone resolver cada necesidad planteada | Propuesta | Sin auditar | |
+| 4-01 | Garantizar, en la medida técnicamente aplicable: escalabilidad | Exige | Cumple | 3-02. |
+| 4-02 | … seguridad | Exige | Cumple | Su tabla: ninguna ruta abierta por omisión (`backend/tests/test_permisos.py`), RLS con un rol sin privilegios (`test_toda_tabla_tiene_rls_y_las_politicas_de_la_matriz`), ningún valor de desarrollo desplegado (`test_produccion_con_valores_inseguros_no_arranca`, `backend/tests/test_base_tecnica.py`), ninguna vulnerabilidad publicada en lo que se despliega (job del CI), las reglas `S` de Ruff, la sesión fuera del alcance de JavaScript (`frontend/e2e/sesion.spec.ts`) y la supresión de la Ley 1581 (`test_anonimizar_no_deja_datos_personales`). Su deuda está escrita: una mención indirecta en el texto clínico no se detecta al anonimizar. Lo que queda es de despliegue, no del código: el respaldo y las cuentas (11-04 y 11-12). |
+| 4-03 | … disponibilidad | Exige | Parcial | **No tiene regla ni guarda en los estándares.** Lo que hay: la salud de la API, que dice si responden la base, Redis y los workers (`backend/tests/test_health.py:20`, `:27` y `:138`), los healthchecks del compose y de staging, la API sin estado para crecer en réplicas, reintentos de lo que sale a terceros y Sentry con su variable. Lo que no: un objetivo de disponibilidad, alta disponibilidad desplegada (en staging el programador va dentro de un único worker, que no admite réplicas, y la base es un solo servicio: `docs/despliegue-staging.md:53`) y alertas cuando algo cae. |
+| 4-04 | … integridad de la información | Exige | Cumple | Su tabla: la base hace cumplir las reglas (`backend/tests/test_persistencia.py`, `backend/tests/test_migraciones.py`), el outbox no deja efectos de lo que se revierte y todo evento se declara (`backend/tests/test_outbox.py`), y el respaldo se restaura entero en una base nueva (job del stack). Su deuda está escrita: un `null` en un campo obligatorio responde 409 sin decir por qué. |
+| 4-05 | … trazabilidad | Exige | Parcial | Su tabla se cumple: la base audita cada cambio con usuario y petición (`test_cada_tabla_auditable_e_inmutable_tiene_su_trigger`; `backend/tests/test_auditoria.py`), cada petición lleva su identificador y cada mensaje su estado de entrega. **Pero casi nada de eso se ve**: solo el Historial de la ficha de la familia. Lo demás lo lee quien consulta la base (problema de diseño 7). |
+| 4-06 | … interoperabilidad | Exige | Parcial | La API REST versionada y descrita por OpenAPI, con formatos estándar (ISO 8601, E.164, UUID, JSON) y exportables en CSV y Excel. **Pero ningún otro sistema puede usar la API**, porque solo admite la sesión de una persona y no avisa a nadie de lo que pasa: los estándares lo anotan como deuda. Y casi nada se exporta (9-06). |
+| 4-07 | … facilidad de uso | Exige | Parcial | **No tiene regla ni guarda en los estándares.** Se auditó en la Sección 13 (13-01 a 13-05, las cuatro Parcial). |
+| 4-08 | … capacidad de integración | Exige | Cumple | Cada tercero tras su cliente, configurado por variables y apagado sin ellas, los webhooks validados por firma, y el catálogo de eventos como punto de enganche (`test_cada_dominio_declara_los_eventos_que_publica`, `backend/tests/test_outbox.py`). Cinco integraciones construidas, ninguna probada aún contra el proveedor real (9). |
+| 4-09 | … sostenibilidad tecnológica | Exige | Cumple | Su tabla: dependencias con versión fija, sin vulnerabilidades ni dependencias muertas, todo cambio con sus pruebas y la cobertura con su umbral, el stack que levanta con un comando desde un clon limpio (job del CI) y tecnología abierta y portable. |
+| 4-10 | Indicar claramente cómo propone resolver cada necesidad planteada | Propuesta | Parcial | La tabla B lo dice en una línea por requisito (`docs/propuesta-timu-puntos-15-19.md:36`), y la sección A en general. Una línea no es «claramente», y varias no son verdad: «Cambios de estado propagan a módulos relacionados» (6.23) es el problema de diseño 1, y «configurable por tipo de atención» (6.21) solo se puede por la API (6.21-01). Se audita entera en el anexo. |
+
+**Lo que hay que decidir:**
+- 03 y 07: darles una regla y una guarda en los estándares de calidad. La disponibilidad necesita
+  además un objetivo, alta disponibilidad en producción y alertas.
+- 06: el acceso para sistemas (claves de API y avisos salientes), con 9-09.
 
 ## 5. Estructura general esperada
 
