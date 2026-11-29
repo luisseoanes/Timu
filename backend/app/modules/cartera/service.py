@@ -36,7 +36,6 @@ from app.modules.cartera.periodos import (
     formato_cop,
     periodo,
     sumar_meses,
-    vencimiento,
 )
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias import service as familias
@@ -74,8 +73,9 @@ def crear_contrato(
     """Crea el contrato vigente de la familia: cada peludo activo con su plan, la
     periodicidad de pago, corte, renovacion y primera cuota.
 
-    El dia de corte es el dia de inicio (hasta el 28, para que exista en todo mes) y la
-    renovacion es un ano despues del inicio.
+    El dia de corte es el dia de inicio (hasta el 28, para que exista en todo mes), la primera
+    cuota no vence antes del inicio (`contratos.vencimiento_de`) y la renovacion es un ano
+    despues del inicio.
     """
     if contratos.contrato_vigente(db, familia.id):
         raise Conflicto("La familia ya tiene un contrato vigente")
@@ -121,7 +121,7 @@ def _emitir(db: Session, contrato: Contrato, per: str) -> Cuota | None:
         periodo=per,
         tipo="cuota",
         meses=meses,
-        fecha_vencimiento=vencimiento(per, contrato.dia_corte),
+        fecha_vencimiento=contratos.vencimiento_de(contrato, per),
         valor=valor,
         valor_pagado=dinero(0),
         estado=EstadoCuota.PENDIENTE,
@@ -179,8 +179,8 @@ def _emitir_pendientes(db: Session, contrato: Contrato, limite: date) -> int:
     )
     per = _siguiente(ultima) if ultima else periodo(contrato.fecha_inicio)
     emitidas = 0
-    while vencimiento(per, contrato.dia_corte) <= limite:
-        contratos.aplicar_cambios_programados(db, contrato, vencimiento(per, contrato.dia_corte))
+    while contratos.vencimiento_de(contrato, per) <= limite:
+        contratos.aplicar_cambios_programados(db, contrato, contratos.vencimiento_de(contrato, per))
         cuota = _emitir(db, contrato, per)
         if cuota:
             emitidas += 1
@@ -757,7 +757,7 @@ def estado_cuenta(db: Session, familia_id: UUID, max_cuotas: int = 24) -> dict[s
         ultima = max(regulares, key=lambda c: c.periodo, default=None)
         per = _siguiente(ultima) if ultima else periodo(dia)
         proximo_cobro = {
-            "fecha": vencimiento(per, contrato.dia_corte),
+            "fecha": contratos.vencimiento_de(contrato, per),
             "valor": max(
                 dinero(contrato.valor_periodo) - dinero(contrato.saldo_a_favor), dinero(0)
             ),

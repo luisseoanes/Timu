@@ -283,6 +283,17 @@ def ciclo_actual(contrato: Contrato, dia: date) -> tuple[date, date]:
     return inicio, sumar_meses(inicio, meses)
 
 
+def vencimiento_de(contrato: Contrato, per: str) -> date:
+    """6.2 Cuando vence la cuota de un periodo. El corte va hasta el 28, para que exista en todo
+    mes, asi que un contrato que empieza el 29, el 30 o el 31 tendria su primera cuota vencida
+    antes de empezar, y la familia en mora desde el primer dia: esa cuota vence el dia del
+    inicio, como la de un contrato que empieza cualquier otro dia."""
+    dia = vencimiento(per, contrato.dia_corte)
+    if per == periodo(contrato.fecha_inicio):
+        return max(dia, contrato.fecha_inicio)
+    return dia
+
+
 def cuotas_emitidas_desde(db: Session, contrato: Contrato, desde: date) -> int:
     """Cuotas regulares ya emitidas que vencen en `desde` o despues: se emiten unos dias antes
     de vencer, con el valor del contrato en ese momento, asi que un cambio de valor no las
@@ -290,7 +301,7 @@ def cuotas_emitidas_desde(db: Session, contrato: Contrato, desde: date) -> int:
     periodos = db.scalars(
         select(Cuota.periodo).where(Cuota.contrato_id == contrato.id, Cuota.tipo == "cuota")
     )
-    return sum(1 for per in periodos if vencimiento(per, contrato.dia_corte) >= desde)
+    return sum(1 for per in periodos if vencimiento_de(contrato, per) >= desde)
 
 
 def prorrateo(contrato: Contrato, diferencia: Decimal, dia: date) -> Decimal:

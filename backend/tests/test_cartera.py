@@ -39,8 +39,24 @@ async def test_contrato_con_corte_renovacion_y_primera_cuota(db):
     assert contrato.dia_corte == 28  # un 30 no existe en febrero
     assert contrato.fecha_renovacion == date(2027, 1, 30)
     (primera,) = await _cuotas(db, contrato)
-    assert (primera.periodo, primera.fecha_vencimiento) == ("2026-01", date(2026, 1, 28))
+    # Vence el dia del inicio: el 28 caeria antes de empezar el contrato.
+    assert (primera.periodo, primera.fecha_vencimiento) == ("2026-01", date(2026, 1, 30))
     assert familia.estado == "activa"
+
+
+@pytest.mark.parametrize("dia", [29, 30, 31])
+async def test_la_primera_cuota_no_vence_antes_de_empezar(db, dia):
+    """6.2-14 El corte va hasta el 28: un contrato que empezaba el 29, el 30 o el 31 tenia su
+    primera cuota vencida desde el primer dia, y la familia pasaba a mora antes de los cinco
+    dias de gracia (las pruebas de la bandeja de cartera fallaban esos dias del mes)."""
+    inicio = date(2026, 10, dia)
+    _, contrato = await fabricas.afiliada(db, inicio)
+    await db.run_sync(service.generar_cuotas, date(2026, 11, 25))
+    primera, segunda = await _cuotas(db, contrato)
+    assert primera.fecha_vencimiento == inicio
+    assert segunda.fecha_vencimiento == date(2026, 11, 28)
+    cuatro_dias = inicio + timedelta(days=4)
+    assert await db.run_sync(service.reevaluar_estado, contrato, cuatro_dias) == "sin_cambio"
 
 
 async def test_no_hay_dos_contratos_vigentes(db):
