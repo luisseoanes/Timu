@@ -75,7 +75,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 4. Lo clínico | 6.14, 6.15, 6.17 | [bloque-4-clinico](bloque-4-clinico.md) | Auditado (2026-11-27) |
 | 5. Comunicación y seguimiento | 6.11, 6.16, 6.18, 6.19, 6.20, 6.21 | [bloque-5-comunicacion-y-seguimiento](bloque-5-comunicacion-y-seguimiento.md) | Auditado (2026-11-27) |
 | 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
-| 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | Extraído (2026-11-29), sin auditar |
+| 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | En curso: 7 auditada (2026-11-29) |
 | 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | por extraer | Sin extraer |
 | Anexo | Lo que prometió la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B, secciones A, C, D y E) y [lo dicho de las integraciones](../integraciones-timu.md) | por extraer | Sin extraer |
 
@@ -105,7 +105,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | Sección | Obligaciones | Cumple | Equivalente | Parcial | Falta | Contradice | Decidido | Externo | Por decidir | Sin auditar |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 6 | 267 | 150 | 0 | 66 | 27 | 9 | 0 | 1 | 14 | 0 |
-| 7 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
+| 7 | 11 | 2 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 8 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 |
 | 12 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 |
 | 13 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
@@ -152,8 +152,10 @@ suyos o amplía los que ya están.
    de un contrato. Las dos tareas que sí existen son del cobro con tarjeta guardada, y ninguna
    pantalla registra una tarjeta. Mientras las plantillas de mora no estén aprobadas en Meta, la
    mora solo la ve quien entra al panel (el Inicio y la bandeja). Tampoco crea tarea un pendiente
-   de una atención, ni deja seguimiento una orientación virtual. Obligaciones: 6.2-01, 6.2-09,
-   6.2-10, 6.3-06, 6.6-04 y 6.17-06.
+   de una atención, ni deja seguimiento una orientación virtual. En el motor, el cambio de estado
+   de la afiliación no es un momento del que colgar una regla, y una regla de cartera solo cambia
+   el estado o le escribe a la familia (comprobado el 2026-11-29). Obligaciones: 6.2-01, 6.2-09,
+   6.2-10, 6.3-06, 6.6-04, 6.17-06, 7-02 y 7-07.
 5. **El periodo congelado no tiene política.** Congelada, la afiliación deja de emitir cuotas,
    pero la emisión retoma desde la última emitida: al reactivarse se cobran de golpe los meses
    congelados, ya vencidos, y la familia vuelve a congelarse al día siguiente (reproducido el
@@ -192,8 +194,11 @@ suyos o amplía los que ya están.
     motor de reglas y las tarifas se editan sin desplegar, pero otras cosas no: el flujo de cada
     tipo de servicio (su duración, si requiere autorización y sus pasos) y los tipos nuevos; los
     tramos de peludos y su máximo; la ventana de renovación de 90 días; y la jornada y el máximo de
-    atenciones de una ruta. Las Secciones 3 y 4 piden reglas que se modifiquen sin reconstruir la
-    plataforma. Obligaciones: 6.3-09, 6.5-15, 6.7-12 y 6.16-10 (y lo fijo de 6.4-02 y 6.7-06).
+    atenciones de una ruta. Y el motor mismo tiene siete momentos fijos, con sus datos y sus
+    acciones: una automatización sobre otra fecha, un pago, una respuesta, la edad de la mascota,
+    el barrio o un segmento necesita un desarrollador. Las Secciones 3 y 4 piden reglas que se
+    modifiquen sin reconstruir la plataforma. Obligaciones: 6.3-09, 6.5-15, 6.7-12, 6.16-10, 7-01 a
+    7-07, 7-09 y 7-10 (y lo fijo de 6.4-02 y 6.7-06).
 11. **Lo clínico son consultas sueltas y texto libre.** La historia es una lista de consultas
     firmadas, bien protegida, pero sin episodios: una evolución, un control o un seguimiento son
     otra consulta, sin vínculo con la que los originó. Un procedimiento, una orden de examen o un
