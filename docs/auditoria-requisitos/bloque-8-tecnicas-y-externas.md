@@ -270,17 +270,20 @@ grave.
 
 ## 2. Objetivo general
 
+**Auditado el 2026-11-29.** Como la Sección 5, cada objetivo toma su veredicto de las obligaciones
+que lo concretan, citadas por su ID: Cumple si cumplen todas, Parcial si cumplen algunas.
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 2-01 | Centralizar, gestionar y automatizar los procesos comerciales, administrativos, operativos y de acompañamiento, integrando la información de familias, mascotas, planes, servicios, pagos, atención veterinaria, comunicaciones y seguimiento | Exige | Sin auditar | |
-| 2-02 | Contribuir a: reducir procesos manuales y reprocesos | Exige | Sin auditar | |
-| 2-03 | … disminuir la duplicidad de digitación | Exige | Sin auditar | |
-| 2-04 | … mejorar la trazabilidad de los procesos | Exige | Sin auditar | |
-| 2-05 | … facilitar la delegación de funciones | Exige | Sin auditar | |
-| 2-06 | … mejorar la gestión comercial | Exige | Sin auditar | |
-| 2-07 | … automatizar comunicaciones y recordatorios | Exige | Sin auditar | |
-| 2-08 | … optimizar la programación de servicios domiciliarios | Exige | Sin auditar | |
-| 2-09 | … fortalecer el seguimiento preventivo | Exige | Sin auditar | |
-| 2-10 | … mejorar la experiencia de las familias | Exige | Sin auditar | |
-| 2-11 | … generar información para la toma de decisiones | Exige | Sin auditar | |
-| 2-12 | … preparar a TIMU para una mayor escala operativa | Exige | Sin auditar | |
+| 2-01 | Centralizar, gestionar y automatizar los procesos comerciales, administrativos, operativos y de acompañamiento, integrando la información de familias, mascotas, planes, servicios, pagos, atención veterinaria, comunicaciones y seguimiento | Exige | Parcial | Los diez componentes y su interconexión (5-01 a 5-11, todos Parcial). La información está en una sola plataforma, pero la conversación con la familia la lleva el equipo fuera (problema de diseño 8) y lo que da la familia no siempre llega a su ficha (problema de diseño 3). |
+| 2-02 | Contribuir a: reducir procesos manuales y reprocesos | Exige | Parcial | Se automatizan la cartera, los recordatorios, las rutas, las encuestas y las campañas (7-08 y 7-11, y lo fijo de la Sección 7), pero TIMU no puede crear las automatizaciones que le faltan (7-01 a 7-07, 7-09 y 7-10) y lo automático no le crea trabajo al equipo (problema de diseño 4). |
+| 2-03 | … disminuir la duplicidad de digitación | Exige | Parcial | El registro en línea y la afiliación crean la familia, el contrato y el acceso sin redigitar (6.12). Pero lo que el bot capturó no pasa al registro, nada alimenta la entrada de formularios externos y lo preventivo de la afiliación no se pregunta (problema de diseño 3: 6.1-27, 6.12-06, 6.13). |
+| 2-04 | … mejorar la trazabilidad de los procesos | Exige | Parcial | 4-05: la base registra cada cambio, pero casi nada se ve (problema de diseño 7), y la gestión con la familia no se registra (problema de diseño 2). |
+| 2-05 | … facilitar la delegación de funciones | Exige | Cumple | Los perfiles con permisos por función (12-01 a 12-09, todos Cumple) y las tareas por área, que se asignan a quien ve el área, se priorizan y se siguen desde quien las pidió (`test_una_tarea_solo_se_asigna_a_quien_ve_su_area`, `backend/tests/test_servicios.py:382`; `test_bandeja_asigna_prioriza_y_cierra`, `:455`; `test_la_bandeja_combina_area_estado_asignacion_vencimiento_y_familia`, `:700`). |
+| 2-06 | … mejorar la gestión comercial | Exige | Parcial | 5-03 y lo comercial del dashboard (8-02 a 8-07): el embudo, el bot y las campañas funcionan, pero WhatsApp atiende a todos como ventas (problema de diseño 13) y Gerencia no ve las cifras comerciales. |
+| 2-07 | … automatizar comunicaciones y recordatorios | Exige | Parcial | Los avisos de mora (6.2), los recordatorios preventivos (6.8-11), las encuestas y los seguimientos (6.20 y 6.21) y las campañas recurrentes (6.18-03) salen solos. Pero solo por WhatsApp, y mientras Meta no apruebe sus plantillas, no sale ninguno (6.20-02 y problema de diseño 4); al agendar no se confirma nada, aunque el portal lo promete (6.5-13). |
+| 2-08 | … optimizar la programación de servicios domiciliarios | Exige | Parcial | 6.7: de 12, cumplen 9. La ruta se optimiza con OR-Tools y los tiempos de Google Maps, que hoy usa una API que Google dejó como antigua ([lo que falta en el código](../pendiente-en-el-codigo.md), fila 6.7), y un servicio que espera autorización entra en la ruta (6.6-09). |
+| 2-09 | … fortalecer el seguimiento preventivo | Exige | Parcial | 5-05: el calendario, la bandeja, los recordatorios y el carnet existen, pero el calendario no sabe lo que la mascota ya recibió y «ahora no» termina la serie (6.13 y 6.8-14). |
+| 2-10 | … mejorar la experiencia de las familias | Exige | Parcial | El portal con su plan, citas, pagos, historia y carnet (14-03 a 14-07), y la encuesta y el seguimiento (6.20 y 6.21). Pero WhatsApp le contesta con el menú de ventas (problema de diseño 13), el portal le promete confirmaciones que no llegan (6.10-05 y 6.5-13) y en él solo entra el titular (6.1-03). |
+| 2-11 | … generar información para la toma de decisiones | Exige | Parcial | 8-01 cumple, pero la Sección 8 entera no: de 21, cumplen 8 (5-09). |
+| 2-12 | … preparar a TIMU para una mayor escala operativa | Exige | Cumple | La escalabilidad y el crecimiento sin rehacer la base (3-01 a 3-07, 4-01, 14-01 y 14-13, todos Cumple), con la prueba de carga del volumen a 12 meses. Para operar a esa escala faltan además la disponibilidad (4-03) y el respaldo en producción (11-04). |

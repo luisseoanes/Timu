@@ -76,7 +76,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 5. Comunicación y seguimiento | 6.11, 6.16, 6.18, 6.19, 6.20, 6.21 | [bloque-5-comunicacion-y-seguimiento](bloque-5-comunicacion-y-seguimiento.md) | Auditado (2026-11-27) |
 | 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
 | 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | Auditado (2026-11-29) |
-| 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | [bloque-8-tecnicas-y-externas](bloque-8-tecnicas-y-externas.md) | En curso: 9 a 11, 14 y 3 a 5 auditadas (2026-11-29) |
+| 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | [bloque-8-tecnicas-y-externas](bloque-8-tecnicas-y-externas.md) | Auditado (2026-11-29) |
 | Anexo | Lo que prometió la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B, secciones A, C, D y E) y [lo dicho de las integraciones](../integraciones-timu.md) | por extraer | Sin extraer |
 
 ### Cómo se extraen los bloques 7, 8 y el anexo
@@ -104,7 +104,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 
 | Sección | Obligaciones | Cumple | Equivalente | Parcial | Falta | Contradice | Decidido | Externo | Por decidir | Sin auditar |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 |
+| 2 | 12 | 2 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 3 | 14 | 12 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 4 | 10 | 5 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 5 | 11 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -161,12 +161,13 @@ suyos o amplía los que ya están.
    mora de una familia sin tarjeta no deja ninguna tarea, el motor no deja que una regla de cartera
    cree una ni avise al equipo, y nadie se entera de un congelamiento ni del retiro de un peludo
    de un contrato. Las dos tareas que sí existen son del cobro con tarjeta guardada, y ninguna
-   pantalla registra una tarjeta. Mientras las plantillas de mora no estén aprobadas en Meta, la
-   mora solo la ve quien entra al panel (el Inicio y la bandeja). Tampoco crea tarea un pendiente
+   pantalla registra una tarjeta, aunque a TIMU se le dijo que hay cobro automático (9-05).
+   Mientras las plantillas de mora no estén aprobadas en Meta, la mora solo la ve quien entra al
+   panel (el Inicio y la bandeja). Tampoco crea tarea un pendiente
    de una atención, ni deja seguimiento una orientación virtual. En el motor, el cambio de estado
    de la afiliación no es un momento del que colgar una regla, y una regla de cartera solo cambia
    el estado o le escribe a la familia (comprobado el 2026-11-29). Obligaciones: 6.2-01, 6.2-09,
-   6.2-10, 6.3-06, 6.6-04, 6.17-06, 7-02 y 7-07.
+   6.2-10, 6.3-06, 6.6-04, 6.17-06, 7-02, 7-07 y 9-05.
 5. **El periodo congelado no tiene política.** Congelada, la afiliación deja de emitir cuotas,
    pero la emisión retoma desde la última emitida: al reactivarse se cobran de golpe los meses
    congelados, ya vencidos, y la familia vuelve a congelarse al día siguiente (reproducido el
@@ -187,7 +188,7 @@ suyos o amplía los que ya están.
    equipo, ni quién la emitió, quién la reportó o por qué se anuló (reproducido el 2026-11-29). Ni
    el dashboard: los servicios reprogramados no se cuentan porque esa historia solo está en la
    auditoría. La trazabilidad existe solo para quien consulta la base. Obligaciones: 6.2-20,
-   6.3-07, 6.4-06, 6.4-07, 6.5-14, 6.6-08, 6.22-11 y 8-16.
+   6.3-07, 6.4-06, 6.4-07, 6.5-14, 6.6-08, 6.22-11, 8-16, 4-05 y 11-07.
 8. **El equipo solo le escribe a quien acaba de escribir, y solo desde Comercial.** Desde el
    panel, lo único que deja escribirle a alguien es la bandeja de conversaciones de Comercial: el
    asesor contesta, dentro de las 24 horas, a quien escribió y pasó a un asesor. Ni la ficha, ni la
@@ -243,6 +244,13 @@ suyos o amplía los que ya están.
     código que ya existe. Una clínica con un paciente de TIMU que necesita hospitalización no tiene
     cómo pedirla en la plataforma, y si TIMU la rechaza no queda constancia de que se pidió ni de
     por qué se negó (reproducido el 2026-11-29). Obligaciones: 6.5-03, 6.22-01, 6.22-02 y 6.22-11.
+15. **Producción no existe, y lo que se prometió de ella no corre en ningún entorno.** El
+    respaldo diario existe y el CI lo restaura en cada empuje, pero staging no lo tiene. El
+    repositorio y staging están en cuentas del proveedor, aunque la propuesta dijo que quedaban
+    bajo control de TIMU desde el primer día. Y no hay un objetivo de disponibilidad, ni alta
+    disponibilidad desplegada, ni alertas. Se arregla montando producción en cuentas de TIMU, con
+    su respaldo, su restauración probada y sus alertas, antes de que entren datos reales.
+    Obligaciones: 3-14, 4-03, 11-04, 11-05, 11-12 y 11-15.
 
 ## Preguntas para TIMU
 
@@ -372,3 +380,18 @@ tandas, sin esperar al final de la auditoría.
   todo, o solo configurarla?
 - **13.** ¿Quiénes del equipo van a usar la plataforma, y desde qué dispositivo? ¿Quién
   mantendría los mensajes del asistente comercial de WhatsApp?
+
+### Octava tanda (bloque 8, 2026-11-29)
+
+- **10.** ¿Qué información quieren traer a la plataforma y dónde está hoy (hojas de cálculo, la
+  plataforma de cobro, el programa de la historia clínica)? ¿Solo las familias, sus mascotas y
+  sus contratos, o también el historial de pagos, de servicios y de vacunas? (Va con el
+  inventario que ya se les pidió en el documento de integraciones.)
+- **11.** ¿A nombre de quién abrimos las cuentas de producción (la nube y el repositorio de
+  código)? ¿Su asesor legal ve algún problema en que los datos se guarden fuera de Colombia,
+  en Estados Unidos, donde están las regiones que se cotizaron?
+- **4 y 11.** ¿En qué horario tiene que estar disponible la plataforma: todo el día o en horario
+  laboral? Si se cae, ¿cuánto tiempo pueden estar sin ella, y cuántos datos podrían perder como
+  máximo (un día, una hora)?
+- **9.** Siguen pendientes las decisiones del documento de integraciones: el calendario, las
+  hojas de cálculo, los formularios, las redes sociales y las demás herramientas.
