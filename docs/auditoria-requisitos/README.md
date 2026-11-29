@@ -76,8 +76,29 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 5. Comunicación y seguimiento | 6.11, 6.16, 6.18, 6.19, 6.20, 6.21 | [bloque-5-comunicacion-y-seguimiento](bloque-5-comunicacion-y-seguimiento.md) | Auditado (2026-11-27) |
 | 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
 | 7. Transversales | 7, 8, 12, 13 | por extraer | Sin extraer |
-| 8. Técnicas y externas | 9, 10, 11, 14, y 1 a 5 | por extraer | Sin extraer |
-| Anexo | Lo que prometió la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B, sección E) | por extraer | Sin extraer |
+| 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | por extraer | Sin extraer |
+| Anexo | Lo que prometió la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B, secciones A, C, D y E) y [lo dicho de las integraciones](../integraciones-timu.md) | por extraer | Sin extraer |
+
+### Cómo se extraen los bloques 7, 8 y el anexo
+
+Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
+
+- **Cada viñeta y cada «deberá» es una obligación**, con un ID `<sección>-NN` (`7-03`, `11-05`),
+  su texto y su tipo. Una lista sin «por ejemplo» es Exige, como en 6.1.
+- **La extracción va en su propio commit**, con todo «Sin auditar», y el usuario la revisa antes
+  de auditar: lo que se queda fuera no se audita nunca.
+- **Las Secciones 3 y 4 se extraen del documento**, no de los [estándares de
+  calidad](../estandares-calidad.md). Cada obligación se audita contra la regla y la guarda que
+  ese documento le da, comprobando que la guarda existe y que falla cuando debe.
+- **Las de tipo Propuesta de las Secciones 8 a 11 y 13 se auditan en su bloque** contra lo que
+  respondió la propuesta, como 6.19. El anexo recoge solo lo que la propuesta prometió de más:
+  la tabla B con sus observaciones, sus secciones A, C, D y E, y lo que se le dijo a TIMU de las
+  integraciones.
+- **Fuera de la auditoría**: la Sección 1, que es contexto, y las 16 a 19, que piden la forma de
+  la propuesta y dicen cómo se evalúa. **Las Secciones 2 y 5 resumen lo demás**: su veredicto sale
+  de las obligaciones que resumen, citadas por su ID, en lugar de un `fichero:línea` y una prueba
+  propios.
+- **Orden**: el bloque 7, después el 8 y al final el anexo, que depende de todo lo anterior.
 
 ## Recuento
 
