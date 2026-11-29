@@ -74,7 +74,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 3. Servicios y preventivos | 6.5, 6.6, 6.7, 6.8, 6.9, 6.13 | [bloque-3-servicios-y-preventivos](bloque-3-servicios-y-preventivos.md) | Auditado (2026-11-25) |
 | 4. Lo clínico | 6.14, 6.15, 6.17 | [bloque-4-clinico](bloque-4-clinico.md) | Auditado (2026-11-27) |
 | 5. Comunicación y seguimiento | 6.11, 6.16, 6.18, 6.19, 6.20, 6.21 | [bloque-5-comunicacion-y-seguimiento](bloque-5-comunicacion-y-seguimiento.md) | Auditado (2026-11-27) |
-| 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Sin auditar |
+| 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
 | 7. Transversales | 7, 8, 12, 13 | por extraer | Sin extraer |
 | 8. Técnicas y externas | 9, 10, 11, 14, y 1 a 5 | por extraer | Sin extraer |
 | Anexo | Lo que prometió la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B, sección E) | por extraer | Sin extraer |
@@ -83,7 +83,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 
 | Sección | Obligaciones | Cumple | Equivalente | Parcial | Falta | Contradice | Decidido | Externo | Por decidir | Sin auditar |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 6 | 267 | 146 | 0 | 60 | 27 | 8 | 0 | 1 | 14 | 11 |
+| 6 | 267 | 150 | 0 | 66 | 27 | 9 | 0 | 1 | 14 | 0 |
 
 De las «Falta», 4 son obligaciones opcionales, que no incumplen el documento: 6.11-04, 05, 07 y 09
 (lo que el bot comercial no pregunta).
@@ -96,9 +96,11 @@ suyos o amplía los que ya están.
 
 1. **Los cambios de estado no se propagan a los procesos que dependen de ellos.** Una familia
    cancelada sigue en la ruta, en la bandeja de preventivos y con sus tareas abiertas; una
-   congelada conserva lo que ya tenía agendado; un peludo retirado sigue en la bandeja. El docstring
-   de `familias.cambiar_estado` promete unos enganches que no existen. Obligaciones: 6.23-06,
-   6.23-07, 6.23-08, 6.2-05 y 6.8-01.
+   congelada conserva lo que ya tenía agendado; un peludo retirado sigue en la bandeja. Y un peludo
+   retirado de su contrato conserva su remisión a una clínica aliada: la clínica lo atiende y TIMU
+   lo paga, aunque la baja de la familia sí la corta (reproducido el 2026-11-29). El docstring de
+   `familias.cambiar_estado` promete unos enganches que no existen. Obligaciones: 6.23-06,
+   6.23-07, 6.23-08, 6.2-05, 6.8-01 y 6.22-06.
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
    formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó. En cartera,
@@ -141,17 +143,21 @@ suyos o amplía los que ya están.
    de valor de un contrato (`cambios_plan`) y la auditoría de cada cambio del contrato, pero
    ninguna pantalla ni ruta los lee: el Historial de la familia solo muestra los cambios de su
    ficha. Lo mismo con la historia de estados de un servicio, de la que la ficha solo dice el
-   motivo del último cambio, y con la de un pendiente. La trazabilidad existe solo para quien
-   consulta la base. Obligaciones: 6.2-20, 6.3-07, 6.4-06, 6.4-07, 6.5-14 y 6.6-08.
+   motivo del último cambio, y con la de un pendiente. Y con las remisiones a una clínica aliada:
+   ninguna ruta devuelve el resumen que escribe la clínica, a la que se le dice que lo lee el
+   equipo, ni quién la emitió, quién la reportó o por qué se anuló (reproducido el 2026-11-29). La
+   trazabilidad existe solo para quien consulta la base. Obligaciones: 6.2-20, 6.3-07, 6.4-06,
+   6.4-07, 6.5-14, 6.6-08 y 6.22-11.
 8. **El equipo solo le escribe a quien acaba de escribir, y solo desde Comercial.** Desde el
    panel, lo único que deja escribirle a alguien es la bandeja de conversaciones de Comercial: el
    asesor contesta, dentro de las 24 horas, a quien escribió y pasó a un asesor. Ni la ficha, ni la
    bandeja de cartera o la de preventivos, ni un pendiente dejan escribirle a la familia. Atención
    al cliente no tiene ninguna forma de hacerlo. La API tiene cómo mandar una plantilla o un texto
    (`POST /comunicaciones/mensajes/plantilla` y `/texto`), pero ninguna pantalla lo usa. Lo demás,
-   el equipo lo escribe fuera, por WhatsApp. Va junto con la fila de 6.17 y 6.19 de [lo que
-   falta](../pendiente-en-el-codigo.md) (WhatsApp en coexistencia). Obligaciones: 6.3-08, 6.6-05,
-   6.8-12, y el hueco de 6.2-11.
+   el equipo lo escribe fuera, por WhatsApp: también el código de una remisión a una clínica
+   aliada, aunque el panel diga que a la familia le llega por WhatsApp. Va junto con la fila de 6.17
+   y 6.19 de [lo que falta](../pendiente-en-el-codigo.md) (WhatsApp en coexistencia). Obligaciones:
+   6.3-08, 6.6-05, 6.8-12, 6.22-11, y el hueco de 6.2-11.
 9. **La autorización es una marca que se revisa tarde.** El servicio que la requiere se programa
    primero: toma su fecha y su cupo, y después espera. La autorización es la del médico, no la de
    la familia, y solo se exige para salir en ruta o atender. Antes de eso, «Confirmar agenda» lo
@@ -172,8 +178,13 @@ suyos o amplía los que ya están.
     comprueba el beneficio y su cupo, aunque mal contado (6.5-07) y sin la carencia. En los demás
     sitios nadie mira el plan: ni el calendario preventivo y su bandeja, que piden autorizar
     preventivos que el plan no incluye; ni el pendiente de una atención, que no dice qué servicio
-    es; ni la orientación virtual, que se acepta sin el beneficio y sin contar su cupo.
-    Obligaciones: 6.5-06, 6.6-02, 6.8-01 y 6.17-01.
+    es; ni la orientación virtual, que se acepta sin el beneficio y sin contar su cupo. La
+    remisión a una clínica aliada usa la misma elegibilidad, también sin la carencia, pero lo que
+    cubre no sale del plan: aplica el porcentaje y el tope del convenio con la clínica aunque el
+    contrato de la familia diga otro, y la tarifa del convenio no limita lo que la clínica reporta
+    (reproducido el 2026-11-29). El porcentaje, el copago y el tope por episodio del plan solo se
+    le dicen a la familia: nada los aplica. Obligaciones: 6.5-06, 6.6-02, 6.8-01, 6.17-01, 6.22-08
+    y 6.22-10.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).
@@ -182,6 +193,13 @@ suyos o amplía los que ya están.
     respuesta se guarda sin la familia y no sale en su ficha, aunque a TIMU se le dijo que cada
     conversación queda en ella (reproducido el 2026-11-27). Obligaciones: 6.11-02, 6.17-01 y
     6.19-08.
+14. **Solo queda registrado lo que se aprueba.** La solicitud no existe por sí misma: lo que pasa
+    la validación nace ya aprobado, y lo que no la pasa no deja nada. Pasa al agendar un servicio
+    (6.5-03, también en el problema 2) y con las clínicas aliadas, donde además la solicitud va al
+    revés que en el documento: no la pide la clínica, la emite TIMU, y la clínica solo valida un
+    código que ya existe. Una clínica con un paciente de TIMU que necesita hospitalización no tiene
+    cómo pedirla en la plataforma, y si TIMU la rechaza no queda constancia de que se pidió ni de
+    por qué se negó (reproducido el 2026-11-29). Obligaciones: 6.5-03, 6.22-01, 6.22-02 y 6.22-11.
 
 ## Preguntas para TIMU
 
@@ -271,3 +289,26 @@ tandas, sin esperar al final de la auditoría.
 - **6.20.** ¿Qué preguntan hoy en la encuesta de satisfacción: una calificación o varias (el
   trato, la puntualidad, la explicación del médico)?
 - **6.21.** ¿Después de qué atenciones hacen seguimiento y a los cuántos días?
+
+### Sexta tanda (bloque 6, 2026-11-29)
+
+- **6.22.** Hoy, ¿cómo le llega a una clínica aliada un paciente de TIMU: la familia va con una
+  orden de TIMU, o llega a la clínica (por ejemplo, de urgencia o de noche) y la clínica los llama?
+  ¿La clínica debería poder registrar ella misma la solicitud en la plataforma, o basta con que la
+  registre el equipo? Cuando TIMU no la aprueba (mora, sin cupo), ¿qué pasa con la atención?
+- **6.22-10.** Lo que TIMU cubre en una clínica aliada, ¿lo dice el plan de la familia (el
+  plegable: el 40 % o el 80 % de la hospitalización) o lo pactado con cada clínica? Si no
+  coinciden, ¿cuál manda? ¿Cada convenio tiene una tarifa máxima por atención, o la clínica cobra
+  lo que facture y TIMU cubre un porcentaje hasta un tope?
+- **6.22-08.** La hospitalización, las imágenes, la cirugía y la consulta especializada en una
+  aliada, ¿son un solo beneficio con un cupo común o cada una tiene el suyo? ¿Hay un tope en pesos
+  al año, además del número de usos? ¿Tienen carencia?
+- **6.22-07.** ¿Se puede remitir a una familia con una cuota vencida hace pocos días, antes de los
+  cinco que hoy la ponen en mora?
+- **6.22-06.** Si a un peludo con una remisión emitida se le da de baja (fallece, se da en
+  adopción), ¿la remisión deja de servir, como cuando se da de baja la familia?
+- **6.22.** Van en esta misma tanda las preguntas que ya están en [pendientes
+  externos](../pendientes-externos.md): por dónde le llega el código a la familia, qué pasa con
+  una remisión si la familia cae en mora o se congela, si la vigencia de 30 días y los 7 días para
+  reportar son los que quiere TIMU, y si lo atendido antes de una baja y reportado después se paga
+  siempre.
