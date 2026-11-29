@@ -75,7 +75,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 4. Lo clínico | 6.14, 6.15, 6.17 | [bloque-4-clinico](bloque-4-clinico.md) | Auditado (2026-11-27) |
 | 5. Comunicación y seguimiento | 6.11, 6.16, 6.18, 6.19, 6.20, 6.21 | [bloque-5-comunicacion-y-seguimiento](bloque-5-comunicacion-y-seguimiento.md) | Auditado (2026-11-27) |
 | 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
-| 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | En curso: 7, 8 y 12 auditadas (2026-11-29) |
+| 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | Auditado (2026-11-29) |
 | 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | por extraer | Sin extraer |
 | Anexo | Lo que prometió la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B, secciones A, C, D y E) y [lo dicho de las integraciones](../integraciones-timu.md) | por extraer | Sin extraer |
 
@@ -108,7 +108,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 7 | 11 | 2 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 8 | 21 | 8 | 0 | 8 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 12 | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 13 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
+| 13 | 11 | 5 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
 
 De las «Falta», 4 son obligaciones opcionales, que no incumplen el documento: 6.11-04, 05, 07 y 09
 (lo que el bot comercial no pregunta).
@@ -144,7 +144,8 @@ suyos o amplía los que ya están.
    preventivo no existe: la familia agenda en el portal o le dice al equipo. Sin lo preventivo de
    la afiliación, a todo adulto se le programa cada refuerzo el día que se afilia, y al día
    siguiente su carnet, también el que verifica un tercero, lo dice vencido (reproducido el
-   2026-11-27). Obligaciones: 6.1-27, 6.12-06, 6.8-06, 6.9-01, 6.13-01 a 6.13-06 y 6.15-06.
+   2026-11-27). Obligaciones: 6.1-27, 6.12-06, 6.8-06, 6.9-01, 6.13-01 a 6.13-06, 6.15-06 y
+   13-05.
 4. **Lo automático le habla a la familia, no al equipo.** La cartera le escribe sola a la familia
    (avisos de mora, congelamiento, reactivación), pero al equipo no le crea tareas ni alertas: la
    mora de una familia sin tarjeta no deja ninguna tarea, el motor no deja que una regla de cartera
@@ -186,7 +187,7 @@ suyos o amplía los que ya están.
    el equipo lo escribe fuera, por WhatsApp: también el código de una remisión a una clínica
    aliada, aunque el panel diga que a la familia le llega por WhatsApp. Va junto con la fila de 6.17
    y 6.19 de [lo que falta](../pendiente-en-el-codigo.md) (WhatsApp en coexistencia). Obligaciones:
-   6.3-08, 6.6-05, 6.8-12, 6.22-11, y el hueco de 6.2-11.
+   6.3-08, 6.6-05, 6.8-12, 6.22-11, 13-05, y el hueco de 6.2-11.
 9. **La autorización es una marca que se revisa tarde.** El servicio que la requiere se programa
    primero: toma su fecha y su cupo, y después espera. La autorización es la del médico, no la de
    la familia, y solo se exige para salir en ruta o atender. Antes de eso, «Confirmar agenda» lo
@@ -344,3 +345,20 @@ tandas, sin esperar al final de la auditoría.
   una remisión si la familia cae en mora o se congela, si la vigencia de 30 días y los 7 días para
   reportar son los que quiere TIMU, y si lo atendido antes de una baja y reportado después se paga
   siempre.
+
+### Séptima tanda (bloque 7, 2026-11-29)
+
+- **7.** ¿Qué automatizaciones usan hoy (en su plataforma de cobro, en WhatsApp o a mano) y cuáles
+  quisieran crear ustedes mismos? Por ejemplo: un mensaje en el cumpleaños de la mascota, una
+  llamada a los diez días de mora o una tarea cuando una familia se congela.
+- **8-04.** ¿Qué cuentan como una venta: una familia que se afilia, cada peludo que entra a un
+  plan o el valor vendido? ¿Cuentan las renovaciones y los cambios a un plan mayor?
+- **8-08.** Cuando hablan de usuarios activos, ¿son todas las familias con un plan vigente o solo
+  las que están al día?
+- **8.** ¿Qué cifras revisa hoy la gerencia y cada cuánto? ¿Quién más necesita las cifras
+  comerciales (interesados, conversión, de dónde llegan)?
+- **12.** ¿Quién hace qué hoy en el equipo? ¿Alguien tiene dos funciones, por ejemplo atención al
+  cliente y cartera, o comercial y atención? ¿El administrador de la plataforma debe poder verlo
+  todo, o solo configurarla?
+- **13.** ¿Quiénes del equipo van a usar la plataforma, y desde qué dispositivo? ¿Quién
+  mantendría los mensajes del asistente comercial de WhatsApp?

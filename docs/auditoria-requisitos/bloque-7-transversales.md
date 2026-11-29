@@ -172,16 +172,43 @@ Parcial.
 
 ## 13. Experiencia de usuario
 
+**Auditado el 2026-11-29.** «Intuitiva», «fácil de aprender», «para personal no técnico» y «que
+reduzca pasos» no tienen una prueba directa. Para cada una se fija un criterio que se pueda
+comprobar, escrito en su fila antes del veredicto. Lo que la propuesta debía indicar (06 a 11) se
+audita contra lo que dijo, en sus secciones A y C y en la tabla B.
+
+**Lo que hay:**
+- **El panel, el portal y el espacio de la clínica aliada son una aplicación web** en React,
+  compilada y servida por Caddy (`frontend/Dockerfile.despliegue`), que se adapta al ancho. Una
+  guarda la mide en cada ruta a 375, 768, 900 y 1280 px, con cada pestaña y cada ficha que abre:
+  falla si algo desborda en horizontal, si hay un fallo de WCAG 2.2 A o AA o si un encabezado salta
+  un nivel (`frontend/e2e-stack/responsive.spec.ts:38`). El médico tiene su barra inferior en el
+  celular.
+- **El sistema visual es uno solo** ([`DESIGN.md`](../../DESIGN.md)): los mismos componentes y
+  palabras en todas las pantallas, una sola acción verde por vista, la ayuda bajo los campos que la
+  necesitan, y cada pantalla con su carga, su error y su vacío dichos en palabras.
+- **No hay PWA** (ni manifiesto ni service worker) **ni aplicación móvil**, y no hay un manual ni
+  una guía de uso para el equipo.
+- **Dos pantallas de la administración piden escribir JSON**: el guion del bot comercial
+  (`frontend/src/features/comercial/GuionBot.tsx:40`) y lo esperado de cada caso de evaluación de la
+  IA (`frontend/src/features/admin/InteligenciaArtificial.tsx:442`).
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 13-01 | Procurar una interfaz: intuitiva | Exige | Sin auditar | |
-| 13-02 | … fácil de aprender | Exige | Sin auditar | |
-| 13-03 | … adaptable a dispositivos móviles | Exige | Sin auditar | |
-| 13-04 | … adecuada para personal no técnico | Exige | Sin auditar | |
-| 13-05 | … que reduzca pasos innecesarios | Exige | Sin auditar | |
-| 13-06 | Indicar si la solución es: web | Propuesta | Sin auditar | |
-| 13-07 | … responsive | Propuesta | Sin auditar | |
-| 13-08 | … PWA | Propuesta | Sin auditar | |
-| 13-09 | … aplicación móvil | Propuesta | Sin auditar | |
-| 13-10 | … SaaS | Propuesta | Sin auditar | |
-| 13-11 | … desarrollo a medida | Propuesta | Sin auditar | |
+| 13-01 | Procurar una interfaz: intuitiva | Exige | Parcial | **Criterio**: cada pantalla dice en palabras qué muestra y qué hacer, con una sola acción principal, y una prueba con el equipo de TIMU confirma que encuentran lo que buscan. **Lo primero se cumple y lo vigilan pruebas**: los nombres accesibles son el texto visible (WCAG, `frontend/e2e-stack/responsive.spec.ts:283`), y una sola acción verde por pestaña en la ficha de familia (`frontend/e2e-stack/recorridos.spec.ts:80`) y en el Inicio (panel `DashboardPage.test.tsx:220`). **Lo segundo no se hizo**: nadie de TIMU ha usado la plataforma con una tarea por delante. La revisión de staging que viene puede serlo. |
+| 13-02 | … fácil de aprender | Exige | Parcial | **Criterio**: los mismos componentes y palabras en todas las pantallas, ayuda donde un campo la necesita, y un material para aprender. Lo primero lo da el sistema visual ([`DESIGN.md`](../../DESIGN.md)) y lo segundo, la ayuda de los campos (en 14 pantallas, como «El que trae la familia» al validar una remisión). **No hay ningún material para aprender**: ni un manual, ni una guía, ni ayuda dentro de la plataforma. La capacitación que prometió la propuesta (su sección E) se audita en el anexo. |
+| 13-03 | … adaptable a dispositivos móviles | Exige | Cumple | Cada ruta, cada pestaña y cada ficha a 375, 768, 900 y 1280 px, sin desbordar ni fallar WCAG 2.2 AA, en el CI del stack (`frontend/e2e-stack/responsive.spec.ts:38`); las públicas, con la API interceptada (`frontend/e2e/publicas.spec.ts`). Las tablas se apilan en el celular, y el médico tiene su barra inferior (panel `AppLayout.test.tsx:132`). |
+| 13-04 | … adecuada para personal no técnico | Exige | Parcial | **Criterio**: ninguna tarea del equipo pide escribir código, JSON ni identificadores. Las reglas se escriben por campos y se leen en palabras (7), y los códigos internos no se muestran. **Pero el guion del bot comercial solo se edita como JSON** (`frontend/src/features/comercial/GuionBot.tsx:40`; panel `ComercialPage.test.tsx:420`), igual que lo esperado de un caso de la IA (`frontend/src/features/admin/InteligenciaArtificial.tsx:442`): un error de una coma lo deja sin publicar. Son de la administración, que en TIMU no tiene por qué ser técnica. |
+| 13-05 | … que reduzca pasos innecesarios | Exige | Parcial | **Criterio**: lo que la plataforma ya sabe no se vuelve a pedir, y lo que se hace en lote se hace en lote. **Se cumple en buena parte**: el registro en línea crea la familia, el contrato y el acceso sin redigitar (6.12), los preventivos se autorizan varios a la vez, el selector de familia es el mismo en todos los formularios y la remisión elige sola su convenio. **Pero hay pasos de más ya auditados**: lo que el bot capturó no pasa al registro (6.1-27, problema de diseño 3), quien emite una remisión tiene que abrir la ficha aparte para ver el plan y el cupo (6.22-02), y lo que el equipo le escribe a la familia lo escribe fuera de la plataforma (problema de diseño 8). |
+| 13-06 | Indicar si la solución es: web | Propuesta | Cumple | La propuesta dice React para el panel y el portal (`docs/propuesta-timu-puntos-15-19.md:78`), sin la palabra «web», y es una aplicación web (`frontend/Dockerfile.despliegue`). |
+| 13-07 | … responsive | Propuesta | Falta | La propuesta no lo dice. La plataforma sí lo es (13-03): basta con decirlo. |
+| 13-08 | … PWA | Propuesta | Cumple | La tabla B dice «Cumple parcialmente: el empaquetado PWA es una fase posterior» (`docs/propuesta-timu-puntos-15-19.md:70`), y es verdad: no hay manifiesto ni service worker. |
+| 13-09 | … aplicación móvil | Propuesta | Falta | La propuesta no lo dice. No hay aplicación móvil: el equipo y las familias entran desde el navegador del celular. |
+| 13-10 | … SaaS | Propuesta | Cumple | La propuesta dice que no lo es: «una plataforma a la medida, propiedad exclusiva de TIMU [...], no una configuración de un CRM genérico de terceros», con el código y la base bajo su control (`docs/propuesta-timu-puntos-15-19.md:30` y `:85`). Lo demás de la sección C (dónde corre, el respaldo) se audita en el anexo. |
+| 13-11 | … desarrollo a medida | Propuesta | Cumple | «Proponemos el desarrollo de una plataforma a la medida» (`docs/propuesta-timu-puntos-15-19.md:30`), y es lo que hay. |
+
+**Lo que hay que decidir:**
+- 01 a 05: si los criterios sirven. Con ellos, lo que falta es una prueba con el equipo de TIMU
+  (la revisión de staging puede serlo), un material para aprender, editar el guion del bot por
+  campos y no como JSON, y lo ya anotado en los problemas de diseño 3 y 8.
+- 07 y 09: decirle a TIMU que es responsive y que no hay aplicación móvil.
