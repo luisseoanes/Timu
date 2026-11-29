@@ -81,25 +81,65 @@ documento de integraciones.
 
 ## 11. Seguridad y propiedad de los datos
 
+**Auditado el 2026-11-29.** Salvo 11-12, todo pide especificar o indicar: se audita contra lo que se
+le entregó a TIMU. Además de la propuesta íntegra y del documento de integraciones, aquí cuenta la
+[estimación de costos de infraestructura](../costos-infraestructura.md), que se le entregó en PDF
+el 2026-11-10 y compara tres nubes. Cuando algo existe en el código pero no se le dijo, la fila es
+Falta y dice qué basta con contarle.
+
+**Lo que hay:**
+- **La propuesta especifica muy poco**: «autenticación y roles» en la fase 1, «contenedores Docker
+  sobre proveedor cloud (AWS o DigitalOcean), con respaldo automatizado» y «repositorio de código y
+  base de datos bajo control total de TIMU desde el primer día — sin bloqueo»
+  (`docs/propuesta-timu-puntos-15-19.md:84` y `:85`). El documento de integraciones añade que todas
+  las cuentas de terceros quedan a nombre de TIMU (`docs/integraciones-timu.md:18`) y dos medidas
+  de seguridad de WhatsApp (`:69`). El de costos describe la infraestructura de cada alternativa,
+  su región y lo que da en respaldos y alta disponibilidad.
+- **En el código hay bastante más, probado**: la sesión con cookies httpOnly y renovación que rota
+  (`test_renovar_rota_el_refresh_token`, `backend/tests/test_auth.py:56`;
+  `test_reusar_refresh_rotado_revoca_todas_las_sesiones`, `:65`), los perfiles cerrados en la API y
+  en la base (Sección 12), la auditoría que escribe la base en cada cambio
+  (`test_cada_tabla_auditable_e_inmutable_tiene_su_trigger`, `backend/tests/test_persistencia.py:676`),
+  la supresión de datos de la Ley 1581 (`test_anonimizar_no_deja_datos_personales`,
+  `backend/tests/test_familias.py:835`), las cabeceras de seguridad (`test_encabezados_de_seguridad`,
+  `backend/tests/test_base_tecnica.py:227`), la auditoría de vulnerabilidades del CI
+  (`.github/workflows/ci.yml:139`), y un respaldo diario con su restauración, que el CI prueba en
+  cada empuje (`infra/respaldos/README.md`; `.github/workflows/ci.yml:332`).
+- **Producción no existe todavía, y el respaldo no corre en ningún entorno desplegado**: staging no
+  tiene el servicio de respaldos ([despliegue de staging](../despliegue-staging.md)).
+- **El repositorio y staging están en cuentas del proveedor, no de TIMU**: el código, en una cuenta
+  de GitHub del proveedor, y staging, con su base y su almacenamiento, en un workspace de Railway del
+  proveedor (`docs/despliegue-staging.md:3` y `:20`). La propuesta dijo «bajo control total de TIMU
+  desde el primer día».
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 11-01 | Especificar: sistema de autenticación | Propuesta | Sin auditar | |
-| 11-02 | … roles y permisos | Propuesta | Sin auditar | |
-| 11-03 | … control de acceso | Propuesta | Sin auditar | |
-| 11-04 | … copias de seguridad | Propuesta | Sin auditar | |
-| 11-05 | … recuperación de información | Propuesta | Sin auditar | |
-| 11-06 | … protección de datos | Propuesta | Sin auditar | |
-| 11-07 | … registro de actividad | Propuesta | Sin auditar | |
-| 11-08 | … seguridad de la información | Propuesta | Sin auditar | |
-| 11-09 | … disponibilidad del sistema | Propuesta | Sin auditar | |
-| 11-10 | … infraestructura utilizada | Propuesta | Sin auditar | |
-| 11-11 | … ubicación del almacenamiento cuando sea relevante | Propuesta | Sin auditar | |
-| 11-12 | Los datos generados y almacenados por TIMU permanecen bajo control de TIMU | Exige | Sin auditar | |
-| 11-13 | Indicar: cómo se exportan los datos | Propuesta | Sin auditar | |
-| 11-14 | … en qué formatos | Propuesta | Sin auditar | |
-| 11-15 | … qué sucede con la información si termina la relación contractual | Propuesta | Sin auditar | |
-| 11-16 | … si existe algún costo de migración o exportación | Propuesta | Sin auditar | |
-| 11-17 | … qué información puede ser recuperada | Propuesta | Sin auditar | |
+| 11-01 | Especificar: sistema de autenticación | Propuesta | Falta | Solo se nombra («autenticación y roles», fase 1). Hay sesión con cookies httpOnly, renovación que rota y revoca, ingreso de la familia con un código por WhatsApp y enlaces de un solo uso (arriba): basta con contarlo. |
+| 11-02 | … roles y permisos | Propuesta | Falta | Solo se nombra. Están los perfiles cerrados en tres capas (Sección 12) y su descripción en [perfiles y permisos](../perfiles-y-permisos.md). |
+| 11-03 | … control de acceso | Propuesta | Falta | No se especificó. Es lo mismo que 02, más el filtro por fila de la base (RLS). |
+| 11-04 | … copias de seguridad | Propuesta | Parcial | En una línea: «con respaldo automatizado», y los respaldos en el costo de cada nube. No se dijo cada cuánto, dónde ni por cuánto tiempo. Existe y se prueba: un `pg_dump` diario a almacenamiento S3 con su suma de control, 7 días de copias locales (`infra/respaldos/README.md`). **Pero no corre en ningún entorno desplegado**: staging no lo tiene, y producción no existe. |
+| 11-05 | … recuperación de información | Propuesta | Parcial | Solo de pasada: que Railway no da recuperación a un punto en el tiempo como Cloud SQL o RDS (`docs/costos-infraestructura.md:112`). La restauración existe y se prueba en una base nueva, comparando filas, permisos y políticas con el origen (`.github/workflows/ci.yml:332`). |
+| 11-06 | … protección de datos | Propuesta | Parcial | Solo de pasada: la Ley 1581 para elegir la capa de pago de Gemini y para descartar la sincronización con Google Sheets (`docs/integraciones-timu.md:268` y `:461`). No se dijo cómo se protegen los datos personales y clínicos: quién ve la historia, qué ve la aliada, la supresión de datos o las direcciones firmadas de los archivos. |
+| 11-07 | … registro de actividad | Propuesta | Falta | No se especificó. La base audita cada cambio con quién, cuándo y el antes y el después, y cada petición lleva su identificador en los registros. Solo se ve el Historial de la ficha de la familia (problema de diseño 7). |
+| 11-08 | … seguridad de la información | Propuesta | Parcial | Solo lo de WhatsApp (la firma de Meta y los enlaces de un solo uso, `docs/integraciones-timu.md:69`) y cómo compartir los accesos. Ni las cabeceras de seguridad, ni los límites de peticiones, ni la auditoría de vulnerabilidades. |
+| 11-09 | … disponibilidad del sistema | Propuesta | Parcial | El documento de costos dice qué alternativa da alta disponibilidad y que la base pequeña de Google Cloud no tiene acuerdo de nivel de servicio (`docs/costos-infraestructura.md:42` y `:91`), y el soporte promete «prioridad inmediata para caídas» (propuesta íntegra, sección F). No hay un compromiso de disponibilidad ni cómo se mide. |
+| 11-10 | … infraestructura utilizada | Propuesta | Cumple | La propuesta dijo Docker sobre AWS o DigitalOcean, y el documento de costos, después, compara AWS, Google Cloud (la recomendada) y Railway con cada componente del stack, que es el que hay. **Falta que TIMU elija**, y la propuesta nombra un proveedor (DigitalOcean) que ya no se considera: el anexo lo recoge. |
+| 11-11 | … ubicación del almacenamiento cuando sea relevante | Propuesta | Cumple | Que ningún proveedor tiene región en Colombia, la región de cada uno y lo que costaría São Paulo (`docs/costos-infraestructura.md:179`). No dice qué implica para la Ley 1581 guardar los datos fuera del país: es una pregunta legal para TIMU. |
+| 11-12 | Los datos generados y almacenados por TIMU permanecen bajo control de TIMU | Exige | Parcial | **Técnicamente, sí**: el stack es portable (Docker, PostgreSQL, cualquier S3), los datos se respaldan y se restauran enteros, y las cuentas de terceros quedan a nombre de TIMU (`docs/integraciones-timu.md:18`). **Pero hoy el código y staging están en cuentas del proveedor** (`docs/despliegue-staging.md:3` y `:20`), y dónde vivirá producción, y a nombre de quién, está por decidir. Staging solo guarda datos de demostración. |
+| 11-13 | Indicar: cómo se exportan los datos | Propuesta | Parcial | Solo como ventaja de una opción por decidir, exportar e importar archivos (`docs/integraciones-timu.md:445`). Hoy no se exporta nada de la operación desde el panel: solo el dashboard, la liquidación y los destinatarios de una campaña (9-06). El volcado del respaldo lo tiene la base entera, pero no se le dijo a TIMU. |
+| 11-14 | … en qué formatos | Propuesta | Parcial | Excel o CSV, en esa misma opción (`docs/integraciones-timu.md:439`). |
+| 11-15 | … qué sucede con la información si termina la relación contractual | Propuesta | Parcial | Se dijo que TIMU se queda con todo: la plataforma es suya, el repositorio y la base están bajo su control desde el primer día, y le basta con retirarnos el acceso (`docs/propuesta-timu-puntos-15-19.md:85`; `docs/integraciones-timu.md:18`). **Hoy no es verdad para el repositorio ni para staging**, que están en cuentas del proveedor (11-12). |
+| 11-16 | … si existe algún costo de migración o exportación | Propuesta | Falta | No se dijo. Se deduce de que no hay licencias y la plataforma es de TIMU, pero no está escrito. |
+| 11-17 | … qué información puede ser recuperada | Propuesta | Falta | No se dijo. El respaldo es de la base entera y de los archivos del almacenamiento, pero a TIMU no se le explicó qué recupera ni hasta cuándo. |
+
+**Lo que hay que decidir:**
+- 12 y 15: pasar el repositorio a una cuenta de TIMU y montar producción en cuentas suyas, como se
+  prometió, antes de que entren sus datos reales.
+- 04 y 05: que el respaldo corra en staging y que producción lo tenga desde el primer día, con su
+  frecuencia, su retención y una restauración probada.
+- 01 a 03, 06 a 09, 13, 14, 16 y 17: un documento de seguridad y datos para TIMU que diga lo que
+  ya hay. Lo de 13 y 14 necesita además construir la exportación.
+- 11: la pregunta legal sobre guardar datos fuera de Colombia, para TIMU.
 
 ## 14. Escalabilidad futura
 

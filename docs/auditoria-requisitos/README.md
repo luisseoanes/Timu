@@ -76,7 +76,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 5. Comunicación y seguimiento | 6.11, 6.16, 6.18, 6.19, 6.20, 6.21 | [bloque-5-comunicacion-y-seguimiento](bloque-5-comunicacion-y-seguimiento.md) | Auditado (2026-11-27) |
 | 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
 | 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | Auditado (2026-11-29) |
-| 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | [bloque-8-tecnicas-y-externas](bloque-8-tecnicas-y-externas.md) | En curso: 9 y 10 auditadas (2026-11-29) |
+| 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | [bloque-8-tecnicas-y-externas](bloque-8-tecnicas-y-externas.md) | En curso: 9 a 11 auditadas (2026-11-29) |
 | Anexo | Lo que prometió la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B, secciones A, C, D y E) y [lo dicho de las integraciones](../integraciones-timu.md) | por extraer | Sin extraer |
 
 ### Cómo se extraen los bloques 7, 8 y el anexo
@@ -113,7 +113,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 8 | 21 | 8 | 0 | 8 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 9 | 11 | 8 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 10 | 6 | 2 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 |
-| 11 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 |
+| 11 | 17 | 2 | 0 | 9 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 12 | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13 | 11 | 5 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 14 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 |
