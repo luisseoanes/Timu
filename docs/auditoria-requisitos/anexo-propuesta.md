@@ -76,50 +76,60 @@ las opcionales.
 
 ## C. Tecnología
 
+**Auditado el 2026-11-29.**
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| C-01 | Backend en Python con FastAPI, con documentación de la API autogenerada (OpenAPI) | Propuesta | Sin auditar | |
-| C-02 | Frontend en React con TypeScript, para el panel interno y el portal de usuarios | Propuesta | Sin auditar | |
-| C-03 | PostgreSQL, con integridad referencial entre familias, mascotas, planes, pagos e historia clínica | Propuesta | Sin auditar | |
-| C-04 | Celery con Redis para recordatorios, calendario preventivo, encuestas y seguimientos | Propuesta | Sin auditar | |
-| C-05 | WhatsApp por la Cloud API oficial de Meta, directa y sin intermediarios, con plantillas aprobadas | Propuesta | Sin auditar | |
-| C-06 | Pagos con Wompi o PayU, con webhooks para la conciliación automática | Propuesta | Sin auditar | |
-| C-07 | Rutas optimizadas con Google OR-Tools y Google Maps Platform | Propuesta | Sin auditar | |
-| C-08 | Contenedores Docker sobre un proveedor cloud (AWS o DigitalOcean), con respaldo automatizado | Propuesta | Sin auditar | |
-| C-09 | Repositorio de código y base de datos bajo control total de TIMU desde el primer día, sin bloqueo | Propuesta | Sin auditar | |
+| C-01 | Backend en Python con FastAPI, con documentación de la API autogenerada (OpenAPI) | Propuesta | Cumple | FastAPI, con su OpenAPI en `/api/v1/openapi.json` (`backend/app/main.py:47`), del que se generan los tipos del panel. |
+| C-02 | Frontend en React con TypeScript, para el panel interno y el portal de usuarios | Propuesta | Cumple | React con TypeScript para el panel, el portal y la clínica aliada (`frontend/`). |
+| C-03 | PostgreSQL, con integridad referencial entre familias, mascotas, planes, pagos e historia clínica | Propuesta | Cumple | PostgreSQL, y la base hace cumplir sus reglas con claves foráneas, `CHECK`, enums y triggers (4-04). |
+| C-04 | Celery con Redis para recordatorios, calendario preventivo, encuestas y seguimientos | Propuesta | Cumple | El worker y el programador con Celery y Redis llevan los recordatorios, la agenda preventiva, las encuestas y los seguimientos (`backend/app/workers/celery_app.py:53`). |
+| C-05 | WhatsApp por la Cloud API oficial de Meta, directa y sin intermediarios, con plantillas aprobadas | Propuesta | Cumple | La Cloud API de Meta, con plantillas aprobadas (6.19-01, 6.19-02 y 6.19-07). Deja de ser directa si TIMU elige la coexistencia, que pide un socio de Meta (9-01). |
+| C-06 | Pagos con Wompi o PayU, con webhooks para la conciliación automática | Propuesta | Parcial | Wompi, con sus webhooks validados y la conciliación de lo pendiente (`backend/app/integrations/payments.py`). **PayU no está** (3-10). |
+| C-07 | Rutas optimizadas con Google OR-Tools y Google Maps Platform | Propuesta | Cumple | OR-Tools en el worker y la matriz de tiempos de Google (`backend/app/integrations/routing.py` y `mapas.py`). Con la clave de TIMU, la matriz fallaría (I-20). |
+| C-08 | Contenedores Docker sobre un proveedor cloud (AWS o DigitalOcean), con respaldo automatizado | Propuesta | Parcial | Contenedores Docker, sí. Pero staging corre en Railway, el documento de costos recomienda Google Cloud y producción no existe (11-10); y el respaldo automatizado existe sin correr en ningún entorno desplegado (11-04). |
+| C-09 | Repositorio de código y base de datos bajo control total de TIMU desde el primer día, sin bloqueo | Propuesta | Contradice | **No es verdad**: el repositorio y staging, con su base, están en cuentas del proveedor (11-12 y 11-15; problema de diseño 15). |
 
 ## D. Implementación
 
+**Auditado el 2026-11-29.**
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| D-01 | Fase 1: familias, mascotas y usuarios, cartera y pagos recurrentes, planes grupales, programación de servicios, estados, WhatsApp (mensajería base), autenticación y roles | Propuesta | Sin auditar | |
-| D-02 | Fase 2: rutas domiciliarias y su optimización, servicios preventivos, autorización preventiva, gestión clínica veterinaria, carnet digital y clínicas aliadas | Propuesta | Sin auditar | |
-| D-03 | Fase 3: portal de usuarios, consulta de historia, autogestión de servicios, pagos en línea, encuestas, seguimiento post atención, segmentación y campañas | Propuesta | Sin auditar | |
-| D-04 | Fase 4: dashboard gerencial, automatizaciones transversales adicionales, apoyo de IA en la atención comercial y virtual, migración final de datos, pruebas integradas y estabilización | Propuesta | Sin auditar | |
-| D-05 | Al cierre de cada fase, entrega funcional en un ambiente de pruebas, validación conjunta con TIMU y ajustes antes de pasar a producción | Propuesta | Sin auditar | |
+| D-01 | Fase 1: familias, mascotas y usuarios, cartera y pagos recurrentes, planes grupales, programación de servicios, estados, WhatsApp (mensajería base), autenticación y roles | Propuesta | Parcial | Los módulos de la fase existen, pero los pagos recurrentes no se pueden usar, porque ninguna pantalla guarda una tarjeta (9-05), y qué es un plan grupal está por decidir (6.3). |
+| D-02 | Fase 2: rutas domiciliarias y su optimización, servicios preventivos, autorización preventiva, gestión clínica veterinaria, carnet digital y clínicas aliadas | Propuesta | Cumple | Los seis existen: rutas y su optimización, preventivos, la autorización preventiva (sin formulario, 6.9-01), lo clínico, el carnet y las clínicas aliadas. Lo que cumple cada uno, en su bloque. |
+| D-03 | Fase 3: portal de usuarios, consulta de historia, autogestión de servicios, pagos en línea, encuestas, seguimiento post atención, segmentación y campañas | Propuesta | Cumple | Los ocho existen: portal, historia, autogestión, pagos en línea, encuestas, seguimiento, segmentos y campañas. |
+| D-04 | Fase 4: dashboard gerencial, automatizaciones transversales adicionales, apoyo de IA en la atención comercial y virtual, migración final de datos, pruebas integradas y estabilización | Propuesta | Parcial | El dashboard, el motor de reglas, la IA y las pruebas integradas contra el stack existen. **La migración final de datos no** (Sección 10). |
+| D-05 | Al cierre de cada fase, entrega funcional en un ambiente de pruebas, validación conjunta con TIMU y ajustes antes de pasar a producción | Propuesta | Parcial | El ambiente de pruebas existe: staging se despliega solo con cada empuje en verde ([despliegue de staging](../despliegue-staging.md)). **La validación conjunta con TIMU no se ha hecho**: la auditoría empezó para llegar a ella ([README](README.md)). |
 
 ## E. Capacitación
 
+**Auditado el 2026-11-29.**
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| E-01 | Cuatro sesiones de capacitación de dos horas, una al cierre de cada fase | Propuesta | Sin auditar | |
-| E-02 | Manual de usuario por perfil: administrador, comercial, operaciones y personal médico | Propuesta | Sin auditar | |
-| E-03 | Guías en video de los flujos principales | Propuesta | Sin auditar | |
-| E-04 | Acompañamiento de dos semanas después de la puesta en producción de cada fase | Propuesta | Sin auditar | |
+| E-01 | Cuatro sesiones de capacitación de dos horas, una al cierre de cada fase | Propuesta | Por decidir | No consta en el repositorio. Lo dice el usuario. |
+| E-02 | Manual de usuario por perfil: administrador, comercial, operaciones y personal médico | Propuesta | Falta | Es un entregable pendiente: lo dicen la propia propuesta podada (`docs/propuesta-timu-puntos-15-19.md:9`) y [lo que falta en el código](../pendiente-en-el-codigo.md) (fila de la sección E). Tampoco hay ayuda dentro de la plataforma (13-02). |
+| E-03 | Guías en video de los flujos principales | Propuesta | Por decidir | No consta en el repositorio ninguna guía en video. Si no se grabó ninguna, es Falta. |
+| E-04 | Acompañamiento de dos semanas después de la puesta en producción de cada fase | Propuesta | Por decidir | Producción no existe todavía: se cumple o no al salir cada fase. |
 
 ## Modelo económico: lo que se da por incluido
 
+**Auditado el 2026-11-29.**
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| M-01 | Integraciones incluidas en el precio: WhatsApp, pasarela de pago y calendario | Propuesta | Sin auditar | |
-| M-02 | Migración de información incluida en el precio | Propuesta | Sin auditar | |
-| M-03 | Capacitación incluida en el precio | Propuesta | Sin auditar | |
+| M-01 | Integraciones incluidas en el precio: WhatsApp, pasarela de pago y calendario | Propuesta | Parcial | WhatsApp y la pasarela están construidas (9-01 y 9-05). **El calendario no**: está por decidir y no hay nada hecho (9-04). |
+| M-02 | Migración de información incluida en el precio | Propuesta | Falta | No hay nada construido, y el plan no se le ha dado a TIMU (Sección 10). |
+| M-03 | Capacitación incluida en el precio | Propuesta | Por decidir | Depende de E-01, E-03 y E-04. Lo que ya se sabe es que el manual por perfil falta (E-02). |
 
 ## Sección 18: el resultado esperado
 
+**Auditado el 2026-11-29.**
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| R-01 | Una plataforma que permita recorrer el ciclo completo (captar, convertir, afiliar, gestionar, prevenir, atender, hacer seguimiento, medir y fidelizar) de forma integrada desde la primera fase (sección 18) | Propuesta | Sin auditar | |
+| R-01 | Una plataforma que permita recorrer el ciclo completo (captar, convertir, afiliar, gestionar, prevenir, atender, hacer seguimiento, medir y fidelizar) de forma integrada desde la primera fase (sección 18) | Propuesta | Parcial | 2-01 y 5-11: los componentes existen y comparten datos, eventos y reglas, pero cuatro problemas de diseño los dejan sin conectar (1, 3, 12 y 13). |
 
 ## Integraciones para TIMU
 

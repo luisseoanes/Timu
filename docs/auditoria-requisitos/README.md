@@ -77,7 +77,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
 | 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | Auditado (2026-11-29) |
 | 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | [bloque-8-tecnicas-y-externas](bloque-8-tecnicas-y-externas.md) | Auditado (2026-11-29) |
-| Anexo | Lo que se le prometió a TIMU: la [propuesta](../propuesta-timu-puntos-15-19.md) (A a E, tabla B, modelo económico y sección 18), [las integraciones](../integraciones-timu.md) y las promesas fechadas | [anexo-propuesta](anexo-propuesta.md) | En curso: A y B auditadas (2026-11-29) |
+| Anexo | Lo que se le prometió a TIMU: la [propuesta](../propuesta-timu-puntos-15-19.md) (A a E, tabla B, modelo económico y sección 18), [las integraciones](../integraciones-timu.md) y las promesas fechadas | [anexo-propuesta](anexo-propuesta.md) | En curso: la propuesta auditada (2026-11-29) |
 
 ### Cómo se extraen los bloques 7, 8 y el anexo
 
@@ -119,7 +119,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 12 | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13 | 11 | 5 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 14 | 13 | 11 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Anexo | 92 | 10 | 0 | 19 | 0 | 4 | 0 | 0 | 1 | 58 |
+| Anexo | 92 | 18 | 0 | 26 | 2 | 5 | 0 | 0 | 5 | 36 |
 
 De las «Falta», 5 son obligaciones opcionales, que no incumplen el documento: 6.11-04, 05, 07 y 09
 (lo que el bot comercial no pregunta) y 14-02 (la PWA). También es opcional una «Parcial»: 14-12.
