@@ -48,14 +48,36 @@ externos, las redes sociales y las demás herramientas están por decidir, y no 
 
 ## 10. Migración de información
 
+**Auditado el 2026-11-29.** Como la 9, pide indicar: se audita contra la propuesta íntegra y el
+documento de integraciones.
+
+**Lo que hay:**
+- **La propuesta dice dos cosas**: que la migración va en el precio («Migración de información:
+  Incluido en la implementación inicial», en su modelo económico) y que la «migración final de
+  datos» es de la fase 4 (`docs/propuesta-timu-puntos-15-19.md:96`). El documento de integraciones
+  la nombra como un beneficio de importar hojas de cálculo en Excel o CSV (apartado 4.4) y de
+  reemplazar las herramientas externas (4.7), las dos por decidir.
+- **No hay nada construido**: ningún script ni pantalla importa datos de TIMU
+  (`backend/scripts/` solo siembra catálogos y datos de demostración). Lo que falta está en [lo
+  que falta en el código](../pendiente-en-el-codigo.md): el mapeo campo a campo, dos corridas de
+  prueba con los conteos cuadrados y un plan de reversa, pendientes de que TIMU entregue sus datos.
+  Nada de eso se le dijo a TIMU.
+
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 10-01 | Indicar: si puede realizar migración de datos | Propuesta | Sin auditar | |
-| 10-02 | … qué formatos soporta | Propuesta | Sin auditar | |
-| 10-03 | … qué información puede migrarse | Propuesta | Sin auditar | |
-| 10-04 | … qué proceso utilizará | Propuesta | Sin auditar | |
-| 10-05 | … qué costo tiene | Propuesta | Sin auditar | |
-| 10-06 | … cómo garantiza integridad de la información | Propuesta | Sin auditar | |
+| 10-01 | Indicar: si puede realizar migración de datos | Propuesta | Cumple | Sí, incluida y en la fase 4 (propuesta íntegra, modelo económico; `docs/propuesta-timu-puntos-15-19.md:96`). Lo prometido se audita en el anexo: hoy no hay nada construido. |
+| 10-02 | … qué formatos soporta | Propuesta | Parcial | Solo de pasada: «exportar e importar archivos (Excel o CSV)», como opción por decidir de las hojas de cálculo (`docs/integraciones-timu.md:439`). No dice qué pasa con lo que no está en una hoja: la plataforma externa de las tareas de cobro (6.2) o el programa en que lleven hoy la historia clínica (pregunta de la cuarta tanda). |
+| 10-03 | … qué información puede migrarse | Propuesta | Falta | No se dijo: ni familias, ni mascotas, ni contratos, ni cartera, ni historia clínica, ni preventivos. Y una parte no tendría dónde entrar sin cambiar la plataforma: lo que la mascota recibió antes de afiliarse no tiene cómo registrarse (problema de diseño 3), así que el historial preventivo de las familias de hoy no se puede migrar por la plataforma. |
+| 10-04 | … qué proceso utilizará | Propuesta | Falta | No se dijo. El proceso existe solo como nota interna ([lo que falta en el código](../pendiente-en-el-codigo.md), fila de la Sección 10). |
+| 10-05 | … qué costo tiene | Propuesta | Cumple | «Incluido en la implementación inicial» (propuesta íntegra, modelo económico). |
+| 10-06 | … cómo garantiza integridad de la información | Propuesta | Falta | No se dijo. Lo que la garantizaría ya existe en parte (la base rechaza un dato que rompe sus reglas: catálogos, estados, únicos, [estándares de calidad](../estandares-calidad.md)) y en parte es la nota interna (los conteos cuadrados y la reversa), pero a TIMU no se le explicó. |
+
+**Lo que hay que decidir:**
+- 02 a 04 y 06: escribirle a TIMU el plan de migración (qué datos, de qué fuentes y formatos, con
+  qué proceso y cómo se comprueba), y pedirle el inventario de lo que usa hoy, que ya está en su
+  lista de pendientes.
+- 03: cómo entra lo preventivo que la mascota recibió antes de afiliarse (con el problema de
+  diseño 3), antes de migrar.
 
 ## 11. Seguridad y propiedad de los datos
 

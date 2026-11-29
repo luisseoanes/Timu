@@ -76,7 +76,7 @@ Por dependencia, no por número: lo que todo lo demás usa va primero.
 | 5. Comunicación y seguimiento | 6.11, 6.16, 6.18, 6.19, 6.20, 6.21 | [bloque-5-comunicacion-y-seguimiento](bloque-5-comunicacion-y-seguimiento.md) | Auditado (2026-11-27) |
 | 6. Clínicas aliadas | 6.22 | [bloque-6-clinicas-aliadas](bloque-6-clinicas-aliadas.md) | Auditado (2026-11-29) |
 | 7. Transversales | 7, 8, 12, 13 | [bloque-7-transversales](bloque-7-transversales.md) | Auditado (2026-11-29) |
-| 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | [bloque-8-tecnicas-y-externas](bloque-8-tecnicas-y-externas.md) | En curso: 9 auditada (2026-11-29) |
+| 8. Técnicas y externas | 9, 10, 11, 14, y 2 a 5 | [bloque-8-tecnicas-y-externas](bloque-8-tecnicas-y-externas.md) | En curso: 9 y 10 auditadas (2026-11-29) |
 | Anexo | Lo que prometió la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B, secciones A, C, D y E) y [lo dicho de las integraciones](../integraciones-timu.md) | por extraer | Sin extraer |
 
 ### Cómo se extraen los bloques 7, 8 y el anexo
@@ -112,7 +112,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 7 | 11 | 2 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 8 | 21 | 8 | 0 | 8 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 9 | 11 | 8 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 10 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
+| 10 | 6 | 2 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 |
 | 11 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 |
 | 12 | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13 | 11 | 5 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -149,12 +149,13 @@ suyos o amplía los que ya están.
    afiliación no pregunta lo preventivo y el calendario no sabe qué recibió ya la mascota; y
    `POST /formularios/familia` no lo alimenta nadie. Lo que la mascota recibió fuera (otra clínica,
    antes de afiliarse) no tiene cómo registrarse: aplicarlo pide una autorización para algo ya
-   hecho, y cancelarlo termina su serie. Y el formulario con el que TIMU pide autorizar un
+   hecho, y cancelarlo termina su serie. Por lo mismo, el historial preventivo de las familias de
+   hoy no se podrá migrar por la plataforma. Y el formulario con el que TIMU pide autorizar un
    preventivo no existe: la familia agenda en el portal o le dice al equipo. Sin lo preventivo de
    la afiliación, a todo adulto se le programa cada refuerzo el día que se afilia, y al día
    siguiente su carnet, también el que verifica un tercero, lo dice vencido (reproducido el
-   2026-11-27). Obligaciones: 6.1-27, 6.12-06, 6.8-06, 6.9-01, 6.13-01 a 6.13-06, 6.15-06 y
-   13-05.
+   2026-11-27). Obligaciones: 6.1-27, 6.12-06, 6.8-06, 6.9-01, 6.13-01 a 6.13-06, 6.15-06,
+   10-03 y 13-05.
 4. **Lo automático le habla a la familia, no al equipo.** La cartera le escribe sola a la familia
    (avisos de mora, congelamiento, reactivación), pero al equipo no le crea tareas ni alertas: la
    mora de una familia sin tarjeta no deja ninguna tarea, el motor no deja que una regla de cartera
