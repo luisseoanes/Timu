@@ -228,6 +228,20 @@ suyos o amplía los que ya están.
    un peludo. Y no renovar solo impide agendar: la familia con el plan vencido sigue recibiendo
    cuotas, cobros y avisos de mora. Como renovar no deja un registro propio, el dashboard tampoco
    puede contar las renovaciones hechas. Obligaciones: 6.4-03, 6.4-04, 6.4-06, 6.3-04 y 8-11.
+   Visto al decidir (2026-11-30): cambiar una tarifa sobrescribe su valor
+   (`backend/app/modules/planes/service.py:92`), así que hoy no hay lista anterior que conservar.
+   **Decidido el 2026-11-30**, con el usuario:
+   - **La lista de precios tiene vigencia**: cambiar un precio crea una lista nueva, y el contrato
+     cotiza con la suya hasta que renueva. Un peludo nuevo entra con la del contrato (provisional).
+   - **Renovar aplica una regla editable** (lista vigente, porcentaje o conservar; la inicial, lista
+     vigente, provisional hasta la respuesta 6), enseña lo que paga y lo que pagará antes de
+     confirmar, rige desde la siguiente cuota, queda registrada, cierra su tarea y se cuenta en el
+     dashboard (8-11). Ninguna renovación sube el precio sola.
+   - **Quien no renueva y sigue al día conserva el servicio** (provisional hasta la 7), con tarea a
+     Comercial y vista de vencidas sin renovar: cobrar lo que no se da no lo pide ningún requisito.
+   - **El retiro de un peludo es una regla** (desde la siguiente cuota o con ajuste prorrateado; la
+     inicial, la de hoy, provisional hasta la 9), y el alta desde el panel usa la misma que la del
+     portal. 6.3 sigue «Por decidir» hasta la 8.
 7. **Lo que se registra no se ve.** La base guarda cada aviso de mora con su regla, cada cambio
    de valor de un contrato (`cambios_plan`) y la auditoría de cada cambio del contrato, pero
    ninguna pantalla ni ruta los lee: el Historial de la familia solo muestra los cambios de su
