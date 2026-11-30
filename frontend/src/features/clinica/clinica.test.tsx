@@ -11,6 +11,7 @@ import type { EntradaHistoria } from './api'
 import { FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
+import { obligacion } from '@/test/obligacion'
 
 const API = '*/api/v1'
 const LUNA = FAMILIA.mascotas![0]!
@@ -69,7 +70,7 @@ describe('Historia clínica de una mascota', () => {
     expect(screen.queryByRole('link', { name: /nueva consulta/i })).not.toBeInTheDocument()
   })
 
-  it('una consulta nueva empieza con la plantilla y nace al dejar el motivo', async () => {
+  it('una consulta nueva empieza con la plantilla y nace al dejar el motivo', obligacion('6.14-03'), async () => {
     let enviado: Record<string, unknown> | null = null
     server.use(
       comoMedico,

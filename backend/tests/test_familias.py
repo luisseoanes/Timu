@@ -51,6 +51,7 @@ async def _crear(client: AsyncClient, headers, **cambios) -> dict:
     return resp.json()
 
 
+@pytest.mark.obligacion("6.1-01", "6.1-02")
 async def test_crear_y_listar_familia(client: AsyncClient, headers):
     creada = await _crear(client, headers)
     assert creada["estado"] == "prospecto"
@@ -141,6 +142,7 @@ async def test_ciudad_se_guarda_con_nombre_canonico(client: AsyncClient, headers
     assert creada["ciudad"] == "Bogotá"
 
 
+@pytest.mark.obligacion("6.1-17")
 async def test_especie_fuera_del_catalogo(client: AsyncClient, headers):
     resp = await client.post(
         "/api/v1/familias",
@@ -163,6 +165,7 @@ async def test_especie_fuera_del_catalogo(client: AsyncClient, headers):
 # --- 6.1 Ficha, baja logica e historial -------------------------------------------------
 
 
+@pytest.mark.obligacion("6.1-01")
 async def test_baja_logica_oculta_pero_conserva(client: AsyncClient, headers):
     familia = await _crear(client, headers)
     resp = await client.post(
@@ -183,6 +186,7 @@ async def test_baja_logica_oculta_pero_conserva(client: AsyncClient, headers):
     assert editar.status_code == 422
 
 
+@pytest.mark.obligacion("6.1-08")
 async def test_historial_de_estados(client: AsyncClient, headers):
     familia = await _crear(client, headers)
     url = f"/api/v1/familias/{familia['id']}"
@@ -220,6 +224,7 @@ async def test_operaciones_no_cambia_estado_de_afiliacion(client: AsyncClient, d
 # --- 6.1 Mascotas -----------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.1-04", "6.1-16", "6.1-21")
 async def test_ciclo_de_mascota(client: AsyncClient, headers):
     familia = await _crear(client, headers)
     nueva = await client.post(
@@ -253,6 +258,7 @@ async def test_ciclo_de_mascota(client: AsyncClient, headers):
     }
 
 
+@pytest.mark.obligacion("6.1-15")
 async def test_mascota_no_cambia_de_familia(client: AsyncClient, headers):
     familia = await _crear(client, headers)
     mascota_id = familia["mascotas"][0]["id"]
@@ -264,6 +270,7 @@ async def test_mascota_no_cambia_de_familia(client: AsyncClient, headers):
     assert resp.json()["familia_id"] == familia["id"]
 
 
+@pytest.mark.obligacion("6.1-19")
 async def test_fecha_de_nacimiento_futura(client: AsyncClient, headers):
     familia = await _crear(client, headers)
     resp = await client.post(
@@ -402,6 +409,7 @@ def test_url_firmada_con_el_host_que_ve_el_navegador(monkeypatch, almacenamiento
 # --- 6.7 Geocodificacion ----------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.1-05")
 async def test_guardar_direccion_programa_geocodificacion(client: AsyncClient, headers, tareas):
     familia = await _crear(client, headers, direccion="Cra 7 # 72-41")
     assert await tareas.de("familias.geocodificar") == [(familia["id"],)]
@@ -832,6 +840,7 @@ CONSERVAN_DATOS = {
 }
 
 
+@pytest.mark.obligacion("4-02")
 async def test_anonimizar_no_deja_datos_personales(client: AsyncClient, db, headers, tareas):
     familia, portal = await _familia_con_rastro(db)
     resp = await client.post(f"/api/v1/familias/{familia.id}/anonimizar", headers=headers)
@@ -962,6 +971,7 @@ def _contacto(n: int, **cambios) -> dict:
     return {"nombre": f"Contacto {n}", "telefono": f"30011122{n:02d}", **cambios}
 
 
+@pytest.mark.obligacion("6.1-02")
 async def test_contactos_adicionales_como_mucho_tres_y_la_baja_libera_su_lugar(
     client: AsyncClient, db, headers
 ):

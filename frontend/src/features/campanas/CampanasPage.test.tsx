@@ -9,6 +9,7 @@ import { sesionDe } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { CampanaRead } from '@/types'
+import { obligacion } from '@/test/obligacion'
 
 // Sección 12: esta pantalla se prueba con el perfil que la usa (docs/perfiles-y-permisos.md).
 beforeEach(() => server.use(sesionDe('comercial')))
@@ -129,7 +130,7 @@ describe('CampanasPage', () => {
     expect(titulo.closest('section')).toHaveAccessibleName('Campaña abierta')
   })
 
-  it('Atención ve las respuestas con sus fichas; Gerencia, la satisfacción del mes sin fichas', async () => {
+  it('Atención ve las respuestas con sus fichas; Gerencia, la satisfacción del mes sin fichas', obligacion(['6.20-04', '6.21-07']), async () => {
     server.use(
       sesionDe('atencion_cliente'),
       ...base,

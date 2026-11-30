@@ -173,6 +173,7 @@ def test_accion_debe_corresponder_al_evento():
     assert validar_accion("plan.cambio", {"tipo": "rechazar", "motivo": "x"})["tipo"] == "rechazar"
 
 
+@pytest.mark.obligacion("3-06", "7-11", "14-10")
 async def test_regla_nueva_opera_sin_desplegar(client: AsyncClient, db, headers):
     """El criterio de Seccion 7: una regla creada por API cambia el resultado de inmediato."""
     antes = await db.run_sync(service.primera, _mora(3))
@@ -219,6 +220,7 @@ async def test_regla_nueva_opera_sin_desplegar(client: AsyncClient, db, headers)
     assert creada["retirada"] is None
 
 
+@pytest.mark.obligacion("7-11")
 async def test_una_regla_de_un_evento_retirado_dice_por_que(client: AsyncClient, db, headers):
     db.add(
         Regla(
@@ -315,6 +317,7 @@ async def planes(db):
     await db.flush()
 
 
+@pytest.mark.obligacion("7-11")
 def test_cada_evento_declara_su_contexto_y_cada_campo_tiene_nombre():
     """El editor ofrece cada campo por su nombre: uno sin nombre saldria como su ruta."""
     assert CONTEXTOS.keys() == motor.EVENTOS.keys()

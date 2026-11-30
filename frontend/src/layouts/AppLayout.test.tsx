@@ -8,6 +8,7 @@ import { AppLayout } from './AppLayout'
 import { sesionDe, USUARIO_ADMIN } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
+import { obligacion } from '@/test/obligacion'
 
 function Ubicacion() {
   const l = useLocation()
@@ -61,7 +62,7 @@ describe('AppLayout en escritorio', () => {
     expect(textos(within(mas).getAllByRole('menuitem'))).toEqual(['Aliadas'])
   })
 
-  it('un médico ve solo lo suyo: ni familias, ni cartera, ni comercial, ni administración', async () => {
+  it('un médico ve solo lo suyo: ni familias, ni cartera, ni comercial, ni administración', obligacion('12-07'), async () => {
     comoMedico()
     abrir()
     const nav = await screen.findByRole('navigation', { name: 'Módulos' })

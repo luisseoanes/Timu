@@ -87,6 +87,7 @@ async def _visita(db, mascota_id) -> str:
 
 
 # --- 6.14 Historia firmada y versiones ---------------------------------------------------
+@pytest.mark.obligacion("6.14-02")
 async def test_firmada_no_se_edita_se_corrige_con_version(client, equipo, mascota_id):
     firmada = await _firmada(client, equipo, mascota_id)
     url = f"/api/v1/clinica/historias/{firmada['id']}"
@@ -119,6 +120,7 @@ async def test_firmada_no_se_edita_se_corrige_con_version(client, equipo, mascot
     assert {e["estado"] for e in completa} == {"firmada", "corregida"}
 
 
+@pytest.mark.obligacion("6.14-05")
 async def test_firmar_exige_diagnostico(client, equipo, mascota_id):
     entrada = await _entrada(client, equipo, mascota_id)
     resp = await client.post(
@@ -339,6 +341,7 @@ async def test_el_uso_de_una_plantilla_cuenta_las_consultas_firmadas_y_vigentes(
 # --- 6.14 Permisos -----------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.14-01")
 async def test_solo_el_medico_escribe(client, equipo, mascota_id):
     for perfil in ("op", "admin"):
         resp = await client.post(
@@ -349,6 +352,7 @@ async def test_solo_el_medico_escribe(client, equipo, mascota_id):
         assert resp.status_code == 403, perfil
 
 
+@pytest.mark.obligacion("6.1-25", "6.14-01", "6.17-03")
 async def test_solo_el_personal_medico_lee_la_historia(client, equipo, mascota_id):
     """Seccion 12 (docs/perfiles-y-permisos.md): la historia clinica es del medico; operaciones y
     administracion ya no leen ni un resumen."""
@@ -360,6 +364,7 @@ async def test_solo_el_personal_medico_lee_la_historia(client, equipo, mascota_i
     assert completa["notas_internas"] == "Ojo"
 
 
+@pytest.mark.obligacion("6.14-01")
 async def test_el_medico_busca_la_mascota_sin_abrir_familias(client, db, equipo, mascota_id):
     """6.14 La historia es del medico, que no tiene Familias (Seccion 12). Antes, «Abrir una
     historia clinica» buscaba en /familias y le daba 403: el buscador salia vacio en silencio."""
@@ -395,6 +400,7 @@ async def test_el_medico_busca_la_mascota_sin_abrir_familias(client, db, equipo,
     assert vacia.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
 
 
+@pytest.mark.obligacion("6.1-25", "6.17-03")
 async def test_la_historia_dice_de_quien_es_la_mascota(client, db, equipo, mascota_id):
     mascota = await db.get(Mascota, mascota_id)
     familia = await db.get(Familia, mascota.familia_id)
@@ -418,6 +424,7 @@ async def test_buscar_mascotas_es_del_medico(client, equipo):
 # --- 6.14 Adjuntos -----------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.14-10", "6.14-13")
 async def test_adjunto_solo_por_url_firmada_y_con_permiso(
     client, equipo, mascota_id, almacenamiento
 ):
@@ -440,6 +447,7 @@ async def test_adjunto_solo_por_url_firmada_y_con_permiso(
     assert abierto.status_code == 200 and "firma=" in abierto.json()["url"]
 
 
+@pytest.mark.obligacion("6.14-13")
 async def test_adjunto_rechaza_tipo_no_permitido(client, equipo, mascota_id):
     entrada = await _entrada(client, equipo, mascota_id)
     resp = await client.post(
@@ -496,6 +504,7 @@ async def _respuesta_aprobada(client, equipo) -> None:
     assert aprobada.json()["estado"] == "aprobada"
 
 
+@pytest.mark.obligacion("6.17-08")
 async def test_respuesta_con_variables_mal_declaradas(client, equipo):
     mala = {**RESPUESTA, "variables": ["solo_una"]}
     resp = await client.post(
@@ -504,6 +513,7 @@ async def test_respuesta_con_variables_mal_declaradas(client, equipo):
     assert resp.status_code == 422
 
 
+@pytest.mark.obligacion("6.17-01", "6.17-04", "6.17-05")
 async def test_ciclo_virtual_queda_en_la_historia(client, db, equipo, mascota_id):
     solicitud = (
         await client.post(
@@ -542,6 +552,7 @@ async def test_ciclo_virtual_queda_en_la_historia(client, db, equipo, mascota_id
     assert "observa a Kira" in entrada.tratamiento
 
 
+@pytest.mark.obligacion("6.17-05", "6.17-07")
 async def test_respuesta_virtual_va_por_texto_si_la_ventana_esta_abierta(
     client, db, equipo, mascota_id
 ):
@@ -566,6 +577,7 @@ async def test_respuesta_virtual_va_por_texto_si_la_ventana_esta_abierta(
     assert mensaje.plantilla is None and "observa a Kira" in mensaje.contenido
 
 
+@pytest.mark.obligacion("6.17-01")
 async def test_cola_prioriza_lo_urgente(client, equipo, mascota_id):
     for prioridad in ("baja", "alta", "media"):
         await client.post(
@@ -581,6 +593,7 @@ async def test_cola_prioriza_lo_urgente(client, equipo, mascota_id):
     assert [s["prioridad"] for s in cola] == ["alta", "media", "baja"]
 
 
+@pytest.mark.obligacion("6.17-01")
 async def test_virtual_requiere_plan_vigente(client, db, equipo):
     familia = await db.run_sync(fabricas.familia)
     mascota_id = familia.mascotas[0].id
@@ -605,6 +618,7 @@ def test_vista_por_rol():
 # --- R2-PAN-07 La consulta es el registro de la visita ----------------------------------------
 
 
+@pytest.mark.obligacion("6.14-04")
 async def test_firmar_la_consulta_de_la_visita_registra_los_pasos_del_servicio(
     client, db, equipo, mascota_id
 ):
@@ -641,6 +655,7 @@ async def test_firmar_la_consulta_de_la_visita_registra_los_pasos_del_servicio(
     await db.run_sync(servicios.cambiar_estado, servicio, EstadoServicio.COMPLETADO)
 
 
+@pytest.mark.obligacion("6.14-06")
 async def test_sin_tratamiento_el_plan_del_servicio_sigue_pendiente(client, db, equipo, mascota_id):
     """Lo que la consulta no dice no se inventa: sin tratamiento, la visita no se cierra."""
     servicio_id = await _visita(db, mascota_id)
@@ -699,6 +714,7 @@ async def test_la_consulta_no_se_enlaza_al_servicio_de_otra_mascota(client, db, 
     assert resp.json()["detail"] == "El servicio no es de esta mascota"
 
 
+@pytest.mark.obligacion("12-07")
 async def test_cada_profesional_ve_sus_borradores(client, equipo, mascota_id):
     """El trabajo pendiente de quien abre Clinica: sus consultas sin firmar, no las de otros."""
     propia = await _entrada(client, equipo, mascota_id)

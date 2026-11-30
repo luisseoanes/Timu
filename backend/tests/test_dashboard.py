@@ -105,6 +105,7 @@ async def _calcular(db, ciudad=None, codigos=None):
 # --- Seccion 8 Indicadores ---------------------------------------------------------------
 
 
+@pytest.mark.obligacion("8-01", "8-09", "8-10", "8-13", "8-17", "8-18")
 async def test_indicadores_del_periodo(db, operacion):
     i = await _calcular(db)
     assert (i["afiliaciones"], i["retiros"]) == (3, 1)
@@ -116,11 +117,13 @@ async def test_indicadores_del_periodo(db, operacion):
     assert i["cumplimiento_rutas"]["puntualidad"] == 1.0
 
 
+@pytest.mark.obligacion("8-09")
 async def test_filtro_por_ciudad(db, operacion):
     i = await _calcular(db, ciudad="Cali", codigos=["afiliaciones", "retiros", "recaudo"])
     assert i == {"afiliaciones": 2, "retiros": 0, "recaudo": 45_000.0}
 
 
+@pytest.mark.obligacion("8-12")
 async def test_mora_al_cierre(db):
     await fabricas.afiliada(db, HOY - timedelta(days=40), telefono="+573001000009")
     await db.run_sync(cartera.generar_cuotas, HOY)
@@ -128,6 +131,7 @@ async def test_mora_al_cierre(db):
     assert i["mora"]["contratos_en_mora"] == 1 and i["mora"]["saldo_vencido"] > 0
 
 
+@pytest.mark.obligacion("8-12")
 async def test_la_mora_de_un_cierre_pasado_no_cambia_al_pagar_despues(db):
     """Una cuota vencida al cierre sigue en mora ese dia aunque se pague despues: si no, la
     serie de la evolucion mostraria los meses pasados sin mora."""
@@ -183,6 +187,7 @@ async def test_periodo_invalido(client: AsyncClient, headers):
     assert resp.status_code == 422
 
 
+@pytest.mark.obligacion("8-01")
 async def test_definiciones_documentadas(client: AsyncClient, headers):
     defs = (await client.get("/api/v1/dashboard/definiciones", headers=headers)).json()
     assert {d["codigo"] for d in defs} == set(service.INDICADORES)
@@ -202,6 +207,7 @@ async def test_el_medico_no_ve_el_dashboard(client: AsyncClient, db):
 # --- Seccion 8 Exportables y reportes ---------------------------------------------------------
 
 
+@pytest.mark.obligacion("8-01")
 async def test_exporta_csv_y_excel(client: AsyncClient, db, operacion, equipo):
     await db.commit()
     headers = await login(client, equipo[Rol.GERENCIA].email)
@@ -257,6 +263,7 @@ def test_periodo_comparable():
     )
 
 
+@pytest.mark.obligacion("8-01")
 async def test_evolucion_por_la_api(client: AsyncClient, db, operacion, equipo):
     await db.commit()
     headers = await login(client, equipo[Rol.GERENCIA].email)
@@ -283,6 +290,7 @@ async def test_evolucion_por_la_api(client: AsyncClient, db, operacion, equipo):
     assert invalido.status_code == 422
 
 
+@pytest.mark.obligacion("12-03")
 async def test_cada_perfil_ve_las_cifras_de_su_funcion(client: AsyncClient, db, operacion, equipo):
     # Seccion 12 (docs/perfiles-y-permisos.md): encima de su linea de hoy, cada perfil ve sus
     # cifras y solo esas; los exportables son de Gerencia.
@@ -344,6 +352,7 @@ def test_periodo_anterior():
     assert reportes.periodo_anterior("diaria", lunes) == (date(2026, 10, 18), date(2026, 10, 18))
 
 
+@pytest.mark.obligacion("8-01", "9-03", "I-18")
 async def test_reporte_semanal_por_correo(client: AsyncClient, db, operacion, headers, monkeypatch):
     enviados = []
     monkeypatch.setattr(

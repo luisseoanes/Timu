@@ -116,6 +116,7 @@ async def test_sin_clave_no_consulta_pero_registra(db):
     assert estado == "desactivada"
 
 
+@pytest.mark.obligacion("14-11", "I-25")
 async def test_limite_de_gasto_mensual(db, proveedor, monkeypatch):
     await _activo(db, "comercial_guion")
     # El tope minimo es US$ 1 (la base lo exige) y cada consulta cuesta 0,014: con un tope de
@@ -133,6 +134,7 @@ async def test_limite_de_gasto_mensual(db, proveedor, monkeypatch):
     assert consumo["gasto_usd"] == pytest.approx(0.028)
 
 
+@pytest.mark.obligacion("14-11", "I-25")
 async def test_administracion_cambia_el_tope_y_nunca_lo_quita(client: AsyncClient, db, admin):
     """Seccion 14 El tope lo fija Administracion sin desplegar (decidido con el usuario el
     2026-11-20): se sube o se baja, nunca se quita, y la auditoria guarda quien lo cambio."""
@@ -175,6 +177,7 @@ async def test_rechazo_y_json_invalido_no_se_usan(db, proveedor):
 # --- 6.11 Versiones y evaluacion ---------------------------------------------------------
 
 
+@pytest.mark.obligacion("14-11")
 async def test_no_se_activa_sin_pasar_la_evaluacion(client: AsyncClient, db, proveedor, headers):
     await db.run_sync(service.sembrar)
     await db.commit()
@@ -238,6 +241,7 @@ async def comerciales(db):
     await crear_usuario(db, "vende@timu.co", Rol.COMERCIAL)
 
 
+@pytest.mark.obligacion("B-30", "I-23")
 async def test_pregunta_abierta_dentro_del_guion(db, proveedor, comerciales):
     await _activo(db, "comercial_guion")
     chat = Chat(db)
@@ -251,6 +255,7 @@ async def test_pregunta_abierta_dentro_del_guion(db, proveedor, comerciales):
     assert "Planes vigentes" in proveedor.llamadas[0]["entrada"]
 
 
+@pytest.mark.obligacion("I-23")
 async def test_pregunta_fuera_del_guion_pasa_a_asesor(db, proveedor, comerciales):
     await _activo(db, "comercial_guion")
     chat = Chat(db)
@@ -270,6 +275,7 @@ async def test_sin_ia_el_bot_sigue_como_antes(db, comerciales):
 # --- 6.17 Borrador veterinario -----------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.17-09", "B-30")
 async def test_borrador_para_el_profesional_nunca_se_envia(
     client: AsyncClient, db, proveedor, tareas
 ):

@@ -10,6 +10,7 @@ import { FAMILIA, sesionDe } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { EstacionRead, LineaFamiliaRead } from '@/types'
+import { obligacion } from '@/test/obligacion'
 
 // Sección 12: esta pantalla se prueba con el perfil que la usa (docs/perfiles-y-permisos.md).
 beforeEach(() => server.use(sesionDe('atencion_cliente')))
@@ -137,7 +138,7 @@ describe('Familias con la línea de metro', () => {
     expect(parada(/^Cuota de diciembre/)).not.toHaveAttribute('data-color')
   })
 
-  it('bajo la línea quedan a la vista las mascotas con su plan y la cartera', async () => {
+  it('bajo la línea quedan a la vista las mascotas con su plan y la cartera', obligacion('6.1-07'), async () => {
     conLinea()
     abrirFicha()
     const mascotas = await screen.findByRole('region', { name: 'Mascotas' })

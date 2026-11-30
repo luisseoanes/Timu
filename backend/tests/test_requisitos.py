@@ -35,32 +35,22 @@ TIPOS = {"Exige", "Ejemplo", "Opcional", "Propuesta"}
 CUMPLEN = {"Cumple", "Equivalente"}
 ABIERTOS = {"Parcial", "Falta", "Contradice"}
 
-# Cumplen y todavia no llevan su prueba. Solo encoge: una fila que pasa a Cumple no entra aqui,
-# y al atar una se borra y se baja el tope. Quien suba el tope o cambie una por otra se salta
-# la guarda, y se ve en el diff de este fichero.
-TOPE_SIN_ATAR = 234
-SIN_ATAR = frozenset(
-    """
-    3-01 3-02 3-03 3-04 3-05 3-06 3-07 3-11 3-13 4-01 4-02 4-04 4-08 4-09 6.1-01 6.1-02 6.1-04
-    6.1-05 6.1-06 6.1-07 6.1-08 6.1-09 6.1-10 6.1-11 6.1-12 6.1-15 6.1-16 6.1-17 6.1-18 6.1-19
-    6.1-20 6.1-21 6.1-22 6.1-23 6.1-24 6.1-25 6.2-03 6.2-04 6.2-08 6.2-11 6.2-12 6.2-13 6.2-14
-    6.2-15 6.2-16 6.2-17 6.2-18 6.2-19 6.4-01 6.4-02 6.4-05 6.5-01 6.5-04 6.5-05 6.5-08 6.5-10
-    6.5-12 6.6-06 6.7-01 6.7-02 6.7-04 6.7-05 6.7-06 6.7-07 6.7-08 6.7-09 6.7-11 6.8-02 6.8-03
-    6.8-04 6.8-06 6.8-07 6.8-08 6.8-09 6.8-10 6.8-11 6.8-15 6.8-16 6.9-03 6.10-04 6.10-06
-    6.10-07 6.10-08 6.11-01 6.11-03 6.11-06 6.11-10 6.11-11 6.11-12 6.11-13 6.11-16 6.11-17
-    6.11-18 6.12-02 6.12-03 6.12-04 6.12-05 6.12-07 6.14-01 6.14-02 6.14-03 6.14-04 6.14-05
-    6.14-06 6.14-10 6.14-13 6.15-01 6.15-02 6.15-03 6.15-04 6.15-05 6.15-07 6.16-01 6.16-02
-    6.16-03 6.16-04 6.16-05 6.16-06 6.16-09 6.16-10 6.16-11 6.16-12 6.17-01 6.17-03 6.17-04
-    6.17-05 6.17-07 6.17-08 6.17-09 6.18-01 6.18-02 6.18-03 6.18-05 6.18-06 6.18-07 6.18-08
-    6.18-09 6.18-10 6.18-12 6.18-13 6.19-01 6.19-02 6.19-05 6.19-06 6.19-07 6.20-01 6.20-03
-    6.20-04 6.20-05 6.20-06 6.20-07 6.20-09 6.20-11 6.20-14 6.21-02 6.21-03 6.21-04 6.21-05
-    6.21-06 6.21-07 6.22-03 6.22-04 6.22-05 6.22-09 6.23-01 6.23-02 6.23-03 6.23-04 7-08 7-11
-    8-01 8-09 8-10 8-12 8-13 8-15 8-17 8-18 9-02 9-03 9-04 9-06 9-08 9-10 10-05 11-10 12-01
-    12-02 12-03 12-04 12-05 12-06 12-07 12-08 12-09 13-03 14-01 14-03 14-04 14-05 14-06 14-07
-    14-08 14-09 14-10 14-11 14-13 A-01 A-02 A-03 A-04 B-24 B-25 B-26 B-28 B-29 B-30 C-01 C-02
-    C-03 C-04 C-05 C-07 D-02 D-03 I-03 I-06 I-08 I-09 I-18 I-23 I-25 I-27 I-28
-    """.split()
-)
+# Cumplen y todavia no llevan su prueba, con lo que les falta. Solo encoge: una fila que pasa a
+# Cumple no entra aqui, y al atar una se borra y se baja el tope. Quien suba el tope o cambie una
+# por otra se salta la guarda, y se ve en el diff de este fichero. Empezo con 234 el 2026-11-30.
+TOPE_SIN_ATAR = 10
+SIN_ATAR = {
+    "4-09": "la afirman el CI y sus jobs (dependencias, cobertura, stack), no una prueba",
+    "6.2-17": "tiene prueba el precio; emitir cada seis meses solo se comprobo a mano",
+    "6.2-18": "tiene prueba el precio; emitir cada doce meses solo se comprobo a mano",
+    "6.11-13": "que un plan inactivo no se recomienda no lo prueba nadie; la ciudad, si",
+    "6.16-03": "la prueba del panel mira lo que se envia; filtrar por plan solo se comprobo a mano",
+    "6.18-08": "la de 6.16-03",
+    "6.20-05": "ninguna prueba llega de la respuesta a su mascota",
+    "8-15": "los indicadores se prueban con una consulta, sin ningun servicio preventivo",
+    "10-05": "lo dice la propuesta integra, que solo esta en git (416796e)",
+    "I-09": "ninguna prueba recibe una foto, un audio ni un documento",
+}
 
 
 # --- Las filas ----------------------------------------------------------------------------------
@@ -359,9 +349,10 @@ def _marcas_de_python(texto: str, nombre: str) -> tuple[list[Marca], list[str]]:
 
 
 _CADENA = r"""(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)"""
-# `it('titulo', ` o `it.each([...])('titulo', `, hasta justo antes de `obligacion(`.
+# `it('titulo', `, `it.each([...])('titulo', ` o `test(ruta.app, `, hasta justo antes de
+# `obligacion(`.
 _DETRAS_DEL_TITULO = re.compile(
-    rf"(?<![.\w])(?:it|test)(?:\.each\s*\(.{{0,3000}}?\)|\.each`[^`]*`)?\s*\(\s*{_CADENA}\s*,\s*\Z",
+    rf"(?<![.\w])(?:it|test)(?:\.each\s*\(.{{0,3000}}?\)|\.each`[^`]*`)?\s*\(\s*(?:{_CADENA}|[\w.]+)\s*,\s*\Z",
     re.S,
 )
 _ARGUMENTOS = re.compile(
@@ -478,7 +469,7 @@ def test_cada_fila_que_cumple_lleva_su_prueba():
     sueltas = [
         f"{f.sitio} {f.id}: {f.pide}"
         for f in _filas().values()
-        if f.veredicto in CUMPLEN and not f.resume and f.id not in atadas | SIN_ATAR
+        if f.veredicto in CUMPLEN and not f.resume and f.id not in atadas | SIN_ATAR.keys()
     ]
     assert sueltas == [], (
         "marca la prueba que lo afirma con su ID; una Propuesta vale tambien con el documento "
@@ -565,6 +556,7 @@ def test_la_guarda_rechaza_una_marca_de_python_que_no_puede_leer(texto: str):
         ("it(`x`, obligacion(['6.1-01', '6.1-02']), f)", [("6.1-01", None), ("6.1-02", None)]),
         ("it('x', obligacion('6.5-13', 'el texto'), f)", [("6.5-13", "el texto")]),
         ("it.each([['a', 1]])('x %s', obligacion('6.1-01'), f)", [("6.1-01", None)]),
+        ("test(ruta.app, obligacion('13-03'), async () => {})", [("13-03", None)]),
         ("  // it('x', obligacion('6.1-01'), f)", []),
         ("/*\nit('x', obligacion('6.1-01'), f)\n*/", []),
     ],

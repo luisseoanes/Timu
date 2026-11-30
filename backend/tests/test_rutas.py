@@ -31,6 +31,7 @@ H = 3600
 # --- Optimizador (sin base de datos) ----------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.7-05", "6.7-07", "6.7-11", "C-07")
 @pytest.mark.unit
 def test_optimizador_respeta_ventanas():
     # Tres visitas a 10 minutos entre si; las ventanas obligan el orden 3, 1, 2.
@@ -47,6 +48,7 @@ def test_optimizador_respeta_ventanas():
     assert plan.descartados == []
 
 
+@pytest.mark.obligacion("6.7-06")
 @pytest.mark.unit
 def test_optimizador_respeta_capacidad_y_descarta_lo_imposible():
     tiempos = [[0 if i == j else 300 for j in range(4)] for i in range(4)]
@@ -60,6 +62,7 @@ def test_optimizador_respeta_capacidad_y_descarta_lo_imposible():
     assert plan.descartados == [3]
 
 
+@pytest.mark.obligacion("6.7-09")
 @pytest.mark.unit
 def test_insercion_mas_barata_respeta_lo_recorrido():
     # Base 0, paradas 1 y 2 en linea; la nueva (3) queda entre ellas.
@@ -154,6 +157,7 @@ async def test_planificacion_se_encola_al_worker(client: AsyncClient, db, header
     assert await tareas.de("rutas.planificar") == [(resp.json()["id"],)]
 
 
+@pytest.mark.obligacion("6.7-06")
 async def test_solo_se_planea_en_ciudades_habilitadas_y_con_quien_sale_a_campo(
     client: AsyncClient, db, headers, tecnico
 ):
@@ -186,6 +190,7 @@ async def test_solo_se_planea_en_ciudades_habilitadas_y_con_quien_sale_a_campo(
     assert resp.json()["ciudad"] == "Cali"
 
 
+@pytest.mark.obligacion("6.7-01", "6.7-02", "6.7-04", "6.7-11", "I-27")
 async def test_planificar_agrupa_ordena_y_reporta_lo_que_no_cabe(db, dia_con_servicios, tecnico):
     planificacion = await _planificar(db, [tecnico.id])
     assert planificacion.estado == "lista"
@@ -204,6 +209,7 @@ async def test_planificar_agrupa_ordena_y_reporta_lo_que_no_cabe(db, dia_con_ser
     assert ruta.distancia_km > 0
 
 
+@pytest.mark.obligacion("6.7-01", "6.7-08")
 async def test_dos_tecnicos_se_reparten_la_carga(db, dia_con_servicios, tecnico, monkeypatch):
     otro = await crear_usuario(db, "tecnico2@timu.co", Rol.MEDICO)
     monkeypatch.setattr(settings, "RUTA_MAX_ATENCIONES", 2)
@@ -213,6 +219,7 @@ async def test_dos_tecnicos_se_reparten_la_carga(db, dia_con_servicios, tecnico,
     assert sorted(len(r.paradas) for r in rutas) == [1, 2]
 
 
+@pytest.mark.obligacion("6.7-07")
 async def test_planificar_avisa_la_ventana_de_llegada(db, dia_con_servicios, tecnico):
     _plantilla(db, service.PLANTILLA_VENTANA, 3)
     await _planificar(db, [tecnico.id])
@@ -261,6 +268,7 @@ async def test_sin_proveedor_se_estima(db):
 # --- 6.7 Ejecucion ----------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.7-01")
 async def test_ejecucion_mueve_el_servicio_y_cierra_la_ruta(
     client: AsyncClient, db, dia_con_servicios, tecnico, almacenamiento
 ):
@@ -342,6 +350,7 @@ async def test_no_se_llega_a_otra_parada_con_una_abierta(db, dia_con_servicios, 
 # --- 6.7 Cambios en caliente ------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.7-09")
 async def test_omitir_renumera_y_libera_el_servicio(db, dia_con_servicios, tecnico):
     await _planificar(db, [tecnico.id])
     ruta = await db.scalar(select(Ruta))
@@ -357,6 +366,7 @@ async def test_omitir_renumera_y_libera_el_servicio(db, dia_con_servicios, tecni
     assert liberado.ruta_id is None and liberado.estado == "agendado"
 
 
+@pytest.mark.obligacion("6.7-09", "6.7-11")
 async def test_agregar_inserta_donde_menos_cuesta(db, agenda, tecnico):
     s1 = await _servicio(db, CASAS[0], 9, "+573001000001")
     s3 = await _servicio(db, (3.4800, -76.5200), 13, "+573001000003")
@@ -417,6 +427,7 @@ async def test_planificacion_y_servicios_por_rutear_por_api(
     assert len(despues) < len(antes), "lo ruteado ya no esta por rutear"
 
 
+@pytest.mark.obligacion("6.7-08")
 async def test_listado_de_rutas_por_dia_ciudad_y_responsable(
     client: AsyncClient, db, headers, dia_con_servicios, tecnico
 ):
@@ -499,6 +510,7 @@ async def test_cada_parada_dice_a_quien_se_atiende_y_donde(
     }
 
 
+@pytest.mark.obligacion("6.7-01")
 async def test_en_campo_se_omite_una_parada_y_operaciones_agrega_otra(
     client: AsyncClient, db, headers, dia_con_servicios, tecnico
 ):

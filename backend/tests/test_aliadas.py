@@ -92,6 +92,7 @@ async def aliada(client: AsyncClient, db, escenario):
 # --- 6.22 Remision -----------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.22-09")
 async def test_remision_valida_y_consume_el_cupo(client, db, headers, escenario):
     resp = await _remitir(client, headers, escenario)
     assert resp.status_code == 201, resp.text
@@ -115,6 +116,7 @@ async def test_remision_valida_y_consume_el_cupo(client, db, headers, escenario)
     assert (await _remitir(client, headers, escenario)).status_code == 201
 
 
+@pytest.mark.obligacion("6.22-03")
 async def test_la_bandeja_dice_de_quien_es_cada_remision_y_cuantas_hay(
     client, db, headers, escenario
 ):
@@ -166,6 +168,7 @@ async def test_no_se_remite_con_cartera_en_mora(client, db, headers, escenario):
     assert resp.status_code == 422 and "cartera" in resp.json()["detail"]
 
 
+@pytest.mark.obligacion("6.22-05")
 async def test_sin_convenio_vigente_no_se_remite(client, db, headers, escenario):
     otra = (
         await client.post(
@@ -179,6 +182,7 @@ async def test_sin_convenio_vigente_no_se_remite(client, db, headers, escenario)
 # --- 6.22 Acceso de la aliada ------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.22-03")
 async def test_aliada_ve_lo_minimo_y_reporta(client, db, headers, escenario, aliada):
     remision = (await _remitir(client, headers, escenario)).json()
     url = f"/api/v1/aliadas/mi-clinica/remisiones/{remision['codigo'].lower()}"
@@ -212,6 +216,7 @@ async def test_aliada_ve_lo_minimo_y_reporta(client, db, headers, escenario, ali
     assert otra_vez.status_code == 422
 
 
+@pytest.mark.obligacion("6.22-04")
 async def test_la_vista_dice_si_sirve_entre_que_fechas_y_la_especie_en_palabras(
     client, db, headers, escenario, aliada
 ):
@@ -398,6 +403,7 @@ async def test_cancelar_el_contrato_corta_la_vigencia_de_las_remisiones_por_usar
     assert antes.json()["estado"] == "utilizada"
 
 
+@pytest.mark.obligacion("6.22-09")
 async def test_la_remision_sin_usar_vence_pasado_el_plazo_y_libera_el_cupo(
     client, db, headers, escenario, aliada, en_worker, monkeypatch
 ):

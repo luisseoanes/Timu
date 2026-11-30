@@ -76,6 +76,7 @@ async def _agendar(client, headers, familia: Ids, tipo="consulta_domiciliaria", 
 # --- 6.5 --------------------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.5-01", "6.5-10")
 async def test_disponibilidad_descuenta_lo_agendado(client: AsyncClient, headers, afiliada):
     params = {"fecha": str(DIA), "ciudad": "Cali", "tipo_codigo": "consulta_domiciliaria"}
     antes = (
@@ -91,6 +92,7 @@ async def test_disponibilidad_descuenta_lo_agendado(client: AsyncClient, headers
     assert [c["disponibles"] for c in despues] == [1, 0, 1, 1, 1]
 
 
+@pytest.mark.obligacion("6.5-12")
 async def test_rechaza_cupo_tomado(client: AsyncClient, db, headers, afiliada):
     assert (await _agendar(client, headers, afiliada)).status_code == 201
     otra, _ = await fabricas.afiliada(db, hoy(), telefono="+573109998877")
@@ -102,6 +104,7 @@ async def test_rechaza_cupo_tomado(client: AsyncClient, db, headers, afiliada):
     assert "cupo" in resp.json()["detail"]
 
 
+@pytest.mark.obligacion("6.5-12")
 async def test_fuera_de_franja_y_dia_bloqueado(client: AsyncClient, headers, afiliada):
     fuera = await _agendar(client, headers, afiliada, inicio=_hora(11, 30))
     assert "No hay agenda" in fuera.json()["detail"]
@@ -112,6 +115,7 @@ async def test_fuera_de_franja_y_dia_bloqueado(client: AsyncClient, headers, afi
     assert "Festivo" in bloqueado.json()["detail"]
 
 
+@pytest.mark.obligacion("6.5-12")
 async def test_no_agenda_en_el_pasado(client: AsyncClient, headers, afiliada):
     resp = await _agendar(client, headers, afiliada, inicio=_hora(9, dia=hoy() - timedelta(days=1)))
     assert resp.status_code == 422
@@ -158,6 +162,7 @@ async def test_cupo_del_beneficio(client: AsyncClient, db, headers, agenda):
 # --- 6.5 Estados, autorizacion y pasos ---------------------------------------------
 
 
+@pytest.mark.obligacion("6.5-08", "6.8-07", "6.10-06")
 async def test_ciclo_de_vacunacion(client: AsyncClient, db, headers, equipo, afiliada, tareas):
     creado = await _agendar(client, headers, afiliada, tipo="vacunacion")
     servicio = creado.json()
@@ -242,6 +247,7 @@ async def test_transicion_invalida(client: AsyncClient, headers, afiliada):
     assert "No se puede pasar de agendado a completado" in resp.json()["detail"]
 
 
+@pytest.mark.obligacion("6.10-08")
 async def test_cancelar_exige_motivo_y_libera_cupo(client: AsyncClient, headers, afiliada):
     servicio = (await _agendar(client, headers, afiliada)).json()
     url = f"/api/v1/servicios/{servicio['id']}/estado"
@@ -252,6 +258,7 @@ async def test_cancelar_exige_motivo_y_libera_cupo(client: AsyncClient, headers,
     assert (await _agendar(client, headers, afiliada)).status_code == 201
 
 
+@pytest.mark.obligacion("6.5-12", "6.10-07", "7-08")
 async def test_reprogramar_dispara_tarea_de_operaciones(client: AsyncClient, db, headers, afiliada):
     servicio = (await _agendar(client, headers, afiliada)).json()
     resp = await client.post(
@@ -268,6 +275,7 @@ async def test_reprogramar_dispara_tarea_de_operaciones(client: AsyncClient, db,
 # --- 6.6 Pendientes ---------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.6-06")
 async def test_pendiente_no_avanza_sin_autorizacion(
     client: AsyncClient, db, headers, equipo, afiliada
 ):
@@ -300,6 +308,7 @@ async def test_pendiente_no_avanza_sin_autorizacion(
     assert resuelto.json()["estado"] == "resuelto"
 
 
+@pytest.mark.obligacion("6.6-06")
 async def test_pendiente_rechazado_no_se_agenda(client: AsyncClient, db, headers, equipo, afiliada):
     servicio = (await _agendar(client, headers, afiliada)).json()
     await del_medico(db, servicio["id"], equipo[Rol.MEDICO])
@@ -631,6 +640,7 @@ async def test_franjas_se_filtran_por_ciudad_y_se_ajustan(client: AsyncClient, h
     assert inexistente.status_code == 404
 
 
+@pytest.mark.obligacion("6.5-01")
 async def test_listado_de_servicios_combina_filtros(client: AsyncClient, db, headers, afiliada):
     servicio = (await _agendar(client, headers, afiliada)).json()
     otra, _ = await fabricas.afiliada(db, hoy())
@@ -808,6 +818,7 @@ async def _familia_con_servicios(db):
     return familia.id, luna.id, max_.id
 
 
+@pytest.mark.obligacion("6.1-10", "6.1-11")
 async def test_el_resumen_separa_utilizados_y_pendientes_en_el_rango(
     client: AsyncClient, db, headers
 ):
@@ -895,6 +906,7 @@ async def test_el_listado_de_servicios_filtra_por_mascota(client: AsyncClient, d
     assert {s["mascota_id"] for s in datos["items"]} == {str(luna_id)}
 
 
+@pytest.mark.obligacion("6.5-04")
 async def test_el_listado_dice_a_quien_se_atiende(client: AsyncClient, db, headers):
     """R2-PAN-05: cada servicio trae el titular y la mascota, sin una peticion por fila."""
     familia_id, luna_id, _ = await _familia_con_servicios(db)
@@ -942,6 +954,7 @@ async def test_el_listado_filtra_los_que_siguen_abiertos(client: AsyncClient, db
 # --- 6.3 Beneficios y cupo del plan de cada peludo --------------------------------------------
 
 
+@pytest.mark.obligacion("6.5-04", "6.5-05", "6.22-04")
 async def test_la_elegibilidad_y_el_cupo_son_los_del_plan_de_cada_peludo(db):
     from app.modules.cartera import contratos
     from app.modules.servicios import service

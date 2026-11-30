@@ -71,6 +71,7 @@ async def _enviar(client, headers, **extra):
 # --- 6.19 Plantillas ---------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.19-07")
 async def test_version_nueva_vuelve_a_borrador(client: AsyncClient, headers):
     v1 = await _plantilla_aprobada(client, headers)
     v2 = await client.post(
@@ -98,6 +99,7 @@ async def test_activar_una_version_desactiva_las_demas(client: AsyncClient, db, 
     assert [(p["version"], p["activa"]) for p in todas] == [(2, True), (1, False)]
 
 
+@pytest.mark.obligacion("6.19-07")
 async def test_aprobar_el_texto_nuevo_lo_pone_en_uso(client: AsyncClient, headers):
     """6.19 Al marcar como aprobada la version mas reciente, pasa a enviarse sola y se retira la
     anterior (decidido con el usuario el 2026-11-20); aprobar una version vieja no la activa."""
@@ -134,6 +136,7 @@ async def test_aprobar_el_texto_nuevo_lo_pone_en_uso(client: AsyncClient, header
     assert [(p["version"], p["activa"]) for p in todas] == [(2, True), (1, False)]
 
 
+@pytest.mark.obligacion("6.19-07", "C-05")
 async def test_no_se_activa_sin_aprobacion(client: AsyncClient, headers):
     creada = await client.post(
         "/api/v1/comunicaciones/plantillas",
@@ -213,6 +216,7 @@ async def test_fallo_permanente_no_reintenta(client: AsyncClient, db, headers):
     assert await db.run_sync(service.procesar_envio, mensaje_id, wa) == "fallido"
 
 
+@pytest.mark.obligacion("6.1-12")
 async def test_traza_por_familia(client: AsyncClient, db, headers):
     await _plantilla_aprobada(client, headers)
     familia = await client.post(
@@ -235,6 +239,7 @@ async def test_traza_por_familia(client: AsyncClient, db, headers):
     assert traza.json()["total"] == 1
 
 
+@pytest.mark.obligacion("I-08")
 async def test_el_equipo_no_lee_los_tokens_de_los_enlaces_de_un_solo_uso(
     client: AsyncClient, db, headers
 ):
@@ -270,6 +275,7 @@ def _evento(**valor) -> dict:
     return {"entry": [{"changes": [{"value": valor}]}]}
 
 
+@pytest.mark.obligacion("I-06")
 async def test_estados_de_entrega_avanzan_sin_retroceder(client: AsyncClient, db, headers):
     await _plantilla_aprobada(client, headers)
     mensaje_id = UUID((await _enviar(client, headers)).json()["id"])
@@ -289,6 +295,7 @@ async def test_estados_de_entrega_avanzan_sin_retroceder(client: AsyncClient, db
     assert mensaje.leido_en is not None and mensaje.entregado_en is not None
 
 
+@pytest.mark.obligacion("6.19-05")
 async def test_fallo_reportado_por_meta(client: AsyncClient, db, headers):
     await _plantilla_aprobada(client, headers)
     mensaje_id = UUID((await _enviar(client, headers)).json()["id"])
@@ -342,6 +349,7 @@ def _firmar(cuerpo: bytes, secreto: str) -> str:
     return "sha256=" + hmac.new(secreto.encode(), cuerpo, hashlib.sha256).hexdigest()
 
 
+@pytest.mark.obligacion("4-08", "I-08")
 async def test_webhook_valida_firma_de_meta(client: AsyncClient, monkeypatch, tareas):
     monkeypatch.setattr(settings, "WHATSAPP_APP_SECRET", "secreto-app")
     cuerpo = json.dumps(_evento(statuses=[])).encode()
@@ -526,6 +534,7 @@ async def test_buscar_mensajes_por_texto_numero_y_fecha(client: AsyncClient, db,
     assert corto.status_code == 422
 
 
+@pytest.mark.obligacion("6.19-06", "I-01")
 def test_cada_plantilla_que_envia_el_codigo_esta_declarada():
     """6.19 Lo que falta configurar dice que plantillas faltan y que deja de enviarse sin ellas
     (`core/plantillas.py`). Una plantilla escrita a mano en un envio se le escaparia: cada

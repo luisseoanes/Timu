@@ -9,6 +9,7 @@ import { VerificarCarnetPage } from './VerificarCarnetPage'
 import { sinSesion } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
+import { obligacion } from '@/test/obligacion'
 
 const API = '*/api/v1'
 
@@ -38,7 +39,7 @@ describe('Encuesta pública', () => {
     return enviado
   }
 
-  it('pregunta por la atención y envía la calificación', async () => {
+  it('pregunta por la atención y envía la calificación', obligacion('6.20-07'), async () => {
     const enviado = conEncuesta(SATISFACCION)
     const user = userEvent.setup()
     abrir()

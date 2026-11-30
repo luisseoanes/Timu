@@ -40,6 +40,7 @@ async def test_publicar_deja_el_evento_en_la_misma_transaccion(db: AsyncSession)
     assert fila.intentos == 0
 
 
+@pytest.mark.obligacion("4-04")
 async def test_el_evento_se_va_con_el_rollback(db: AsyncSession):
     """El punto entero del outbox: si la transaccion no cuaja, el efecto externo
     tampoco. Con `tarea.delay()` el mensaje ya habria salido."""
@@ -121,6 +122,7 @@ def test_publicar_un_evento_sin_declarar_falla_en_el_acto():
         EventoDominio("servicio.completdo")
 
 
+@pytest.mark.obligacion("4-08")
 @pytest.mark.unit
 def test_cada_dominio_declara_los_eventos_que_publica():
     import app.main  # noqa: F401  carga todos los dominios, como la API

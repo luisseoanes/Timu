@@ -386,6 +386,7 @@ _REFERENCIAS_SIN_LLAVE = {
 _NOMBRE_DE_REFERENCIA = re.compile(r"^(ciudad|especie|plan_sugerido|\w+_codigo)$")
 
 
+@pytest.mark.obligacion("C-03")
 async def test_toda_referencia_a_un_catalogo_tiene_llave_foranea(db: AsyncSession):
     """Guarda: una columna nueva que guarda un codigo o un nombre de catalogo sin su llave
     foranea hace fallar la suite. Los enums (codigos de prompt) no cuentan: ya son cerrados."""
@@ -443,6 +444,7 @@ async def test_corregir_el_nombre_de_una_ciudad_se_propaga(db: AsyncSession):
 # --- Invariantes de fila (CHECK) y unicidad -----------------------------------------------------
 
 
+@pytest.mark.obligacion("4-04", "C-03")
 async def test_cada_check_y_cada_unico_del_modelo_estan_en_la_base(db: AsyncSession):
     """Guarda: el autogenerate de Alembic no detecta un CHECK nuevo en una tabla existente
     (ni una condicion distinta en un indice parcial), asi que un `__checks__` o `__unicos__`
@@ -745,6 +747,7 @@ async def test_la_aplicacion_no_puede_escribir_la_bitacora(db: AsyncSession, sql
         await db.execute(text(sql))
 
 
+@pytest.mark.obligacion("6.14-02")
 async def test_una_historia_firmada_no_se_edita_ni_por_sql(db: AsyncSession):
     historia_id = await db.scalar(text("SELECT id FROM historias_clinicas LIMIT 1"))
     if historia_id is None:
@@ -830,6 +833,7 @@ async def test_reemplazar_beneficios_conserva_los_anteriores(db: AsyncSession):
 # --- RLS: lo que cada perfil ve y escribe -------------------------------------------------------
 
 
+@pytest.mark.obligacion("4-02", "12-08", "12-09")
 async def test_toda_tabla_tiene_rls_y_las_politicas_de_la_matriz(db: AsyncSession):
     """Guarda: una tabla nueva sin RLS, o un cambio en app/core/permisos_db.py sin la
     migracion que regenera sus politicas, hace fallar la suite. La expresion se compara por
@@ -893,6 +897,7 @@ async def test_una_familia_no_ve_las_filas_de_otra_ni_por_sql(db: AsyncSession):
         assert total >= 1 and visibles_de_beto == 0, tabla
 
 
+@pytest.mark.obligacion("6.14-13")
 async def test_una_familia_no_ve_historias_en_borrador(db: AsyncSession):
     familia = await db.run_sync(fabricas.familia)
     mascota_id = await db.scalar(
@@ -1106,6 +1111,7 @@ def test_las_politicas_de_publico_solo_usan_llaves_conocidas():
 # --- Volumen ------------------------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("3-02", "4-01")
 async def test_toda_llave_foranea_tiene_indice(db: AsyncSession):
     """Guarda: cruzar por una llave foranea sin indice (y las politicas de RLS que la
     consultan) recorre la tabla entera. Una llave nueva llega con `index=True`."""
@@ -1260,6 +1266,7 @@ def _tablas_recorridas(plan: dict[str, Any]) -> set[str]:
     return propias.union(*(_tablas_recorridas(hijo) for hijo in plan.get("Plans", [])))
 
 
+@pytest.mark.obligacion("3-02", "3-03", "4-01")
 async def test_los_caminos_calientes_no_recorren_tablas_enteras(
     client: AsyncClient, db: AsyncSession, headers, en_worker
 ):

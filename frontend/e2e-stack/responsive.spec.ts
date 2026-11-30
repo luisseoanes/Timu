@@ -4,6 +4,7 @@ import path from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
+import { obligacion } from '../src/test/obligacion'
 import { rutaDemo } from './datos'
 import { sesion, type Perfil } from './sesiones'
 
@@ -369,7 +370,7 @@ for (const perfil of [null, 'atencion', 'admin', 'gerencia', 'comercial', 'opera
     test.use({ storageState: perfil ? sesion(perfil) : { cookies: [], origins: [] } })
 
     for (const ruta of RUTAS.filter((r) => r.perfil === perfil)) {
-      test(ruta.app, async ({ page }) => {
+      test(ruta.app, obligacion('13-03'), async ({ page }) => {
         await page.setViewportSize({ width: ANCHOS[ANCHOS.length - 1], height: ALTO })
         const url = typeof ruta.url === 'string' ? ruta.url : await ruta.url(page)
         const fallosApi = vigilarApi(page, perfil === null)

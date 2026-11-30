@@ -254,6 +254,7 @@ async def test_un_plan_guarda_sus_tarifas_y_sus_ciudades(client: AsyncClient, he
     }
 
 
+@pytest.mark.obligacion("6.2-16")
 async def test_un_solo_peludo_tiene_el_descuento_de_cada_periodo(
     client: AsyncClient, headers, timu
 ):
@@ -338,6 +339,7 @@ async def test_la_cotizacion_respeta_la_ciudad_y_la_especie_del_plan(
     assert {p["codigo"] for p in bogota} == {"colita_feliz", "mi_amigo_fiel"}
 
 
+@pytest.mark.obligacion("6.11-17")
 async def test_el_administrador_cambia_tarifas_y_ciudades_sin_borrar_nada(
     client: AsyncClient, db, headers, timu
 ):
@@ -397,6 +399,7 @@ async def test_solo_el_administrador_cambia_tarifas(client: AsyncClient, db, tim
 # --- 6.11 --------------------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.11-11")
 async def test_recomendacion_provisional_es_el_plan_principal(client: AsyncClient, db, headers):
     """Valor provisional hasta que TIMU diga el criterio (docs/pendientes-externos.md)."""
     await db.run_sync(fabricas.plan, "individual", 45_000, 1)
@@ -415,6 +418,7 @@ async def test_recomendacion_provisional_es_el_plan_principal(client: AsyncClien
         assert resp.json()["motivo"] == "Es nuestro plan principal"
 
 
+@pytest.mark.obligacion("6.11-12", "6.11-16")
 async def test_recomendacion_salta_plan_de_otra_ciudad(db):
     await db.run_sync(fabricas.plan, "familiar", 75_000, 3, ciudad="Bogotá")
     await db.run_sync(fabricas.plan, "multi", 80_000, 4)
@@ -605,6 +609,7 @@ async def test_un_plan_que_deja_de_venderse_no_impide_retirar_a_otro_peludo(db):
     assert dinero(contrato.valor_periodo) == Decimal("40000.00")
 
 
+@pytest.mark.obligacion("6.2-16")
 async def test_trimestral_con_un_peludo_y_sin_descuento_al_sumar_otro(db, colita):
     plan, familia, _ = colita
     otra = await db.run_sync(fabricas.familia)

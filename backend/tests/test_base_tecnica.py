@@ -95,6 +95,7 @@ def test_produccion_sin_variable_obligatoria_no_arranca():
         Settings(_env_file=None, **{**PRODUCCION_VALIDA, "WOMPI_EVENTS_SECRET": ""})
 
 
+@pytest.mark.obligacion("4-02")
 @pytest.mark.parametrize(
     "cambio",
     [

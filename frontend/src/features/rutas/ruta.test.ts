@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ParadaRead, RutaRead } from '@/types'
+import { obligacion } from '@/test/obligacion'
 
 import {
   aQuien,
@@ -124,7 +125,7 @@ describe('a quién y dónde', () => {
     expect(donde({ ...p.familia, direccion: null, barrio: null })).toBe('Sin dirección registrada')
   })
 
-  it('lleva la navegación a las coordenadas que usó el optimizador', () => {
+  it('lleva la navegación a las coordenadas que usó el optimizador', obligacion('I-27'), () => {
     expect(comoLlegar(parada(1, 'pendiente'), 'Medellín')).toBe('https://www.google.com/maps/dir/?api=1&destination=4.7%2C-74.05')
   })
 

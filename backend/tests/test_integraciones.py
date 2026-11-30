@@ -250,6 +250,7 @@ def test_sin_secreto_de_meta_solo_se_acepta_fuera_de_produccion(monkeypatch):
     assert not whatsapp.verificar_firma(b"{}", "")
 
 
+@pytest.mark.obligacion("3-07", "14-09")
 def test_sin_credenciales_no_sale_nada(monkeypatch, red):
     monkeypatch.setattr(settings, "WHATSAPP_ACCESS_TOKEN", "")
     cliente = whatsapp.WhatsAppClient()
@@ -258,6 +259,7 @@ def test_sin_credenciales_no_sale_nada(monkeypatch, red):
     assert red.peticiones == []
 
 
+@pytest.mark.obligacion("6.19-01", "6.19-02", "C-05")
 def test_enviar_texto(wa, red):
     red.responde(_wamid("wamid.texto"))
     assert wa.enviar_texto("573001112233", "Su servicio va en camino") == "wamid.texto"
@@ -271,6 +273,7 @@ def test_enviar_texto(wa, red):
     }
 
 
+@pytest.mark.obligacion("6.19-02")
 def test_enviar_plantilla_con_parametros(wa, red):
     red.responde(_wamid())
     wa.enviar_plantilla("573001112233", "recordatorio_cuota", ["Ana", "45.000"])
@@ -359,6 +362,7 @@ def test_correo_sin_servidor_no_se_envia(monkeypatch, smtp):
     assert smtp.instancias == []
 
 
+@pytest.mark.obligacion("9-03", "I-18")
 def test_correo_con_tls_y_adjunto(smtp):
     pdf = b"%PDF-1.4 contrato"
     assert (
@@ -420,6 +424,7 @@ def _ok(metros: int, segundos: int) -> dict:
     return {"status": "OK", "distance": {"value": metros}, "duration": {"value": segundos}}
 
 
+@pytest.mark.obligacion("C-07")
 def test_distance_matrix_devuelve_metros_y_segundos_por_par(maps_key, red):
     red.responde(_matriz([_ok(1200, 300), {"status": "ZERO_RESULTS"}]))
     assert mapas.configurado()

@@ -50,6 +50,7 @@ async def _autorizado(db, evento, usuario_id) -> None:
 # --- 6.8 Calendario segun esquema -------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.8-04")
 async def test_cachorro_recibe_la_serie_y_el_adulto_un_refuerzo(db):
     _, cachorro = await _cachorro(db, semanas=10)
     serie = await _eventos(db, cachorro, "can_polivalente")
@@ -115,6 +116,7 @@ async def test_sin_autorizacion_no_se_aplica(db, admin):
         )
 
 
+@pytest.mark.obligacion("6.8-06", "6.8-08", "6.8-10")
 async def test_aplicar_reprograma_la_serie_desde_la_fecha_real(db, admin):
     _, mascota = await _cachorro(db)
     primera, segunda, tercera = await _eventos(db, mascota, "can_polivalente")
@@ -163,6 +165,7 @@ async def test_solo_personal_medico_aplica(client: AsyncClient, db, headers):
     assert resp.status_code == 403
 
 
+@pytest.mark.obligacion("6.9-03")
 async def test_flujo_http_autorizar_y_aplicar(client: AsyncClient, db, headers, equipo):
     _, mascota = await _cachorro(db)
     evento_id = (await _eventos(db, mascota, "can_rabia"))[0].id
@@ -184,6 +187,7 @@ async def test_flujo_http_autorizar_y_aplicar(client: AsyncClient, db, headers, 
     assert aplicado.json()["aplicado_por_nombre"] == equipo[Rol.MEDICO].nombre
 
 
+@pytest.mark.obligacion("6.8-09")
 @pytest.mark.parametrize("peso", [0, -3, 150])
 async def test_un_peso_imposible_no_se_registra(client: AsyncClient, db, headers, peso):
     _, mascota = await _cachorro(db)
@@ -232,6 +236,7 @@ async def test_agenda_diaria_avisa_una_sola_vez(db):
     assert mascota.nombre in mensajes[0].contenido
 
 
+@pytest.mark.obligacion("6.8-11")
 async def test_la_agenda_junta_los_peludos_de_una_familia_en_un_mensaje(db):
     """DEU-82: siete WhatsApp seguidos a una familia, uno por preventivo. Ahora uno solo, que
     dice de quien es cada preventivo y, si no caen el mismo dia, cuando."""
@@ -264,6 +269,7 @@ async def test_la_agenda_junta_los_peludos_de_una_familia_en_un_mensaje(db):
     assert primera == f"{min(e.fecha_programada for e in avisados):%d/%m/%Y}"
 
 
+@pytest.mark.obligacion("6.8-11")
 async def test_la_agenda_no_recuerda_lo_ya_vencido(db):
     """DEU-82: un preventivo de una fecha pasada no se «recuerda»: lo gestiona el equipo."""
     _plantilla_recordatorio(db)
@@ -280,6 +286,7 @@ async def test_la_agenda_no_recuerda_lo_ya_vencido(db):
     assert all(e.notificado_en is None for e in eventos)
 
 
+@pytest.mark.obligacion("6.8-11")
 async def test_agenda_sin_plantilla_no_marca_como_avisado(db):
     _, mascota = await _cachorro(db)
     resumen = await db.run_sync(service.agenda_diaria, HOY)
@@ -304,6 +311,7 @@ def _franja_preventiva(db, dia: date = DIA_VISITA) -> None:
     )
 
 
+@pytest.mark.obligacion("6.8-15")
 async def test_agendar_crea_el_servicio(client: AsyncClient, db, headers):
     dia = DIA_VISITA
     _franja_preventiva(db)
@@ -351,6 +359,7 @@ async def _evento(client: AsyncClient, headers, evento_id) -> dict:
     return next(e for e in eventos if e["id"] == str(evento_id))
 
 
+@pytest.mark.obligacion("6.8-15")
 async def test_la_visita_de_un_preventivo_autorizado_nace_autorizada(
     client: AsyncClient, db, headers
 ):
@@ -375,6 +384,7 @@ async def test_autorizar_la_visita_autoriza_el_preventivo(client: AsyncClient, d
     assert (await _evento(client, headers, evento_id))["autorizado"] is True
 
 
+@pytest.mark.obligacion("6.8-04", "6.8-06", "6.8-07", "6.8-16", "6.15-04", "6.15-07")
 async def test_completar_la_visita_aplica_el_preventivo(client: AsyncClient, db, headers):
     evento_id, servicio_id = await _visita(client, db, headers, autorizado=True)
     vet = await crear_usuario(db, "vet@timu.co", Rol.MEDICO)
@@ -398,6 +408,7 @@ async def test_completar_la_visita_aplica_el_preventivo(client: AsyncClient, db,
     assert evento["proxima_fecha"] == str(HOY + timedelta(days=365))
 
 
+@pytest.mark.obligacion("6.8-02", "6.8-09", "6.15-07")
 async def test_la_desparasitacion_en_visita_lleva_el_peso_al_carnet(
     client: AsyncClient, db, headers
 ):
@@ -509,6 +520,7 @@ async def test_la_bandeja_agrupa_por_familia_con_el_siguiente_paso(
     assert evento["visita"]["estado"] == "agendado"
 
 
+@pytest.mark.obligacion("6.9-03")
 async def test_autorizar_varios_es_todo_o_nada(client: AsyncClient, db, headers, admin):
     _, mascota = await _cachorro(db)
     primero, segundo = (await _eventos(db, mascota, "can_polivalente"))[:2]
@@ -528,6 +540,7 @@ async def test_autorizar_varios_es_todo_o_nada(client: AsyncClient, db, headers,
 # --- 6.15 Carnet --------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.8-03", "6.15-01", "6.15-03", "6.15-05")
 async def test_carnet_separa_aplicado_vencido_y_proximo(db, admin):
     _, mascota = await _cachorro(db)
     rabia = (await _eventos(db, mascota, "can_rabia"))[0]
@@ -550,6 +563,7 @@ async def test_carnet_separa_aplicado_vencido_y_proximo(db, admin):
     assert all(a["fecha_aplicacion"] for a in datos["aplicados"])
 
 
+@pytest.mark.obligacion("6.15-02")
 async def test_el_carnet_lleva_el_peso_de_cada_desparasitacion(db, admin):
     _, mascota = await _cachorro(db)
     interna = (await _eventos(db, mascota, "can_desp_interna"))[0]
@@ -575,6 +589,7 @@ async def test_el_carnet_lleva_el_peso_de_cada_desparasitacion(db, admin):
     assert documento.filas_seccion("vacuna", [fila]) == []
 
 
+@pytest.mark.obligacion("6.8-09")
 async def test_el_peso_de_la_aplicacion_pasa_a_la_ficha_si_es_el_mas_reciente(db, admin):
     _, mascota = await _cachorro(db)
     mascota.peso_kg = 6.0
@@ -707,6 +722,7 @@ async def test_carnet_emitido_no_cambia_si_luego_se_aplica_algo(db, admin):
     assert all(s["aplicados"] == [] for s in verificado["secciones"])
 
 
+@pytest.mark.obligacion("6.15-05")
 async def test_la_verificacion_dice_lo_pendiente_como_el_carnet_impreso(db, admin):
     """6.15: el carnet dice las proximas fechas, y la verificacion dice lo mismo que el PDF el
     dia que se emitio: lo vencido y lo proximo, y la proxima fecha de cada aplicacion."""

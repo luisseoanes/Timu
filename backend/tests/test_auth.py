@@ -3,6 +3,7 @@
 import re
 from datetime import datetime, timedelta
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select, update
 
@@ -147,6 +148,7 @@ async def _correo_para(db, email: str) -> Mensaje:
     )
 
 
+@pytest.mark.obligacion("9-03", "I-18")
 async def test_recuperacion_con_enlace_de_un_solo_uso(client: AsyncClient, db, admin, tareas):
     resp = await client.post("/api/v1/auth/recuperar", json={"identificador": admin.email})
     assert resp.status_code == 202
@@ -390,6 +392,7 @@ async def test_una_familia_no_ve_el_equipo(client: AsyncClient, db):
 # --- Alta de usuarios por la administracion ---------------------------------------------------
 
 
+@pytest.mark.obligacion("12-01")
 async def test_la_administracion_da_de_alta_usuarios_sin_duplicar(client: AsyncClient, db, headers):
     url = "/api/v1/auth/usuarios"
     alta = await client.post(

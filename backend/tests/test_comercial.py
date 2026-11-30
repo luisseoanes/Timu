@@ -96,6 +96,7 @@ async def planes(db):
 # --- 6.11 Conversacion y recomendacion ----------------------------------------------
 
 
+@pytest.mark.obligacion("6.11-03")
 @pytest.mark.unit
 def test_lectura_de_mascotas():
     assert conversacion.leer_mascotas("2 perros y un gato") == ["canino", "canino", "felino"]
@@ -109,6 +110,7 @@ def test_el_arbol_por_defecto_es_valido():
     conversacion.validar_arbol(conversacion.ARBOL_POR_DEFECTO)
 
 
+@pytest.mark.obligacion("6.11-01", "6.11-10", "I-03")
 async def test_de_hola_a_la_recomendacion_y_la_afiliacion(db, comerciales, planes):
     chat = Chat(db)
     bienvenida = await chat.escribir("Hola")
@@ -143,6 +145,7 @@ async def test_respuestas_no_entendidas_pasan_a_un_asesor(db, comerciales, plane
     assert tarea.asignada_a_id == conv.asesor_id
 
 
+@pytest.mark.obligacion("I-03")
 async def test_pedir_asesor_con_contexto_y_el_bot_se_calla(
     client: AsyncClient, db, comerciales, planes, headers
 ):
@@ -172,6 +175,7 @@ async def test_pedir_asesor_con_contexto_y_el_bot_se_calla(
     assert "Conocer el plan" in await chat.escribir("menu")
 
 
+@pytest.mark.obligacion("6.11-06")
 async def test_ciudad_sin_cobertura_va_a_un_asesor(db, comerciales, planes):
     chat = Chat(db)
     await chat.escribir("Hola")
@@ -182,6 +186,7 @@ async def test_ciudad_sin_cobertura_va_a_un_asesor(db, comerciales, planes):
     assert conv.estado == "con_asesor"
 
 
+@pytest.mark.obligacion("6.11-01")
 async def test_arbol_editable_y_validado(client: AsyncClient, db, comerciales, planes, headers):
     roto = {"inicio": {"mensaje": "Hola", "opciones": {"1": "no_existe"}}}
     assert (
@@ -199,6 +204,7 @@ async def test_arbol_editable_y_validado(client: AsyncClient, db, comerciales, p
 # --- 6.11 Embudo -------------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.11-01")
 async def test_reparto_por_carga(db, comerciales, planes):
     for numero in ("573150000001", "573150000002", "573150000003", "573150000004"):
         await Chat(db, numero).escribir("hola")
@@ -397,6 +403,7 @@ async def test_sin_telefono_la_ficha_no_tiene_conversacion(client: AsyncClient, 
     assert (await client.get(url, headers=headers)).json() == {"conversacion": None, "mensajes": []}
 
 
+@pytest.mark.obligacion("6.11-01")
 async def test_los_recuentos_siguen_el_embudo(client: AsyncClient, db, comerciales, headers):
     for n, etapa in enumerate(("contactado", "cotizado", "en_afiliacion")):
         creado = await client.post(
@@ -444,6 +451,7 @@ async def test_los_recuentos_siguen_el_embudo(client: AsyncClient, db, comercial
     assert [i["siguiente_etapa"] for i in abiertos] == ["cotizado", "en_afiliacion", None]
 
 
+@pytest.mark.obligacion("I-03")
 async def test_la_bandeja_de_conversaciones_nombra_al_interesado(
     client: AsyncClient, db, comerciales, planes, headers
 ):
@@ -470,6 +478,7 @@ CONTACTO = {
 }
 
 
+@pytest.mark.obligacion("6.11-01")
 async def test_quien_escribe_desde_la_portada_entra_al_embudo_con_su_mensaje(
     client: AsyncClient, db, comerciales, tareas
 ):

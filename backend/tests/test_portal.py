@@ -79,6 +79,7 @@ async def portal(client: AsyncClient, db):
 # --- Seccion 14 Datos y plan --------------------------------------------------------------
 
 
+@pytest.mark.obligacion("14-03", "A-02", "B-24")
 async def test_ve_su_plan_y_estado_de_cuenta(client, portal):
     h = portal["headers"]
     plan = (await client.get("/api/v1/portal/plan", headers=h)).json()
@@ -149,6 +150,7 @@ async def test_telefono_invalido_se_rechaza(client, portal):
 # --- Seccion 14 Historia y carnet ---------------------------------------------------------
 
 
+@pytest.mark.obligacion("14-05", "A-02", "B-25")
 async def test_historia_solo_lo_firmado_y_sin_notas_internas(client, db, portal):
     medico = await crear_usuario(db, "vet@timu.co", Rol.MEDICO)
     firmada = await db.run_sync(
@@ -176,6 +178,7 @@ async def test_historia_solo_lo_firmado_y_sin_notas_internas(client, db, portal)
     assert ajena.status_code == 404
 
 
+@pytest.mark.obligacion("6.15-01", "14-06", "A-02", "B-26")
 async def test_carnet_de_sus_mascotas(client, portal):
     h = portal["headers"]
     propio = await client.get(f"/api/v1/portal/mascotas/{portal['mascota_id']}/carnet", headers=h)
@@ -193,6 +196,7 @@ def _hora(h: int, dia=DIA) -> str:
     return datetime.combine(dia, time(h), ZONA_NEGOCIO).isoformat()
 
 
+@pytest.mark.obligacion("6.5-01", "6.5-10", "14-04", "A-02", "B-28")
 async def test_agenda_reprograma_y_cancela_dentro_de_las_reglas(client, portal):
     h = portal["headers"]
     cupos = await client.get(
@@ -227,6 +231,7 @@ async def test_agenda_reprograma_y_cancela_dentro_de_las_reglas(client, portal):
     assert cancelado.json()["estado"] == "cancelado"
 
 
+@pytest.mark.obligacion("6.5-10", "14-04")
 async def test_no_agenda_lo_que_no_es_autogestionable(client, portal):
     resp = await client.post(
         "/api/v1/portal/servicios",
@@ -298,6 +303,7 @@ async def test_cambios_con_poca_antelacion_van_por_el_equipo(client, portal, mon
 # --- Seccion 14 Pagos --------------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.2-12", "14-07", "A-02")
 async def test_pago_en_linea_actualiza_y_da_comprobante(client, db, portal):
     h = portal["headers"]
     inicio = await client.post("/api/v1/portal/pagos", json={}, headers=h)
@@ -403,6 +409,7 @@ async def test_codigo_no_revela_si_el_numero_existe(client, db, plantilla_codigo
     assert await db.scalar(select(Mensaje).where(Mensaje.destino == "+573009998877")) is None
 
 
+@pytest.mark.obligacion("14-03")
 async def test_familia_no_entra_a_lo_interno(client, portal):
     for ruta in (
         "/api/v1/servicios",
@@ -469,6 +476,7 @@ async def test_sin_contrato_vigente_no_hay_plan_ni_pago(client, db, portal):
     assert pago.status_code == 422 and "contrato vigente" in pago.json()["detail"]
 
 
+@pytest.mark.obligacion("6.2-19")
 async def test_lista_sus_pagos_y_no_paga_lo_que_no_debe(client, db, portal):
     from uuid import uuid4
 
@@ -534,6 +542,7 @@ async def test_actualizar_sin_cambios_se_rechaza(client, portal):
     assert resp.status_code == 422 and "cambios" in resp.json()["detail"]
 
 
+@pytest.mark.obligacion("14-05")
 async def test_adjuntos_solo_de_su_historia_firmada(client, db, portal, almacenamiento):
     from uuid import uuid4
 
@@ -726,6 +735,7 @@ async def test_el_plan_dice_por_que_no_se_puede_agendar(client, db, portal, monk
     assert plan["motivo_sin_agendar"].startswith("Tu plan venció")
 
 
+@pytest.mark.obligacion("6.9-03", "9-02", "I-28")
 async def test_la_familia_agenda_un_preventivo_concreto(client, db, portal):
     """DEU-3: elige el preventivo; agendarlo es su autorizacion y la visita queda enlazada."""
     db.add(

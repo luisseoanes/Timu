@@ -54,6 +54,7 @@ async def base(db):
 # --- 6.16 Segmentos ----------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.2-08", "6.2-11", "6.16-02", "6.16-04", "6.16-10", "6.18-05", "6.18-06")
 async def test_filtros_combinables(db, base):
     def contar(**filtros):
         return db.run_sync(segmentos.contar, segmentos.FiltrosSegmento(**filtros))
@@ -67,6 +68,7 @@ async def test_filtros_combinables(db, base):
     assert await contar(sin_servicio_dias=30) == 3
 
 
+@pytest.mark.obligacion("6.16-01", "6.16-05", "6.16-09", "6.18-02", "6.18-07")
 async def test_segmentar_por_zona_edad_y_preventivos(client: AsyncClient, db, base, headers):
     """6.16 zona, edad y condiciones preventivas; 6.18 campanas por zona y preventivas."""
     cali, bogota, morosa = base["cali"], base["bogota"], base["morosa"]
@@ -116,6 +118,7 @@ async def test_segmentar_por_zona_edad_y_preventivos(client: AsyncClient, db, ba
     assert resp.json()["total"] == 2
 
 
+@pytest.mark.obligacion("6.16-06")
 async def test_segmento_guardado_muestra_su_alcance(client: AsyncClient, db, base, headers):
     await db.commit()
     creado = await client.post(
@@ -143,6 +146,7 @@ async def _campana(client, headers, **extra) -> dict:
     return await client.post("/api/v1/campanas", json=datos, headers=headers)
 
 
+@pytest.mark.obligacion("6.16-11", "6.18-01", "6.18-05", "6.18-10")
 async def test_campana_se_valida_contra_la_plantilla(client, db, base, headers):
     await db.commit()
     assert (await _campana(client, headers, plantilla="no_aprobada")).status_code == 422
@@ -158,6 +162,7 @@ async def test_campana_se_valida_contra_la_plantilla(client, db, base, headers):
     assert listada["plantilla_titulo"] == "Descuento en vacunas"
 
 
+@pytest.mark.obligacion("6.16-11", "6.18-01", "6.18-09")
 async def test_previsualizacion_con_exclusiones(client, db, base, headers):
     db.add(BajaComunicaciones(destino="+573001000003", canal="whatsapp"))
     await db.commit()
@@ -169,6 +174,7 @@ async def test_previsualizacion_con_exclusiones(client, db, base, headers):
     assert vista["ejemplos"][0]["mensaje"].startswith("Hola Ana Cali, Mascota0")
 
 
+@pytest.mark.obligacion("6.18-01", "12-04")
 async def test_solo_comercial_o_admin_crean_campanas(client, db, base):
     await crear_usuario(db, "op@timu.co", Rol.OPERACIONES)
     resp = await _campana(client, await login(client, "op@timu.co"))
@@ -196,6 +202,7 @@ async def _lanzada(db, base, **campana) -> Campana:
     return c
 
 
+@pytest.mark.obligacion("6.18-09")
 async def test_envio_al_ritmo_permitido_y_respetando_bajas(db, base):
     db.add(BajaComunicaciones(destino="+573001000002", canal="whatsapp"))
     campana = await _lanzada(db, base)
@@ -216,6 +223,7 @@ async def test_envio_al_ritmo_permitido_y_respetando_bajas(db, base):
     assert (excluido.telefono, excluido.motivo_exclusion) == ("+573001000002", "baja_voluntaria")
 
 
+@pytest.mark.obligacion("6.18-09")
 async def test_baja_posterior_a_congelar_la_audiencia_tambien_se_respeta(db, base):
     campana = await _lanzada(db, base)
     db.add(BajaComunicaciones(destino="+573001000001", canal="whatsapp"))
@@ -235,6 +243,7 @@ async def test_baja_posterior_a_congelar_la_audiencia_tambien_se_respeta(db, bas
     )
 
 
+@pytest.mark.obligacion("6.18-13")
 async def test_cancelar_detiene_lo_pendiente(db, base):
     campana = await _lanzada(db, base)
     await db.run_sync(service.despachar, 1)
@@ -251,6 +260,7 @@ async def test_cancelar_detiene_lo_pendiente(db, base):
 # --- 6.18 Resultados ---------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.18-12", "6.18-13")
 async def test_resultados_y_exportacion(client, db, base, headers):
     campana = await _lanzada(db, base)
     await db.run_sync(service.despachar, 10)
@@ -290,6 +300,7 @@ async def test_resultados_y_exportacion(client, db, base, headers):
 # --- 6.18 Programadas y recurrentes ------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.18-03")
 async def test_campana_programada_a_futuro(db, base):
     c = await db.run_sync(
         service.guardar,
@@ -304,6 +315,7 @@ async def test_campana_programada_a_futuro(db, base):
     )
 
 
+@pytest.mark.obligacion("6.16-12", "6.18-03")
 async def test_campana_recurrente_se_repite_sola(db, base):
     campana = await _lanzada(db, base, recurrencia="semanal")
     await db.run_sync(service.despachar, 10)

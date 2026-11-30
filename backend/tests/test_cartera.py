@@ -32,6 +32,7 @@ async def _cuotas(db, contrato) -> list[Cuota]:
 # --- 6.2 ---------------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.2-14")
 async def test_contrato_con_corte_renovacion_y_primera_cuota(db):
     inicio = date(2026, 1, 30)
     familia, contrato = await fabricas.afiliada(db, inicio)
@@ -44,6 +45,7 @@ async def test_contrato_con_corte_renovacion_y_primera_cuota(db):
     assert familia.estado == "activa"
 
 
+@pytest.mark.obligacion("6.2-14")
 @pytest.mark.parametrize("dia", [29, 30, 31])
 async def test_la_primera_cuota_no_vence_antes_de_empezar(db, dia):
     """6.2-14 El corte va hasta el 28: un contrato que empezaba el 29, el 30 o el 31 tenia su
@@ -68,6 +70,7 @@ async def test_no_hay_dos_contratos_vigentes(db):
         await db.run_sync(service.crear_contrato, familia, p)
 
 
+@pytest.mark.obligacion("6.2-14", "6.2-15")
 async def test_generacion_de_cuotas_es_idempotente(db):
     _, contrato = await fabricas.afiliada(db, date(2026, 1, 10))
     dia = date(2026, 4, 7)
@@ -82,6 +85,7 @@ async def test_generacion_de_cuotas_es_idempotente(db):
     ]
 
 
+@pytest.mark.obligacion("6.23-03")
 async def test_congelada_no_genera_cuotas(db):
     _, contrato = await fabricas.afiliada(db, date(2026, 1, 10))
     contrato.estado = "congelada"
@@ -100,6 +104,7 @@ async def test_saldo_a_favor_se_descuenta_de_la_cuota(db):
 # --- 6.2 Estados, congelamiento y reactivacion -------------------------------------
 
 
+@pytest.mark.obligacion("6.2-04", "6.2-11", "6.2-13", "6.23-01", "6.23-02")
 async def test_estados_por_dias_de_mora_y_reactivacion(db, tareas):
     await db.run_sync(fabricas.plantillas_aprobadas)
     inicio = hoy() - timedelta(days=40)
@@ -143,6 +148,7 @@ async def test_estados_por_dias_de_mora_y_reactivacion(db, tareas):
 # --- 6.2 Avisos -------------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.2-03")
 async def test_avisos_escalonados_sin_repetir(db):
     await db.run_sync(fabricas.plantillas_aprobadas)
     _, contrato = await fabricas.afiliada(db, date(2026, 1, 10))
@@ -156,12 +162,14 @@ async def test_avisos_escalonados_sin_repetir(db):
     assert avisos == {"mora_1": False, "mora_5": True, "mora_15": False}
 
 
+@pytest.mark.obligacion("6.2-03")
 async def test_sin_plantilla_el_aviso_se_reintenta(db):
     _, contrato = await fabricas.afiliada(db, date(2026, 1, 10))
     assert await db.run_sync(service.avisar_mora, contrato, date(2026, 1, 12)) is None
     assert await db.scalar(select(func.count()).select_from(AvisoCartera)) == 0
 
 
+@pytest.mark.obligacion("6.2-13")
 async def test_revision_diaria(db):
     await db.run_sync(fabricas.plantillas_aprobadas)
     await fabricas.afiliada(db, date(2026, 1, 10))
@@ -175,6 +183,7 @@ async def test_revision_diaria(db):
 # --- 6.2 Pagos manuales -----------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.2-12")
 async def test_pago_se_aplica_de_la_cuota_mas_antigua_y_sobra_saldo(
     client: AsyncClient, db, headers
 ):
@@ -234,6 +243,7 @@ async def test_pago_a_cuota_de_otra_familia(client: AsyncClient, db, headers):
 # --- 6.2 Estado de cuenta ---------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.1-09", "6.2-14")
 async def test_estado_de_cuenta(client: AsyncClient, db, headers):
     inicio = hoy() - timedelta(days=15)
     familia, contrato = await fabricas.afiliada(db, inicio)
@@ -251,6 +261,7 @@ async def test_estado_de_cuenta(client: AsyncClient, db, headers):
 # --- 6.4 Renovacion ---------------------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.4-01", "6.4-05")
 async def test_renovacion_genera_una_tarea(db):
     _, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=340))
     assert await db.run_sync(service.detectar_renovaciones) == 1
@@ -304,6 +315,7 @@ async def _pago_pendiente(db, familia, contrato, referencia="WEB-1", valor=45000
     return pago
 
 
+@pytest.mark.obligacion("6.2-12")
 async def test_webhook_idempotente_y_conciliacion(client: AsyncClient, db, secreto_wompi, tareas):
     familia, contrato = await fabricas.afiliada(db, date(2026, 1, 10))
     pago = await _pago_pendiente(db, familia, contrato)
@@ -399,6 +411,7 @@ async def _con_tarjeta(db, familia) -> None:
     )
 
 
+@pytest.mark.obligacion("6.2-03")
 async def test_cobro_recurrente_con_reintentos(db):
     familia, contrato = await fabricas.afiliada(db, date(2026, 1, 10))
     await db.run_sync(
@@ -539,6 +552,7 @@ async def test_conciliar_pendientes_consulta_la_pasarela(db, monkeypatch):
     assert pago.estado == "aprobado"
 
 
+@pytest.mark.obligacion("6.23-04")
 async def test_baja_de_familia_cancela_contrato_y_tarjeta(db):
     """Revision F1: dar de baja dejaba el contrato vigente y se seguia facturando."""
     from app.modules.afiliaciones import ciclo
@@ -609,6 +623,7 @@ async def test_la_bandeja_cambia_de_orden(client: AsyncClient, db, headers):
     assert resp.status_code == 422
 
 
+@pytest.mark.obligacion("6.2-08", "6.4-01")
 async def test_la_bandeja_separa_la_mora_de_lo_que_esta_por_renovar(
     client: AsyncClient, db, headers
 ):
@@ -642,6 +657,7 @@ async def test_la_bandeja_separa_la_mora_de_lo_que_esta_por_renovar(
 # --- Endpoints de contratos, medios de pago y eventos de la pasarela ---------------------------
 
 
+@pytest.mark.obligacion("6.23-04")
 async def test_contrato_por_api_se_crea_renueva_y_cancela(client: AsyncClient, db, headers):
     from uuid import uuid4
 

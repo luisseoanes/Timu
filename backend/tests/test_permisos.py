@@ -20,6 +20,7 @@ def matriz() -> dict[str, frozenset[Rol] | str]:
     return perfiles.matriz(app)
 
 
+@pytest.mark.obligacion("12-01", "C-01")
 def test_la_guarda_recorre_todas_las_rutas_de_la_api():
     """Si FastAPI vuelve a cambiar como guarda las rutas, esta guarda no puede quedarse
     mirando un subconjunto: todo lo que publica el OpenAPI tiene que estar en `rutas()`."""
@@ -33,6 +34,7 @@ def test_la_guarda_recorre_todas_las_rutas_de_la_api():
     assert publicadas - recorridas == set()
 
 
+@pytest.mark.obligacion("12-01", "12-08")
 def test_toda_ruta_declara_permisos():
     declaradas = matriz()
     sin_declarar = [clave for clave in rutas() if clave not in declaradas]
@@ -335,6 +337,7 @@ MATRIZ = {
 }
 
 
+@pytest.mark.obligacion("12-01", "12-02", "12-03", "12-04", "12-05", "12-06", "12-07", "12-09")
 def test_cada_ruta_del_equipo_admite_exactamente_sus_perfiles():
     """Un perfil de mas en una ruta es informacion o una accion que no le toca; uno de menos,
     una pantalla rota. La matriz cambia aqui y en docs/perfiles-y-permisos.md a la vez."""
@@ -356,6 +359,7 @@ def test_cada_ruta_del_equipo_admite_exactamente_sus_perfiles():
     assert not distintas, f"Perfiles distintos de los esperados (reales, esperados): {distintas}"
 
 
+@pytest.mark.obligacion("12-02")
 def test_el_administrador_no_ve_nada_operativo():
     """Decidido con el usuario el 2026-11-19: configura la plataforma y nada mas."""
     operativas = (
@@ -395,6 +399,7 @@ async def test_sin_token_responde_401(client: AsyncClient, clave: str):
     assert resp.status_code == 401, f"{clave} respondio {resp.status_code}"
 
 
+@pytest.mark.obligacion("12-09")
 async def test_perfil_no_autorizado_recibe_403(client: AsyncClient, db):
     await crear_usuario(db, "medico@timu.co", Rol.MEDICO)
     headers = await login(client, "medico@timu.co")

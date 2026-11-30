@@ -9,6 +9,7 @@ import { FAMILIA, PLAN, sesionDe, USUARIO_ADMIN } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { DocumentoRead, EstadoCuenta, MascotaRead } from '@/types'
+import { obligacion } from '@/test/obligacion'
 
 // Sección 12: esta pantalla se prueba con el perfil que la usa (docs/perfiles-y-permisos.md).
 beforeEach(() => server.use(sesionDe('atencion_cliente')))
@@ -370,7 +371,7 @@ describe('FamiliaDetallePage', () => {
     expect(await screen.findByText('Cambios guardados.')).toBeInTheDocument()
   })
 
-  it('muestra el barrio y corrige barrio y complemento por separado de las notas', async () => {
+  it('muestra el barrio y corrige barrio y complemento por separado de las notas', obligacion('6.1-06'), async () => {
     let enviado: unknown = null
     server.use(
       http.patch(`${API}/familias/:id`, async ({ request }) => {
@@ -454,7 +455,7 @@ describe('FamiliaDetallePage', () => {
     }
   }
 
-  it('separa los servicios pendientes de los utilizados, con el cupo del plan', async () => {
+  it('separa los servicios pendientes de los utilizados, con el cupo del plan', obligacion(['6.1-10', '6.1-11']), async () => {
     let consultado: URLSearchParams | null = null
     server.use(
       http.get(`${API}/servicios/resumen`, ({ request }) => {
@@ -840,7 +841,7 @@ describe('FamiliaDetallePage', () => {
     return { user, modal: await screen.findByRole('dialog') }
   }
 
-  it('abre la ficha de la mascota con su plan, sus servicios del mes y sus enlaces', async () => {
+  it('abre la ficha de la mascota con su plan, sus servicios del mes y sus enlaces', obligacion(['6.1-22', '6.1-23', '6.1-24']), async () => {
     let consultado: URLSearchParams | null = null
     server.use(
       http.get(`${API}/cartera/familias/:id/estado-cuenta`, () => HttpResponse.json(CUENTA)),
@@ -871,7 +872,7 @@ describe('FamiliaDetallePage', () => {
     expect(within(modal).queryByRole('link', { name: 'Carnet preventivo' })).not.toBeInTheDocument()
   })
 
-  it('dice si la familia no tiene plan y corrige los datos de la mascota', async () => {
+  it('dice si la familia no tiene plan y corrige los datos de la mascota', obligacion(['6.1-18', '6.1-20']), async () => {
     let enviado: unknown = null
     server.use(
       http.patch(`${API}/mascotas/:id`, async ({ request }) => {

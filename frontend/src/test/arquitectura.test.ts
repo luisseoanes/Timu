@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { obligacion } from './obligacion'
 
 /**
  * Guarda de la arquitectura del panel (Secciones 3 y 4 del documento de requerimientos).
@@ -97,7 +98,7 @@ describe('arquitectura del panel', () => {
     expect(describir(indebidas)).toEqual([])
   })
 
-  it('no hay ciclos entre dominios', () => {
+  it('no hay ciclos entre dominios', obligacion('3-01'), () => {
     const grafo = new Map<string, Set<string>>()
     for (const d of cruzadas) {
       const origen = dominioDe(d.fichero)

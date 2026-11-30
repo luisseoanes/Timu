@@ -10,6 +10,7 @@ import { RegistroPage } from './RegistroPage'
 import { sinSesion } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
+import { obligacion } from '@/test/obligacion'
 
 const API = '*/api/v1'
 const REGISTRO = `${API}/afiliaciones/registro`
@@ -124,7 +125,7 @@ describe('Registro en línea', () => {
     await user.click(screen.getByRole('button', { name: /^pagar/i }))
   }
 
-  it('arma la manada con un plan por peludo, ve el total de la familia y paga lo que cobra el backend', async () => {
+  it('arma la manada con un plan por peludo, ve el total de la familia y paga lo que cobra el backend', obligacion('6.11-18'), async () => {
     const cotizaciones = catalogo()
     let enviado: Record<string, unknown> | null = null
     server.use(

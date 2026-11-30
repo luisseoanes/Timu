@@ -72,6 +72,7 @@ async def _enviada(db) -> Encuesta:
 # --- 6.20 Programacion y envio ------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.20-01", "6.20-06", "7-08")
 async def test_completar_el_servicio_programa_la_encuesta(db, tareas):
     servicio = await _atendido(db)
     await db.run_sync(servicios.cambiar_estado, servicio, EstadoServicio.COMPLETADO)
@@ -119,6 +120,7 @@ async def test_sin_plantilla_queda_pendiente(db):
 # --- 6.20 Respuesta y alerta --------------------------------------------------------
 
 
+@pytest.mark.obligacion("6.20-03", "9-02", "I-28")
 async def test_respuesta_por_enlace(client: AsyncClient, db):
     encuesta = await _enviada(db)
     token = encuesta.token
@@ -142,6 +144,7 @@ async def test_encuesta_aun_no_enviada_no_se_responde(client: AsyncClient, db):
     assert (await client.get(f"/api/v1/encuestas/respuesta/{token}")).status_code == 404
 
 
+@pytest.mark.obligacion("6.20-14")
 async def test_calificacion_baja_crea_tarea_con_contexto(client: AsyncClient, db):
     encuesta = await _enviada(db)
     token = encuesta.token
@@ -168,6 +171,7 @@ async def _seguimiento_enviado(db) -> Encuesta:
     return seguimiento
 
 
+@pytest.mark.obligacion("6.21-03", "6.21-06")
 async def test_el_seguimiento_pregunta_como_sigue_y_una_duda_deja_tarea(client: AsyncClient, db):
     """6.21: el seguimiento no se califica del 1 al 5; dice como sigue la mascota, y una duda o
     una novedad avisan al equipo. El puntaje queda solo para la satisfaccion."""
@@ -189,6 +193,7 @@ async def test_el_seguimiento_pregunta_como_sigue_y_una_duda_deja_tarea(client: 
     assert "Control post atención" in tarea.descripcion
 
 
+@pytest.mark.obligacion("6.21-04", "6.21-05", "6.21-07")
 async def test_el_seguimiento_que_va_bien_no_deja_tarea_y_una_novedad_si(db):
     bien = await _seguimiento_enviado(db)
     await db.run_sync(service.responder, bien, None, None, "enlace", "bien")
@@ -227,6 +232,7 @@ async def test_la_satisfaccion_no_acepta_como_sigue_y_dice_si_te_contactamos(
     assert "Calificó la atención con 2 de 5." in tarea.descripcion
 
 
+@pytest.mark.obligacion("6.21-04")
 async def test_un_numero_por_whatsapp_no_responde_el_seguimiento(db):
     """El numero contesta la satisfaccion enviada (aunque el seguimiento sea mas reciente)."""
     seguimiento = await _seguimiento_enviado(db)
@@ -235,6 +241,7 @@ async def test_un_numero_por_whatsapp_no_responde_el_seguimiento(db):
     assert seguimiento.estado == "enviada"
 
 
+@pytest.mark.obligacion("6.20-03")
 async def test_respuesta_por_whatsapp(db):
     encuesta = await _enviada(db)
     evento = {
@@ -272,6 +279,7 @@ async def test_texto_que_no_es_calificacion_se_ignora(db):
     assert respuesta is None and encuesta.estado == "enviada"
 
 
+@pytest.mark.obligacion("6.20-03", "6.20-11", "8-17")
 async def test_resumen_por_responsable(client: AsyncClient, db, headers):
     primera = await _enviada(db)
     await db.run_sync(service.responder, primera, 5, None, "enlace")
@@ -300,6 +308,7 @@ async def _respondida(db, telefono: str, puntaje: int) -> Encuesta:
     return encuesta
 
 
+@pytest.mark.obligacion("6.20-09")
 async def test_listado_de_encuestas_combina_filtros(client: AsyncClient, db, headers):
     baja = await _respondida(db, "+573001110001", puntaje=2)
     alta = await _respondida(db, "+573001110002", puntaje=5)
@@ -318,6 +327,7 @@ async def test_listado_de_encuestas_combina_filtros(client: AsyncClient, db, hea
     assert await ids(tipo="satisfaccion", estado="pendiente") == {str(pendiente.id)}
 
 
+@pytest.mark.obligacion("6.20-01", "6.21-02")
 async def test_configuracion_general_y_por_tipo_se_reemplaza(client: AsyncClient, headers):
     url = "/api/v1/encuestas/configuracion"
     assert (await client.get(url, headers=headers)).json() == []

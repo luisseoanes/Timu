@@ -22,6 +22,7 @@ from tests.conftest import URL_ASYNC, URL_SYNC, config_alembic
 pytestmark = pytest.mark.integration
 
 
+@pytest.mark.obligacion("4-04")
 def test_no_hay_deriva_entre_modelos_y_migraciones():
     """Compara el esquema real —levantado por las migraciones en la fixture de
     sesion— contra los metadatos de SQLAlchemy. Cualquier diferencia es un modelo

@@ -10,6 +10,8 @@ la prueba lleva el ID de su obligación (guarda del punto 5 del método); la fil
 el mismo commit. Lo provisional se deja en un dato o un solo sitio, para que una respuesta de TIMU lo
 cambie sin rehacerlo.
 
+**Hechas**: 1 (2026-11-30).
+
 ## Unidades
 
 | N.º | Unidad | Obligaciones | Depende de |

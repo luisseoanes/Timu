@@ -9,6 +9,7 @@ import { sesionDe, USUARIO_ADMIN } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import { hoyISO } from '@/lib/formato'
+import { obligacion } from '@/test/obligacion'
 
 const API = '*/api/v1'
 const pagina = <T,>(items: T[], total = items.length) => ({ items, total, limit: 1, offset: 0 })
@@ -316,7 +317,7 @@ describe('La línea del día', () => {
     expect(await screen.findByText(/No fue posible revisar el día/)).toBeInTheDocument()
   })
 
-  it('Operaciones no ve la mora ni lo que se autoriza con la familia: solo servicios y sus tareas', async () => {
+  it('Operaciones no ve la mora ni lo que se autoriza con la familia: solo servicios y sus tareas', obligacion('12-06'), async () => {
     const pedidas: string[] = []
     const series: string[][] = []
     server.use(
@@ -346,7 +347,7 @@ describe('La línea del día', () => {
     await waitFor(() => expect(series).toEqual([['cumplimiento_rutas', 'satisfaccion', 'servicios_por_tipo']]))
   })
 
-  it('Comercial ve las conversaciones que esperan a un asesor y las renovaciones', async () => {
+  it('Comercial ve las conversaciones que esperan a un asesor y las renovaciones', obligacion('6.4-02'), async () => {
     const tareas: URLSearchParams[] = []
     server.use(
       sesionDe('comercial'),

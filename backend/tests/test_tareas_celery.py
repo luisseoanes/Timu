@@ -28,6 +28,7 @@ from app.workers.tasks import (
 )
 
 
+@pytest.mark.obligacion("C-04")
 @pytest.mark.unit
 def test_el_planificador_solo_programa_tareas_que_existen():
     """El schedule referencia las tareas por cadena: una errata no falla al arrancar, el

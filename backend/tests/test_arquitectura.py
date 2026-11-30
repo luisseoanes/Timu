@@ -120,6 +120,9 @@ def _aristas_en_ciclo() -> set[tuple[str, str]]:
     return aristas
 
 
+@pytest.mark.obligacion(
+    "3-01", "3-03", "3-04", "3-05", "3-07", "14-01", "14-08", "14-09", "14-13", "A-03", "A-04"
+)
 def test_cada_capa_solo_importa_de_las_de_abajo():
     violaciones = []
     for origen, fichero, linea, destino in _imports():
@@ -133,6 +136,7 @@ def test_cada_capa_solo_importa_de_las_de_abajo():
     assert violaciones == [], "una capa importa de otra superior (ver el docstring de este fichero)"
 
 
+@pytest.mark.obligacion("3-01", "3-05")
 def test_un_dominio_no_usa_el_router_de_otro():
     violaciones = [
         f"{fichero.relative_to(APP.parent)}:{linea} -> {'.'.join(destino)}"
@@ -146,6 +150,7 @@ def test_un_dominio_no_usa_el_router_de_otro():
     assert violaciones == [], "lo que comparte un dominio va en su service, no en su router"
 
 
+@pytest.mark.obligacion("3-01", "14-01", "14-13")
 def test_ninguna_dependencia_nueva_entre_dominios_cierra_un_ciclo():
     nuevas = sorted(_aristas_en_ciclo() - CICLOS_CONOCIDOS.keys())
     assert nuevas == [], (

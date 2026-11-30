@@ -148,6 +148,7 @@ async def test_el_contacto_de_timu_sale_de_los_datos_de_timu(client: AsyncClient
     assert (await client.get(f"{API}/contacto")).json() == {"whatsapp": "+573001112233"}
 
 
+@pytest.mark.obligacion("6.12-04")
 async def test_el_valor_lo_calcula_el_backend_y_no_hay_familia_hasta_el_formulario(
     client: AsyncClient, db, timu
 ):
@@ -205,6 +206,7 @@ async def test_rechaza_nombres_repetidos_y_planes_que_no_se_venden_en_la_ciudad(
     assert resp.status_code == 422 and "no esta disponible en Bogotá" in resp.text
 
 
+@pytest.mark.obligacion("9-03", "I-18")
 async def test_el_pago_deja_el_registro_pagado_y_envia_el_enlace(client: AsyncClient, db, timu):
     datos = await _iniciar_y_pagar(client, db, timu)
     consulta = (await client.post(f"{API}/consulta", json={"token": datos["token"]})).json()
@@ -225,6 +227,7 @@ async def test_el_pago_deja_el_registro_pagado_y_envia_el_enlace(client: AsyncCl
     assert otra.json()["estado"] == "pagada"
 
 
+@pytest.mark.obligacion("6.12-02", "6.12-03", "6.12-04", "6.12-05", "6.12-07", "9-02", "I-28")
 async def test_el_formulario_crea_la_familia_la_afiliacion_y_abre_la_sesion(
     client: AsyncClient, db, timu, almacenamiento
 ):
@@ -346,6 +349,7 @@ async def test_un_token_que_no_existe_no_abre_nada(client: AsyncClient, timu):
     assert resp.status_code == 404
 
 
+@pytest.mark.obligacion("6.12-02")
 async def test_un_documento_existente_completa_su_ficha(client: AsyncClient, db, timu):
     existente = await db.run_sync(fabricas.familia, ciudad="Medellín", mascotas=0)
     existente.email = None
