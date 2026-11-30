@@ -155,4 +155,5 @@ convierte en unidades.
 ## Preguntas para TIMU
 
 Las ocho tandas, una por bloque, están en [preguntas para TIMU](preguntas-para-timu.md). Se unieron
-en una sola lista el 2026-11-30, con las peticiones.
+en una sola lista el 2026-11-30, con las peticiones. Lo que TIMU ha contestado, y lo que cambia, está en
+[lo que respondió TIMU](respuestas-de-timu.md).

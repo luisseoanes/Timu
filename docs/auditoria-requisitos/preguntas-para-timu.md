@@ -155,6 +155,10 @@ provisionales) son las de [pendientes externos](../pendientes-externos.md) y del
 integraciones. **Enviada a TIMU el 2026-11-30** (informado por el
 usuario), junto con la respuesta sobre el presupuesto de Google y el proveedor de WhatsApp.
 
+Lo que ha llegado está en [lo que respondió TIMU](respuestas-de-timu.md): los documentos 03 y 04
+(2026-11-30) responden en parte 1, 3, 4, 5, 9, 10, 19, 20, 21, 24, 26, 27, 29, 31, 35, 36, 41 y 46, y
+abren once preguntas nuevas. Las demás siguen sin respuesta.
+
 | N.º | De qué depende |
 | ---: | --- |
 | 1 | 6.2 (política de mora) |

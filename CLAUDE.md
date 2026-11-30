@@ -28,8 +28,10 @@ literal del PDF (`~/Descargas/documento-requerimientos-funcionales.pdf`) que no 
 - **Lo que cumple y lo que no.** La [auditoría del documento](docs/auditoria-requisitos/README.md)
   (del 2026-11-24 al 2026-11-29, cerrada) contrasta cada obligación con el código, con su evidencia:
   su README tiene el método y el recuento, y aparte están los [problemas de diseño con sus
-  decisiones](docs/auditoria-requisitos/problemas-de-diseno.md) (tomadas el 2026-11-30) y las [preguntas
-  para TIMU](docs/auditoria-requisitos/preguntas-para-timu.md), enviadas ese día. Se arregla por
+  decisiones](docs/auditoria-requisitos/problemas-de-diseno.md) (tomadas el 2026-11-30), las [preguntas
+  para TIMU](docs/auditoria-requisitos/preguntas-para-timu.md), enviadas ese día, y [lo que
+  respondió](docs/auditoria-requisitos/respuestas-de-timu.md) (documentos 03 y 04: cómo trabaja hoy;
+  sus oportunidades de mejora no son alcance aprobado). Se arregla por
   unidades ([plan](docs/auditoria-requisitos/plan-de-arreglos.md)): antes de una se lee la decisión de
   su problema, y en el mismo commit cambian la fila y el recuento. Al arreglar, cada obligación queda
   atada a la prueba que lleva su ID (punto 5 de su método).
