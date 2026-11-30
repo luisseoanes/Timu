@@ -144,3 +144,61 @@ Una respuesta de TIMU se anota en la obligación y, si fija un valor, en
   máximo (un día, una hora)?
 - **9.** Siguen pendientes las decisiones del documento de integraciones: el calendario, las
   hojas de cálculo, los formularios, las redes sociales y las demás herramientas.
+
+## La lista única (2026-11-30)
+
+Decidido con el usuario: las ocho tandas y las peticiones van en un solo documento para TIMU,
+`TIMU-preguntas-y-peticiones.docx`, sin repetidas y con las que bloquean más decisiones primero. Al
+anotar una respuesta se busca aquí su número. Lo que la plataforma hace hoy se comprobó en el código
+o se tomó de lo que la auditoría reprodujo. Las peticiones (accesos, documentos, valores
+provisionales) son las de [pendientes externos](../pendientes-externos.md) y del documento de
+integraciones. **Preparada; aún no consta que se haya enviado.**
+
+| N.º | De qué depende |
+| ---: | --- |
+| 1 | 6.2 (política de mora) |
+| 2 | 6.2-02 |
+| 3 | 6.2-05, 6.2-06 |
+| 4 | 6.2-10, 9-05 |
+| 5 | Pendientes externos |
+| 6 | 6.4-04 |
+| 7 | 6.4 |
+| 8 | 6.3, 6.16-07 |
+| 9 | 6.3-04 |
+| 10 | 6.23-05 |
+| 11 | 6.5-07 |
+| 12 | 6.5-06, 6.22-08, pendientes externos |
+| 13 | 6.22-08 |
+| 14 | 6.22-01, 6.22-02, 6.22-11 |
+| 15 | 6.22-10 |
+| 16 | 6.22-07 |
+| 17 | 6.22, 6.22-06, pendientes externos |
+| 18 | 6.22, pendientes externos |
+| 19 | 6.11-02, 6.17-01, 6.19 |
+| 20 | 6.11, pendientes externos |
+| 21 | 6.12-06, 6.13, 6.1-27, 6.9 |
+| 22 | 6.8-05 |
+| 23 | 6.8-14 |
+| 24 | 6.14 |
+| 25 | 6.17 |
+| 26 | 6.6 |
+| 27 | 6.5-09, 6.7 |
+| 28 | D-05 |
+| 29 | 12 |
+| 30 | 13 |
+| 31 | Pendientes externos (Gerencia) |
+| 32 | 6.1-03 |
+| 33 | 8-04 |
+| 34 | 8-08 |
+| 35 | 8 |
+| 36 | 7 |
+| 37 | 6.20 |
+| 38 | 6.21 |
+| 39 | Pendientes externos (6.16, 6.18) |
+| 40 | Pendientes externos |
+| 41 | 10 |
+| 42 | 11 |
+| 43 | C-09, 3-14, 11-15 |
+| 44 | 11 |
+| 45 | 4, 11 |
+| 46 | 9 |

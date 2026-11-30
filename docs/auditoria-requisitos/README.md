@@ -146,7 +146,8 @@ suyos o amplía los que ya están.
    autorización del servicio es la del médico y no la de la familia, y no hay confirmación.
    En los preventivos, la familia solo puede autorizar o no: «más adelante» o «no contestó» no
    caben. Obligaciones: 6.10-02, 6.10-05, 6.10-09, 6.10-10, 6.2-20, 6.5-02, 6.5-03, 6.5-11,
-   6.5-13, 6.8-12 y 6.8-13.
+   6.5-13, 6.8-12, 6.8-13 y
+   6.8-14 (añadida el 2026-11-30: no estaba en ninguno).
 3. **Lo que la familia ya dio no siempre llega a su ficha.** El bot comercial pregunta la ciudad y
    los peludos y no los pasa al registro; Comercial no convierte un interesado en familia; la
    afiliación no pregunta lo preventivo y el calendario no sabe qué recibió ya la mascota; y
@@ -230,8 +231,8 @@ suyos o amplía los que ya están.
     cubre no sale del plan: aplica el porcentaje y el tope del convenio con la clínica aunque el
     contrato de la familia diga otro, y la tarifa del convenio no limita lo que la clínica reporta
     (reproducido el 2026-11-29). El porcentaje, el copago y el tope por episodio del plan solo se
-    le dicen a la familia: nada los aplica. Obligaciones: 6.5-06, 6.6-02, 6.8-01, 6.17-01, 6.22-08
-    y 6.22-10.
+    le dicen a la familia: nada los aplica. Obligaciones: 6.5-06, 6.5-07, 6.6-02, 6.8-01, 6.17-01,
+    6.22-08 y 6.22-10.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).
@@ -267,7 +268,24 @@ suyos o amplía los que ya están.
     esta auditoría, y corrigiendo los textos de la interfaz. Obligaciones: 3-08, 3-10, 6.5-13,
     6.19-08, 6.22-11, 9-05, B-05, B-09, B-13, B-23, C-09, I-02, I-04, I-07 e I-16.
 
+## Orden de las decisiones
+
+Decidido con el usuario el 2026-11-30, por dependencia y por gravedad: 1, 9, 2, 14, 12, 5, 6, 3, 10,
+4, 7, 13, 8, 11, 15 y 16, y al final una tanda 17 con las obligaciones sueltas. El primer arreglo es
+la guarda del punto 5 del método, y justo después, los textos de la interfaz que no son verdad
+(problema 16). Las que esperan a TIMU van en la [lista de preguntas](preguntas-para-timu.md).
+
+**Tanda 17, las sueltas.** Las Parcial y Falta que no están en ningún problema (sin las opcionales,
+las Secciones 2 y 5, que resumen, ni las filas B, que toman el veredicto de su requisito):
+4-06, 4-07, 4-10, 6.1-13, 6.1-14, 6.1-26, 6.2-02, 6.2-07, 6.5-09, 6.6-03, 6.6-07, 6.7-03, 6.7-10,
+6.8-05, 6.9-02, 6.10-11, 6.11-14, 6.11-15, 6.12-01, 6.13-07, 6.16-08, 6.16-13, 6.16-14, 6.16-15,
+6.17-02, 6.18-04, 6.18-11, 6.19-03, 6.20-02, 6.20-08, 6.20-10, 6.20-12, 6.20-13, 6.20-15, 6.21-01,
+6.22-07, 6.23-05, 8-02, 8-03, 8-05, 8-06, 8-07, 8-14, 8-19, 8-20, 8-21, 9-01, 9-11, 10-02, 10-04,
+10-06, 11-01, 11-02, 11-03, 11-06, 11-08, 11-09, 11-13, 11-14, 11-16, 11-17, 13-01, 13-02, 13-04,
+13-07, 13-09, C-06, C-08, D-01, D-04, D-05, E-01, E-02, E-03, I-05, I-15, I-20, I-21, I-22, I-24,
+I-26, I-29, M-01, M-02, M-03, P-01, P-02, P-03, P-04 y R-01.
+
 ## Preguntas para TIMU
 
-Las ocho tandas, una por bloque, están en [preguntas para TIMU](preguntas-para-timu.md), listas para
-mandarse.
+Las ocho tandas, una por bloque, están en [preguntas para TIMU](preguntas-para-timu.md). Se unieron
+en una sola lista el 2026-11-30, con las peticiones.
