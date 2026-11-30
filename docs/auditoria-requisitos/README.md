@@ -110,7 +110,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 3 | 14 | 12 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 4 | 10 | 5 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 5 | 11 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 6 | 267 | 150 | 0 | 67 | 27 | 9 | 0 | 1 | 13 | 0 |
+| 6 | 267 | 150 | 2 | 68 | 27 | 9 | 0 | 1 | 10 | 0 |
 | 7 | 11 | 2 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 8 | 21 | 8 | 0 | 8 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 9 | 11 | 8 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -164,6 +164,23 @@ suyos o amplía los que ya están.
    caben. Obligaciones: 6.10-02, 6.10-05, 6.10-09, 6.10-10, 6.2-20, 6.5-02, 6.5-03, 6.5-11,
    6.5-13, 6.8-12, 6.8-13 y
    6.8-14 (añadida el 2026-11-30: no estaba en ninguno).
+   **Decidido el 2026-11-30**, con el usuario:
+   - **Un registro único de gestiones**: familia, sobre qué (servicio, preventivo, pendiente, cuota o
+     ninguna), canal, resultado, nota, quién y próximo contacto, que deja su tarea. Publica
+     `gestion.registrada` para el motor. Campos en cada entidad no dan historial (6.2-20).
+   - **Confirmado y No autorizado son estados** del servicio; **Contactado y Sin respuesta**, el
+     resultado de la última gestión, filtrables y con reglas. Equivalencia aprobada para 6.10-02 y
+     6.10-10 (tipo Ejemplo), que se aplica cuando exista. El rechazo se llama «No autorizado» en el
+     servicio, el preventivo y el pendiente.
+   - **La confirmación** (6.5-13): al programar sale un aviso por WhatsApp y la cita queda
+     «Programada»; la confirma la familia en el portal o el equipo registra su respuesta. Sin
+     confirmar hay una tarea el día anterior, y la visita no se cae.
+   - **Equivalencias aprobadas**: `agendado` es Programado (6.10-04) y `completado` es Realizado
+     (6.10-06); `solicitado` es Pendiente (6.10-01), pero hoy solo existe un instante, así que esa
+     fila es Parcial hasta el problema 14. El panel los dirá con las palabras del documento.
+   - **«Ahora no» en un preventivo** (6.8-14): más adelante mueve la fecha (30 días por defecto,
+     provisional hasta la respuesta 23); no esta dosis deja programada la siguiente; nunca cierra la
+     serie con su motivo y se puede reabrir.
 3. **Lo que la familia ya dio no siempre llega a su ficha.** El bot comercial pregunta la ciudad y
    los peludos y no los pasa al registro; Comercial no convierte un interesado en familia; la
    afiliación no pregunta lo preventivo y el calendario no sabe qué recibió ya la mascota; y
