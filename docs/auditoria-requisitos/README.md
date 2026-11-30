@@ -193,6 +193,22 @@ suyos o amplía los que ya están.
    siguiente su carnet, también el que verifica un tercero, lo dice vencido (reproducido el
    2026-11-27). Obligaciones: 6.1-27, 6.12-06, 6.8-06, 6.9-01, 6.13-01 a 6.13-06, 6.15-06,
    10-03 y 13-05.
+   **Decidido el 2026-11-30**, con el usuario:
+   - **Lo aplicado fuera se registra** con fecha, producto, lote y de dónde sale (la familia, el
+     carnet de otra clínica o la migración), sin pedir autorización y recalculando la serie. El
+     carnet lo distingue de lo aplicado por TIMU: un tercero lo verifica.
+   - **La afiliación pregunta lo preventivo** de cada peludo (los campos de 6.13, con «no sé»), en el
+     registro en línea y en el panel. Sin datos no se dice vencido, sino «sin información previa», y
+     queda la tarea de pedir el carnet (6.13-07). No espera la respuesta 21.
+   - **El formulario de autorización** (6.9-01): por enlace de un solo uso en el recordatorio y en
+     el portal, con sí, más adelante o no por preventivo y las novedades de salud; el equipo revisa
+     antes de programar (6.9-02), también lo que se agenda en el portal. Sus preguntas se ajustan con
+     la 21.
+   - **Del interesado a la familia** (6.1-27): el enlace del bot lleva un código opaco que caduca con
+     ciudad, especies y plan, y «Convertir en familia» abre el alta con lo que se sabe.
+   - **`POST /formularios/familia` se retira**: nadie lo usa y sus propias pruebas muestran que, sin
+     identificarse, llena los campos vacíos de una familia existente y le añade peludos
+     (`test_formulario_completa_sin_sobrescribir`, `backend/tests/test_familias.py`).
 4. **Lo automático le habla a la familia, no al equipo.** La cartera le escribe sola a la familia
    (avisos de mora, congelamiento, reactivación), pero al equipo no le crea tareas ni alertas: la
    mora de una familia sin tarjeta no deja ninguna tarea, el motor no deja que una regla de cartera
