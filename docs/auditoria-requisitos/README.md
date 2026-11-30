@@ -119,7 +119,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 12 | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13 | 11 | 5 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 14 | 13 | 11 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Anexo | 92 | 28 | 0 | 36 | 7 | 6 | 0 | 10 | 5 | 0 |
+| Anexo | 92 | 28 | 0 | 36 | 10 | 6 | 0 | 10 | 2 | 0 |
 
 De las «Falta», 5 son obligaciones opcionales, que no incumplen el documento: 6.11-04, 05, 07 y 09
 (lo que el bot comercial no pregunta) y 14-02 (la PWA). También es opcional una «Parcial»: 14-12.
@@ -250,8 +250,9 @@ suyos o amplía los que ya están.
 15. **Producción no existe, y lo que se prometió de ella no corre en ningún entorno.** El
     respaldo diario existe y el CI lo restaura en cada empuje, pero staging no lo tiene. El
     repositorio y staging están en cuentas del proveedor, aunque la propuesta dijo que quedaban
-    bajo control de TIMU desde el primer día. Y no hay un objetivo de disponibilidad, ni alta
-    disponibilidad desplegada, ni alertas. Se arregla montando producción en cuentas de TIMU, con
+    bajo control de TIMU desde el primer día; el repositorio, además, es público (comprobado el
+    2026-11-30, 11-12). Y no hay un objetivo de disponibilidad, ni alta disponibilidad desplegada,
+    ni alertas. Se arregla montando producción en cuentas de TIMU, con
     su respaldo, su restauración probada y sus alertas, antes de que entren datos reales.
     Obligaciones: 3-14, 4-03, 11-04, 11-05, 11-12 y 11-15.
 16. **Lo que se le dice a TIMU no se comprueba contra el código.** La propuesta, el documento de
