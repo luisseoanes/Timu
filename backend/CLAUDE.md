@@ -46,8 +46,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   uso)` (`app/core/plantillas.py`) en el dominio que la envía, nunca escrita a mano en
   `encolar_plantilla`: así el Inicio del administrador dice cuáles faltan y qué deja de salir.
 - **Ningún dominio orquesta lo que no es suyo**: `familias` es la ficha; la baja, las altas y bajas de
-  mascotas, la anonimización y el formulario público los orquesta `afiliaciones/ciclo.py`; la vida del
-  contrato es de `cartera/contratos.py`.
+  mascotas y la anonimización las orquesta `afiliaciones/ciclo.py`; la vida del contrato es de
+  `cartera/contratos.py`.
 - **Un schema que leen dos routers va en `<dominio>/schemas.py`**, con sus `Literal` (al revés se
   cierra un import circular).
 - **Inyecciones entre dominios** (el de abajo no importa al de arriba; el de arriba le conecta al

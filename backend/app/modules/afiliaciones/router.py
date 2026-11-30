@@ -5,7 +5,6 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-import structlog
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy import select
@@ -32,7 +31,6 @@ from app.modules.familias.schemas import (
     Baja,
     ContactoIn,
     FamiliaRead,
-    FormularioFamilia,
     MascotaAlta,
     MascotaRead,
 )
@@ -40,16 +38,12 @@ from app.modules.institucional import service as institucional
 from app.modules.planes import service as planes
 from app.modules.planes.models import Plan
 from app.modules.planes.schemas import CotizacionRead, PlanPublico, cotizacion_read
-from app.schemas.common import Mensaje
-
-logger = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/afiliaciones", tags=["afiliaciones"])
 # Rutas de la ficha que cruzan con el contrato (ciclo.py): misma ruta y etiqueta que el resto
 # de las de familias, para que el panel y el OpenAPI no distingan donde viven.
 familias_router = APIRouter(prefix="/familias", tags=["familias"])
 mascotas_router = APIRouter(prefix="/mascotas", tags=["familias"])
-formularios_router = APIRouter(prefix="/formularios", tags=["formularios"])
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
 ADMIN = Depends(requiere(Rol.ADMIN))
 ATENCION = Depends(requiere(Rol.ATENCION_CLIENTE))
@@ -249,24 +243,6 @@ async def dar_de_baja_mascota(
     mascota = await db.run_sync(familias.obtener_mascota, mascota_id)
     mascota = await db.run_sync(ciclo.dar_de_baja_mascota, mascota, data.motivo, usuario.id)
     return await db.run_sync(familias.mascota_read, mascota)
-
-
-@formularios_router.post(
-    "/familia",
-    response_model=Mensaje,
-    status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(publico)],
-)
-async def formulario_familia(db: DbSession, data: FormularioFamilia) -> Mensaje:
-    """Autollenado del perfil desde un formulario publico, sin redigitacion.
-
-    La respuesta es la misma si la familia es nueva o ya existia: un formulario publico no
-    puede servir para averiguar quien esta afiliado.
-    """
-    if not data.sitio_web:
-        resultado = await db.run_sync(ciclo.recibir_formulario, data)
-        logger.info("Formulario de familia procesado: %s", resultado.model_dump(mode="json"))
-    return Mensaje(detail="Recibimos tus datos; te contactaremos pronto")
 
 
 # --- 6.1 Registro en linea ---------------------------------------------------------------------

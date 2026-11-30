@@ -127,7 +127,7 @@ class FamiliaCreate(FamiliaBase):
 
 class FamiliaAlta(FamiliaCreate):
     """Alta desde el panel: sus mascotas llegan con peso y fecha de nacimiento (`MascotaAlta`).
-    El formulario publico crea la familia con `FamiliaCreate`, sin ellos."""
+    El registro en linea la crea con `FamiliaCreate`: sus peludos ya llegan con los dos."""
 
     mascotas: list[MascotaAlta] = []  # type: ignore[assignment]
 
@@ -181,7 +181,7 @@ class CambioHistorial(BaseModel):
 
 
 class FormularioFamilia(BaseModel):
-    """6.1 Formulario publico (afiliacion, landing, campana)."""
+    """6.1 Lo que deja quien se afilia en linea, despues de pagar."""
 
     titular_nombre: str = Field(min_length=2, max_length=160)
     tipo_documento: TipoDocumento = TipoDocumento.CC
@@ -193,13 +193,4 @@ class FormularioFamilia(BaseModel):
     direccion: str | None = Field(default=None, max_length=255)
     complemento: str | None = Field(default=None, max_length=255)
     mascotas: list[MascotaCreate] = Field(default_factory=list, max_length=10)
-    origen: str = Field(default="formulario", max_length=32)
-    # Campo trampa: los humanos no lo ven ni lo llenan; los bots si.
-    sitio_web: str | None = Field(default=None, exclude=True)
-
-
-class ResultadoFormulario(BaseModel):
-    familia_id: UUID
-    creada: bool
-    campos_completados: list[str]
-    mascotas_agregadas: list[str]
+    origen: str = Field(max_length=32)

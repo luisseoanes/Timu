@@ -169,7 +169,7 @@ requiere = require_roles
 
 
 async def publico() -> None:
-    """Marca explicita de endpoint abierto (webhooks, login, formularios publicos)."""
+    """Marca explicita de endpoint abierto (webhooks, login, registro en linea)."""
 
 
 Admin = Annotated[Usuario, Depends(require_roles(Rol.ADMIN))]

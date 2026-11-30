@@ -452,58 +452,34 @@ async def test_cambiar_direccion_limpia_coordenadas(client: AsyncClient, headers
     assert await tareas.de("familias.geocodificar") == [(familia["id"],)]
 
 
-# --- 6.1 Formularios publicos -----------------------------------------------------------
+# --- 6.1 Formularios ---------------------------------------------------------------------
 
 
-FORMULARIO = {
-    "barrio": "Centro",
-    "titular_nombre": "Luisa Gomez",
-    "documento": "52.111.222",
-    "telefono": "3157778899",
-    "ciudad": "Medellín",
-    "mascotas": [{"nombre": "Toby", "especie": "canino"}],
-}
-
-
-async def test_formulario_crea_la_familia(client: AsyncClient, db):
-    resp = await client.post("/api/v1/formularios/familia", json=FORMULARIO)
-    assert resp.status_code == 202
-    familia = await db.scalar(select(Familia).where(Familia.documento == "52111222"))
-    assert familia.origen == "formulario"
-    assert [m.nombre for m in familia.mascotas] == ["Toby"]
-
-
-async def test_formulario_completa_sin_sobrescribir(client: AsyncClient, db, headers):
-    existente = await _crear(
-        client, headers, documento="52111222", titular_nombre="Luisa Gomez Validada"
-    )
-    resp = await client.post(
-        "/api/v1/formularios/familia",
-        json={
-            **FORMULARIO,
-            "barrio": "Centro",
-            "titular_nombre": "Otro Nombre",
-            "email": "luisa@correo.com",
-            "mascotas": [
-                {"nombre": "kira", "especie": "canino"},
-                {"nombre": "Toby", "especie": "canino"},
-            ],
-        },
-    )
-    # Misma respuesta que para una familia nueva: no revela que ya existia.
-    assert resp.json() == {"detail": "Recibimos tus datos; te contactaremos pronto"}
+@pytest.mark.obligacion("6.1-27", parte="sin identificarse no se escribe en ninguna ficha")
+async def test_sin_identificarse_no_se_crea_ni_se_completa_una_ficha(
+    client: AsyncClient, db, headers
+):
+    """`POST /formularios/familia` llenaba lo vacio de una familia existente y le sumaba peludos
+    con solo saber su documento (problema de diseno 3). El registro en linea escribe con el
+    token de quien pago."""
+    existente = await _crear(client, headers, documento="52111222")
+    for documento in ("52.111.222", "52.111.333"):
+        resp = await client.post(
+            "/api/v1/formularios/familia",
+            json={
+                "barrio": "Centro",
+                "titular_nombre": "Otro Nombre",
+                "documento": documento,
+                "telefono": "3157778899",
+                "email": "otro@correo.com",
+                "ciudad": "Medellín",
+                "mascotas": [{"nombre": "Toby", "especie": "canino"}],
+            },
+        )
+        assert resp.status_code == 404, resp.text
     ficha = (await client.get(f"/api/v1/familias/{existente['id']}", headers=headers)).json()
-    assert ficha["titular_nombre"] == "Luisa Gomez Validada"
-    assert ficha["email"] == "luisa@correo.com"
-    assert sorted(m["nombre"] for m in ficha["mascotas"]) == ["Kira", "Toby"]
-
-
-async def test_formulario_ignora_bots(client: AsyncClient, db):
-    resp = await client.post(
-        "/api/v1/formularios/familia", json={**FORMULARIO, "sitio_web": "http://spam"}
-    )
-    assert resp.status_code == 202
-    assert await db.scalar(select(func.count()).select_from(Familia)) == 0
+    assert (ficha["email"], [m["nombre"] for m in ficha["mascotas"]]) == (None, ["Kira"])
+    assert await db.scalar(select(func.count()).select_from(Familia)) == 1
 
 
 # --- Catalogos --------------------------------------------------------------------------

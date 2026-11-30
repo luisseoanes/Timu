@@ -88,9 +88,9 @@ Reglas que atraviesan todo el backend:
   que agota `MAX_INTENTOS` se registra como `outbox.abandonado` (error, llega a Sentry).
 - **Ningún dominio orquesta lo que no es suyo.** `familias` es la ficha (titular, mascotas,
   ubicación) y no importa ningún dominio de negocio. La baja de la familia, el alta y la baja
-  de mascotas, la anonimización y el formulario público cruzan la ficha con el contrato: los
-  orquesta `afiliaciones/ciclo.py`, síncronos y en la misma transacción, y sus rutas viven en
-  `afiliaciones/router.py` con la misma URL bajo `/familias`, `/mascotas` y `/formularios`.
+  de mascotas y la anonimización cruzan la ficha con el contrato: las orquesta
+  `afiliaciones/ciclo.py`, síncronas y en la misma transacción, y sus rutas viven en
+  `afiliaciones/router.py` con la misma URL bajo `/familias` y `/mascotas`.
   La vida del contrato (vigente, cupo de mascotas, valor, cambio de plan) es de
   `cartera/contratos.py`; `planes` es solo el catálogo. Un caso de uso nuevo que cruce
   dominios se orquesta en el de arriba; si el router del de abajo lo llamara, la guarda de

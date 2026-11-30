@@ -29,7 +29,6 @@ from app.modules.familias.schemas import (
     MascotaCreate,
     MascotaRead,
     MascotaUpdate,
-    ResultadoFormulario,
 )
 
 EVENTO_UBICACION = declarar_evento("familia.ubicacion_cambiada")
@@ -419,13 +418,13 @@ _CAMPOS_COMPLETABLES = ("email", "direccion", "complemento", "titular_nombre")
 
 def desde_formulario(
     db: Session, data: FormularioFamilia, *, agregar_mascota: AgregarMascota
-) -> ResultadoFormulario:
+) -> Familia:
     """Crea la familia o completa la existente con el mismo documento.
 
-    Como el formulario es publico, sobre una familia existente solo se llenan campos vacios
-    y se agregan mascotas nuevas: nunca se sobrescribe lo que el equipo ya valido. Las
-    mascotas nuevas de una familia existente entran con `agregar_mascota`, que inyecta quien
-    orquesta el formulario (afiliaciones.ciclo): valida el plan y programa los preventivos.
+    Quien llena el formulario solo probo que pago: sobre una familia existente se llenan los
+    campos vacios y se agregan mascotas nuevas, y nunca se sobrescribe lo que el equipo ya
+    valido. Las mascotas nuevas entran con `agregar_mascota`, que inyecta quien orquesta el
+    registro (afiliaciones.ciclo).
     """
     acotar_publico(db, tipo_documento=data.tipo_documento, documento=data.documento)
     familia = db.scalar(
@@ -448,12 +447,7 @@ def desde_formulario(
         )
         familia = crear(db, nueva, origen=data.origen)
         acotar_publico(db, familia=familia.id)
-        return ResultadoFormulario(
-            familia_id=familia.id,
-            creada=True,
-            campos_completados=[],
-            mascotas_agregadas=[m.nombre for m in familia.mascotas],
-        )
+        return familia
 
     acotar_publico(db, familia=familia.id)
     completados = []
@@ -466,18 +460,11 @@ def desde_formulario(
         _programar_geocodificacion(db, familia)
 
     existentes = {m.nombre.strip().lower() for m in familia.mascotas}
-    agregadas = []
     for m in data.mascotas:
         if m.nombre.strip().lower() not in existentes:
             agregar_mascota(db, familia, m)
-            agregadas.append(m.nombre)
     db.flush()
-    return ResultadoFormulario(
-        familia_id=familia.id,
-        creada=False,
-        campos_completados=completados,
-        mascotas_agregadas=agregadas,
-    )
+    return familia
 
 
 # --- Habeas data (Ley 1581) -------------------------------------------------------------------

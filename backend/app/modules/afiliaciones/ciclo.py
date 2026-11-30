@@ -1,5 +1,5 @@
 """Ciclo de vida de la familia afiliada: los casos de uso que cruzan la ficha (familias) con
-el contrato (cartera, planes), los preventivos y el embudo comercial.
+el contrato (cartera, planes) y los preventivos.
 
 `familias` es la ficha y no conoce a ningun dominio de arriba; estos casos de uso la
 orquestan con el resto en la misma transaccion. Van sincronos a proposito, no por eventos
@@ -16,10 +16,9 @@ from app.core.errores import Conflicto, ReglaNegocio
 from app.core.tiempo import hoy
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
-from app.modules.comercial import service as comercial
 from app.modules.familias import service as familias
 from app.modules.familias.models import Familia, Mascota
-from app.modules.familias.schemas import FormularioFamilia, MascotaCreate, ResultadoFormulario
+from app.modules.familias.schemas import MascotaCreate
 from app.modules.preventivos import service as preventivos
 
 
@@ -46,8 +45,8 @@ def agregar_mascota(
     y despues todos pasan a la tarifa del nuevo numero de peludos desde la siguiente cuota
     (6.3). Recibe su calendario preventivo (6.13).
 
-    Sin `plan_id` (un formulario publico que completa la ficha) queda en la ficha sin
-    afiliar: sin beneficios hasta que el equipo la afilie."""
+    Sin `plan_id` (el registro en linea, antes de activar el contrato) queda en la ficha sin
+    afiliar."""
     contrato = contratos.contrato_vigente(db, familia.id)
     afiliar = contrato is not None and plan_id is not None
     if afiliar:
@@ -93,20 +92,3 @@ def anonimizar(db: Session, familia: Familia) -> Familia:
     if contratos.contrato_vigente(db, familia.id) is not None:
         raise ReglaNegocio("Cancele el contrato vigente antes de anonimizar la familia")
     return familias.anonimizar(db, familia)
-
-
-def recibir_formulario(db: Session, data: FormularioFamilia) -> ResultadoFormulario:
-    """6.1 Crea o completa el perfil desde un formulario publico y deja al interesado
-    en el embudo comercial (6.11)."""
-    resultado = familias.desde_formulario(db, data, agregar_mascota=agregar_mascota)
-    comercial.registrar(
-        db,
-        origen=data.origen[:24],
-        telefono=data.telefono,
-        email=str(data.email) if data.email else None,
-        nombre=data.titular_nombre,
-        ciudad=data.ciudad,
-        familia_id=resultado.familia_id,
-        datos={"mascotas": [m.especie for m in data.mascotas]},
-    )
-    return resultado

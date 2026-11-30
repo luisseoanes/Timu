@@ -2,7 +2,6 @@ from fastapi import APIRouter
 
 from app.api.v1 import webhooks
 from app.modules.afiliaciones.router import familias_router as ciclo_familias_router
-from app.modules.afiliaciones.router import formularios_router
 from app.modules.afiliaciones.router import mascotas_router as ciclo_mascotas_router
 from app.modules.afiliaciones.router import router as afiliaciones_router
 from app.modules.aliadas.router import router as aliadas_router
@@ -42,7 +41,6 @@ for r in (
     mascotas_router,
     ciclo_familias_router,
     ciclo_mascotas_router,
-    formularios_router,
     reglas_router,
     planes_router,
     cambio_plan_router,

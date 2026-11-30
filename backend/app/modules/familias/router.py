@@ -27,8 +27,8 @@ from app.schemas.common import Page, ParamsListado, paginar
 
 logger = structlog.get_logger(__name__)
 
-# La baja, el alta y la baja de mascotas, la anonimizacion y el formulario publico cruzan la
-# ficha con el contrato: sus rutas viven en afiliaciones/router.py, que los orquesta.
+# La baja, el alta y la baja de mascotas y la anonimizacion cruzan la ficha con el contrato:
+# sus rutas viven en afiliaciones/router.py, que los orquesta.
 router = APIRouter(prefix="/familias", tags=["familias"])
 mascotas_router = APIRouter(prefix="/mascotas", tags=["familias"])
 

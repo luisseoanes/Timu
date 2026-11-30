@@ -346,8 +346,7 @@ def completar(
         ],
         origen="registro_en_linea",
     )
-    resultado = familias.desde_formulario(db, formulario, agregar_mascota=ciclo.agregar_mascota)
-    familia = familias.obtener(db, resultado.familia_id)
+    familia = familias.desde_formulario(db, formulario, agregar_mascota=ciclo.agregar_mascota)
     db.refresh(familia, ["mascotas"])
     activas = {m.nombre.strip().casefold(): m for m in familia.mascotas if m.activa}
     for peludo in solicitud.peludos:
