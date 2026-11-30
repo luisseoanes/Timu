@@ -110,7 +110,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 3 | 14 | 12 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 4 | 10 | 5 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 5 | 11 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 6 | 267 | 150 | 2 | 68 | 27 | 9 | 0 | 1 | 10 | 0 |
+| 6 | 267 | 150 | 3 | 67 | 27 | 9 | 0 | 1 | 10 | 0 |
 | 7 | 11 | 2 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 8 | 21 | 8 | 0 | 8 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 9 | 11 | 8 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -304,6 +304,18 @@ suyos o amplía los que ya están.
     el barrio o un segmento necesita un desarrollador. Las Secciones 3 y 4 piden reglas que se
     modifiquen sin reconstruir la plataforma. Obligaciones: 6.3-09, 6.5-15, 6.7-12, 6.16-10, 7-01 a
     7-07, 7-09, 7-10 y 14-12 (y lo fijo de 6.4-02 y 6.7-06).
+    **Decidido el 2026-11-30**, con el usuario:
+    - **El motor se amplía por momentos** sobre los eventos del outbox: afiliación, estado de la
+      afiliación, pago, gestión, encuesta, preventivo y uno diario por fechas, con un contexto común
+      (familia, plan, peludo, barrio, segmento) y tarea, aviso a la familia o alerta al equipo. En dos
+      tandas: primero lo que necesita el problema 4. El diario lleva un tope de mensajes por regla y
+      familia y la vista previa de a cuántas alcanza. Un motor de campos libres no lo pide nadie.
+    - **Administración crea y edita los tipos de servicio** (modalidad, duración, autorizaciones,
+      pasos, si la familia lo agenda), sin tocar lo ya agendado.
+    - **Pasan a Administración** la jornada y el máximo de atenciones, la ventana de renovación, los
+      plazos de recordatorio y de remisión, y los tramos y el máximo de peludos (6.3-09).
+    - **Segmentos**: se añaden los datos que gane el motor. 6.16-10 se da por Equivalente: «definidos
+      posteriormente» admite que un criterio nuevo lo añada un desarrollador.
 11. **Lo clínico son consultas sueltas y texto libre.** La historia es una lista de consultas
     firmadas, bien protegida, pero sin episodios: una evolución, un control o un seguimiento son
     otra consulta, sin vínculo con la que los originó. Un procedimiento, una orden de examen o un
