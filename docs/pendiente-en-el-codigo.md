@@ -17,7 +17,8 @@ Empezó con el trabajo abierto que registraba el antiguo backlog por unidades, r
 porque se había alejado del documento de requerimientos.
 
 La [auditoría](auditoria-requisitos/README.md) tiene el veredicto de cada obligación; aquí entra lo que
-se decidió arreglar de ella (2026-11-30), con su ID y el problema de diseño del que sale.
+se decidió arreglar de ella (2026-11-30), con su ID y el [problema de
+diseño](auditoria-requisitos/problemas-de-diseno.md) del que sale.
 
 | Requisito | Qué falta | Estado |
 | --- | --- | --- |

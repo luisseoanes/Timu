@@ -1,6 +1,6 @@
 # Plan de arreglos de la auditoría
 
-Las decisiones del 2026-11-30 (en cada problema del [README](README.md)) convertidas en unidades que
+Las decisiones del 2026-11-30 (en cada [problema de diseño](problemas-de-diseno.md)) convertidas en unidades que
 caben en una sesión. El detalle de cada una está en su fila de
 [lo que falta en el código](../pendiente-en-el-codigo.md). Las sesiones son una estimación, no un
 compromiso, y ninguna se ha probado construyendo.
