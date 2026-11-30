@@ -110,7 +110,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 3 | 14 | 12 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 4 | 10 | 5 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 5 | 11 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 6 | 267 | 150 | 3 | 67 | 27 | 9 | 0 | 1 | 10 | 0 |
+| 6 | 267 | 150 | 4 | 67 | 27 | 9 | 0 | 1 | 9 | 0 |
 | 7 | 11 | 2 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 8 | 21 | 8 | 0 | 8 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 9 | 11 | 8 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -353,6 +353,18 @@ suyos o amplía los que ya están.
     otra consulta, sin vínculo con la que los originó. Un procedimiento, una orden de examen o un
     pendiente son texto dentro de un apartado, y no hay kardex. Solo la fórmula médica es una
     orden con datos. Obligaciones: 6.6-01, 6.14-07, 6.14-08, 6.14-09, 6.14-11 y 6.14-12.
+    **Decidido el 2026-11-30**, con el usuario:
+    - **El episodio** agrupa la consulta que lo abre con sus evoluciones, controles y seguimientos, y
+      cada entrada dice su tipo; se cierra a mano y lo antiguo queda en el suyo.
+    - **Procedimiento** (qué, cuándo, quién, con qué) firmado con la entrada, y **orden** de examen o
+      de procedimiento con su PDF, que crea el pendiente con su tipo hasta el resultado adjunto.
+    - **El kardex es el registro de lo administrado** (medicamento, dosis, vía, hora, quién, lote),
+      que solo crece, sin camas ni ingresos: el documento lo pide sin condición. La respuesta 24
+      ajusta los campos, las pautas y los horarios.
+    - **«Examen físico» pasa a «Examen físico y hallazgos»**: 6.14-04 es Equivalente.
+    - **Lo que la familia responde al seguimiento** aparece en el episodio como nota suya, no firmada.
+    - Límites propuestos con la decisión y no rebatidos: un veterinario de TIMU revisa los campos
+      antes de producción, y el portal muestra las órdenes pero no el kardex.
 12. **Lo que cubre el plan solo se mira al agendar un servicio.** La elegibilidad de `agendar`
     comprueba el beneficio y su cupo, aunque mal contado (6.5-07) y sin la carencia. En los demás
     sitios nadie mira el plan: ni el calendario preventivo y su bandeja, que piden autorizar
