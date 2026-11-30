@@ -506,7 +506,7 @@ function ReprogramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioR
         }
       }}
       titulo="Reprogramar servicio"
-      descripcion="La familia recibe la nueva fecha por WhatsApp."
+      descripcion="Acuerda la nueva fecha con la familia antes de guardarla."
       pie={
         <button className="btn btn-primario" type="submit" form="reprogramar" disabled={reprogramar.isPending}>
           Reprogramar

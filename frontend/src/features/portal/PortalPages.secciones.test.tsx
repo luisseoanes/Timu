@@ -10,6 +10,7 @@ import { PortalCitas } from './CitasPortal'
 import { PortalDatos } from './DatosPortal'
 import { PortalPagos } from './PagosPortal'
 import { FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
+import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { FamiliaRead, ServicioPortalRead } from '@/types'
@@ -299,7 +300,7 @@ describe('mascotas', () => {
     expect(within(bloque).getByText(/sin tope de usos este año/)).toBeInTheDocument()
   })
 
-  it('su línea solo trae lo suyo y deja agendar lo vencido con el plan al día', async () => {
+  it('su línea solo trae lo suyo y deja agendar lo vencido con el plan al día, sin prometer que se confirma por WhatsApp', obligacion('6.5-13', 'no promete una confirmación que nada manda'), async () => {
     server.use(
       carnet(),
       http.get(`${API}/portal/plan`, () => HttpResponse.json(PLAN)),
@@ -324,6 +325,8 @@ describe('mascotas', () => {
     await user.click(within(lista).getByRole('button', { name: 'Agendar' }))
     const modal = await screen.findByRole('dialog', { name: 'Agendar una cita' })
     await waitFor(() => expect(within(modal).getByLabelText('Mascota')).toHaveValue(LUNA.id))
+    expect(modal).toHaveTextContent('Algunos servicios requieren autorización de TIMU antes de la atención.')
+    expect(modal).not.toHaveTextContent(/whatsapp|confirm/i)
   })
 
   it('una mascota sin consultas lo dice', async () => {
@@ -371,10 +374,10 @@ describe('citas', () => {
     renderizar(<PortalCitas />)
     const proximas = await screen.findByRole('list', { name: 'Citas próximas' })
     expect(await within(proximas).findAllByText('· Luna')).toHaveLength(2)
-    // Solo la confirmada cambia de fecha; las dos se pueden cancelar.
+    // Solo la programada cambia de fecha; las dos se pueden cancelar.
     expect(within(proximas).getAllByRole('button', { name: 'Cambiar la fecha' })).toHaveLength(1)
     expect(within(proximas).getAllByRole('button', { name: 'Cancelar' })).toHaveLength(2)
-    expect(within(proximas).getByText('TIMU la autoriza antes de confirmarla.')).toBeInTheDocument()
+    expect(within(proximas).getByText('TIMU la autoriza antes de atenderla.')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Pasadas' }))
     const anteriores = await screen.findByRole('list', { name: 'Citas pasadas' })
     expect(within(anteriores).getByText('Atendida')).toBeInTheDocument()

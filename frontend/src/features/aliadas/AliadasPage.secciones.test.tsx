@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AliadasPage } from './AliadasPage'
 import { FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
+import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { ClinicaRead, FamiliaRead, RemisionRead } from '@/types'
@@ -160,7 +161,7 @@ describe('remisiones', () => {
     expect(within(await screen.findByRole('dialog')).queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('emite una remisión a una aliada de la ciudad con su convenio y da el código', async () => {
+  it('emite una remisión a una aliada de la ciudad con su convenio y da el código', obligacion('6.22-11', 'no dice que el código le llega a la familia'), async () => {
     let enviado: unknown = null
     const ciudades: (string | null)[] = []
     const familia: FamiliaRead = { ...FAMILIA, mascotas: [LUNA, { ...LUNA, id: 'm2', nombre: 'Tom', activa: false }] }
@@ -200,7 +201,9 @@ describe('remisiones', () => {
     await waitFor(() =>
       expect(enviado).toEqual({ clinica_id: 'cl1', mascota_id: LUNA.id, motivo: 'Radiografía de cadera', convenio_id: 'cv1' }),
     )
-    expect(await within(modal).findByRole('status')).toHaveTextContent('Remisión emitida con código REM9X')
+    expect(await within(modal).findByRole('status')).toHaveTextContent(
+      'Remisión emitida con código REM9X. Dáselo a la familia: la plataforma no se lo envía.',
+    )
     expect(within(modal).queryByRole('button', { name: 'Emitir' })).not.toBeInTheDocument()
   })
 

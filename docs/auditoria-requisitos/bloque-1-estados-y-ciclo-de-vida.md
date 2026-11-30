@@ -25,7 +25,7 @@ Las rutas de la evidencia son relativas a la raíz del repositorio.
 | 6.10-02 | Estado «Contactado» | Ejemplo | Falta | No existe ni en el servicio, ni en el pendiente, ni en el preventivo. Nada registra que se contactó a la familia; ver también 6.8-12 y 6.8-13. |
 | 6.10-03 | Estado «Autorizado» | Ejemplo | Parcial | En el servicio es una marca, no un estado: `autorizado`, `autorizado_por_id` y `autorizado_en` (`backend/app/modules/servicios/models.py:86`). Al autorizar, `pendiente_autorizacion` pasa a `agendado` (`backend/app/modules/servicios/service.py:526`; prueba en `test_ciclo_de_vacunacion`, `backend/tests/test_servicios.py:161`). El pendiente sí tiene el estado `autorizado`. Decidido con el usuario el 2026-11-30: no es una equivalencia, pasa a ser un estado del servicio (problema de diseño 9). |
 | 6.10-04 | Estado «Programado» | Ejemplo | Equivalente | Equivale a `agendado`, que tiene fecha y franja (`backend/app/modules/servicios/service.py:421`). Aprobado por el usuario el 2026-11-30; probado en `test_flujo_normal` (`backend/tests/test_state_machine.py:7`). El panel lo dirá «Programado». |
-| 6.10-05 | Estado «Confirmado» | Ejemplo | **Contradice** | No hay paso de confirmación, pero el portal le dice «Confirmada» a la familia en cuanto la cita está `agendado` (`frontend/src/features/portal/citas.ts:14`). La familia lee como confirmado algo que nadie confirmó. El documento pone la confirmación como un paso propio, después de la programación (6.5-02) y como algo que se genera (6.5-13). |
+| 6.10-05 | Estado «Confirmado» | Ejemplo | Falta | No hay paso de confirmación. El portal decía «Confirmada» en cuanto la cita estaba `agendado` (Contradice hasta el 2026-11-30); ahora dice «Programada» (`estadoDeCita`, `citas.ts`; prueba «lo agendado está programado, no confirmado…», `citas.test.ts`). El documento pone la confirmación como un paso propio, después de la programación (6.5-02) y como algo que se genera (6.5-13). |
 | 6.10-06 | Estado «Realizado» | Ejemplo | Equivalente | Equivale a `completado`, que exige los pasos obligatorios del tipo (`backend/app/modules/servicios/service.py:456`; `test_flujo_normal`). Aprobado por el usuario el 2026-11-30. El panel lo dirá «Realizado». |
 | 6.10-07 | Estado «Reprogramado» | Ejemplo | Cumple | Existe, exige motivo y dispara la tarea «Acordar nueva fecha con la familia» (regla `servicio_reprogramado`, `backend/app/modules/reglas/datos.py:136`; `test_reprogramar_dispara_tarea_de_operaciones`, `backend/tests/test_servicios.py:255`). Es de paso: `reprogramar` lo atraviesa y deja el servicio en `agendado` con la fecha nueva (`backend/app/modules/servicios/service.py:425`), así que un listado nunca lo muestra en ese estado. Queda en la auditoría de la fila. |
 | 6.10-08 | Estado «Cancelado» | Ejemplo | Cumple | Existe, exige motivo y libera el cupo (`test_cancelar_exige_motivo_y_libera_cupo`, `backend/tests/test_servicios.py:245`). |
@@ -39,7 +39,8 @@ Las rutas de la evidencia son relativas a la raíz del repositorio.
   servicio o como registro de contacto aparte. Los dos primeros y el último describen la gestión
   con la familia, que hoy no se modela en ningún sitio. Es la misma pregunta que 6.8-12 y 6.8-13,
   y conviene decidirla junto con 6.5 y 6.8.
-- Que el portal deje de decir «Confirmada» sin confirmación, sea cual sea la decisión anterior.
+- Que el portal deje de decir «Confirmada» sin confirmación, sea cual sea la decisión anterior. Hecho el
+  2026-11-30.
 
 ## 6.23. Estados de afiliación
 

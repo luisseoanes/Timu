@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MiClinicaPage } from './MiClinicaPage'
 import { USUARIO_ADMIN } from '@/test/handlers'
+import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { AtendidasAliada, RemisionVistaAliada } from '@/types'
@@ -132,7 +133,7 @@ describe('MiClinicaPage', () => {
     expect(fecha).toHaveValue('2026-11-16')
   })
 
-  it('pide a la API lo que cubre TIMU antes de reportar y reporta lo escrito', async () => {
+  it('pide a la API lo que cubre TIMU antes de reportar y reporta lo escrito', obligacion('6.22-11', 'no dice que el equipo lee el resumen'), async () => {
     let reporte: unknown = null
     const valores: string[] = []
     server.use(
@@ -179,7 +180,9 @@ describe('MiClinicaPage', () => {
     expect(valores.at(-1)).toBe('320000')
     expect(valores.length).toBeLessThan(6)
 
-    await user.type(screen.getByLabelText('Resumen clínico'), 'Rx de cadera sin hallazgos')
+    const resumen = screen.getByLabelText('Resumen clínico')
+    expect(resumen).toHaveAccessibleDescription(/ y qué se encontró\. Queda guardado con la remisión\.$/)
+    await user.type(resumen, 'Rx de cadera sin hallazgos')
     await user.click(screen.getByRole('button', { name: 'Reportar atención' }))
 
     expect(await screen.findByText('Atendida')).toBeInTheDocument()

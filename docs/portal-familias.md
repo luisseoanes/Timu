@@ -56,7 +56,7 @@ Las palabras para la familia no son las del equipo. Viven en el portal, no en `l
 
 - **El plan**: `estadoDelPlan` y `frase` en `plan.ts`. «Congelada» es «En pausa», con tono de
   aviso y una frase que dice por qué y qué hacer.
-- **Las citas**: `estadoDeCita` en `citas.ts` («Confirmada», «Por autorizar», «En camino»…).
+- **Las citas**: `estadoDeCita` en `citas.ts` («Programada», «Por autorizar», «En camino»…).
   Una visita en camino o en atención es de ahora, aunque su hora ya haya pasado.
 - **Las cuotas**: `nombreCuota` en `pagos.ts`, por su mes. La `descripcion` del backend es
   técnica («Cuota 2026-08»); solo manda en los ajustes, que los escribe el equipo.

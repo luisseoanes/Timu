@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ServicioDetallePage } from './ServicioDetallePage'
 import { FAMILIA, sesionDe, TIPOS_SERVICIO, USUARIO_ADMIN } from '@/test/handlers'
+import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { ServicioRead } from '@/types'
@@ -124,7 +125,7 @@ describe('autorización', () => {
 })
 
 describe('reprogramar', () => {
-  it('envía la nueva fecha en hora de Colombia con su motivo', async () => {
+  it('envía la nueva fecha en hora de Colombia con su motivo, sin prometer que la familia la recibe', obligacion('6.5-13', 'no promete un aviso que nada manda'), async () => {
     let enviado: unknown = null
     server.use(
       http.post(`${API}/servicios/s1/reprogramar`, async ({ request }) => {
@@ -135,6 +136,8 @@ describe('reprogramar', () => {
     const user = abrir()
     await user.click(await screen.findByRole('button', { name: 'Reprogramar' }))
     const modal = await screen.findByRole('dialog')
+    expect(modal).toHaveTextContent('Acuerda la nueva fecha con la familia antes de guardarla.')
+    expect(modal).not.toHaveTextContent(/whatsapp/i)
     await user.type(within(modal).getByLabelText('Nueva fecha y hora'), '2026-11-02T09:30')
     await user.type(within(modal).getByLabelText('Motivo'), ' Lluvia ')
     await user.click(within(modal).getByRole('button', { name: 'Reprogramar' }))

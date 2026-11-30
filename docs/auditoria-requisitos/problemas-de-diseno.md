@@ -364,7 +364,8 @@ suyos o amplía los que ya están.
     **Decidido el 2026-11-30**, con el usuario:
     - **Los textos falsos de la interfaz se corrigen ya**, después de la guarda: «Programada» sin
       prometer un WhatsApp, el código que da el equipo y la clínica sin «lo lee el equipo» hasta que
-      sea verdad.
+      sea verdad. Hecho ese día, con un quinto que la auditoría no vio (reprogramar, `FichaServicio.tsx`).
+      Los que dependen de una plantilla aún sin aprobar no se tocan: son verdad cuando Meta la apruebe.
     - **«Estado de la plataforma»**, un documento para TIMU que se genera de la auditoría: qué hay, qué
       falta, cuándo y lo que se dijo y no es así, con las respuestas de las Secciones 8 a 11 y 13. Se
       entrega con sus respuestas y antes de la validación de staging.

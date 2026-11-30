@@ -8,14 +8,15 @@ import type { ServicioPortalRead } from '@/types'
 type EstadoCita = { label: string; tono: Tono; icono?: NombreIcono; explicacion?: string }
 
 const ESTADOS: Record<string, EstadoCita> = {
-  solicitado: { label: 'Recibida', tono: 'info', explicacion: 'TIMU te confirma la hora por WhatsApp.' },
-  pendiente_autorizacion: { label: 'Por autorizar', tono: 'alerta', explicacion: 'TIMU la autoriza antes de confirmarla.' },
-  // Confirmada lleva el visto; lo que pasa ahora (en camino, en atención) va en informativo.
-  agendado: { label: 'Confirmada', tono: 'ok' },
+  solicitado: { label: 'Recibida', tono: 'info' },
+  pendiente_autorizacion: { label: 'Por autorizar', tono: 'alerta', explicacion: 'TIMU la autoriza antes de atenderla.' },
+  // Programada, no confirmada: nadie la confirma todavía (6.10-05). Lleva el visto; lo que pasa ahora
+  // (en camino, en atención) va en informativo.
+  agendado: { label: 'Programada', tono: 'ok' },
   reprogramado: { label: 'Con otra fecha', tono: 'alerta' },
   en_ruta: { label: 'En camino', tono: 'info', explicacion: 'El médico va en camino.' },
   en_atencion: { label: 'En atención', tono: 'info', explicacion: 'El médico está con tu peludo.' },
-  // Atendida comparte el tono de Confirmada, pero no el visto: lleva la huella del peludo atendido.
+  // Atendida comparte el tono de Programada, pero no el visto: lleva la huella del peludo atendido.
   completado: { label: 'Atendida', tono: 'ok', icono: 'huella' },
   cancelado: { label: 'Cancelada', tono: 'neutro' },
 }

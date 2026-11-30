@@ -10,7 +10,7 @@ la prueba lleva el ID de su obligación (guarda del punto 5 del método); la fil
 el mismo commit. Lo provisional se deja en un dato o un solo sitio, para que una respuesta de TIMU lo
 cambie sin rehacerlo.
 
-**Hechas**: 1 (2026-11-30).
+**Hechas**: 1 y 2 (2026-11-30).
 
 **Los documentos 03 y 04 de TIMU** (2026-11-30) tocan parte del plan; qué, y por qué, en [lo que
 respondió TIMU](respuestas-de-timu.md). Propuesto, **sin decidir todavía con el usuario**: parar la
@@ -22,7 +22,7 @@ datos de 9, 29 y 31; y una unidad nueva que revise los perfiles antes de 10, 11,
 | N.º | Unidad | Obligaciones | Depende de |
 | ---: | --- | --- | --- |
 | 1 | La guarda: marca de obligación, recuento, huérfanas e ID citados | Método, punto 5 | — |
-| 2 | Retirar `POST /formularios/familia` y corregir los textos falsos de la interfaz | 6.1-27, 6.5-13, 6.22-11 | 1 |
+| 2 | Retirar `POST /formularios/familia` y corregir los textos falsos de la interfaz | 6.1-27, 6.5-13, 6.10-05, 6.22-11 | 1 |
 | 3 | La respuesta del asesor en la ficha | 6.19-08, I-04 | 1 |
 | 4 | Cancelar y dar de baja se propagan, con `contrato.estado_cambiado` | 6.23-06, 6.23-07 | 1 |
 | 5 | Retirar un peludo corta lo suyo; la bandeja de preventivos sin cancelados | 6.22-06, 6.8-01 | 4 |

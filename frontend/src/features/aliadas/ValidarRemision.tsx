@@ -321,7 +321,7 @@ function ReportarAtencion({
         <label htmlFor="aliada-resumen">Resumen clínico</label>
         <textarea id="aliada-resumen" className="input" name="resumen" rows={3} required minLength={5} maxLength={4000} aria-describedby="aliada-resumen-ayuda" />
         <span id="aliada-resumen-ayuda" className="campo-ayuda">
-          Qué se le hizo a {r.mascota.nombre} y qué se encontró. Lo lee el equipo de TIMU.
+          Qué se le hizo a {r.mascota.nombre} y qué se encontró. Queda guardado con la remisión.
         </span>
       </div>
       {reportar.isError && (

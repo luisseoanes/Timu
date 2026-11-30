@@ -79,7 +79,7 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
       abierto={abierto}
       onCambio={(v) => !v && cerrar()}
       titulo="Agendar una cita"
-      descripcion="Te confirmamos por WhatsApp. Algunos servicios requieren autorización antes de confirmarse."
+      descripcion="Algunos servicios requieren autorización de TIMU antes de la atención."
       pie={
         !agendar.isSuccess && (
           <button
