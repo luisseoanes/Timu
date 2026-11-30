@@ -280,6 +280,16 @@ suyos o amplía los que ya están.
    el dashboard: los servicios reprogramados no se cuentan porque esa historia solo está en la
    auditoría. La trazabilidad existe solo para quien consulta la base. Obligaciones: 6.2-20,
    6.3-07, 6.4-06, 6.4-07, 6.5-14, 6.6-08, 6.22-11, 8-16, 4-05 y 11-07.
+   **Decidido el 2026-11-30**, con el usuario:
+   - **Una línea de tiempo en palabras** del contrato, el servicio, el pendiente y la remisión (estados,
+     cambios de plan, avisos, renovaciones, gestiones), con el permiso de su ficha, **y un visor de
+     auditoría** solo de Administración (4-05 y 11-07). Lo clínico no se ve en la historia de otro
+     perfil.
+   - **La historia de estados del servicio es una tabla** que solo crece, llenada desde la auditoría:
+     alimenta la línea y cuenta los reprogramados (8-16). Un indicador no lee el JSON de la auditoría.
+   - **El resumen de la clínica aliada** lo leen Atención y los médicos, y entra en la historia clínica
+     como nota de la clínica; la remisión dice quién la emitió, quién la reportó y por qué se anuló.
+   - **A la familia no se le muestra** la historia interna: no lo pide ningún requisito.
 8. **El equipo solo le escribe a quien acaba de escribir, y solo desde Comercial.** Desde el
    panel, lo único que deja escribirle a alguien es la bandeja de conversaciones de Comercial: el
    asesor contesta, dentro de las 24 horas, a quien escribió y pasó a un asesor. Ni la ficha, ni la
