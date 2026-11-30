@@ -30,7 +30,7 @@ fiel y se audita sobre él.**
    no afloja uno anterior sin que se vea.
    **Cómo se construye** (decidido con el usuario el 2026-11-30): la prueba lleva su ID
    (`@pytest.mark.obligacion("…")` en el backend y `obligacion('…')` en el panel), y
-   `backend/tests/test_auditoria.py` exige que toda fila que **pase** a Cumple tenga la suya; las de
+   `backend/tests/test_requisitos.py` exige que toda fila que **pase** a Cumple tenga la suya; las de
    hoy sin atar (83 de 248 no citan ninguna prueba por su nombre) van en una lista que solo encoge.
    Las de tipo Propuesta valen con un documento que exista. Vigila además el recuento, que cada
    Parcial, Falta o Contradice esté en un problema o en la tanda 17 y que los ID citados existan. Las
