@@ -210,6 +210,18 @@ suyos o amplía los que ya están.
    congelados, ya vencidos, y la familia vuelve a congelarse al día siguiente (reproducido el
    2026-11-25). Ni el código ni el documento dicen si esos meses se cobran, se perdonan o corren la
    renovación. Obligaciones: 6.2-05, 6.2-06 y 6.2-14 (junto con 6.23-03 y 6.23-08).
+   **Decidido el 2026-11-30**, con el usuario:
+   - **La política es un dato**: `perdonar` (la inicial, provisional hasta la respuesta 3) o
+     `cobrar`, y si la renovación se corre (no, provisional). Cada congelamiento queda registrado
+     con su inicio, su fin y la política aplicada. Se arranca perdonando porque cobrar de más
+     obliga a devolver y no cobrar se puede corregir.
+   - **Al reactivarse** la emisión sigue en el primer corte desde ese día, también en los periodos
+     de varios meses, sin prorratear. Se pide lo mismo que dice el estado de cuenta, y congelada el
+     próximo cobro es «cuando se reactive» (6.2-14).
+   - **Al desplegar**, la migración crea el registro de las congeladas de hoy con la fecha de su
+     auditoría, y no toca cuotas ya emitidas.
+   - Que una congelada acabe cancelándose espera la respuesta 1. 6.2-05 sigue Parcial hasta que
+     TIMU dé la política.
 6. **La renovación es solo una fecha.** Renovar mueve `fecha_renovacion` un año y nada más: no
    aplica ninguna regla, no actualiza el precio, no deja un registro que se vea y no cierra su
    tarea. El precio, en cambio, se vuelve a cotizar con la lista del día cada vez que entra o sale
