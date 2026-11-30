@@ -310,7 +310,8 @@ suyos o amplía los que ya están.
     revés que en el documento: no la pide la clínica, la emite TIMU, y la clínica solo valida un
     código que ya existe. Una clínica con un paciente de TIMU que necesita hospitalización no tiene
     cómo pedirla en la plataforma, y si TIMU la rechaza no queda constancia de que se pidió ni de
-    por qué se negó (reproducido el 2026-11-29). Obligaciones: 6.5-03, 6.22-01, 6.22-02 y 6.22-11.
+    por qué se negó (reproducido el 2026-11-29). Obligaciones: 6.5-03, 6.10-01,
+    6.22-01, 6.22-02 y 6.22-11.
     **Decidido el 2026-11-30**, con el usuario:
     - **La solicitud es el servicio en `solicitado`**, que se queda ahí: sin fecha obligatoria, con su
       canal y quién la pidió. Si no es elegible guarda los motivos, y el equipo la resuelve o la

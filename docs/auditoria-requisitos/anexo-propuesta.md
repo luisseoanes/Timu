@@ -23,8 +23,8 @@ Las filas B toman el veredicto de su requisito en los bloques 1 a 8, y además s
 observación. Como ningún requisito de la Sección 6 cumple entero, **ninguna de esas 23 filas puede
 ser Cumple**. Son **Contradice** si la observación no es verdad o el requisito no tiene ninguna
 obligación que cumpla, **Por decidir** si depende de una lectura que tiene que dar TIMU, y
-**Parcial** en lo demás. Cada una dice cuántas obligaciones de su requisito cumplen, sin contar
-las opcionales.
+**Parcial** en lo demás. Cada una dice cuántas obligaciones de su requisito cumplen (Cumple o
+Equivalente), sin contar las opcionales.
 
 ## A. Descripción de la solución
 
@@ -52,13 +52,13 @@ las opcionales.
 | B-07 | 6.7 Gestión de rutas domiciliarias: Cumple. «Optimización de secuencia vía OR-Tools / Maps API.» | Propuesta | Parcial | 6.7: de 12, cumplen 9. La secuencia se optimiza con OR-Tools y los tiempos de Google, pero con una API que Google dejó como antigua y que la clave de TIMU no admite (I-20), y el mapa no existe (I-26). |
 | B-08 | 6.8 Servicios preventivos: Cumple. «Cálculo automático de próximas fechas.» | Propuesta | Parcial | 6.8: de 16, cumplen 11. Las próximas fechas se calculan solas, pero «ahora no» termina la serie (6.8-14, Contradice). |
 | B-09 | 6.9 Autorización de servicios preventivos: Cumple. «Formulario de autorización integrado al flujo.» | Propuesta | Contradice | 6.9: de 3, cumple 1. **La observación no es verdad**: no hay formulario de autorización; la familia agenda en el portal o se lo dice al equipo (6.9-01). |
-| B-10 | 6.10 Estados de los servicios: Cumple. «Máquina de estados con disparadores de tareas.» | Propuesta | Parcial | 6.10: de 11, cumplen 2. La máquina de estados y sus disparadores existen (6.10-11), pero faltan estados (contactado, sin respuesta) y el portal dice «Confirmada» sin que nadie confirme (6.10-05, Contradice). |
+| B-10 | 6.10 Estados de los servicios: Cumple. «Máquina de estados con disparadores de tareas.» | Propuesta | Parcial | 6.10: de 11, cumplen 4. La máquina de estados y sus disparadores existen (6.10-11), pero faltan estados (contactado, sin respuesta) y el portal dice «Confirmada» sin que nadie confirme (6.10-05, Contradice). |
 | B-11 | 6.11 Atención comercial automatizada: Cumple. «Motor de reglas + recomendación de plan por ciudad.» | Propuesta | Parcial | 6.11: de 10 (sin las opcionales), cumplen 7. Las reglas y la recomendación por ciudad son verdad, pero WhatsApp atiende a todos como ventas (6.11-02, problema de diseño 13). |
 | B-12 | 6.12 Afiliación y creación automática de usuarios: Cumple. «Formulario → pago → contrato → perfil, sin redigitación.» | Propuesta | Parcial | 6.12: de 7, cumplen 5. El registro en línea va del formulario al perfil sin redigitar, pero la afiliación no pregunta lo preventivo (6.12-06). |
 | B-13 | 6.13 Alimentación del calendario preventivo: Cumple. «Se calcula desde datos de afiliación.» | Propuesta | Contradice | 6.13: **ninguna de sus 7 obligaciones cumple** (4 faltan y 3 son parciales). El calendario se calcula con la edad, pero lo preventivo que la mascota ya recibió no se pregunta en la afiliación ni tiene dónde entrar (problema de diseño 3). |
-| B-14 | 6.14 Gestión clínica veterinaria: Cumple. «Historia clínica estructurada con adjuntos.» | Propuesta | Parcial | 6.14: de 13, cumplen 7. Tiene apartados y adjuntos, pero es una lista de consultas sueltas: sin episodios, sin kardex, y lo demás en texto libre (problema de diseño 11). |
+| B-14 | 6.14 Gestión clínica veterinaria: Cumple. «Historia clínica estructurada con adjuntos.» | Propuesta | Parcial | 6.14: de 13, cumplen 8. Tiene apartados y adjuntos, pero es una lista de consultas sueltas: sin episodios, sin kardex, y lo demás en texto libre (problema de diseño 11). |
 | B-15 | 6.15 Carnet preventivo digital: Cumple. «Alimentado automáticamente desde rutas preventivas.» | Propuesta | Parcial | 6.15: de 7, cumplen 6. Se alimenta de las visitas preventivas (6.15-07, Cumple), pero a un adulto recién afiliado lo dice vencido (6.15-06). |
-| B-16 | 6.16 Segmentación: Cumple. «Filtros combinables para campañas y reportes.» | Propuesta | Parcial | 6.16: de 15, cumplen 9. Los filtros se combinan y sirven a las campañas, **pero no a los reportes**: un segmento no se exporta ni filtra el dashboard (6.16-14, Falta). |
+| B-16 | 6.16 Segmentación: Cumple. «Filtros combinables para campañas y reportes.» | Propuesta | Parcial | 6.16: de 15, cumplen 10. Los filtros se combinan y sirven a las campañas, **pero no a los reportes**: un segmento no se exporta ni filtra el dashboard (6.16-14, Falta). |
 | B-17 | 6.17 Atención veterinaria virtual: Cumple. «Plantillas aprobadas; apoyo, no reemplazo del criterio médico.» | Propuesta | Parcial | 6.17: de 8, cumplen 6. Las respuestas aprobadas y el borrador que siempre aprueba un profesional son verdad, pero la conversación no queda atada a la mascota (6.17-02). |
 | B-18 | 6.18 Comunicaciones masivas y campañas: Cumple. «Segmentación + envío + trazabilidad.» | Propuesta | Parcial | 6.18: de 13, cumplen 11. La observación es verdad; las campañas solo salen por WhatsApp y no alcanzan a los interesados (6.18-11 y 6.18-04). |
 | B-19 | 6.19 Comunicación por WhatsApp: Cumple. «Meta Cloud API oficial (ver sección C).» | Propuesta | Parcial | 6.19: de 8, cumplen 5. Es la Cloud API oficial, pero la respuesta del asesor no queda en la ficha de la familia (6.19-08, Contradice). |
@@ -69,7 +69,7 @@ las opcionales.
 | B-24 | Portal de usuarios (familias): Cumple. «Incorporado desde la Fase 1, no como fase futura.» | Propuesta | Cumple | El portal existe (14-03). La propuesta se contradice a sí misma: aquí dice «desde la Fase 1» y su sección D lo pone en la fase 3 (D-03). |
 | B-25 | Consulta de historia clínica: Cumple. «Vista de solo lectura para la familia, con permisos.» | Propuesta | Cumple | Solo lo firmado, sin notas internas (14-05). |
 | B-26 | Carnet digital: Cumple. «Accesible desde el portal de usuarios.» | Propuesta | Cumple | El carnet se ve en el portal (`test_carnet_de_sus_mascotas`, `backend/tests/test_portal.py:179`), con lo de 6.15-06. |
-| B-27 | Pagos en línea: Cumple. «Integración con pasarela (Wompi / PayU).» | Propuesta | Parcial | Wompi, sí (14-07); **PayU, no**: se decidió Wompi (3-10). |
+| B-27 | Pagos en línea: Cumple. «Integración con pasarela (Wompi / PayU).» | Propuesta | Decidido | Wompi, sí (14-07); **PayU, no** (3-10). Es la misma promesa que C-06: se eligió Wompi el 2026-11-16, y el usuario la igualó el 2026-11-30. |
 | B-28 | Autogestión de servicios: Cumple. «Agendar/reprogramar dentro de reglas de disponibilidad.» | Propuesta | Cumple | Agenda, reprograma y cancela dentro de las reglas (14-04). |
 | B-29 | PWA para familias: Cumple parcialmente. «El portal se construye API-first; empaquetado PWA es una fase posterior de bajo esfuerzo adicional.» | Propuesta | Cumple | Lo que dice es verdad: no hay empaquetado PWA (13-08 y 14-02). |
 | B-30 | Inteligencia artificial como apoyo: Cumple parcialmente. «Aplicada en 6.11/6.17; ampliable según se defina alcance.» | Propuesta | Cumple | Lo que dice es verdad: el bot comercial y los borradores de la orientación virtual (14-11). |

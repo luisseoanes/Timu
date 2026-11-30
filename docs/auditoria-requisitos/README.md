@@ -126,10 +126,12 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 12 | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13 | 11 | 5 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 14 | 13 | 11 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Anexo | 92 | 28 | 0 | 35 | 10 | 6 | 1 | 10 | 2 | 0 |
+| Anexo | 92 | 28 | 0 | 34 | 10 | 6 | 2 | 10 | 2 | 0 |
 
 De las «Falta», 5 son obligaciones opcionales, que no incumplen el documento: 6.11-04, 05, 07 y 09
-(lo que el bot comercial no pregunta) y 14-02 (la PWA). También es opcional una «Parcial»: 14-12.
+(lo que el bot comercial no pregunta) y 14-02 (la PWA). También son opcionales dos «Parcial»:
+6.11-08 y 14-12. Las filas que cuentan otras (B, 5, 2-08 y 2-11) dicen «cumplen» de las Cumple y las
+Equivalente, sin las opcionales.
 
 ## Problemas de diseño y decisiones
 
