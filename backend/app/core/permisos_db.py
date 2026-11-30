@@ -343,7 +343,6 @@ PERMISOS: dict[str, dict[str, str]] = {
         "usuarios": "S",
     },
     "publico": {
-        "afiliaciones_mascota": "S",
         "archivos": "S",
         "beneficios_plan": "S",
         "beneficios_adicionales_plan": "S",
@@ -352,14 +351,12 @@ PERMISOS: dict[str, dict[str, str]] = {
         "ciudades_plan": "S",
         "clinicas_aliadas": "S",
         "configuraciones_encuesta": "S",
-        "contratos": "S",
         "datos_timu": "S",
         "encuestas": "SU",
         "especies": "S",
         "eventos_salientes": "SI",
-        "familias": "SIU",
         "interesados": "SIU",
-        "mascotas": "SI",
+        "mascotas": "S",
         "mensajes": "SI",
         "pagos": "SIU",
         "peludos_solicitud": "SIU",
@@ -396,11 +393,6 @@ def _contactos(familias: str) -> str:
 # Llaves de `publico` (LLAVES_PUBLICAS en app/core/database.py).
 _SUJETO = "app_llave('usuario')::uuid"
 _AUTENTICADO = "app_llave('autenticado')::uuid"
-_FAMILIA_PUBLICA = (
-    "(SELECT id FROM familias WHERE id = app_llave('familia')::uuid"
-    " OR (tipo_documento = app_llave('tipo_documento')::tipo_documento"
-    " AND documento = app_llave('documento')))"
-)
 _ATENCION_ENCUESTADA = "(SELECT servicio_id FROM encuestas WHERE token = app_llave('encuesta'))"
 _SESIONES_PUBLICAS = (
     "id = app_llave('sesion')::uuid OR refresh_hash = app_llave('renovacion')"
@@ -490,37 +482,21 @@ CONDICIONES: dict[str, dict[str, str | dict[str, str]]] = {
             f"destino IN (SELECT email FROM usuarios WHERE id = {_SUJETO}"
             f" UNION SELECT telefono FROM usuarios WHERE id = {_SUJETO})"
         ),
-        # Formularios: la familia del documento y lo suyo.
-        "familias": (
-            "id = app_llave('familia')::uuid"
-            " OR (tipo_documento = app_llave('tipo_documento')::tipo_documento"
-            " AND documento = app_llave('documento'))"
-        ),
-        "mascotas": (
-            f"familia_id IN {_FAMILIA_PUBLICA}"
-            f" OR id IN (SELECT mascota_id FROM servicios WHERE id IN {_ATENCION_ENCUESTADA})"
-        ),
-        "contratos": f"familia_id IN {_FAMILIA_PUBLICA}",
-        "afiliaciones_mascota": f"familia_id IN {_FAMILIA_PUBLICA}",
+        # La mascota de la atencion encuestada: nada mas de una ficha. El registro en linea
+        # completa la de quien pago como `sistema`, con su token.
+        "mascotas": f"id IN (SELECT mascota_id FROM servicios WHERE id IN {_ATENCION_ENCUESTADA})",
         # Registro en linea (6.1): el pago y la solicitud existen antes que la familia. Las
         # llaves las fija quien los crea (`registro`, `referencia_pago`) o quien abre el
         # formulario con su token (`token_registro`, guardado como SHA-256).
-        "pagos": (
-            f"familia_id IN {_FAMILIA_PUBLICA}"
-            " OR referencia_externa = app_llave('referencia_pago')"
-        ),
+        "pagos": "referencia_externa = app_llave('referencia_pago')",
         "solicitudes_afiliacion": (
-            f"familia_id IN {_FAMILIA_PUBLICA}"
-            " OR id = app_llave('registro')::uuid"
+            "id = app_llave('registro')::uuid"
             " OR token_hash = app_llave('token_registro')"
             " OR token_enlace_hash = app_llave('token_registro')"
         ),
-        "peludos_solicitud": (
-            f"familia_id IN {_FAMILIA_PUBLICA} OR solicitud_id = app_llave('registro')::uuid"
-        ),
+        "peludos_solicitud": "solicitud_id = app_llave('registro')::uuid",
         "interesados": (
             "telefono = app_llave('contacto_telefono') OR email = app_llave('contacto_email')"
-            f" OR familia_id IN {_FAMILIA_PUBLICA}"
         ),
         # Enlace de encuesta: la encuesta, su atencion y la tarea que abre una mala nota.
         "encuestas": "token = app_llave('encuesta')",

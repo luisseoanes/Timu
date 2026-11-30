@@ -1002,30 +1002,42 @@ async def test_publico_sin_llaves_no_ve_ninguna_fila(db: AsyncSession):
     await db.run_sync(fabricas.familia)
     await _usuario(db, "sin-llaves@timu.co")
     con_datos = []
-    for tabla in CONDICIONES["publico"]:
+    # Y las fichas, que no estan en su matriz: no las ve con ninguna llave.
+    for tabla in CONDICIONES["publico"].keys() | {"familias"}:
         if await db.scalar(text(f"SELECT count(*) FROM {tabla}")):
             con_datos.append(tabla)
             assert await _como(db, _publico(), f"SELECT count(*) FROM {tabla}") == 0, tabla
     assert {"familias", "mascotas", "usuarios"} <= set(con_datos)
 
 
-async def test_un_formulario_publico_solo_alcanza_la_familia_de_su_documento(db: AsyncSession):
+@pytest.mark.obligacion("6.1-27", parte="sin identificarse no se escribe en ninguna ficha")
+async def test_publico_no_alcanza_ninguna_ficha_aunque_sepa_su_documento(db: AsyncSession):
+    """Lo necesitaba `POST /formularios/familia`, retirado: el registro en linea completa la
+    ficha como `sistema`, con el token de quien pago. Sin esto, la base seguiria dejando que
+    cualquier ruta publica que fije esas llaves lea, cree y cambie fichas."""
     ana = await db.run_sync(fabricas.familia, telefono="+573001110201")
-    beto = await db.run_sync(fabricas.familia, telefono="+573001110202")
-    como_ana = _publico(tipo_documento=ana.tipo_documento, documento=ana.documento)
-    assert await _como(db, como_ana, "SELECT array_agg(id) FROM familias") == [ana.id]
-    ajenas = "SELECT count(*) FROM mascotas WHERE familia_id <> :a"
-    assert await _como(db, como_ana, ajenas, a=ana.id) == 0
-    propias = "SELECT count(*) FROM mascotas WHERE familia_id = :a"
-    assert await _como(db, como_ana, propias, a=ana.id) == 1
-    with pytest.raises(Exception, match="row-level security"):
-        await _como(
-            db,
-            como_ana,
-            "INSERT INTO mascotas (familia_id, nombre, especie, activa)"
-            " VALUES (:b, 'Intrusa', 'canino', true)",
-            b=beto.id,
-        )
+    ana_id, documento = ana.id, ana.documento
+    sabe = _publico(tipo_documento="CC", documento=documento, familia=ana_id)
+    for tabla in ("familias", "mascotas", "contratos", "afiliaciones_mascota"):
+        assert await _como(db, sabe, f"SELECT count(*) FROM {tabla}") == 0, tabla
+    cambiadas = (
+        "WITH c AS (UPDATE familias SET email = 'x@x.co' RETURNING 1) SELECT count(*) FROM c"
+    )
+    assert await _como(db, sabe, cambiadas) == 0
+    await _negado(
+        db,
+        sabe,
+        "INSERT INTO mascotas (familia_id, nombre, especie, activa)"
+        " VALUES (:a, 'Intrusa', 'canino', true)",
+        a=ana_id,
+    )
+    await _negado(
+        db,
+        sabe,
+        "INSERT INTO familias (titular_nombre, tipo_documento, documento, telefono, ciudad, barrio)"
+        " VALUES ('Intrusa', 'CC', :d, '+573001110299', 'Cali', 'Centro')",
+        d=documento,
+    )
 
 
 _NUEVA_SESION = (

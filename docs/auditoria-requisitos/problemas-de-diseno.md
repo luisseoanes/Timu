@@ -97,7 +97,7 @@ suyos o amplía los que ya están.
    - **`POST /formularios/familia` se retira**: nadie lo usa y sus propias pruebas muestran que, sin
      identificarse, llena los campos vacíos de una familia existente y le añade peludos
      (`test_formulario_completa_sin_sobrescribir`, `backend/tests/test_familias.py`). Retirado el
-     mismo día, en la unidad 2.
+     mismo día, en la unidad 2, con lo que la base le dejaba a `publico` para hacerlo (migración `0065`).
 4. **Lo automático le habla a la familia, no al equipo.** La cartera le escribe sola a la familia
    (avisos de mora, congelamiento, reactivación), pero al equipo no le crea tareas ni alertas: la
    mora de una familia sin tarjeta no deja ninguna tarea, el motor no deja que una regla de cartera

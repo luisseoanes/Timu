@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.auditoria import Accion, RegistroAuditoria
-from app.core.database import acotar_publico
 from app.core.enums import EstadoAfiliacion
 from app.core.errores import Conflicto, NoEncontrado, ReglaNegocio
 from app.core.eventos import EventoDominio, declarar_evento
@@ -426,7 +425,6 @@ def desde_formulario(
     valido. Las mascotas nuevas entran con `agregar_mascota`, que inyecta quien orquesta el
     registro (afiliaciones.ciclo).
     """
-    acotar_publico(db, tipo_documento=data.tipo_documento, documento=data.documento)
     familia = db.scalar(
         select(Familia).where(
             and_(Familia.tipo_documento == data.tipo_documento, Familia.documento == data.documento)
@@ -446,10 +444,8 @@ def desde_formulario(
             mascotas=data.mascotas,
         )
         familia = crear(db, nueva, origen=data.origen)
-        acotar_publico(db, familia=familia.id)
         return familia
 
-    acotar_publico(db, familia=familia.id)
     completados = []
     for campo in _CAMPOS_COMPLETABLES:
         valor = getattr(data, campo)

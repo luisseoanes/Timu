@@ -101,20 +101,18 @@ PUBLICO = "publico"
 # Identificadores con los que una peticion publica declara sobre quien actua. Las politicas
 # de `publico` (app/core/permisos_db.py) solo admiten las filas que casan con ellos:
 # - lo que trae la peticion: ingreso_email e ingreso_telefono (buscar la cuenta), renovacion
-#   y token (hash del token de renovacion o del enlace), documento y tipo_documento, contacto_*
-#   (formularios), encuesta (token del enlace), carnet (codigo);
+#   y token (hash del token de renovacion o del enlace), contacto_* (formulario de contacto y
+#   registro), encuesta (token del enlace), carnet (codigo);
 # - lo que se deduce: usuario (cuenta identificada, aun sin credencial), autenticado (cuenta
 #   que probo una credencial: contrasena, codigo, token o JWT firmado), sesion (sid del JWT),
-#   revocar (cuenta cuyas sesiones se revocan por reuso de un token), familia.
+#   revocar (cuenta cuyas sesiones se revocan por reuso de un token).
 LLAVES_PUBLICAS = frozenset(
     {
         "autenticado",
         "carnet",
         "contacto_email",
         "contacto_telefono",
-        "documento",
         "encuesta",
-        "familia",
         "ingreso_email",
         "ingreso_telefono",
         "referencia_pago",
@@ -122,7 +120,6 @@ LLAVES_PUBLICAS = frozenset(
         "renovacion",
         "revocar",
         "sesion",
-        "tipo_documento",
         "token",
         "token_registro",
         "usuario",

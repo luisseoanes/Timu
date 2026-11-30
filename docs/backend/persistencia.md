@@ -135,7 +135,8 @@ El plan completo y su avance están en [`docs/registros/plan-persistencia.md`](.
   reconoce al usuario. Sin llaves no ve nada. El código fija las llaves con
   `acotar_publico(db, …)` (`LLAVES_PUBLICAS` en `app/core/database.py`), donde ya conoce el
   valor y con el mismo valor que usa la consulta: el email o el teléfono de ingreso, el hash
-  del token, el documento del formulario, el token de la encuesta, el código del carnet. Hay
+  del token, el token de la encuesta, el código del carnet. Las fichas de familias no las alcanza con
+  ninguna (migración `0065`): el registro en línea completa la suya como `sistema`. Hay
   dos llaves de cuenta distintas: `usuario` (identificada, basta para enviarle un enlace) y
   `autenticado` (probó una credencial). Solo `autenticado` abre una sesión o cambia la
   contraseña, y un token de renovación reutilizado solo da `revocar`. Una ruta pública nueva,
