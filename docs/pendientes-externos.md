@@ -21,6 +21,14 @@ regla:** un valor provisional sigue **PENDIENTE** aunque funcione, y ninguno se 
 resuelto hasta que se informe explícitamente que TIMU dio el valor oficial. Al recibirlo se cambia
 el código, se anota la fecha y quién lo confirmó, y solo entonces se tacha.
 
+Lo que TIMU tiene que responder se le preguntó en una sola lista, enviada el 2026-11-30; qué número
+corresponde a cada pendiente está en [preguntas para
+TIMU](auditoria-requisitos/preguntas-para-timu.md), y lo de los valores de esta tabla, en la parte 5 de
+esa lista. **Al construir una [unidad del plan](auditoria-requisitos/plan-de-arreglos.md), cada valor
+provisional que se decidió con ella entra en esta tabla con el número de su respuesta** (la política
+del periodo congelado, la lista vigente al renovar, los 30 días de «más adelante», las 12 horas de
+silencio del bot…).
+
 | Pendiente de TIMU | Valor provisional | Dónde vive | Estado |
 | --- | --- | --- | --- |
 | Precios de los planes | Colita Feliz $35.500, Mi Amigo Fiel $69.000 y Amigos por Siempre $98.000 al mes por un peludo (los del manual y de la página de cada plan), con su escala por número de peludos y los periodos largos | `backend/scripts/seed.py` (`PLANES_TIMU`); desplegado, el administrador los da de alta | PENDIENTE |

@@ -5,6 +5,13 @@ de TIMU, con sus supuestos y fuentes, para poder revisarla o rehacerla con otros
 precios se consultaron ese día en las páginas oficiales de cada proveedor. Antes de contratar
 hay que confirmarlos en la calculadora de cada nube.
 
+> **Notas del 30 de noviembre de 2026**, sin recalcular la foto: el costo de WhatsApp no cuenta los
+> mensajes de servicio (las respuestas del bot o de un asesor), que Meta cobra desde el 1 de octubre de
+> 2026 después de 1.000 gratis al mes por número (en Colombia, US$ 0,0008 cada uno). La TRM del 28 al
+> 30 de noviembre fue de $ 3.498,46 (datos.gov.co), frente a los $ 3.230 de la estimación. Y 360dialog,
+> si TIMU lo confirma, suma US$ 59 al mes, un 4 % por recargar con tarjeta y un 7 % en las campañas que
+> no salgan por la Marketing Messages API.
+
 ## Base de cálculo
 
 Movimiento reportado por TIMU para el último mes, y el volumen a 12 meses de la prueba de
