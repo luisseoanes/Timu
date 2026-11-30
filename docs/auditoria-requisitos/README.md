@@ -439,13 +439,27 @@ suyos o amplía los que ya están.
       documento del titular y el nombre del peludo, y recibe solo «recibida, en revisión», con límite
       de intentos y auditoría.
 15. **Producción no existe, y lo que se prometió de ella no corre en ningún entorno.** El
-    respaldo diario existe y el CI lo restaura en cada empuje, pero staging no lo tiene. El
+    respaldo diario de la base existe y el CI lo restaura en cada empuje, pero staging no lo tiene, y
+    los archivos no se respaldan (visto el 2026-11-30). El
     repositorio y staging están en cuentas del proveedor, aunque la propuesta dijo que quedaban
     bajo control de TIMU desde el primer día; el repositorio, además, es público (comprobado el
     2026-11-30, 11-12). Y no hay un objetivo de disponibilidad, ni alta disponibilidad desplegada,
     ni alertas. Se arregla montando producción en cuentas de TIMU, con
     su respaldo, su restauración probada y sus alertas, antes de que entren datos reales.
     Obligaciones: 3-14, 4-03, 11-04, 11-05, 11-12 y 11-15.
+    **Decidido el 2026-11-30**, con el usuario:
+    - **El repositorio se hace privado** (lo cambia el dueño de la cuenta) y se traspasa a una
+      organización de TIMU cuando exista, con la lista de lo que arrastra (secretos del CI, Railway y
+      la app de GitHub). Mientras siga público se sigue empujando: lo decidió el usuario con la
+      objeción dicha (esta auditoría describe lo que aún no está arreglado).
+    - **Respaldo de la base y de los archivos en staging ya**, con alerta si falla y la restauración
+      de los dos en el CI.
+    - **Alertas de caída** sobre `/health` y Sentry en staging ya; el objetivo de disponibilidad y la
+      alta disponibilidad esperan la respuesta 45.
+    - **Producción se prepara sin desplegar**: lista de seguridad (cabeceras, `X-Forwarded-For`
+      acotado, secretos, rol de base), plan de reversa y rotación de claves. Nada de una nube concreta
+      hasta la respuesta 42.
+    - La salida a producción sigue en la Sección D de lo que falta en el código.
 16. **Lo que se le dice a TIMU no se comprueba contra el código.** La propuesta, el documento de
     integraciones y algunos textos de la propia plataforma prometen lo que no hace. La tabla B da
     por cumplidos los 23 requisitos de la Sección 6, y ninguno cumple entero; cuatro de sus
