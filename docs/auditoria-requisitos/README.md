@@ -221,6 +221,18 @@ suyos o amplía los que ya están.
    de la afiliación no es un momento del que colgar una regla, y una regla de cartera solo cambia
    el estado o le escribe a la familia (comprobado el 2026-11-29). Obligaciones: 6.2-01, 6.2-09,
    6.2-10, 6.3-06, 6.6-04, 6.17-06, 7-02, 7-07 y 9-05.
+   Se añade 6.20-02, de la tanda 17: tras una orientación no sale la encuesta.
+   **Decidido el 2026-11-30**, con el usuario:
+   - **Seis tareas que vienen puestas como reglas editables**, una por familia y motivo, provisionales
+     hasta las respuestas 4, 25 y 26: mora (se cierra al pagar), congelamiento y cobro rechazado a
+     Cartera; retiro de un peludo a Comercial (6.3-06); pendiente a Servicio al cliente, con
+     responsable y vencimiento (6.6-04); y seguimiento de la orientación al médico (6.17-06).
+   - **Una alerta es un aviso en el panel**, por área, con leído y sin leer, en la campana y el
+     Inicio. No asigna trabajo; la tarea sí. Sin correo: no lo pide ningún requisito.
+   - **La tarjeta guardada** (9-05): se construye la pantalla del portal, con el formulario de Wompi
+     para que los datos no pasen por el servidor, cuando Wompi habilite el cobro recurrente y haya
+     llaves de pruebas. Mientras, no se le afirma a TIMU (problema 16).
+   - **Cerrar una orientación** publica su evento, y con él salen la encuesta y el seguimiento.
 5. **El periodo congelado no tiene política.** Congelada, la afiliación deja de emitir cuotas,
    pero la emisión retoma desde la última emitida: al reactivarse se cobran de golpe los meses
    congelados, ya vencidos, y la familia vuelve a congelarse al día siguiente (reproducido el
@@ -409,11 +421,11 @@ la guarda del punto 5 del método, y justo después, los textos de la interfaz q
 las Secciones 2 y 5, que resumen, ni las filas B, que toman el veredicto de su requisito):
 4-06, 4-07, 4-10, 6.1-13, 6.1-14, 6.1-26, 6.2-02, 6.2-07, 6.5-09, 6.6-07, 6.7-03, 6.7-10, 6.8-05,
 6.9-02, 6.10-11, 6.11-14, 6.11-15, 6.12-01, 6.13-07, 6.16-08, 6.16-13, 6.16-14, 6.16-15, 6.17-02,
-6.18-04, 6.18-11, 6.19-03, 6.20-02, 6.20-08, 6.20-10, 6.20-12, 6.20-13, 6.20-15, 6.21-01, 6.22-07,
-6.23-05, 8-02, 8-03, 8-05, 8-06, 8-07, 8-14, 8-19, 8-20, 8-21, 9-01, 9-11, 10-02, 10-04, 10-06,
-11-01, 11-02, 11-03, 11-06, 11-08, 11-09, 11-13, 11-14, 11-16, 11-17, 13-01, 13-02, 13-04, 13-07,
-13-09, C-06, C-08, D-01, D-04, D-05, E-01, E-02, E-03, I-05, I-15, I-20, I-21, I-22, I-24, I-26,
-I-29, M-01, M-02, M-03, P-01, P-02, P-03, P-04 y R-01.
+6.18-04, 6.18-11, 6.19-03, 6.20-08, 6.20-10, 6.20-12, 6.20-13, 6.20-15, 6.21-01, 6.22-07, 6.23-05,
+8-02, 8-03, 8-05, 8-06, 8-07, 8-14, 8-19, 8-20, 8-21, 9-01, 9-11, 10-02, 10-04, 10-06, 11-01,
+11-02, 11-03, 11-06, 11-08, 11-09, 11-13, 11-14, 11-16, 11-17, 13-01, 13-02, 13-04, 13-07, 13-09,
+C-06, C-08, D-01, D-04, D-05, E-01, E-02, E-03, I-05, I-15, I-20, I-21, I-22, I-24, I-26, I-29,
+M-01, M-02, M-03, P-01, P-02, P-03, P-04 y R-01.
 
 ## Preguntas para TIMU
 
