@@ -293,6 +293,21 @@ suyos o amplía los que ya están.
     código que ya existe. Una clínica con un paciente de TIMU que necesita hospitalización no tiene
     cómo pedirla en la plataforma, y si TIMU la rechaza no queda constancia de que se pidió ni de
     por qué se negó (reproducido el 2026-11-29). Obligaciones: 6.5-03, 6.22-01, 6.22-02 y 6.22-11.
+    **Decidido el 2026-11-30**, con el usuario:
+    - **La solicitud es el servicio en `solicitado`**, que se queda ahí: sin fecha obligatoria, con su
+      canal y quién la pidió. Si no es elegible guarda los motivos, y el equipo la resuelve o la
+      rechaza con el suyo. El cupo cuenta desde `agendado`. Así «Pendiente» (6.10-01) es un estado
+      real. Una entidad aparte duplicaría la máquina de estados.
+    - **En el portal**, a quien no es elegible se le explica por qué y se le ofrece «Pedir que TIMU lo
+      revise», que crea la solicitud; un rechazo no la crea solo.
+    - **Clínicas aliadas**: la remisión gana `solicitada` y `negada` antes de `emitida`, con quién la
+      pidió, una copia de lo validado ese día y el motivo si se niega; el cupo, desde `emitida`.
+      Quien aprueba ve antes plan, estado, pago, disponible y descuento. La clínica no lee el motivo
+      de cartera: solo que TIMU no la cubre.
+    - **Quién la registra** (6.22-01): el equipo, ya. Que además la pida la clínica desde su espacio
+      se construye salvo que TIMU responda (14) que basta con el equipo; identifica al paciente con el
+      documento del titular y el nombre del peludo, y recibe solo «recibida, en revisión», con límite
+      de intentos y auditoría.
 15. **Producción no existe, y lo que se prometió de ella no corre en ningún entorno.** El
     respaldo diario existe y el CI lo restaura en cada empuje, pero staging no lo tiene. El
     repositorio y staging están en cuentas del proveedor, aunque la propuesta dijo que quedaban
