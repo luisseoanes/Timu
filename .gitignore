@@ -39,6 +39,8 @@ test-results/
 celerybeat-schedule*
 
 CLAUDE.local.md
+# Lo entregado a TIMU (documentos y mensajes): solo en esta máquina
+/entregas-timu/
 # Impeccable (skill de diseño en .claude/skills/impeccable): salida efímera, estado y ajustes
 # personales. Se versionan config.json, live/config.json, design.json, surfaces/ y critique/.
 # impeccable-ignore-start
