@@ -471,6 +471,20 @@ suyos o amplía los que ya están.
     respondió poco. Se arregla con un documento para TIMU que diga lo que hay, comprobado contra
     esta auditoría, y corrigiendo los textos de la interfaz. Obligaciones: 3-08, 3-10, 6.5-13,
     6.19-08, 6.22-11, 9-05, B-05, B-09, B-13, B-23, C-09, I-02, I-04, I-07 e I-16.
+    **Decidido el 2026-11-30**, con el usuario:
+    - **Los textos falsos de la interfaz se corrigen ya**, después de la guarda: «Programada» sin
+      prometer un WhatsApp, el código que da el equipo y la clínica sin «lo lee el equipo» hasta que
+      sea verdad.
+    - **«Estado de la plataforma»**, un documento para TIMU que se genera de la auditoría: qué hay, qué
+      falta, cuándo y lo que se dijo y no es así, con las respuestas de las Secciones 8 a 11 y 13. Se
+      entrega con sus respuestas y antes de la validación de staging.
+    - **I-07**: «BAJA» corta las campañas y no los avisos de la operación, y se dice así. **I-02**: el
+      enlace sale siempre también por correo, y se dice así. **I-16**: el aviso de mora llevará el
+      enlace de pago, condicionado a Wompi.
+    - **La guarda**: el documento cita los ID y el CI falla si una fila no existe o se da por hecha sin
+      ser Cumple ni Equivalente; va con la del punto 5 del método.
+    - B-05, B-09, B-13, B-23, I-04, 9-05 y C-09 se arreglan construyendo lo prometido (problemas 10, 3,
+      3, 1, 13, 4 y 15).
 
 ## Orden de las decisiones
 
