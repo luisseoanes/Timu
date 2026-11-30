@@ -152,7 +152,8 @@ Decidido con el usuario: las ocho tandas y las peticiones van en un solo documen
 anotar una respuesta se busca aquí su número. Lo que la plataforma hace hoy se comprobó en el código
 o se tomó de lo que la auditoría reprodujo. Las peticiones (accesos, documentos, valores
 provisionales) son las de [pendientes externos](../pendientes-externos.md) y del documento de
-integraciones. **Preparada; aún no consta que se haya enviado.**
+integraciones. **Enviada a TIMU el 2026-11-30** (informado por el
+usuario), junto con la respuesta sobre el presupuesto de Google y el proveedor de WhatsApp.
 
 | N.º | De qué depende |
 | ---: | --- |
