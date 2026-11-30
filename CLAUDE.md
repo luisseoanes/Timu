@@ -27,9 +27,11 @@ literal del PDF (`~/Descargas/documento-requerimientos-funcionales.pdf`) que no 
   el valor oficial.
 - **Lo que cumple y lo que no.** La [auditoría del documento](docs/auditoria-requisitos/README.md)
   (del 2026-11-24 al 2026-11-29, cerrada) contrasta cada obligación con el código, con su evidencia:
-  su README tiene el método, el recuento y los problemas de diseño, y aparte están sus
-  [preguntas para TIMU](docs/auditoria-requisitos/preguntas-para-timu.md). Lo que
-  sigue son las decisiones, agrupadas por problema de diseño; al arreglar, cada obligación queda
+  su README tiene el método y el recuento, y aparte están los [problemas de diseño con sus
+  decisiones](docs/auditoria-requisitos/problemas-de-diseno.md) (tomadas el 2026-11-30) y las [preguntas
+  para TIMU](docs/auditoria-requisitos/preguntas-para-timu.md), enviadas ese día. Se arregla por
+  unidades ([plan](docs/auditoria-requisitos/plan-de-arreglos.md)): antes de una se lee la decisión de
+  su problema, y en el mismo commit cambian la fila y el recuento. Al arreglar, cada obligación queda
   atada a la prueba que lleva su ID (punto 5 de su método).
 - **Lo que se le dice a TIMU se comprueba antes**: un documento, una respuesta o una promesa a la
   cliente no afirma nada de la plataforma sin su `fichero:línea` o su prueba, y lo que aún no existe
@@ -233,6 +235,8 @@ commit, el formato `tipo(scope): descripción`, los scopes, la longitud, los pie
 encadenado con `&&` antes de `git push`. Con mucho trabajo sin commit, los commits se construyen en un
 worktree aparte, con sus trampas ([`CONTRIBUTING.md` §2](CONTRIBUTING.md#tamaño)). Para fundir un
 `--fixup` sin editor: `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --autostash origin/main`.
+Para corregir el mensaje de uno sin empujar, sin editor: `GIT_SEQUENCE_EDITOR="sed -i 's/^pick <sha>/reword <sha>/'"
+GIT_EDITOR="sed -i 's/<mal>/<bien>/'" git rebase -i <sha>~1`.
 
 ## Convenciones de escritura
 
