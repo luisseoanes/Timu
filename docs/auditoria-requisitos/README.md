@@ -28,6 +28,13 @@ fiel y se audita sobre él.**
 5. **Al arreglar, cada obligación queda atada a la prueba que lleva su ID**, y una guarda hará
    fallar el CI si una fila «Cumple» no apunta a una prueba que existe: así un arreglo posterior
    no afloja uno anterior sin que se vea.
+   **Cómo se construye** (decidido con el usuario el 2026-11-30): la prueba lleva su ID
+   (`@pytest.mark.obligacion("…")` en el backend y `obligacion('…')` en el panel), y
+   `backend/tests/test_auditoria.py` exige que toda fila que **pase** a Cumple tenga la suya; las de
+   hoy sin atar (83 de 248 no citan ninguna prueba por su nombre) van en una lista que solo encoge.
+   Las de tipo Propuesta valen con un documento que exista. Vigila además el recuento, que cada
+   Parcial, Falta o Contradice esté en un problema o en la tanda 17 y que los ID citados existan. Las
+   líneas de las filas se leen al commit `c4247a1`; las nuevas citan el símbolo.
 6. **Lo que se sospecha grave se reproduce**, no se da por bueno leyendo el código. La prueba
    temporal se escribe en el scratchpad, se copia a `backend/tests/` solo para correrla
    (`pytest tests/<fichero> -s --no-cov`; sin `db-test` arriba no corre) y se borra en el mismo
@@ -487,6 +494,8 @@ suyos o amplía los que ya están.
       3, 1, 13, 4 y 15).
 
 ## Orden de las decisiones
+
+El [plan de arreglos](plan-de-arreglos.md) las convierte en unidades.
 
 Decidido con el usuario el 2026-11-30, por dependencia y por gravedad: 1, 9, 2, 14, 12, 5, 6, 3, 10,
 4, 7, 13, 8, 11, 15 y 16, y al final una tanda 17 con las obligaciones sueltas. El primer arreglo es
