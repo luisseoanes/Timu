@@ -378,6 +378,22 @@ suyos o amplía los que ya están.
     respuesta se guarda sin la familia y no sale en su ficha, aunque a TIMU se le dijo que cada
     conversación queda en ella (reproducido el 2026-11-27). Obligaciones: 6.11-02, 6.17-01 y
     6.19-08.
+    Se añade 6.17-02, de la tanda 17: la conversación no se asocia al paciente.
+    **Decidido el 2026-11-30**, con el usuario:
+    - **La familia afiliada tiene su propio menú** (mi peludo, un pago, una cita u otra cosa), y cada
+      opción va a su cola: los médicos para el peludo, Atención para lo demás, provisional hasta la
+      respuesta 19. «Asesor» pasa siempre a una persona, y una urgencia recibe antes el teléfono y
+      crea una alerta.
+    - **«Mi peludo» crea la orientación** con el mensaje, y los siguientes quedan unidos a ella y al
+      peludo hasta que se cierra.
+    - **Una bandeja de conversaciones para todos, con colas** (ventas, servicio al cliente, médica),
+      que dice la familia y el peludo.
+    - **La respuesta del asesor se guarda con la familia** y sale en su ficha (6.19-08, I-04); la
+      migración une las anteriores por el teléfono cuando es inequívoco. No espera nada.
+    - **Fotos, audios y documentos** se guardan y se ven cuando esté el conector de 360dialog, con
+      retención y anonimización.
+    - En coexistencia, el bot calla 12 horas en una conversación cuando una persona escribe desde la
+      app: provisional, se acuerda con TIMU.
 14. **Solo queda registrado lo que se aprueba.** La solicitud no existe por sí misma: lo que pasa
     la validación nace ya aprobado, y lo que no la pasa no deja nada. Pasa al agendar un servicio
     (6.5-03, también en el problema 2) y con las clínicas aliadas, donde además la solicitud va al
@@ -430,12 +446,12 @@ la guarda del punto 5 del método, y justo después, los textos de la interfaz q
 **Tanda 17, las sueltas.** Las Parcial y Falta que no están en ningún problema (sin las opcionales,
 las Secciones 2 y 5, que resumen, ni las filas B, que toman el veredicto de su requisito):
 4-06, 4-07, 4-10, 6.1-13, 6.1-14, 6.1-26, 6.2-02, 6.2-07, 6.5-09, 6.6-07, 6.7-03, 6.7-10, 6.8-05,
-6.9-02, 6.10-11, 6.11-14, 6.11-15, 6.12-01, 6.13-07, 6.16-08, 6.16-13, 6.16-14, 6.16-15, 6.17-02,
-6.18-04, 6.18-11, 6.19-03, 6.20-08, 6.20-10, 6.20-12, 6.20-13, 6.20-15, 6.21-01, 6.22-07, 6.23-05,
-8-02, 8-03, 8-05, 8-06, 8-07, 8-14, 8-19, 8-20, 8-21, 9-01, 9-11, 10-02, 10-04, 10-06, 11-01,
-11-02, 11-03, 11-06, 11-08, 11-09, 11-13, 11-14, 11-16, 11-17, 13-01, 13-02, 13-04, 13-07, 13-09,
-C-06, C-08, D-01, D-04, D-05, E-01, E-02, E-03, I-05, I-15, I-20, I-21, I-22, I-24, I-26, I-29,
-M-01, M-02, M-03, P-01, P-02, P-03, P-04 y R-01.
+6.9-02, 6.10-11, 6.11-14, 6.11-15, 6.12-01, 6.13-07, 6.16-08, 6.16-13, 6.16-14, 6.16-15, 6.18-04,
+6.18-11, 6.19-03, 6.20-08, 6.20-10, 6.20-12, 6.20-13, 6.20-15, 6.21-01, 6.22-07, 6.23-05, 8-02,
+8-03, 8-05, 8-06, 8-07, 8-14, 8-19, 8-20, 8-21, 9-01, 9-11, 10-02, 10-04, 10-06, 11-01, 11-02,
+11-03, 11-06, 11-08, 11-09, 11-13, 11-14, 11-16, 11-17, 13-01, 13-02, 13-04, 13-07, 13-09, C-06,
+C-08, D-01, D-04, D-05, E-01, E-02, E-03, I-05, I-15, I-20, I-21, I-22, I-24, I-26, I-29, M-01,
+M-02, M-03, P-01, P-02, P-03, P-04 y R-01.
 
 ## Preguntas para TIMU
 
