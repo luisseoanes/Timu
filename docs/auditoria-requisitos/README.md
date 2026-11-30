@@ -276,8 +276,24 @@ suyos o amplía los que ya están.
     cubre no sale del plan: aplica el porcentaje y el tope del convenio con la clínica aunque el
     contrato de la familia diga otro, y la tarifa del convenio no limita lo que la clínica reporta
     (reproducido el 2026-11-29). El porcentaje, el copago y el tope por episodio del plan solo se
-    le dicen a la familia: nada los aplica. Obligaciones: 6.5-06, 6.5-07, 6.6-02, 6.8-01, 6.17-01,
-    6.22-08 y 6.22-10.
+    le dicen a la familia: nada los aplica. Obligaciones: 6.5-06, 6.5-07, 6.6-02, 6.6-03 (traída
+    de la tanda 17), 6.8-01, 6.17-01, 6.22-08 y 6.22-10.
+    **Decidido el 2026-11-30**, con el usuario:
+    - **Una sola respuesta de cobertura** por peludo, tipo y fecha (incluido, usos, disponible,
+      carencia, porcentaje, copago y tope), que usan agendar, preventivos, pendientes, orientación,
+      remisiones y portal.
+    - **El cupo se cuenta en el periodo de la fecha de la cita**, con principio y fin; que el año sea
+      el calendario o el de afiliación es un dato del plan, «calendario» provisional (respuesta 11).
+    - **La carencia se aplica al agendar**, desde que ese peludo entró al plan (provisional, 12), y un
+      plan sin beneficios no cubre nada ni se puede activar.
+    - **En una clínica aliada manda el plan** (6.22-10): su porcentaje, hasta la tarifa pactada y el
+      tope por episodio. Provisional hasta la 15; que la tarifa sea un máximo no lo dice ningún
+      requisito. El beneficio por clase de atención espera la 13.
+    - **Preventivos**: la bandeja y el recordatorio ofrecen solo lo incluido; lo demás sigue en el
+      calendario y el carnet como «no incluido en su plan». **Pendientes**: con su tipo de servicio,
+      dicen la cobertura antes de pedir la autorización; el valor si se conoce y si no las
+      condiciones (6.6-03, «y/o»). **Orientación**: mira el beneficio y cuenta su cupo, y una
+      urgencia no se rechaza nunca (cupo provisional hasta la 25).
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).
@@ -337,13 +353,13 @@ la guarda del punto 5 del método, y justo después, los textos de la interfaz q
 
 **Tanda 17, las sueltas.** Las Parcial y Falta que no están en ningún problema (sin las opcionales,
 las Secciones 2 y 5, que resumen, ni las filas B, que toman el veredicto de su requisito):
-4-06, 4-07, 4-10, 6.1-13, 6.1-14, 6.1-26, 6.2-02, 6.2-07, 6.5-09, 6.6-03, 6.6-07, 6.7-03, 6.7-10,
-6.8-05, 6.9-02, 6.10-11, 6.11-14, 6.11-15, 6.12-01, 6.13-07, 6.16-08, 6.16-13, 6.16-14, 6.16-15,
-6.17-02, 6.18-04, 6.18-11, 6.19-03, 6.20-02, 6.20-08, 6.20-10, 6.20-12, 6.20-13, 6.20-15, 6.21-01,
-6.22-07, 6.23-05, 8-02, 8-03, 8-05, 8-06, 8-07, 8-14, 8-19, 8-20, 8-21, 9-01, 9-11, 10-02, 10-04,
-10-06, 11-01, 11-02, 11-03, 11-06, 11-08, 11-09, 11-13, 11-14, 11-16, 11-17, 13-01, 13-02, 13-04,
-13-07, 13-09, C-06, C-08, D-01, D-04, D-05, E-01, E-02, E-03, I-05, I-15, I-20, I-21, I-22, I-24,
-I-26, I-29, M-01, M-02, M-03, P-01, P-02, P-03, P-04 y R-01.
+4-06, 4-07, 4-10, 6.1-13, 6.1-14, 6.1-26, 6.2-02, 6.2-07, 6.5-09, 6.6-07, 6.7-03, 6.7-10, 6.8-05,
+6.9-02, 6.10-11, 6.11-14, 6.11-15, 6.12-01, 6.13-07, 6.16-08, 6.16-13, 6.16-14, 6.16-15, 6.17-02,
+6.18-04, 6.18-11, 6.19-03, 6.20-02, 6.20-08, 6.20-10, 6.20-12, 6.20-13, 6.20-15, 6.21-01, 6.22-07,
+6.23-05, 8-02, 8-03, 8-05, 8-06, 8-07, 8-14, 8-19, 8-20, 8-21, 9-01, 9-11, 10-02, 10-04, 10-06,
+11-01, 11-02, 11-03, 11-06, 11-08, 11-09, 11-13, 11-14, 11-16, 11-17, 13-01, 13-02, 13-04, 13-07,
+13-09, C-06, C-08, D-01, D-04, D-05, E-01, E-02, E-03, I-05, I-15, I-20, I-21, I-22, I-24, I-26,
+I-29, M-01, M-02, M-03, P-01, P-02, P-03, P-04 y R-01.
 
 ## Preguntas para TIMU
 
