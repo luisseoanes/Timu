@@ -110,7 +110,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 3 | 14 | 12 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 4 | 10 | 5 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 5 | 11 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 6 | 267 | 150 | 0 | 66 | 27 | 9 | 0 | 1 | 14 | 0 |
+| 6 | 267 | 150 | 0 | 67 | 27 | 9 | 0 | 1 | 13 | 0 |
 | 7 | 11 | 2 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 8 | 21 | 8 | 0 | 8 | 3 | 0 | 0 | 0 | 2 | 0 |
 | 9 | 11 | 8 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -224,6 +224,18 @@ suyos o amplía los que ya están.
    la familia, y solo se exige para salir en ruta o atender. Antes de eso, «Confirmar agenda» lo
    pasa a `agendado` sin ella, y el planificador lo mete en una ruta (reproducido el 2026-11-25).
    Obligaciones: 6.5-02, 6.5-11, 6.5-15 y 6.6-09 (junto con 6.10-03).
+   **Decidido el 2026-11-30**, con el usuario:
+   - **«Autorizado» es un estado del servicio**: `solicitado` → `pendiente_autorizacion` →
+     `autorizado` → `agendado`. Cerrar solo el atajo dejaba la cita en la agenda mientras espera, que
+     es la mitad de 6.6-09.
+   - **Dos autorizaciones**, la del profesional y la de la familia, cada una con quién, cuándo y por
+     qué medio; el tipo de servicio dice cuáles pide (6.5-11 y 6.5-15: la ecografía pide la del
+     usuario). Lo que la familia agenda en el portal es su autorización.
+   - **Mientras espera no ocupa cupo**: la fecha es una propuesta y el cupo se revalida al programar.
+   - **Lo que ya está en la base**: lo agendado sin su autorización vuelve a esperarla y sale de la
+     ruta si no ha arrancado; lo que está en curso no se toca.
+   - El grafo se migra una sola vez, con el problema 2. Que vacunación y desparasitación pidan solo
+     la de la familia es provisional.
 10. **Lo que TIMU tendría que poder ajustar está en el código o en variables de entorno.** El
     motor de reglas y las tarifas se editan sin desplegar, pero otras cosas no: el flujo de cada
     tipo de servicio (su duración, si requiere autorización y sus pasos) y los tipos nuevos; los
