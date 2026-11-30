@@ -137,6 +137,22 @@ suyos o amplía los que ya están.
    lo paga, aunque la baja de la familia sí la corta (reproducido el 2026-11-29). El docstring de
    `familias.cambiar_estado` promete unos enganches que no existen. Obligaciones: 6.23-06,
    6.23-07, 6.23-08, 6.2-05, 6.8-01 y 6.22-06.
+   **Decidido el 2026-11-30**, con el usuario:
+   - **Cómo se propaga**: en la misma transacción, con un registro conectado por cada dominio (como
+     hoy aliadas), y declarando además `contrato.estado_cambiado`, que usarán los problemas 4 y 10.
+     Filtrar al leer no cumple 6.23-06, y solo con el outbox queda un hueco en que se atiende y se
+     paga a un cancelado.
+   - **Al cancelar o dar de baja**: los servicios sin empezar se cancelan con su motivo y salen de su
+     ruta; los que están en ruta o en atención no se tocan y dejan una tarea a Operaciones; los
+     preventivos se filtran sin cancelarse, porque cancelarlos acaba su serie (6.8-14); las tareas se
+     cierran solas, salvo las de Cartera si queda deuda vencida.
+   - **Al congelar**: lo agendado se suspende y vuelve solo si se reactiva antes de su fecha; si la
+     fecha llega congelada, pasa a `reprogramado` con su tarea. Qué se suspende se elige en
+     Administración (6.23-08, «según las reglas configuradas»), y arranca con lo de hoy como
+     provisional.
+   - **Peludo retirado**: lo mismo que al cancelar, solo para él, y su remisión pierde vigencia ese
+     día. Provisional hasta la respuesta 17 de la [lista](preguntas-para-timu.md).
+   - Esperan a TIMU: «Retirado» (6.23-05, respuesta 10) y qué sigue disponible en pausa (5).
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
    formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó, después de
