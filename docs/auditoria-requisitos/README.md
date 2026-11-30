@@ -370,8 +370,8 @@ suyos o amplía los que ya están.
       ajusta los campos, las pautas y los horarios.
     - **«Examen físico» pasa a «Examen físico y hallazgos»**: 6.14-04 es Equivalente.
     - **Lo que la familia responde al seguimiento** aparece en el episodio como nota suya, no firmada.
-    - Límites propuestos con la decisión y no rebatidos: un veterinario de TIMU revisa los campos
-      antes de producción, y el portal muestra las órdenes pero no el kardex.
+    - Un veterinario de TIMU revisa los campos antes de producción, y el portal muestra las órdenes
+      pero no el kardex (confirmado por el usuario el 2026-11-30).
 12. **Lo que cubre el plan solo se mira al agendar un servicio.** La elegibilidad de `agendar`
     comprueba el beneficio y su cupo, aunque mal contado (6.5-07) y sin la carencia. En los demás
     sitios nadie mira el plan: ni el calendario preventivo y su bandeja, que piden autorizar
