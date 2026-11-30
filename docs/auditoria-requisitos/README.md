@@ -300,6 +300,16 @@ suyos o amplía los que ya están.
    aliada, aunque el panel diga que a la familia le llega por WhatsApp. Va junto con la fila de 6.17
    y 6.19 de [lo que falta](../pendiente-en-el-codigo.md) (WhatsApp en coexistencia). Obligaciones:
    6.3-08, 6.6-05, 6.8-12, 6.22-11, 13-05, y el hueco de 6.2-11.
+   **Decidido el 2026-11-30**, con el usuario:
+   - **«Escribir» en la ficha, la cartera, el preventivo, el pendiente, el servicio y la remisión**:
+     texto libre dentro de las 24 horas y, fuera, una plantilla aprobada con sus datos. Guarda quién
+     escribió y sobre qué, y crea una gestión. Con 360dialog, además, un enlace que abre la app (lo
+     escrito allí no tiene ventana y llega una copia).
+   - **Escriben Comercial y Atención**, y el médico solo en la orientación que atiende.
+   - **El código de la remisión** sale por WhatsApp al emitirla, con plantilla nueva, y se ve en el
+     portal (6.22-11), provisional hasta la respuesta 18.
+   - **Al retirar un peludo o crear un pendiente no sale un aviso solo**: lo manda el equipo desde su
+     tarea, porque el peludo puede haber fallecido.
 9. **La autorización es una marca que se revisa tarde.** El servicio que la requiere se programa
    primero: toma su fecha y su cupo, y después espera. La autorización es la del médico, no la de
    la familia, y solo se exige para salir en ruta o atender. Antes de eso, «Confirmar agenda» lo
