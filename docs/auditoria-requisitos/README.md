@@ -119,7 +119,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 12 | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13 | 11 | 5 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 14 | 13 | 11 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Anexo | 92 | 28 | 0 | 36 | 10 | 6 | 0 | 10 | 2 | 0 |
+| Anexo | 92 | 28 | 0 | 35 | 10 | 6 | 1 | 10 | 2 | 0 |
 
 De las «Falta», 5 son obligaciones opcionales, que no incumplen el documento: 6.11-04, 05, 07 y 09
 (lo que el bot comercial no pregunta) y 14-02 (la PWA). También es opcional una «Parcial»: 14-12.
@@ -502,6 +502,34 @@ las Secciones 2 y 5, que resumen, ni las filas B, que toman el veredicto de su r
 11-03, 11-06, 11-08, 11-09, 11-13, 11-14, 11-16, 11-17, 13-01, 13-02, 13-04, 13-07, 13-09, C-06,
 C-08, D-01, D-04, D-05, E-01, E-02, E-03, I-05, I-15, I-20, I-21, I-22, I-24, I-26, I-29, M-01,
 M-02, M-03, P-01, P-02, P-03, P-04 y R-01.
+
+**Decidido el 2026-11-30**, con el usuario:
+- **Ya resueltas por otra decisión**: 6.9-02 y 6.13-07 (problema 3), 6.10-11 (2), 6.23-05 (1 y la
+  respuesta 10), 6.22-07 (12 y la 16), 6.6-07 (12: programar desde el pendiente y dejarlos unidos),
+  6.19-03 y 9-01 (13), I-15 y D-01 (4), C-08, I-29, 11-09 y 11-17 (15), R-01 (todos), 4-07 (13-01 a
+  13-04), D-05 (la validación de TIMU) y M-03 (E-01 a E-03).
+- **Cartera** (6.2-02 y 6.2-07): reglas «días antes» que se disparan, con 3 días provisionales
+  (respuesta 2), y vista «Por vencer».
+- **Dashboard** (8-02, 8-03, 8-05, 8-06, 8-07, 8-14, 8-19 y 8-20): los ocho, a la vista de Gerencia y
+  con filtro por plan; 8-04 y 8-08 esperan la 33 y la 34.
+- **Segmentos y campañas** (6.16-08, 6.16-13 a 6.16-15 y 6.18-04): por servicio, seguimiento con
+  tareas, exportación e interesados. 6.18-11 (correo) espera la 39.
+- **Encuestas** (6.20-08, 6.20-10, 6.20-12, 6.20-13, 6.20-15, 6.21-01 e I-05): el profesional de la
+  clínica, tres preguntas editables (37), comentario clasificado, exportación y seguimiento por tipo.
+- **Ficha** (6.1-13, 6.1-14 y 6.1-26): orientaciones en el historial, documentos en la mascota y su
+  prueba.
+- **Rutas** (6.7-10, I-20 a I-22, I-26 y P-01 a P-03): lo prometido primero, Routes API, topes en
+  Administración, cuotas y mapa; las claves, con el acceso de Google. 6.5-09 y 6.7-03 esperan la 27.
+- **Bot y productos** (6.11-14, 6.11-15 y 6.8-05): esperan la 20 y la 22.
+- **Exportar** (11-13 y 11-14): Excel o CSV de los listados principales, por perfil y auditado. 4-06 y
+  9-11 y el calendario de M-01 esperan la 46.
+- **Guion del bot y casos de la IA sin JSON** (13-04): por formulario.
+- **Esperan a otro**: I-24 y P-04 (Gemini), D-04, M-02, 10-02, 10-04 y 10-06 (la 41), 6.12-01 (sandbox
+  de Wompi).
+- **Van en «Estado de la plataforma»** (problema 16): 4-10, 8-21, 11-01 a 11-03, 11-06, 11-08, 11-16,
+  13-07 y 13-09.
+- **Capacitación** (E-01 a E-03, 13-01 y 13-02): con los arreglos hechos y el visto bueno de TIMU.
+- **C-06 pasa a Decidido**: Wompi, elegida el 2026-11-16; la promesa decía «Wompi o PayU».
 
 ## Preguntas para TIMU
 
