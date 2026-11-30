@@ -48,6 +48,9 @@ Trampas conocidas:
   `marca.parrafo` (o la pieza de `marca_pdf` que lo escribe) con `monkeypatch` y se comprueba lo
   recogido, como `test_el_modelo_del_contrato_dice_lo_elegido_y_las_condiciones_del_plan`
   (`tests/test_documentos.py`). Para mirarlo a mano en local, `pdftotext -layout fichero.pdf -`.
+- **La prueba que afirma una obligación de la auditoría lleva su ID**, como decorador y escrito:
+  `@pytest.mark.obligacion("6.10-05")`, o con `parte="…"` si solo afirma una parte y la fila aún no
+  cumple. Lo vigila `tests/test_requisitos.py` ([método, punto 5](../auditoria-requisitos/README.md)).
 
 ## El equipo en las pruebas (Sección 12)
 

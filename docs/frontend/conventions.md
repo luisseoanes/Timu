@@ -112,6 +112,10 @@ cada push, falla si alguna está desactivada o fuera de los patrones (`src/test/
 y exige los umbrales de cobertura de `vitest.config.ts` (ver la invariante del CI en el
 `CLAUDE.md` de la raíz).
 
+Una prueba que afirma una obligación de la auditoría lleva su ID detrás del título, en Vitest y en
+Playwright: `it('…', obligacion('6.10-05'), () => …)` (`src/test/obligacion.ts`). La guarda es del
+backend, `tests/test_requisitos.py` ([método, punto 5](../auditoria-requisitos/README.md)).
+
 - **Componentes**: Vitest + Testing Library. La API se simula con **MSW**
   (`src/test/handlers.ts`), a nivel de red y nunca haciendo mock de axios, para que se
   pruebe también cómo se arma la petición. **Una petición sin handler hace fallar la

@@ -29,12 +29,23 @@ fiel y se audita sobre él.**
    fallar el CI si una fila «Cumple» no apunta a una prueba que existe: así un arreglo posterior
    no afloja uno anterior sin que se vea.
    **Cómo se construye** (decidido con el usuario el 2026-11-30): la prueba lleva su ID
-   (`@pytest.mark.obligacion("…")` en el backend y `obligacion('…')` en el panel), y
-   `backend/tests/test_requisitos.py` exige que toda fila que **pase** a Cumple tenga la suya; las de
-   hoy sin atar (83 de 248 no citan ninguna prueba por su nombre) van en una lista que solo encoge.
-   Las de tipo Propuesta valen con un documento que exista. Vigila además el recuento, que cada
-   Parcial, Falta o Contradice esté en un problema o en la tanda 17 y que los ID citados existan. Las
-   líneas de las filas se leen al commit `c4247a1`; las nuevas citan el símbolo.
+   (`@pytest.mark.obligacion("…")` en el backend; en el panel, `obligacion('…')` de
+   `frontend/src/test/obligacion.ts`, detrás del título), y `backend/tests/test_requisitos.py` exige
+   que toda fila Cumple o Equivalente tenga la suya, menos las de su lista `SIN_ATAR`, que solo
+   encoge. Lo lee sin ejecutarlo: comprueba que la prueba existe, no que afirme lo que dice su ID.
+   - Una prueba que afirma **una parte** de una obligación que aún no cumple lo dice
+     (`parte="…"`) y no la ata: si no, la prueba de un texto bastaría para dar por cumplida una
+     fila que ese texto solo tocaba. Una marca entera en una fila que no cumple falla.
+   - Las de tipo **Propuesta** valen también con un documento del repositorio que citen y exista,
+     sin contar esta auditoría ni las listas de lo que falta. Donde la fila afirma un
+     comportamiento, se ata a su prueba. Las **Secciones 2 y 5** no piden prueba: resumen otras.
+   - **Vigila además**: el recuento del README y los de las filas que cuentan otras (B, 5, 2-08 y
+     2-11); que cada Parcial, Falta o Contradice esté en la lista «Obligaciones:» de un problema o
+     en la tanda 17, menos las opcionales, las Secciones 2 y 5 y las filas B; que existan los ID
+     que citan esta carpeta, lo que falta en el código y los pendientes externos; y que exista toda
+     prueba que nombra una fila que cumple.
+
+   Las líneas de las filas se leen al commit `c4247a1`; las nuevas citan el símbolo.
 6. **Lo que se sospecha grave se reproduce**, no se da por bueno leyendo el código. La prueba
    temporal se escribe en el scratchpad, se copia a `backend/tests/` solo para correrla
    (`pytest tests/<fichero> -s --no-cov`; sin `db-test` arriba no corre) y se borra en el mismo
@@ -128,10 +139,11 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 14 | 13 | 11 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Anexo | 92 | 28 | 0 | 34 | 10 | 6 | 2 | 10 | 2 | 0 |
 
-De las «Falta», 5 son obligaciones opcionales, que no incumplen el documento: 6.11-04, 05, 07 y 09
-(lo que el bot comercial no pregunta) y 14-02 (la PWA). También son opcionales dos «Parcial»:
-6.11-08 y 14-12. Las filas que cuentan otras (B, 5, 2-08 y 2-11) dicen «cumplen» de las Cumple y las
-Equivalente, sin las opcionales.
+**Opcionales abiertas**, que no incumplen el documento: de las «Falta», 6.11-04, 6.11-05, 6.11-07 y
+6.11-09 (lo que el bot comercial no pregunta) y 14-02 (la PWA); de las «Parcial», 6.11-08 y 14-12.
+
+Las filas que cuentan otras (B, 5, 2-08 y 2-11) dicen «cumplen» de las Cumple y las Equivalente, sin
+las opcionales.
 
 ## Problemas de diseño y decisiones
 
