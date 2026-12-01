@@ -9,7 +9,7 @@ dos lados (un schema nuevo, una regla de sesión) lee los dos.
 
 TIMU, plataforma de gestión veterinaria por afiliación. **La única fuente de verdad de lo que hay que
 construir es el [documento de requerimientos](docs/documento-requerimientos-funcionales.md)**, copia
-literal del PDF (`~/Descargas/documento-requerimientos-funcionales.pdf`) que no se edita; la
+literal del PDF de TIMU, que no se edita; la
 [propuesta](docs/propuesta-timu-puntos-15-19.md) le responde.
 
 - **Cómo se citan.** Un requisito (`6.10`) o una sección por número (`Sección 8`): el documento de
@@ -38,6 +38,12 @@ literal del PDF (`~/Descargas/documento-requerimientos-funcionales.pdf`) que no 
 - **Lo que se le dice a TIMU se comprueba antes**: un documento, una respuesta o una promesa a la
   cliente no afirma nada de la plataforma sin su `fichero:línea` o su prueba, y lo que aún no existe
   se dice como pendiente (problema de diseño 16 de la auditoría).
+- **Una respuesta de TIMU se anota en cuatro sitios**, y no solo en [lo que
+  respondió](docs/auditoria-requisitos/respuestas-de-timu.md): su obligación, el valor en pendientes
+  externos (que sigue pendiente hasta que TIMU lo dé por oficial), la decisión de su problema de diseño,
+  y una fila en lo que falta en el código.
+- **Lo que TIMU pide fuera del documento se hace sin costo** (2026-12-01), y no se construye sin acordar
+  antes qué incluye: [`docs/alcance-adicional.md`](docs/alcance-adicional.md).
 - **Diseño.** El frontend se rediseñó con la marca real de TIMU por unidades (`R0-…` a `R4-…`, en la
   [hoja de ruta](docs/hoja-de-ruta-rediseno.md)). La identidad está en el
   [manual de marca](docs/manual-de-marca.md), el sistema en [`DESIGN.md`](DESIGN.md) y el producto en

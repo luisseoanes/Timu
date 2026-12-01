@@ -67,6 +67,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   `reglas/contextos.py` (quien evalúa la construye: `reglas.evaluar(db, CarteraAlerta(...))`) y sus
   acciones, en `reglas/acciones.py`; un campo, estado o evento nuevo lleva además su nombre en
   `_CAMPOS`, `_VALORES` o `_NOMBRES_EVENTOS` de `motor.py` (lo exige `test_reglas.py`).
+- **Cambiar una regla de `reglas/datos.py` no cambia las ya sembradas** (`sembrar` solo crea las que
+  faltan): donde ya existen hace falta una migración de datos que no pise lo que editó Administración.
 - **Las cadenas que la API devuelve para mostrarse llevan tildes**; los docstrings y comentarios, no.
   Los mensajes de error aún no las llevan (deuda, no norma).
 - **Un tercero con efectos (cobrar, enviar) se llama fuera de la transacción del lote**
