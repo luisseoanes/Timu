@@ -3,7 +3,8 @@
 Separado del [README](README.md) de la auditoría el 2026-11-30, con el método, los veredictos y el
 recuento: aquí están los 16 problemas con lo que se decidió de cada uno, el orden en que se
 decidieron y la tanda 17. El [plan de arreglos](plan-de-arreglos.md) los convierte en unidades; antes
-de una unidad se lee la decisión de su problema.
+de una unidad se lee la decisión de su problema, **y su «Aviso»** si lo tiene: los documentos 03 y 04
+de TIMU tocan los problemas 1, 2, 3, 4, 5, 10 y 13.
 
 ## Orden de las decisiones
 
@@ -24,7 +25,7 @@ suyos o amplía los que ya están.
    retirado de su contrato conserva su remisión a una clínica aliada: la clínica lo atiende y TIMU
    lo paga, aunque la baja de la familia sí la corta (reproducido el 2026-11-29). El docstring de
    `familias.cambiar_estado` promete unos enganches que no existen. Obligaciones: 6.23-06,
-   6.23-07, 6.23-08, 6.2-05, 6.8-01 y 6.22-06.
+   6.23-07, 6.23-08, 6.2-05, 6.8-01, 6.22-06 y P-17.
    **Decidido el 2026-11-30**, con el usuario:
    - **Cómo se propaga**: en la misma transacción, con un registro conectado por cada dominio (como
      hoy aliadas), y declarando además `contrato.estado_cambiado`, que usarán los problemas 4 y 10.
@@ -41,6 +42,10 @@ suyos o amplía los que ya están.
    - **Peludo retirado**: lo mismo que al cancelar, solo para él, y su remisión pierde vigencia ese
      día. Provisional hasta la respuesta 17 de la [lista](preguntas-para-timu.md).
    - Esperan a TIMU: «Retirado» (6.23-05, respuesta 10) y qué sigue disponible en pausa (5).
+   - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): TIMU describe que cancela sola a
+     los treinta días (47), así que esta propagación se dispararía sin que nadie mire. «Retirado» y
+     «Fallecido» siguen abiertos (55). «Se retiran los registros preventivos» no cambia lo decidido: se
+     filtran y la historia no se borra.
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
    formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó, después de
@@ -49,7 +54,7 @@ suyos o amplía los que ya están.
    qué prometió. Al programar, lo que la familia pide sin fecha no queda en ninguna parte, la
    autorización del servicio es la del médico y no la de la familia, y no hay confirmación.
    En los preventivos, la familia solo puede autorizar o no: «más adelante» o «no contestó» no
-   caben. Obligaciones: 6.10-02, 6.10-05, 6.10-09, 6.10-10, 6.2-20, 6.5-02, 6.5-03, 6.5-11,
+   caben. Obligaciones: P-12, 6.10-02, 6.10-05, 6.10-09, 6.10-10, 6.2-20, 6.5-02, 6.5-03, 6.5-11,
    6.5-13, 6.8-12, 6.8-13 y
    6.8-14 (añadida el 2026-11-30: no estaba en ninguno).
    **Decidido el 2026-11-30**, con el usuario:
@@ -69,6 +74,10 @@ suyos o amplía los que ya están.
    - **«Ahora no» en un preventivo** (6.8-14): más adelante mueve la fecha (30 días por defecto,
      provisional hasta la respuesta 23); no esta dosis deja programada la siguiente; nunca cierra la
      serie con su motivo y se puede reabrir.
+   - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): TIMU lleva lo autorizado con cuatro
+     estados (No contactado, En espera de usuario, Gestionado, Pendiente). Se le propuso llevarlos como
+     resultado de la gestión, aparte de si el servicio se hizo. Y la confirmación ya tiene contenido:
+     fecha, rango horario, servicio, profesional y observaciones.
 3. **Lo que la familia ya dio no siempre llega a su ficha.** El bot comercial pregunta la ciudad y
    los peludos y no los pasa al registro; Comercial no convierte un interesado en familia; la
    afiliación no pregunta lo preventivo y el calendario no sabe qué recibió ya la mascota; y
@@ -79,7 +88,7 @@ suyos o amplía los que ya están.
    preventivo no existe: la familia agenda en el portal o le dice al equipo. Sin lo preventivo de
    la afiliación, a todo adulto se le programa cada refuerzo el día que se afilia, y al día
    siguiente su carnet, también el que verifica un tercero, lo dice vencido (reproducido el
-   2026-11-27). Obligaciones: 6.1-27, 6.12-06, 6.8-06, 6.9-01, 6.13-01 a 6.13-06, 6.15-06,
+   2026-11-27). Obligaciones: P-10, 6.1-27, 6.12-06, 6.8-06, 6.9-01, 6.13-01 a 6.13-06, 6.15-06,
    10-03 y 13-05.
    **Decidido el 2026-11-30**, con el usuario:
    - **Lo aplicado fuera se registra** con fecha, producto, lote y de dónde sale (la familia, el
@@ -98,6 +107,10 @@ suyos o amplía los que ya están.
      identificarse, llena los campos vacíos de una familia existente y le añade peludos
      (`test_formulario_completa_sin_sobrescribir`, `backend/tests/test_familias.py`). Retirado el
      mismo día, en la unidad 2, con lo que la base le dejaba a `publico` para hacerlo (migración `0065`).
+   - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): los campos que TIMU pregunta en la
+     afiliación ya se saben, y son más que lo preventivo. Los preventivos no los autoriza por formulario:
+     los ofrece por WhatsApp; 6.9-01 lo sigue pidiendo. Una segunda revisión antes de activar (52)
+     cambiaría 6.12.
 4. **Lo automático le habla a la familia, no al equipo.** La cartera le escribe sola a la familia
    (avisos de mora, congelamiento, reactivación), pero al equipo no le crea tareas ni alertas: la
    mora de una familia sin tarjeta no deja ninguna tarea, el motor no deja que una regla de cartera
@@ -108,7 +121,7 @@ suyos o amplía los que ya están.
    panel (el Inicio y la bandeja). Tampoco crea tarea un pendiente
    de una atención, ni deja seguimiento una orientación virtual. En el motor, el cambio de estado
    de la afiliación no es un momento del que colgar una regla, y una regla de cartera solo cambia
-   el estado o le escribe a la familia (comprobado el 2026-11-29). Obligaciones: 6.2-01, 6.2-09,
+   el estado o le escribe a la familia (comprobado el 2026-11-29). Obligaciones: P-16, 6.2-01, 6.2-09,
    6.2-10, 6.3-06, 6.6-04, 6.17-06, 7-02, 7-07 y 9-05.
    Se añade 6.20-02, de la tanda 17: tras una orientación no sale la encuesta.
    **Decidido el 2026-11-30**, con el usuario:
@@ -122,11 +135,14 @@ suyos o amplía los que ya están.
      para que los datos no pasen por el servidor, cuando Wompi habilite el cobro recurrente y haya
      llaves de pruebas. Mientras, no se le afirma a TIMU (problema 16).
    - **Cerrar una orientación** publica su evento, y con él salen la encuesta y el seguimiento.
+   - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): los días de la mora y quién recibe
+     cada tarea cambian (47, 50 y 51): en TIMU la cartera la lleva Administración. La tarjeta guardada
+     puede no depender de Wompi: su documentación no pide habilitar tarjetas ni Nequi.
 5. **El periodo congelado no tiene política.** Congelada, la afiliación deja de emitir cuotas,
    pero la emisión retoma desde la última emitida: al reactivarse se cobran de golpe los meses
    congelados, ya vencidos, y la familia vuelve a congelarse al día siguiente (reproducido el
    2026-11-25). Ni el código ni el documento dicen si esos meses se cobran, se perdonan o corren la
-   renovación. Obligaciones: 6.2-05, 6.2-06 y 6.2-14 (junto con 6.23-03 y 6.23-08).
+   renovación. Obligaciones: P-08, 6.2-05, 6.2-06 y 6.2-14 (junto con 6.23-03 y 6.23-08).
    **Decidido el 2026-11-30**, con el usuario:
    - **La política es un dato**: `perdonar` (la inicial, provisional hasta la respuesta 3) o
      `cobrar`, y si la renovación se corre (no, provisional). Cada congelamiento queda registrado
@@ -139,6 +155,9 @@ suyos o amplía los que ya están.
      auditoría, y no toca cuotas ya emitidas.
    - Que una congelada acabe cancelándose espera la respuesta 1. 6.2-05 sigue Parcial hasta que
      TIMU dé la política.
+   - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): **no se construye sin las respuestas
+     47 y 49.** TIMU congela a los cinco días, cancela a los treinta y hace esperar al reactivar; en un
+     plan mensual no se acumularía ninguna cuota, y la política de los meses congelados sobraría.
 6. **La renovación es solo una fecha.** Renovar mueve `fecha_renovacion` un año y nada más: no
    aplica ninguna regla, no actualiza el precio, no deja un registro que se vea y no cierra su
    tarea. El precio, en cambio, se vuelve a cotizar con la lista del día cada vez que entra o sale
@@ -237,6 +256,8 @@ suyos o amplía los que ya están.
       plazos de recordatorio y de remisión, y los tramos y el máximo de peludos (6.3-09).
     - **Segmentos**: se añaden los datos que gane el motor. 6.16-10 se da por Equivalente: «definidos
       posteriormente» admite que un criterio nuevo lo añada un desarrollador.
+    - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): falta la acción de cancelar, y
+      cambiar las reglas ya sembradas pide una migración de datos: `reglas.sembrar` nunca las modifica.
 11. **Lo clínico son consultas sueltas y texto libre.** La historia es una lista de consultas
     firmadas, bien protegida, pero sin episodios: una evolución, un control o un seguimiento son
     otra consulta, sin vínculo con la que los originó. Un procedimiento, una orden de examen o un
@@ -305,6 +326,10 @@ suyos o amplía los que ya están.
       retención y anonimización.
     - En coexistencia, el bot calla 12 horas en una conversación cuando una persona escribe desde la
       app: provisional, se acuerda con TIMU.
+    - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): en TIMU contestan Comercial,
+      Atención al Afiliado y Administración, y se nombra un «chat comercial»: las colas y cuántos
+      números hay son la respuesta 54. Las condiciones de la coexistencia, en
+      [integraciones](../integraciones.md).
 14. **Solo queda registrado lo que se aprueba.** La solicitud no existe por sí misma: lo que pasa
     la validación nace ya aprobado, y lo que no la pasa no deja nada. Pasa al agendar un servicio
     (6.5-03, también en el problema 2) y con las clínicas aliadas, donde además la solicitud va al
@@ -387,7 +412,7 @@ las Secciones 2 y 5, que resumen, ni las filas B, que toman el veredicto de su r
 8-03, 8-05, 8-06, 8-07, 8-14, 8-19, 8-20, 8-21, 9-01, 9-11, 10-02, 10-04, 10-06, 11-01, 11-02,
 11-03, 11-06, 11-08, 11-09, 11-13, 11-14, 11-16, 11-17, 13-01, 13-02, 13-04, 13-07, 13-09, C-06,
 C-08, D-01, D-04, D-05, E-01, E-02, E-03, I-05, I-15, I-20, I-21, I-22, I-24, I-26, I-29, M-01,
-M-02, M-03, P-01, P-02, P-03, P-04 y R-01.
+M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-13, P-15 y R-01.
 
 **Decidido el 2026-11-30**, con el usuario:
 - **Ya resueltas por otra decisión**: 6.9-02 y 6.13-07 (problema 3), 6.10-11 (2), 6.23-05 (1 y la
@@ -416,3 +441,6 @@ M-02, M-03, P-01, P-02, P-03, P-04 y R-01.
   13-07 y 13-09.
 - **Capacitación** (E-01 a E-03, 13-01 y 13-02): con los arreglos hechos y el visto bueno de TIMU.
 - **C-06 pasa a Decidido**: Wompi, elegida el 2026-11-16; la promesa decía «Wompi o PayU».
+- **Lo prometido el 2026-12-01** (P-07, P-09, P-11, P-13 y P-15): el [alcance
+  adicional](../alcance-adicional.md), la unidad 59 (perfiles), la 62 (bienvenida), y con Maps y Gemini,
+  las 53 y 54 y el conector. P-08, P-10, P-12, P-16 y P-17, en sus problemas.

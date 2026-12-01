@@ -53,6 +53,8 @@ La plataforma se publicará en timu.com.co, reemplazando la web actual; WhatsApp
 
 ### 3.1 WhatsApp
 
+> **Corrección del 1 de diciembre de 2026** (dicha a TIMU ese día): **no hace falta darnos acceso al portafolio de Meta** (paso 4): la conexión la hace TIMU, y 360dialog advierte que agregar usuarios ajenos a la empresa puede hacer que lo bloqueen. Tampoco se agrega un medio de pago en Meta si siguen con 360dialog (paso 3). Antes de conectar, el número no puede estar en la bandeja de Meta Business Suite ni tener activos los mensajes de marketing de la aplicación, y WhatsApp para Windows no se admite como dispositivo enlazado. El detalle, en [integraciones](integraciones.md#coexistencia-lo-verificado-el-2026-12-01).
+>
 > **Corrección del 30 de noviembre de 2026:** TIMU eligió la opción A, y falta que confirme 360dialog como socio. Los «US$ 8 al mes» del costo no cuentan las respuestas que envía la plataforma, que Meta cobra desde el 1 de octubre de 2026 después de 1.000 gratis al mes por número: se le dijo a TIMU ese día. El cuerpo del documento se deja como se entregó.
 >
 > **Corrección del 22 de noviembre de 2026** (pendiente de pasar al Word): la verificación de la empresa en Meta no es necesaria para empezar; sin ella, Meta deja escribir hasta a 250 personas distintas al día. Y la opción A no se conecta directamente desde la cuenta de TIMU: Meta exige un socio autorizado (*Solution Partner* o *Tech Provider*). A TIMU se le enviaron las rutas que quedan (la A con 360dialog, recomendada, la B y la C); el detalle técnico está en [integraciones](integraciones.md) y en [lo que falta en el código](pendiente-en-el-codigo.md).
@@ -181,6 +183,8 @@ La plataforma usa un número nuevo, y el actual sigue en la aplicación como hoy
 
 ### 3.2 Pagos con Wompi
 
+> **Corrección del 1 de diciembre de 2026** (dicha a TIMU ese día): la documentación de Wompi no pide habilitar tarjetas ni Nequi para el cobro automático, solo DaviPlata. TIMU lo confirma con su asesor; puede no ser lo que más tarda.
+
 **Para qué sirve.** La afiliación en línea con pago, el pago de cuotas y el alta de peludos desde el portal, el cobro automático de cuotas con la tarjeta guardada y la conciliación automática de cada pago (requisitos 6.2 y 6.12, y los pagos en línea de la sección 14).
 
 **Qué tiene que hacer TIMU**
@@ -210,6 +214,8 @@ La plataforma usa un número nuevo, y el actual sigue en la aplicación como hoy
 
 ### 3.3 Correo con Google Workspace
 
+> **Precisión del 1 de diciembre de 2026** (dicha a TIMU ese día): se empieza con la contraseña de aplicación. Google recomienda la retransmisión, que puede necesitar una dirección fija del servidor: se pasa a ella si el definitivo la tiene. Revisar si ya existe un SPF antes de crear otro, y publicar DMARC al menos 48 horas después de SPF y DKIM.
+
 **Para qué sirve.** Los enlaces para activar o recuperar la cuenta del portal, el enlace para completar la afiliación y los reportes programados con su Excel. WhatsApp sigue siendo el canal principal; el correo es el respaldo (sección 9).
 
 **Qué tiene que hacer TIMU**
@@ -238,6 +244,8 @@ La plataforma usa un número nuevo, y el actual sigue en la aplicación como hoy
 - Una cuenta de Workspace envía hasta unos 2.000 correos al día; sobra para el volumen previsto.
 
 ### 3.4 Google Maps: direcciones y orden de las rutas
+
+> **Precisión del 1 de diciembre de 2026** (dicha a TIMU ese día): la segunda clave, la del mapa, admite también la dirección del ambiente de pruebas mientras se prueba, y al publicar solo `timu.com.co` y `www.timu.com.co`.
 
 **Para qué sirve.** Ubicar en el mapa la dirección de cada familia y calcular los tiempos reales entre visitas para proponer el mejor orden de la ruta del día (requisito 6.7).
 

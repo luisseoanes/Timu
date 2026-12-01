@@ -6,6 +6,13 @@ diferenciados de acuerdo con sus funciones». Decidido con el usuario el 2026-11
 lo suyo y nada más**, cerrado en la API y en la base, no solo ocultando el menú. Cuando TIMU dé su
 opinión se verá qué se junta; de inicio queda así.
 
+> **Por revisar (2026-12-01).** TIMU describió su organización ([lo que
+> respondió](auditoria-requisitos/respuestas-de-timu.md), punto 4) y no es esta: Administración lleva la
+> cartera, los preventivos y las rutas; la coordinadora operativa sigue lo autorizado; un auxiliar de
+> ruta hace los servicios y registra lo aplicado, que aquí solo puede el médico; y hay una contadora,
+> sin perfil. Espera las respuestas 50 y 51 (unidad 59). Mientras, lo de abajo es lo que hace la
+> plataforma.
+
 Antes de esto el equipo tenía cuatro perfiles que leían casi todo (cada endpoint de lectura admitía a
 `admin`, `comercial`, `operaciones` y `medico`), y solo las escrituras iban por perfil.
 

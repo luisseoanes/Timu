@@ -45,7 +45,8 @@ cual: es español para el usuario, por convención del backend.
 - Devuelve el enlace de Wompi y la familia sale del portal. Vuelve a `/portal/pagos/:pagoId`, y
   esa pantalla pregunta por el pago cada pocos segundos mientras siga `pendiente`
   (`useMisPagos(esperando)`): el estado real llega por el webhook de la pasarela, que aplica el
-  pago y pone al día a la familia (un plan en pausa se reactiva).
+  pago y pone al día a la familia (un plan en pausa se reactiva, hoy al instante; TIMU describe una espera en
+  días hábiles, sin confirmar: [lo que falta](pendiente-en-el-codigo.md)).
 - El próximo cobro del estado de cuenta puede no tener cuota todavía (un plan en pausa no las
   genera). El inicio lo enseña como estación, sin botón de pago.
 

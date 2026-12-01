@@ -157,7 +157,8 @@ usuario), junto con la respuesta sobre el presupuesto de Google y el proveedor d
 
 Lo que ha llegado está en [lo que respondió TIMU](respuestas-de-timu.md): los documentos 03 y 04
 (2026-11-30) responden en parte 1, 3, 4, 5, 9, 10, 19, 20, 21, 24, 26, 27, 29, 31, 35, 36, 41 y 46, y
-abren doce preguntas nuevas, de la 47 a la 58 (están allí). Las demás siguen sin respuesta.
+abren doce preguntas nuevas, de la 47 a la 58, **enviadas el 2026-12-01** con la respuesta a esos
+documentos. Falta preguntar qué es un sector de ruta (6.7-03). Las demás siguen sin respuesta.
 
 | N.º | De qué depende |
 | ---: | --- |
@@ -207,3 +208,15 @@ abren doce preguntas nuevas, de la 47 a la 58 (están allí). Las demás siguen 
 | 44 | 11 |
 | 45 | 4, 11 |
 | 46 | 9 |
+| 47 | 6.2-05, 6.23-02, 6.23-03, 6.23-04 |
+| 48 | 6.2-06, 6.23-08 |
+| 49 | 6.2-05, 6.2-06, 6.2-14 |
+| 50 | 12-07, 6.8 |
+| 51 | 12-09 |
+| 52 | 6.12 |
+| 53 | 6.11-12, pendientes externos |
+| 54 | 6.11-02, 6.19 |
+| 55 | 6.23-05, 6.23-07 |
+| 56 | 9-10, 10 |
+| 57 | [Alcance adicional](../alcance-adicional.md) |
+| 58 | Los documentos 01 y 02 |

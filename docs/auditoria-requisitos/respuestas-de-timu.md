@@ -114,24 +114,10 @@ Por gravedad. Ninguno está resuelto: hay que confirmarlo con TIMU o decidirlo.
 
 ## Lo que aparece y no está en el documento de requerimientos
 
-La parte III lo propone «para evaluar». La propuesta dice que lo no contemplado se cotiza aparte
-(modelo económico, en `416796e`); **el usuario decidió el 2026-12-01 hacerlo sin costo**. No entra al
-plan hasta acordar con TIMU qué incluye cada uno; en la tabla, lo que ya existe y podría servir de base.
-
-| Proceso | Doc. 03 | Qué hay hoy |
-| --- | --- | --- |
-| Reembolsos: autorización con código de cinco días y un episodio, documentos, cálculo, recibo con consecutivo, plazos en días hábiles, transferencia o cruce | I.2, III.7 | Nada. La remisión a una aliada se parece en el código, pero es otra cosa: 30 días y la paga TIMU a la clínica |
-| Cartera de servicios particulares: deuda, abonos, saldo, estados y cobro diario, separada de las mensualidades | I.1.9, I.4, III.6 | La cartera es solo de cuotas |
-| Servicios particulares y sus listas de precios (Particulares, Amigo Fiel y Amigos por Siempre, por categoría) | I.1.1, II.3, III.12 | Los tipos de servicio no tienen precio |
-| Inventario de vacunas y medicamentos, con mínimos | I.3, III.8 | Nada |
-| Facturas y pagos a IPS aliadas y proveedores (también laboratorio y funeraria) | I.5, III.9 | La liquidación de aliadas por periodo, sin facturas ni pagos |
-| Facturación electrónica en Alegra y cruce con los pagos | I.1.4, IV.4 | Nada. Las integraciones por decidir no lo nombran |
-| Contabilidad en su plataforma propia | I.6 | Nada, y el documento 03 no pide moverla |
-| Directorios de especialistas y de proveedores | II.1, II.2, III.12 | Solo las clínicas aliadas |
-| Reporte consolidado de la ruta: novedades, efectivo recibido, saldos y exámenes por recoger | I.1.7, III.4 | La nota de cada parada (6.7) |
-| Tablero mensual: rentabilidad, costo de adquisición, ferias, alianzas, gastos y presupuesto | I.8, III.11 | Los indicadores de la Sección 8; lo contable y lo comercial externo no están en la plataforma |
-| Registro de retirados y fallecidos para consultar | II.4, III.13 | La baja con su motivo en texto, sin una lista ni un motivo cerrado |
-| Segunda revisión de la afiliación por la coordinadora | I.1.3 | La afiliación en línea se completa sola (6.12) |
+Reembolsos, servicios particulares y su cartera, inventario, pagos a proveedores, directorios, novedades
+de ruta, el tablero mensual, el registro de retirados y fallecidos y la segunda revisión de la
+afiliación. El usuario decidió el 2026-12-01 **hacerlo sin costo**; qué hay, qué falta acordar y en qué
+se apoya cada uno está en el [alcance adicional](../alcance-adicional.md).
 
 ## Lo que cambia en el plan
 
@@ -143,9 +129,10 @@ Propuesto el 2026-11-30 y aceptado por el usuario el 2026-12-01, sin aplicar tod
   horario, servicio, profesional, valor y observaciones: doc. 03, I.1.6) y 29 (los tipos de pendiente).
 - **Cambian de contenido**: 10 y 11 (los estados del punto 6), 35 y 36 (las colas: Comercial, Atención
   al Afiliado y Administración), 45 y 46 (las áreas del tablero).
-- **Falta una unidad**: revisar los perfiles (12) con la organización real, antes de las que reparten
-  trabajo (10, 11, 22, 23 y 35). Y otra para 6.23-05 («Retirado»), que esperaba la respuesta 10.
-- **6.7-03** (zona) ya tiene respuesta: por sectores. Le falta saber qué es un sector.
+- **Unidades nuevas, ya en el plan**: 59 (perfiles, antes de las que reparten trabajo: 10, 11, 22, 23 y
+  35), 60 («Retirado» y «Fallecido»), 61 (cobrar lo que se debe de un contrato cancelado, reproducido el
+  2026-12-01: falla ya hoy) y 62 (la bienvenida).
+- **6.7-03** (zona) ya tiene respuesta: por sectores. Falta saber qué es un sector, y **no se preguntó**.
 - **No cambian**: 1, 2, 3, 5 a 8, 12 a 16, 19 a 21, 24 a 28, 30, 32 a 34, 37 a 44 y 47 a 58. La 24
   sigue esperando la respuesta 2 y las 13 a 16 las 11 a 18.
 
@@ -176,9 +163,13 @@ servicio. El remitente del correo será `notificaciones@timu.com.co` (doc. 04, 6
 - **Lo que aparece y no está en el documento de requerimientos se hace sin costo.** Qué incluye cada
   proceso se acuerda con TIMU antes de construirlo; ninguno tiene unidad todavía.
 
-**La respuesta a los dos documentos** está preparada, sin enviar, en `entregas-timu/`
-(`2026-12-01-TIMU-respuesta-documentos-03-y-04` y su mensaje). Las preguntas nuevas siguen la
-numeración de la lista, **de la 47 a la 58**:
+**La respuesta a los dos documentos se envió el 2026-12-01** (informado por el usuario), y está en
+`entregas-timu/` (`2026-12-01-TIMU-respuesta-documentos-03-y-04` y su mensaje). El usuario la editó
+antes: **quitó la recomendación de 360dialog, los pasos para conectarlo, cuándo y su cobro** (la elección
+es de TIMU). Lo que promete son las P-07 a P-19 del [anexo](anexo-propuesta.md). Dice que «muchos
+proveedores» advierten de agregar usuarios ajenos al portafolio: **solo se verificó en 360dialog**.
+
+Las preguntas nuevas siguen la numeración de la lista, **de la 47 a la 58**:
 
 | N.º | Qué pregunta | Sustituye o completa |
 | ---: | --- | --- |
@@ -195,15 +186,11 @@ numeración de la lista, **de la 47 a la 58**:
 | 57 | El orden de lo nuevo | — |
 | 58 | Los documentos 01 y 02 | — |
 
-**Verificado en fuentes oficiales el 2026-12-01** (los enlaces, en el documento preparado):
+**Verificado en fuentes oficiales el 2026-12-01** (los enlaces, en el documento enviado):
 
-- **Meta: no hace falta ningún rol con 360dialog.** La conexión la hace quien administra el portafolio,
-  y 360dialog advierte que agregar usuarios ajenos a la empresa puede bloquearlo. El permiso se llama
-  hoy «Apps e integraciones» (antes desarrollador). Se retira la petición de administrador o
-  desarrollador.
-- **Coexistencia**: WhatsApp para Windows no se admite como dispositivo enlazado; el número no puede
-  estar en la bandeja de Meta Business Suite ni tener activos los mensajes de marketing; el portafolio
-  no se cambia después; el historial se recibe en 24 horas, hasta seis meses.
+- **Meta y la coexistencia**: sin ningún rol para el equipo, y sus condiciones, en
+  [integraciones](../integraciones.md#coexistencia-lo-verificado-el-2026-12-01). Se retiró la petición
+  de administrador o desarrollador.
 - **Wompi**: su documentación no dice que tarjetas y Nequi necesiten habilitarse para el cobro
   automático, sí DaviPlata. Corrige lo que se le dijo a TIMU el 2026-11-21.
 - **Google Cloud**: Editor alcanza para las claves, los límites y el tope mensual de Gemini.

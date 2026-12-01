@@ -126,6 +126,9 @@ los mismos módulos de tareas que el worker.
 
 ### Límites conocidos
 
+- **Las congeladas dejarían de ser posibles** si TIMU confirma que cancela a los treinta días
+  (respuesta 47): Ana (`datos_demo`) debe tres cuotas, y `operacion_demo` exige una familia congelada en
+  sus mínimos ([lo que falta](pendiente-en-el-codigo.md)).
 - **Ningún interesado llega a «afiliado»**: esa etapa la pone la afiliación en línea al aprobarse
   el pago, y en local no hay pasarela de pruebas (Wompi, pendiente de TIMU). No se fuerza por SQL.
 - **Las plantillas de WhatsApp** de campañas y encuestas se dan por aprobadas en local; en Meta

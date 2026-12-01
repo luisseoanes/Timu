@@ -13,7 +13,7 @@ prometido sea verdad en el código o se haya entregado. Método, tipos, veredict
   corrección del 22 de noviembre: lo que dice que la plataforma ya hace y lo que dice que haremos
   nosotros. Las opciones por decidir no son promesas, salvo la que TIMU ya eligió (el mapa).
 - **Las promesas fechadas de [lo que falta en el código](../pendiente-en-el-codigo.md)**: lo que
-  se le dijo a TIMU después, con su fecha.
+  se le dijo a TIMU después, con su fecha, y la respuesta a sus documentos 03 y 04 (2026-12-01).
 
 Quedan fuera los precios, los plazos de cada fase, el soporte y la garantía, que son términos
 comerciales, y la estimación de costos de infraestructura, que estima y no promete. Una fila que
@@ -172,7 +172,7 @@ si ya no espera nada de ella.
 
 ## Promesas fechadas
 
-**Auditado el 2026-11-29.**
+**Auditado el 2026-11-29**; las P-07 a P-19, de la respuesta a los documentos 03 y 04, el 2026-12-01.
 
 De [lo que falta en el código](../pendiente-en-el-codigo.md), con la fecha en que se le dijeron.
 
@@ -184,3 +184,16 @@ De [lo que falta en el código](../pendiente-en-el-codigo.md), con la fecha en q
 | P-04 | 2026-11-21: sin saldo de Gemini, «la IA se detiene pero la plataforma sigue funcionando sin ella» (con I-25) | Propuesta | Falta | El conector de Gemini no existe, y con él falta convertir su error de saldo en el mismo error que hoy deja seguir sin IA, y avisar a la administración (fila 6.11 y 6.17 de lo que falta en el código). Con Claude, al agotarse el presupuesto de la plataforma, sí sigue (I-25). |
 | P-05 | 2026-11-22: «un tope mensual en Gemini» dentro de Google, el tope de gasto del proyecto | Propuesta | Externo | Se pone en el proyecto de Gemini de TIMU, cuando lo active en la capa de pago (misma fila). |
 | P-06 | 2026-11-21: la clave de Maps del servidor se restringe por la IP de salida del servidor de producción | Propuesta | Externo | Espera a que se decida dónde va producción, y que su proveedor dé una IP de salida fija (fila de la sección D de lo que falta en el código). |
+| P-07 | 2026-12-01: lo de la parte III del documento 03 que no estaba pedido, «sin costo adicional», acordando antes por escrito qué incluye cada uno | Propuesta | Falta | Diez procesos sin construir y sin acordar ([alcance adicional](../alcance-adicional.md)). |
+| P-08 | 2026-12-01: la mora «como ustedes nos la confirmen», con la cancelación automática y la espera en días hábiles | Propuesta | Falta | Ninguna de las dos existe (6.23-04, 6.2-06; [lo que falta](../pendiente-en-el-codigo.md)). Espera las respuestas 47 a 49. |
+| P-09 | 2026-12-01: revisar con TIMU el reparto de funciones «antes de seguir construyendo lo que le asigna trabajo a cada persona» | Propuesta | Falta | Unidad 59 (12-07 y 12-09). Espera las respuestas 50 y 51. |
+| P-10 | 2026-12-01: agregar a la afiliación el color, las fechas y productos preventivos, la última vacuna, las enfermedades, los antecedentes, las observaciones y por qué medio supieron de TIMU | Propuesta | Falta | No los pregunta (6.12-06 y 6.13-01 a 6.13-05); la ficha no tiene dónde guardar el color ni los antecedentes. |
+| P-11 | 2026-12-01: la bienvenida con la mascota, el pago, hasta cuándo queda cubierta, quién la atiende y sus próximos preventivos | Propuesta | Falta | Lleva el titular y los planes (`_bienvenida`, `afiliaciones/service.py`). |
+| P-12 | 2026-12-01: la confirmación de una cita con fecha, rango horario, servicio, profesional y observaciones | Propuesta | Falta | No sale ninguna (6.5-13). |
+| P-13 | 2026-12-01: los límites de Google, «en cuanto tengamos el rol Editor», con una captura de cada uno; y en la plataforma, el tope de rutas ajustable y los de direcciones y del mapa | Propuesta | Falta | Ninguno está puesto (P-02 y P-03). Los de Google esperan el rol; los de la plataforma, no. |
+| P-14 | 2026-12-01: la segunda clave de Maps, solo para el mapa, con la dirección de pruebas mientras se prueba | Propuesta | Externo | Espera el rol Editor, y el mapa (I-26). |
+| P-15 | 2026-12-01: avisar cuando la plataforma esté adaptada a Gemini, y probar antes que siga funcionando sin saldo | Propuesta | Falta | P-04. |
+| P-16 | 2026-12-01: «vamos a construir la pantalla para guardar la tarjeta» | Propuesta | Falta | 9-05. |
+| P-17 | 2026-12-01: corregir que quien cancela siga saliendo en la lista de preventivos del equipo | Propuesta | Falta | 6.23-07. Unidad 4. |
+| P-18 | 2026-12-01: preguntarle por escrito al proveedor de WhatsApp, antes de contratar, si acepta números de Colombia y qué incluye su plan | Propuesta | Externo | Espera que TIMU elija el proveedor. |
+| P-19 | 2026-12-01: los registros del dominio y la fecha, «cuando esté el servidor definitivo» | Propuesta | Externo | Espera la nube (respuesta 42). |

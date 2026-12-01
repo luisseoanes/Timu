@@ -15,9 +15,9 @@ cambie sin rehacerlo.
 **Los documentos 03 y 04 de TIMU** (2026-11-30) tocan parte del plan; qué, y por qué, en [lo que
 respondió TIMU](respuestas-de-timu.md). Aceptado por el usuario el 2026-12-01, **por aplicar en otra
 sesión**: parar la 17, la 18 y la parte de cartera de la 22 hasta que TIMU confirme la mora; adelantar
-la 4; usar ya los datos de 9, 29 y 31; y una unidad nueva que revise los perfiles antes de 10, 11, 22,
-23 y 35. Lo que TIMU pide y no está en el documento de requerimientos se hace sin costo, y entra aquí
-cuando se acuerde qué incluye.
+la 4; usar ya los datos de 9, 29 y 31; y la unidad 59, los perfiles, antes de 10, 11, 22, 23 y 35. Lo que
+TIMU pide y no está en el documento de requerimientos se hace sin costo y entra aquí cuando se acuerde
+qué incluye ([alcance adicional](../alcance-adicional.md)).
 
 ## Unidades
 
@@ -81,6 +81,10 @@ cuando se acuerde qué incluye.
 | 56 | Las alertas de caída y Sentry en staging | 4-03 | — |
 | 57 | Producción preparada: lista de seguridad, reversa y traspaso | 11-08, 11-12 | — |
 | 58 | «Estado de la plataforma» para TIMU y su guarda | 3-08, 3-10, 4-10, 8-21, 11-01 a 11-03, 13-07, 13-09 | 1 |
+| 59 | Los perfiles con la organización real de TIMU | 12-07, 12-09 | Respuestas 50 y 51 |
+| 60 | «Retirado» y «Fallecido», con motivos cerrados | 6.23-05, 8-10 | 4; respuesta 55 |
+| 61 | Cobrar lo que se debe de un contrato cancelado | 6.2-12 | 4 |
+| 62 | La bienvenida con lo que dice TIMU | I-01 | El texto, con TIMU |
 
 **Primero** van 1 y 2, en ese orden, y después 4 a 9 y 13, que tocan lo grave. 55 puede ir en
 cualquier momento y conviene pronto. 58 se entrega antes de la validación de staging. Una unidad que
@@ -92,7 +96,11 @@ resulte grande al abrirla se parte, y lo dice.
 | --- | --- | --- |
 | Respuestas 1 a 5 (mora, congelamiento, recordatorio, tareas, pausa) | TIMU | Los valores de 17, 18, 22, 23 y 24; no impide construirlas |
 | Respuestas 6 y 7 (renovación), 8 y 9 (plan grupal, retiro) | TIMU | Los valores de 20 y 21; 6.3 sigue «Por decidir» por la 8 |
-| Respuesta 10 («Retirado») | TIMU | 6.23-05, sin unidad |
+| Respuestas 10 y 55 («Retirado») | TIMU | 60 |
+| Respuestas 47 a 49 (mora, espera y cuotas congeladas) | TIMU | 17, 18 y la parte de cartera de 22 y 23; cancelar por regla y la espera al reactivar, que no tienen unidad propia: salen de la 17 y la 18 cuando se confirmen |
+| Respuestas 50 y 51 (funciones) | TIMU | 59, y con ella 10, 11, 22, 23 y 35 |
+| Respuestas 52 y 57 | TIMU | El [alcance adicional](../alcance-adicional.md): qué incluye y en qué orden |
+| Qué es un sector de ruta | Sin preguntar | 6.7-03, sin unidad |
 | Respuestas 11 a 18 (cupos, carencia, aliadas) | TIMU | Los valores de 13, 15 y 16; la 14 decide si la clínica pide desde su espacio |
 | Respuestas 19 a 24, 25 a 27 | TIMU | Los valores de 12, 31, 33, 36, 37 y 42; 6.5-09, 6.7-03, 6.8-05, 6.11-14 y 6.11-15 no tienen unidad hasta ellas |
 | Respuestas 28 a 40 | TIMU | Validación, 8-04, 8-08, 6.1-03, 6.18-11 y los valores de 47 y 48 |

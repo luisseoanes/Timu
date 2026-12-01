@@ -33,11 +33,11 @@ cliente: [integraciones para TIMU](integraciones-timu.md), la versión en Markdo
 | Integración | Decisión | Lo que falta de nuestro lado |
 | --- | --- | --- |
 | Pagos | **Wompi** (no PayU ni Refacil) | La prueba de punta a punta en el sandbox ([pendientes externos](pendientes-externos.md)) |
-| WhatsApp | **El número actual de TIMU.** El documento deja tres formas: A, coexistencia con la app WhatsApp Business (recomendada); B, el número solo en la plataforma; C, un número nuevo | Con A: registrar los mensajes que el equipo escribe desde la app (Meta los reenvía como «echoes»; hoy `_registrar_entrante` no los recoge). Con B o C: mostrar fotos, audios y documentos (hoy se guarda `[image]`, `[audio]`…). **2026-11-22:** la coexistencia solo se conecta por un *Solution Partner* o *Tech Provider*, no desde la app de TIMU; **2026-11-30:** TIMU eligió la A y acepta 360dialog salvo que haya un socio más barato con las mismas condiciones; se le recomendó seguir con 360dialog y falta que lo confirme ([lo que falta en el código](pendiente-en-el-codigo.md)). La Cloud API deja de admitir marketing el 13 de octubre de 2027 ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/marketing-messages/overview)). La tarifa de Colombia no se lee en la página de Meta, que la carga aparte: la de US$ 0,0008 y 0,0125 es la de la tabla de octubre de 2026 de YCloud, que dice cobrarla sin recargo. Y la verificación de la empresa no es necesaria para empezar: sin ella el límite es de 250 destinatarios al día fuera de la ventana de 24 horas ([límites de Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits)) |
-| Correo | **Google Workspace**, que TIMU ya tiene (cuenta de envío con contraseña de aplicación o retransmisión SMTP; SPF, DKIM y DMARC) | `SMTP_FROM` vale `no-responder@timu.co` por defecto: el dominio real es `timu.com.co` |
+| WhatsApp | **El número actual de TIMU.** El documento deja tres formas: A, coexistencia con la app WhatsApp Business (recomendada); B, el número solo en la plataforma; C, un número nuevo | Con A: registrar los mensajes que el equipo escribe desde la app (Meta los reenvía como «echoes»; hoy `_registrar_entrante` no los recoge). Con B o C: mostrar fotos, audios y documentos (hoy se guarda `[image]`, `[audio]`…). **2026-11-22:** la coexistencia solo se conecta por un *Solution Partner* o *Tech Provider*, no desde la app de TIMU; **2026-11-30:** TIMU eligió la A y acepta 360dialog salvo que haya un socio más barato con las mismas condiciones; se le recomendó seguir con 360dialog y falta que lo confirme ([lo que falta en el código](pendiente-en-el-codigo.md)); lo verificado el 2026-12-01, en su [sección](#coexistencia-lo-verificado-el-2026-12-01). La Cloud API deja de admitir marketing el 13 de octubre de 2027 ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/marketing-messages/overview)). La tarifa de Colombia no se lee en la página de Meta, que la carga aparte: la de US$ 0,0008 y 0,0125 es la de la tabla de octubre de 2026 de YCloud, que dice cobrarla sin recargo. Y la verificación de la empresa no es necesaria para empezar: sin ella el límite es de 250 destinatarios al día fuera de la ventana de 24 horas ([límites de Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits)) |
+| Correo | **Google Workspace**, que TIMU ya tiene (la cuenta `notificaciones@timu.com.co`, por crear, con contraseña de aplicación; la retransmisión SMTP, que Google recomienda, puede pedir una IP fija y se decide con el servidor definitivo; SPF, DKIM y DMARC) | `SMTP_FROM` vale `no-responder@timu.co` por defecto: el dominio real es `timu.com.co` |
 | Dominio | **La plataforma reemplaza la web actual en `timu.com.co`** (sin subdominio). El cambio de DNS no puede tocar los registros del correo y conviene hacerlo después de la verificación de Meta | La portada pública, que estaba fuera de alcance ([hoja de ruta](hoja-de-ruta-rediseno.md)) |
 | Google Maps | Decidida (cuenta de Google Cloud de TIMU) | La Distance Matrix API que usa `integrations/mapas.py` quedó como «legacy»: un proyecto nuevo puede no habilitarla. Pasar a la Routes API (`computeRouteMatrix`). TIMU mantiene los COP 50.000 al mes; topes recomendados el 2026-11-30: 400 elementos de matriz y 322 consultas de geocodificación y del mapa al día |
-| IA | Gemini (decidido el 2026-11-10) | Adaptar el conector |
+| IA | Gemini (decidido el 2026-11-10) | Adaptar el conector. `gemini-3.1-flash-lite` puede retirarse desde el 2027-05-07 ([pendientes externos](pendientes-externos.md)) |
 | Mapa visual de las rutas | **Google Maps** (Maps JavaScript API, opción A del documento; lo eligió TIMU y lo informó el usuario el 2026-11-21) | Construir el mapa (`6.7`, [pendientes externos](pendientes-externos.md#mapa-de-las-rutas-requisito-67-r2-pan-06)). Clave de navegador aparte de la del servidor, restringida a timu.com.co, y un límite diario de cargas en la consola de Google para no pasar de las 10.000 gratis al mes |
 | Calendario | Por decidir. La propuesta firmada lo da como incluido: «Integraciones (WhatsApp, pasarela de pago, calendario) — Incluido» | Nada construido todavía. Recomendado: calendario ICS suscribible más invitación en las confirmaciones |
 | Hojas de cálculo, formularios, redes, APIs externas | Por decidir (opciones en el documento) | El 6.20 pide exportar las encuestas a Excel y hoy no se puede (`Sección 8` dice «cualquier vista» y solo cubre el dashboard, la liquidación y los destinatarios) |
@@ -46,6 +46,11 @@ cliente: [integraciones para TIMU](integraciones-timu.md), la versión en Markdo
 
 Variables: `WOMPI_PUBLIC_KEY`, `WOMPI_PRIVATE_KEY`, `WOMPI_EVENTS_SECRET`,
 `WOMPI_INTEGRITY_SECRET`, `WOMPI_API_URL` y `PAYMENTS_PROVIDER` (solo admite `wompi`).
+
+**Cobro automático** (verificado el 2026-12-01): la documentación de las [fuentes de
+pago](https://docs.wompi.co/docs/colombia/fuentes-de-pago/) no pide habilitar tarjetas ni Nequi, solo
+DaviPlata. Lo confirma el asesor de TIMU. El usuario del panel lo crea el dueño de la cuenta, y su
+identificación y su correo no se pueden cambiar después.
 
 **Checkout web** (`construir_link_pago`). Enlace a `checkout.wompi.co` con la firma de
 integridad `SHA256(referencia + monto en centavos + moneda + [fecha de expiración +] secreto)`.
@@ -123,6 +128,29 @@ Desde el 1 de octubre de 2026 Meta cobra también las plantillas de utilidad den
 ventana de 24 horas, y las respuestas de servicio después de las primeras 1.000 al mes por
 número.
 
+### Coexistencia: lo verificado el 2026-12-01
+
+En la documentación de [Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users)
+y de 360dialog ([requisitos](https://docs.360dialog.com/docs/resources/phone-numbers/coexistence) y
+[conexión](https://docs.360dialog.com/docs/hub/embedded-signup/coexistence-onboarding)):
+
+- **Nadie del equipo necesita un rol en el portafolio de Meta.** Lo conecta quien lo administra en TIMU,
+  y 360dialog advierte que agregar usuarios ajenos a la empresa puede hacer que lo bloqueen. El permiso
+  que antes era «desarrollador» se llama hoy «Apps e integraciones».
+- **Antes de conectar:** aplicación 2.24.17 o posterior y activa más de 7 días; el número, fuera de la
+  bandeja de Meta Business Suite y de Business AI, y sin los mensajes de marketing de la aplicación.
+  Una página de Facebook o una cuenta de Instagram enlazadas pueden impedirlo.
+- **El portafolio se elige una vez**: no se cambia después de registrar el número.
+- **El historial llega una sola vez**: hasta seis meses de conversaciones individuales, sin grupos, en
+  muchos webhooks grandes, y hay 24 horas para pedirlo. Hoy el webhook no los reconoce.
+- **WhatsApp para Windows no se admite** como dispositivo enlazado: lo escrito desde ahí no llega como
+  copia. Todos los demás se desvinculan al conectar y se vuelven a enlazar.
+- Hay que abrir la aplicación cada 13 días y no desinstalarla. El número admite 20 mensajes por segundo.
+- **En 360dialog**: los perfiles son dueño y miembro; la mensualidad y los mensajes se pagan con la
+  tarjeta de esa cuenta (no en Meta); el primer cobro trae lo que queda del mes y el siguiente; y no
+  suma IVA fuera de la Unión Europea. En lo leído, ninguno de los dos da una lista de países: si
+  acepta números de Colombia se le pregunta por escrito antes de contratar.
+
 ## Google Maps Platform
 
 Variable: `GOOGLE_MAPS_API_KEY`.
@@ -140,6 +168,11 @@ Variable: `GOOGLE_MAPS_API_KEY`.
 
 La matriz crece con el cuadrado de las visitas que se planifican juntas. El tope diario
 acota el gasto, a cambio de rutas estimadas cuando se agota.
+
+**En Google** (verificado el 2026-12-01): el presupuesto solo avisa; lo que frena es bajar la cuota diaria
+de cada API, que se reinicia a medianoche de la hora del Pacífico. El rol Editor alcanza para crear y
+restringir claves, cambiar cuotas y fijar el tope mensual de Gemini. La segunda clave, la del mapa,
+admite varios sitios: mientras se prueba, también la dirección de staging.
 
 ## IA
 
