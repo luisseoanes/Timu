@@ -12,6 +12,10 @@ requerimientos](documento-requerimientos-funcionales.md), la única fuente de ve
 Lo que TIMU tiene que hacer para cada integración (Meta, Wompi, Google, Workspace, el dominio) está
 paso a paso en el documento para la cliente, [integraciones para TIMU](integraciones-timu.md); las
 decisiones y lo que falta de nuestro lado, en [integraciones](integraciones.md#decisiones-del-2026-11-16).
+Lo que se corrigió el 2026-12-01 va marcado en los dos: ya no se pide ningún rol en el portafolio de Meta.
+De terceros quedan por confirmar si el proveedor de WhatsApp acepta números de Colombia y qué incluye su
+plan (se le pregunta por escrito antes de contratar, P-18 del
+[anexo](auditoria-requisitos/anexo-propuesta.md)) y qué exige Wompi en la cuenta de TIMU (su asesor).
 
 ## Valores provisionales
 
@@ -143,6 +147,9 @@ un modelo económico de Gemini (recomendado `gemini-3.1-flash-lite`, en la capa 
   casos de evaluación de `modules/ia` no dependen del proveedor.
 - **Solo la capa paga.** La gratuita de Gemini usa los datos para mejorar productos de
   Google: con datos personales o clínicos choca con la Ley 1581.
+- **El saldo es prepago** (documentación de Google, 2026-12-01): mínimo US$ 5, vence a los doce meses,
+  y agotado la API responde HTTP 402, que el conector tiene que convertir en el error que hoy deja
+  seguir sin IA.
 - **Mientras tanto,** `IA_MODELO` vale por defecto `claude-haiku-5-5`, el económico de la
   comparativa: es el valor provisional (ver «Valores provisionales»). Antes del 2026-11-15 era
   `claude-opus-5-5`, el más caro.
@@ -251,7 +258,8 @@ falta nada de TIMU salvo habilitar esa API (o darnos acceso al proyecto); lo que
 nuestro, y entra como unidad propia:
 
 - **Una clave de navegador aparte** de `GOOGLE_MAPS_API_KEY`, que es del servidor: la del
-  mapa se ve en el navegador, así que va restringida a timu.com.co y solo a Maps JavaScript API.
+  mapa se ve en el navegador, así que va restringida a `timu.com.co` y `www.timu.com.co` y solo a Maps
+  JavaScript API; mientras se prueba, también a la dirección de staging (dicho a TIMU el 2026-12-01).
 - **El costo** (tarifas globales consultadas el 2026-11-21): Dynamic Maps es un SKU Essentials
   con 10.000 cargas gratis al mes y US$ 7 por cada 1.000 de 10.001 a 100.000; su cupo es aparte
   del de Geocoding y del de la matriz. A TIMU se le dijo que el mapa **no pasará de lo
