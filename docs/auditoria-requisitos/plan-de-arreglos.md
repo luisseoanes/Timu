@@ -13,9 +13,11 @@ cambie sin rehacerlo.
 **Hechas**: 1 y 2 (2026-11-30).
 
 **Los documentos 03 y 04 de TIMU** (2026-11-30) tocan parte del plan; qué, y por qué, en [lo que
-respondió TIMU](respuestas-de-timu.md). Propuesto, **sin decidir todavía con el usuario**: parar la
-17, la 18 y la parte de cartera de la 22 hasta que TIMU confirme la mora; adelantar la 4; usar ya los
-datos de 9, 29 y 31; y una unidad nueva que revise los perfiles antes de 10, 11, 22, 23 y 35.
+respondió TIMU](respuestas-de-timu.md). Aceptado por el usuario el 2026-12-01, **por aplicar en otra
+sesión**: parar la 17, la 18 y la parte de cartera de la 22 hasta que TIMU confirme la mora; adelantar
+la 4; usar ya los datos de 9, 29 y 31; y una unidad nueva que revise los perfiles antes de 10, 11, 22,
+23 y 35. Lo que TIMU pide y no está en el documento de requerimientos se hace sin costo, y entra aquí
+cuando se acuerde qué incluye.
 
 ## Unidades
 

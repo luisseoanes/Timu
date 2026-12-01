@@ -115,8 +115,8 @@ Por gravedad. Ninguno está resuelto: hay que confirmarlo con TIMU o decidirlo.
 ## Lo que aparece y no está en el documento de requerimientos
 
 La parte III lo propone «para evaluar». La propuesta dice que lo no contemplado se cotiza aparte
-(modelo económico, en `416796e`). **No entra al plan sin decidirlo con el usuario y con TIMU**; en la
-tabla, lo que ya existe y podría servir de base.
+(modelo económico, en `416796e`); **el usuario decidió el 2026-12-01 hacerlo sin costo**. No entra al
+plan hasta acordar con TIMU qué incluye cada uno; en la tabla, lo que ya existe y podría servir de base.
 
 | Proceso | Doc. 03 | Qué hay hoy |
 | --- | --- | --- |
@@ -133,9 +133,9 @@ tabla, lo que ya existe y podría servir de base.
 | Registro de retirados y fallecidos para consultar | II.4, III.13 | La baja con su motivo en texto, sin una lista ni un motivo cerrado |
 | Segunda revisión de la afiliación por la coordinadora | I.1.3 | La afiliación en línea se completa sola (6.12) |
 
-## Lo que cambiaría en el plan
+## Lo que cambia en el plan
 
-Propuesto el 2026-11-30, **sin decidir con el usuario**:
+Propuesto el 2026-11-30 y aceptado por el usuario el 2026-12-01, sin aplicar todavía:
 
 - **Parar** hasta confirmar la mora (puntos 1 a 3): 17, 18 y 22 en lo de cartera. **Adelantar** la 4,
   que con la cancelación automática pasa a ser más grave.
@@ -158,30 +158,58 @@ Propuesto el 2026-11-30, **sin decidir con el usuario**:
 | Los límites de Maps y Gemini, qué pasa al llegar a cada uno y que estén en Google **y** en la plataforma | 2 | Dicho en parte en ese mensaje. **No están puestos**: en Google falta el acceso; en la plataforma, el tope que cambia Administración (unidad 53) y la geocodificación sin tope |
 | Avisar cuándo se prueba Gemini | 3 | El conector sigue siendo el de Anthropic ([pendientes externos](../pendientes-externos.md)) |
 | Crear la segunda clave de Maps, solo para `timu.com.co` | 4 | Hace falta el rol Editor (8.1). **Restringida solo a ese dominio no sirve en staging**: hay que añadir su dirección mientras se prueba, o usar otra clave |
-| Decir si en Meta hace falta Administrador o Desarrollador | 8.2 | **Nos toca**: en la petición les dijimos que cualquiera de los dos |
+| Decir si en Meta hace falta Administrador o Desarrollador | 8.2 | Ninguno con 360dialog (verificado el 2026-12-01, abajo) |
 | Cuándo se publica y qué registros DNS | 7 | Sin fecha: depende de la nube (respuesta 42) |
 
 Criterios que nos obligan (doc. 04, 10): no activar ni elegir WhatsApp, no tocar el DNS ni la clave
 actual de Maps, no comprar saldo de Gemini, y coordinar antes cualquier cambio que cueste o afecte un
 servicio. El remitente del correo será `notificaciones@timu.com.co` (doc. 04, 6), aún sin crear.
 
-## Lo que hay que preguntar
+## Lo decidido y lo que se le responde
 
-Nuevas, o repreguntas de la lista, con lo que dependen de ellas:
+**Decidido con el usuario el 2026-12-01:**
 
-1. La mora del documento 03, ¿es la que debe aplicar la plataforma? ¿Se congela el día 5 o el 6? ¿Qué
-   puede usar la familia en los cinco días de gracia? ¿Cancela sola o alguien lo confirma? (1 y 3)
-2. La espera para reactivar: ¿qué pasa con los días 6 a 9 y 11 a 14, y con una visita ya agendada en
-   esos días? ¿Los días hábiles cuentan el sábado? (5)
-3. Las cancelaciones por mora, ¿se hacen también con pagos trimestrales, semestrales o anuales? (3)
-4. El auxiliar de ruta, ¿es veterinario, técnico o auxiliar? ¿Quién aplica una vacuna y quién la
-   firma? (29)
-5. ¿Quién es hoy cada función, y quién tiene dos? ¿«Administración» es una persona? (29)
-6. ¿En qué municipios se puede afiliar una familia, aunque la atención sea por reembolso? (parte 5)
-7. ¿Cuántos números de WhatsApp atienden, y cuál es «el chat comercial»? (19)
-8. De la parte III, ¿qué quieren de verdad en la plataforma y qué se queda en Excel, Notarius o
-   Alegra? ¿Notarius se deja de usar? (41 y 46; decide el alcance nuevo)
-9. «Se retiran los registros preventivos», ¿es dejar de ofrecerlos o quitarlos de su historia? (10)
-10. ¿Colita Feliz tiene lista de precios? Solo se nombran tres: Particulares, Amigo Fiel y Amigos por
-    Siempre. (parte 5)
-11. ¿Cuáles son los documentos 01 y 02?
+- Las transcripciones siguen fuera de git mientras el repositorio sea público.
+- El plan cambia como se propone arriba (parar 17, 18 y lo de cartera de la 22; adelantar la 4; una
+  unidad de perfiles). **Se aplica en otra sesión**: el [plan](plan-de-arreglos.md) aún no está
+  cambiado.
+- **Lo que aparece y no está en el documento de requerimientos se hace sin costo.** Qué incluye cada
+  proceso se acuerda con TIMU antes de construirlo; ninguno tiene unidad todavía.
+
+**La respuesta a los dos documentos** está preparada, sin enviar, en `entregas-timu/`
+(`2026-12-01-TIMU-respuesta-documentos-03-y-04` y su mensaje). Las preguntas nuevas siguen la
+numeración de la lista, **de la 47 a la 58**:
+
+| N.º | Qué pregunta | Sustituye o completa |
+| ---: | --- | --- |
+| 47 | La mora: si es la oficial, el día, la gracia, quién cancela y los pagos de varios meses | 1 |
+| 48 | La espera para reactivar: los tramos que faltan, el sábado y lo ya agendado | 5 |
+| 49 | Si se cobra alguna cuota congelada | 3 |
+| 50 | Qué es el auxiliar de ruta y quién responde por una vacuna | 29 |
+| 51 | Quién ocupa cada función y quién tiene dos | 29 |
+| 52 | Si cada afiliación se revisa antes de activarla (6.12) | 21 |
+| 53 | Dónde se puede afiliar una familia | Parte 5 |
+| 54 | Cuántos números de WhatsApp hay | 19 |
+| 55 | Cancelado, Retirado y Fallecido, y los registros preventivos | 10 |
+| 56 | Qué herramientas se dejan y qué se trae de Notarius | 41 y 46 |
+| 57 | El orden de lo nuevo | — |
+| 58 | Los documentos 01 y 02 | — |
+
+**Verificado en fuentes oficiales el 2026-12-01** (los enlaces, en el documento preparado):
+
+- **Meta: no hace falta ningún rol con 360dialog.** La conexión la hace quien administra el portafolio,
+  y 360dialog advierte que agregar usuarios ajenos a la empresa puede bloquearlo. El permiso se llama
+  hoy «Apps e integraciones» (antes desarrollador). Se retira la petición de administrador o
+  desarrollador.
+- **Coexistencia**: WhatsApp para Windows no se admite como dispositivo enlazado; el número no puede
+  estar en la bandeja de Meta Business Suite ni tener activos los mensajes de marketing; el portafolio
+  no se cambia después; el historial se recibe en 24 horas, hasta seis meses.
+- **Wompi**: su documentación no dice que tarjetas y Nequi necesiten habilitarse para el cobro
+  automático, sí DaviPlata. Corrige lo que se le dijo a TIMU el 2026-11-21.
+- **Google Cloud**: Editor alcanza para las claves, los límites y el tope mensual de Gemini.
+- **Gemini**: mínimo US$ 5, vence a los 12 meses, HTTP 402 a cero. `gemini-3.1-flash-lite` puede
+  retirarse desde el 2027-05-07; su reemplazo, `gemini-3.5-flash-lite`, cuesta US$ 0,30 y 2,50 por
+  millón (hoy, 0,25 y 1,50). El modelo ya es un ajuste (`IA_MODELO`); los precios con que se calcula
+  el gasto tienen que cambiar con él.
+- **Correo**: Google recomienda la retransmisión SMTP, que puede necesitar una IP fija; la contraseña
+  de aplicación sigue valiendo.

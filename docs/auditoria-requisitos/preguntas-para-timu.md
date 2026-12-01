@@ -157,7 +157,7 @@ usuario), junto con la respuesta sobre el presupuesto de Google y el proveedor d
 
 Lo que ha llegado está en [lo que respondió TIMU](respuestas-de-timu.md): los documentos 03 y 04
 (2026-11-30) responden en parte 1, 3, 4, 5, 9, 10, 19, 20, 21, 24, 26, 27, 29, 31, 35, 36, 41 y 46, y
-abren once preguntas nuevas. Las demás siguen sin respuesta.
+abren doce preguntas nuevas, de la 47 a la 58 (están allí). Las demás siguen sin respuesta.
 
 | N.º | De qué depende |
 | ---: | --- |
