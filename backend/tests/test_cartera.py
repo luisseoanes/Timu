@@ -355,6 +355,90 @@ async def test_monto_distinto_queda_en_error(db, secreto_wompi):
     assert "no coincide" in registro.error
 
 
+# --- Lo que se debe de un contrato cancelado (unidad 61) ------------------------------------
+
+
+async def _cancelado_que_debe(db):
+    """Contrato de hace cuarenta dias, con sus cuotas vencidas sin pagar, cancelado hoy."""
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=40))
+    await db.run_sync(service.generar_cuotas, hoy())
+    await db.run_sync(service.cancelar, contrato, "No volvio a pagar")
+    return familia, contrato
+
+
+@pytest.mark.obligacion("6.2-12")
+async def test_lo_que_se_debe_de_un_contrato_cancelado_se_registra_desde_el_panel(
+    client: AsyncClient, db, headers
+):
+    """Reproducido el 2026-12-01: el panel rechazaba el pago («no tiene un contrato vigente»)
+    aunque la familia debiera cuotas vencidas. Se aplica a lo que debe y el contrato sigue
+    cancelado (decidido con el usuario el 2026-12-02)."""
+    familia, contrato = await _cancelado_que_debe(db)
+    abiertas = await db.run_sync(service.cuotas_abiertas, contrato.id)
+    assert abiertas, "la prueba necesita cuotas vencidas sin pagar"
+    deuda = sum(dinero(c.valor) - dinero(c.valor_pagado) for c in abiertas)
+    familia_id, contrato_id = familia.id, contrato.id
+    await db.commit()
+    resp = await client.post(
+        "/api/v1/cartera/pagos",
+        json={
+            "familia_id": str(familia_id),
+            "valor": str(deuda),
+            "medio": "transferencia",
+            "referencia": "TRF-DEUDA",
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 201, resp.text
+    await db.refresh(contrato)
+    assert contrato.estado == "cancelada"
+    assert await db.run_sync(service.cuotas_abiertas, contrato_id) == []
+    # Lo registro alguien del equipo: no hay a quien avisar.
+    abiertas_tareas = select(func.count()).where(
+        Tarea.familia_id == familia_id, Tarea.estado != "cerrada"
+    )
+    assert await db.scalar(abiertas_tareas) == 0
+
+
+@pytest.mark.obligacion("6.2-12")
+@pytest.mark.parametrize("debia", [True, False])
+async def test_un_pago_que_llega_despues_de_cancelar_deja_tarea_a_cartera(db, secreto_wompi, debia):
+    """Reproducido el 2026-12-01: iniciado antes de cancelar y aprobado despues, el pago se
+    aplicaba y nadie se enteraba. Que se hace con quien paga despues de cancelado espera la
+    respuesta 47 de TIMU: Cartera se entera y lo decide con la familia."""
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=40))
+    await db.run_sync(service.generar_cuotas, hoy())
+    if not debia:
+        abiertas = await db.run_sync(service.cuotas_abiertas, contrato.id)
+        await db.run_sync(
+            lambda s: service.registrar_pago_manual(
+                s,
+                familia_id=familia.id,
+                valor=sum(dinero(c.valor) for c in abiertas),
+                medio="transferencia",
+                referencia="T-AL-DIA",
+                fecha_pago=None,
+                cuota_id=None,
+                notas=None,
+                usuario_id=None,
+            )
+        )
+    pago = await _pago_pendiente(db, familia, contrato, valor=500000)
+    await db.run_sync(service.cancelar, contrato, "No volvio a pagar")
+    registro, _ = await db.run_sync(pasarela.registrar_evento, _evento("WEB-1", 50_000_000))
+    assert await db.run_sync(pasarela.procesar_evento, registro.id) == "procesado"
+    assert (pago.estado, pago.aplicado, contrato.estado) == ("aprobado", True, "cancelada")
+    assert await db.run_sync(service.cuotas_abiertas, contrato.id) == []
+    [tarea] = (
+        await db.scalars(
+            select(Tarea).where(Tarea.familia_id == familia.id, Tarea.estado != "cerrada")
+        )
+    ).all()
+    assert (tarea.area, tarea.prioridad, tarea.contrato_id) == ("cartera", "alta", contrato.id)
+    assert "WEB-1" in tarea.descripcion and "saldo a favor" in tarea.descripcion
+    assert ("Se aplicó a lo que debía" in tarea.descripcion) is debia
+
+
 class WompiFalso:
     def __init__(self, respuestas: list) -> None:
         self.respuestas = list(respuestas)

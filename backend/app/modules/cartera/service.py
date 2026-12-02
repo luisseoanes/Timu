@@ -410,16 +410,32 @@ def _revisar_contrato(db: Session, contrato: Contrato, dia: date) -> tuple[str, 
 # --- 6.2 Pagos --------------------------------------------------------------------------
 
 
+def _cancelado_que_debe(db: Session, familia_id: UUID) -> Contrato | None:
+    """El contrato cancelado mas reciente de la familia que aun tiene cuotas por pagar."""
+    cancelados = db.scalars(
+        select(Contrato)
+        .where(Contrato.familia_id == familia_id, Contrato.estado == EstadoAfiliacion.CANCELADA)
+        .order_by(Contrato.fecha_fin.desc(), Contrato.id.desc())
+    )
+    return next((c for c in cancelados if cuotas_abiertas(db, c.id)), None)
+
+
 def aplicar_pago(db: Session, pago: Pago) -> list[AplicacionPago]:
     """Aplica un pago aprobado: primero a la cuota indicada, luego de la mas antigua a la
-    mas reciente. Lo que sobre queda como saldo a favor del contrato."""
+    mas reciente. Lo que sobre queda como saldo a favor del contrato.
+
+    6.2-12 Lo que se debe de un contrato cancelado se sigue cobrando: sin contrato vigente, el
+    pago va al cancelado que aun debe, que sigue cancelado (unidad 61, decidido con el usuario
+    el 2026-12-02). Si nadie del equipo lo registro, Cartera se entera (`_avisar_a_cartera`)."""
     if pago.aplicado:
         return []
     contrato = db.get(Contrato, pago.contrato_id) if pago.contrato_id else None
     if contrato is None and pago.familia_id is not None:
-        contrato = contratos.contrato_vigente(db, pago.familia_id)
+        contrato = contratos.contrato_vigente(db, pago.familia_id) or _cancelado_que_debe(
+            db, pago.familia_id
+        )
     if contrato is None:
-        raise ReglaNegocio("La familia no tiene un contrato vigente al cual aplicar el pago")
+        raise ReglaNegocio("La familia no tiene un contrato vigente ni cuotas por pagar")
     pago.contrato_id = contrato.id
     abiertas = cuotas_abiertas(db, contrato.id)
     if pago.cuota_id:
@@ -440,8 +456,39 @@ def aplicar_pago(db: Session, pago: Pago) -> list[AplicacionPago]:
         contrato.saldo_a_favor = dinero(contrato.saldo_a_favor) + restante
     pago.aplicado = True
     db.flush()
+    if contrato.estado == EstadoAfiliacion.CANCELADA and pago.registrado_por_id is None:
+        _avisar_a_cartera(db, pago, contrato, debia=bool(aplicaciones), sobrante=restante)
     reevaluar_estado(db, contrato)
     return aplicaciones
+
+
+def _avisar_a_cartera(
+    db: Session, pago: Pago, contrato: Contrato, *, debia: bool, sobrante: Decimal
+) -> None:
+    """Unidad 61: un pago que nadie del equipo registro (iniciado antes de cancelar en la
+    pasarela, o un cobro de la tarjeta) llega con el contrato cancelado. Se aplica a lo que
+    debia, y que se hace con quien paga despues de cancelado (si vuelve, si se le devuelve)
+    espera la respuesta 47 de TIMU: hasta entonces lo decide Cartera con la familia."""
+    texto = (
+        f"Llegó un pago de {formato_cop(pago.valor)} (referencia {pago.referencia_externa}) "
+        f"con el contrato {contrato.numero} ya cancelado. "
+        f"{'Se aplicó a lo que debía' if debia else 'No debía nada'} y la afiliación sigue "
+        "cancelada."
+    )
+    if sobrante > 0:
+        texto += f" Sobran {formato_cop(sobrante)}, que quedan como saldo a favor."
+    tareas.crear(
+        db,
+        titulo="Pago recibido con el contrato cancelado: revisar con la familia",
+        area="cartera",
+        prioridad="alta",
+        vence_en_dias=1,
+        descripcion=texto,
+        familia_id=contrato.familia_id,
+        contrato_id=contrato.id,
+        origen="pago_tras_cancelar",
+        clave=f"pago_tras_cancelar:{pago.id}",
+    )
 
 
 def registrar_pago_manual(
