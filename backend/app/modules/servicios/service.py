@@ -463,26 +463,36 @@ def cambiar_estado(
     aplicar(db, servicio, destino, actor_id=actor_id)
     servicio.motivo_estado = motivo
     db.flush()
-    if _al_cambiar_estado is None:
-        # Sin conectar, completar una vacuna dejaria su preventivo sin aplicar sin avisar.
-        raise RuntimeError("servicios sin conectar: falta conectar_al_cambiar_estado()")
-    _al_cambiar_estado(db, servicio, anterior, destino)
+    faltan = [d for d in SIGUEN_AL_SERVICIO if d not in _al_cambiar_estado]
+    if faltan:
+        # Sin preventivos, completar una vacuna dejaria su preventivo sin aplicar; sin rutas,
+        # un servicio cancelado se seguiria visitando. Ninguno de los dos avisaria.
+        raise RuntimeError(
+            f"servicios sin conectar: falta conectar_al_cambiar_estado() de {', '.join(faltan)}"
+        )
+    for dominio in SIGUEN_AL_SERVICIO:
+        _al_cambiar_estado[dominio](db, servicio, anterior, destino)
     _disparadores(db, servicio, anterior, destino)
     return servicio
 
 
 # --- Lo que sigue al servicio en otro dominio ---------------------------------------------------
-# preventivos importa servicios (agenda sus visitas), asi que servicios no puede importar
-# preventivos: preventivos le conecta, al importar preventivos/service.py (que la API y el
-# worker cargan siempre), lo que hace cuando su servicio se autoriza, se completa o se cancela.
+# preventivos (agenda sus visitas) y rutas (las recorre) importan servicios, asi que servicios no
+# puede importarlos: cada uno le conecta, al importar su service.py (que la API y el worker
+# cargan siempre), lo que hace cuando un servicio cambia de estado. Preventivos, cuando su
+# visita se autoriza, se completa o se cancela; rutas, cuando se cancela una de sus paradas.
 AlCambiarEstado = Callable[[Session, Servicio, EstadoServicio, EstadoServicio], None]
 
-_al_cambiar_estado: AlCambiarEstado | None = None
+# Quienes siguen al servicio, en el orden en que actuan. Sin uno, cambiar_estado falla.
+SIGUEN_AL_SERVICIO = ("preventivos", "rutas")
+
+_al_cambiar_estado: dict[str, AlCambiarEstado] = {}
 
 
-def conectar_al_cambiar_estado(seguir: AlCambiarEstado) -> None:
-    global _al_cambiar_estado
-    _al_cambiar_estado = seguir
+def conectar_al_cambiar_estado(dominio: str, seguir: AlCambiarEstado) -> None:
+    if dominio not in SIGUEN_AL_SERVICIO:
+        raise ValueError(f"{dominio} no esta entre los que siguen al servicio")
+    _al_cambiar_estado[dominio] = seguir
 
 
 def _disparadores(

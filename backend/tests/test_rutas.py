@@ -8,7 +8,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 
 from app.core.config import settings
-from app.core.enums import Rol
+from app.core.enums import EstadoServicio, Rol
 from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.integrations import mapas
 from app.integrations.routing import Visita, insertar_mas_barato, optimizar
@@ -364,6 +364,37 @@ async def test_omitir_renumera_y_libera_el_servicio(db, dia_con_servicios, tecni
     assert [p.orden for p in sorted(activas, key=lambda p: p.orden)] == [1, 2]
     liberado = await db.get(Servicio, del_medio.servicio_id)
     assert liberado.ruta_id is None and liberado.estado == "agendado"
+
+
+async def test_un_servicio_cancelado_sale_de_su_ruta(db, dia_con_servicios, tecnico):
+    """Cancelado desde su ficha, el servicio seguia como parada pendiente: la ruta lo visitaba
+    y la parada no se podia omitir (el servicio ya no estaba agendado)."""
+    await _planificar(db, [tecnico.id])
+    ruta = await db.scalar(select(Ruta))
+    del_medio = ruta.paradas[1]
+    servicio = await db.get(Servicio, del_medio.servicio_id)
+    await db.run_sync(
+        servicios.cambiar_estado, servicio, EstadoServicio.CANCELADO, "La familia viaja"
+    )
+    assert (del_medio.estado, del_medio.motivo_omision) == ("omitida", "La familia viaja")
+    activas = sorted((p for p in ruta.paradas if p.estado != "omitida"), key=lambda p: p.orden)
+    assert [p.orden for p in activas] == [1, 2]
+    assert all(p.llegada_estimada is not None for p in activas)
+
+
+async def test_omitir_y_cancelar_deja_una_sola_omision(db, dia_con_servicios, tecnico):
+    await _planificar(db, [tecnico.id])
+    ruta = await db.scalar(select(Ruta))
+    primera = ruta.paradas[0]
+    await db.run_sync(
+        lambda s: service.omitir(
+            s, primera, "No contesta", cancelar_servicio=True, usuario_id=tecnico.id
+        )
+    )
+    servicio = await db.get(Servicio, primera.servicio_id)
+    assert servicio.estado == "cancelado" and servicio.motivo_estado == "No contesta"
+    assert (primera.estado, primera.motivo_omision) == ("omitida", "No contesta")
+    assert sorted(p.orden for p in ruta.paradas) == [1, 2, 3]
 
 
 @pytest.mark.obligacion("6.7-09", "6.7-11")

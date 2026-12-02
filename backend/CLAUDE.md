@@ -54,7 +54,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   importarse, y sin conectar falla; detalle en [arquitectura](../docs/backend/arquitectura.md)):
   `comunicaciones` no depende de nadie (`app/workers/tasks/comunicaciones.py` le da
   `conectar_entrantes`); `tareas` ← `servicios` (`conectar_servicios`, para nombrar cada tarea);
-  `servicios` ← `preventivos` (`conectar_al_cambiar_estado`, ver `docs/flujo-de-la-visita.md`);
+  `servicios` ← `preventivos` y `rutas` (`conectar_al_cambiar_estado`, ver
+  `docs/flujo-de-la-visita.md`);
   `cartera` ← `aliadas` (`conectar_al_cancelar` corta la vigencia de las remisiones por usar);
   `catalogos` ← `clinica` (`conectar_campos_de_la_consulta`, `lo_registra_la_consulta`); `reglas` ←
   `planes` (`conectar_planes` da los planes al editor de reglas y a su validación); `familias` ←

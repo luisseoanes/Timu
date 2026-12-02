@@ -598,7 +598,7 @@ def _seguir_servicio(
     db.flush()
 
 
-servicios.conectar_al_cambiar_estado(_seguir_servicio)
+servicios.conectar_al_cambiar_estado("preventivos", _seguir_servicio)
 
 
 # --- 6.15 Carnet --------------------------------------------------------------------

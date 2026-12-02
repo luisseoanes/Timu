@@ -436,14 +436,20 @@ def omitir(
         raise ReglaNegocio("La parada ya esta cerrada")
     servicio = _servicio(db, parada)
     if cancelar_servicio:
+        # Cancelado, el servicio saca su parada de la ruta (`_seguir_servicio`).
         servicios.cambiar_estado(
             db, servicio, EstadoServicio.CANCELADO, motivo, actor_id=usuario_id
         )
-    else:
-        servicio.ruta_id = None
-        servicio.profesional_id = None
-        if servicio.estado != EstadoServicio.AGENDADO:
-            raise ReglaNegocio("Solo un servicio aun no atendido vuelve a quedar por rutear")
+        return parada
+    servicio.ruta_id = None
+    servicio.profesional_id = None
+    if servicio.estado != EstadoServicio.AGENDADO:
+        raise ReglaNegocio("Solo un servicio aun no atendido vuelve a quedar por rutear")
+    _sacar(db, parada, motivo)
+    return parada
+
+
+def _sacar(db: Session, parada: ParadaRuta, motivo: str) -> None:
     parada.estado = "omitida"
     parada.motivo_omision = motivo
     ruta = parada.ruta
@@ -452,7 +458,27 @@ def omitir(
         _quizas_finalizar(ruta)
     recalcular_llegadas(db, ruta)
     db.flush()
-    return parada
+
+
+def _seguir_servicio(
+    db: Session, servicio: Servicio, anterior: EstadoServicio, destino: EstadoServicio
+) -> None:
+    """Un servicio cancelado sale de su ruta, lo cancele quien lo cancele (la ficha, la parada o
+    el contrato de la familia): antes seguia como parada y la ruta lo visitaba."""
+    if destino != EstadoServicio.CANCELADO or servicio.ruta_id is None:
+        return
+    parada = db.scalar(
+        select(ParadaRuta).where(
+            ParadaRuta.ruta_id == servicio.ruta_id,
+            ParadaRuta.servicio_id == servicio.id,
+            ParadaRuta.estado.not_in(("completada", "omitida")),
+        )
+    )
+    if parada is not None:
+        _sacar(db, parada, servicio.motivo_estado or "Servicio cancelado")
+
+
+servicios.conectar_al_cambiar_estado("rutas", _seguir_servicio)
 
 
 def agregar(db: Session, ruta: Ruta, servicio_id: UUID) -> ParadaRuta:

@@ -87,12 +87,14 @@ producto se escribe una vez, en la ficha del servicio.
 - **Completar** la visita aplica el preventivo con el producto y el lote del paso «Aplicación»,
   la fecha de hoy y quien registró el paso, y programa la dosis siguiente. El carnet lo muestra
   sin que nadie lo vuelva a escribir.
-- **Cancelar** la visita desenlaza el preventivo, que vuelve a estar por agendar.
+- **Cancelar** la visita desenlaza el preventivo, que vuelve a estar por agendar, y la saca de su
+  ruta, la cancele quien la cancele.
 
-Lo hace `_seguir_servicio` (`backend/app/modules/preventivos/service.py`), que servicios llama en
-cada `cambiar_estado`: preventivos importa servicios, así que se lo conecta con
-`servicios.conectar_al_cambiar_estado` al importarse, y sin conectar `cambiar_estado` falla en
-lugar de dejar el preventivo sin aplicar. «Registrar aplicación» en Preventivos queda para lo que
+Lo hacen los `_seguir_servicio` de `backend/app/modules/preventivos/service.py` y de
+`backend/app/modules/rutas/service.py`, que servicios llama en cada `cambiar_estado`: los dos
+importan servicios, así que cada uno se lo conecta con `servicios.conectar_al_cambiar_estado` al
+importarse, y sin uno de los dos `cambiar_estado` falla en lugar de dejar el preventivo sin
+aplicar o la parada en la ruta. «Registrar aplicación» en Preventivos queda para lo que
 se aplicó sin visita (en la clínica o fuera).
 
 Dos huecos conocidos: el peso de la desparasitación (`6.8`) no está en el paso «Aplicación»,

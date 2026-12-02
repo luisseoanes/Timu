@@ -128,10 +128,12 @@ Reglas que atraviesan todo el backend:
   importarse cómo nombrar sus reglas (`tareas.conectar_origenes`), para que la bandeja diga qué
   regla creó cada tarea automática. Es la única inyección que no falla sin conectar: la bandeja
   sale sin el nombre de la regla.
-- **`servicios` no importa `preventivos`** (que agenda sus visitas): `preventivos/service.py` le
-  conecta al importarse qué hacer cuando la visita de un preventivo se autoriza, se completa o se
-  cancela (`servicios.conectar_al_cambiar_estado`, ver `docs/flujo-de-la-visita.md`); sin
-  conectar, `cambiar_estado` falla.
+- **`servicios` no importa `preventivos` ni `rutas`** (que agendan y recorren sus visitas): cada uno
+  le conecta al importarse qué hacer cuando un servicio cambia de estado
+  (`servicios.conectar_al_cambiar_estado`, con su nombre en `SIGUEN_AL_SERVICIO`, ver
+  `docs/flujo-de-la-visita.md`). Preventivos, cuando la visita de un preventivo se autoriza, se
+  completa o se cancela; rutas, cuando se cancela una de sus paradas. Sin uno de los dos,
+  `cambiar_estado` falla.
 - **`cartera` no importa `aliadas`** (que valida la cartera al remitir): `aliadas/service.py` le conecta al
   importarse qué hacer al cancelar un contrato (`cartera.conectar_al_cancelar`: corta la vigencia de las
   remisiones por usar); sin conectar, cancelar falla.
