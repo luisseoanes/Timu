@@ -177,8 +177,8 @@ def actualizar(db: Session, familia: Familia, data: FamiliaUpdate) -> Familia:
 def cambiar_estado(
     db: Session, familia: Familia, estado: EstadoAfiliacion, motivo: str | None = None
 ) -> Familia:
-    """6.23 Unico punto para cambiar el estado de afiliacion; la auditoria guarda el cambio
-    y cartera y servicios se enganchan aqui para propagar sus efectos."""
+    """6.23 Unico punto para cambiar el estado de afiliacion de la ficha; la auditoria guarda el
+    cambio. Solo cambia la ficha: lo que arrastra cancelar lo hace `cartera.cancelar`."""
     if familia.dada_de_baja_en is not None:
         raise ReglaNegocio("La familia esta dada de baja")
     if familia.estado == estado:

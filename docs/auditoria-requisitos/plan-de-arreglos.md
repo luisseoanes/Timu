@@ -10,7 +10,7 @@ la prueba lleva el ID de su obligación (guarda del punto 5 del método); la fil
 el mismo commit. Lo provisional se deja en un dato o un solo sitio, para que una respuesta de TIMU lo
 cambie sin rehacerlo.
 
-**Hechas**: 1 y 2 (2026-11-30).
+**Hechas**: 1 y 2 (2026-11-30), y 4 (2026-12-02).
 
 **Los documentos 03 y 04 de TIMU** (2026-11-30) tocan parte del plan; qué, y por qué, en [lo que
 respondió TIMU](respuestas-de-timu.md). Aceptado por el usuario y aplicado el 2026-12-01: parar la 17,
@@ -86,7 +86,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 61 | Cobrar lo que se debe de un contrato cancelado | 6.2-12 | 4 |
 | 62 | La bienvenida con lo que dice TIMU | I-01 | El texto, con TIMU |
 
-**Primero** va la 4, adelantada: si TIMU confirma que cancela sola a los treinta días (respuesta 47),
+**Primero** va la 4 (hecha), adelantada: si TIMU confirma que cancela sola a los treinta días (respuesta 47),
 la cancelación llegaría sin que nadie la mire. Justo después, la 61, que depende de ella y falla ya
 hoy, y la 5; luego 6 a 9 y 13, que tocan lo grave. **Paradas** hasta las respuestas 47 a 49: la 17, la
 18 y la parte de cartera de la 22 y la 23. **La 59 va antes** que la 10, la 11, la 22, la 23 y la 35, y

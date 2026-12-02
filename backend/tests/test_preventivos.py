@@ -4,10 +4,13 @@ from datetime import date, time, timedelta
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.enums import Rol
 from app.core.tiempo import hoy
+from app.modules.afiliaciones import ciclo
+from app.modules.cartera import contratos
+from app.modules.cartera import service as cartera
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
 from app.modules.preventivos import documento, service
 from app.modules.preventivos.models import CarnetEmitido, EventoPreventivo
@@ -518,6 +521,39 @@ async def test_la_bandeja_agrupa_por_familia_con_el_siguiente_paso(
     [evento] = agendados["items"][0]["eventos"]
     assert evento["siguiente"] == "visita"
     assert evento["visita"]["estado"] == "agendado"
+
+
+@pytest.mark.obligacion("6.23-07", "P-17")
+async def test_la_bandeja_deja_fuera_a_quien_se_va_y_al_peludo_retirado(
+    client: AsyncClient, db, headers
+):
+    """Reproducido el 2026-11-24: cancelado el contrato, sus preventivos seguian en la bandeja
+    del equipo. No se cancelan (acabaria su serie, 6.8-14): la bandeja deja fuera a la familia."""
+    se_va, suyo = await _cachorro(db)
+    queda, activo = await _cachorro(db, telefono="+573009998877", mascotas=2)
+    retirado = queda.mascotas[1]
+    retirado.fecha_nacimiento = HOY - timedelta(weeks=10)
+    await db.flush()
+    await db.run_sync(service.calendario_inicial, retirado, HOY)
+    contrato = await db.run_sync(contratos.contrato_vigente, se_va.id)
+    await db.run_sync(cartera.cancelar, contrato, "No renovo")
+    await db.run_sync(ciclo.dar_de_baja_mascota, retirado, "Fallecio")
+    # Su historia no cambia: si vuelve, vuelven a la bandeja.
+    assert {e.estado for e in await _eventos(db, suyo, "can_polivalente")} == {"programado"}
+    del_activo = await db.scalar(
+        select(func.count()).where(
+            EventoPreventivo.mascota_id == activo.id, EventoPreventivo.estado == "programado"
+        )
+    )
+    queda_id, activo_nombre = str(queda.id), activo.nombre
+    await db.commit()
+
+    url = "/api/v1/preventivos/bandeja"
+    pagina = (await client.get(url, params={"vista": "todos"}, headers=headers)).json()
+    assert [g["familia_id"] for g in pagina["items"]] == [queda_id]
+    assert {e["mascota_nombre"] for e in pagina["items"][0]["eventos"]} == {activo_nombre}
+    recuentos = (await client.get(f"{url}/recuentos", headers=headers)).json()
+    assert recuentos["todos"] == del_activo
 
 
 @pytest.mark.obligacion("6.9-03")

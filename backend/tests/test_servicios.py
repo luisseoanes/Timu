@@ -11,6 +11,9 @@ from sqlalchemy import select
 from app.core.auditoria import Accion, RegistroAuditoria
 from app.core.enums import Rol
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
+from app.modules.afiliaciones import ciclo
+from app.modules.cartera import contratos
+from app.modules.cartera import service as cartera
 from app.modules.familias.models import Familia, Mascota
 from app.modules.reglas.models import Regla
 from app.modules.servicios.models import Franja, Pendiente, Servicio, ServicioPaso
@@ -702,6 +705,97 @@ async def test_pendientes_se_filtran_por_estado_y_servicio(
     assert [p["descripcion"] for p in del_segundo] == ["Ecografia"]
     assert len((await pendientes(estado="pendiente_autorizacion")).json()) == 2
     assert (await pendientes(estado="resuelto")).json() == []
+
+
+# --- 6.23 Lo que sigue a la cancelacion del contrato (problema de diseno 1) -------------------
+
+
+async def _se_va(db, familia_id: UUID, como: str) -> None:
+    """Cancela su contrato, o la da de baja, que antes lo cancela."""
+    if como == "baja":
+        await db.run_sync(ciclo.dar_de_baja, await db.get(Familia, familia_id), "Se muda")
+    else:
+        contrato = await db.run_sync(contratos.contrato_vigente, familia_id)
+        await db.run_sync(cartera.cancelar, contrato, "Se muda")
+
+
+@pytest.mark.obligacion("6.23-07")
+@pytest.mark.obligacion("6.23-06", parte="al cancelar y al dar de baja")
+@pytest.mark.parametrize("como", ["cancelar", "baja"])
+async def test_quien_se_va_no_deja_visitas_ni_tareas_por_hacer(
+    client: AsyncClient, db, headers, equipo, afiliada, como
+):
+    """Reproducido el 2026-11-24: cancelado el contrato, sus visitas seguian agendadas y sus
+    tareas abiertas. Lo que no ha empezado se cancela con su motivo; lo que esta en atencion no
+    se toca y deja una tarea a Operaciones; las demas tareas se cierran solas."""
+    agendado = (await _agendar(client, headers, afiliada)).json()
+    por_autorizar = (await _agendar(client, headers, afiliada, tipo="vacunacion")).json()
+    en_atencion = (await _agendar(client, headers, afiliada, inicio=_hora(10))).json()
+    assert (agendado["estado"], por_autorizar["estado"]) == ("agendado", "pendiente_autorizacion")
+    await del_medico(db, en_atencion["id"], equipo[Rol.MEDICO])
+    atendiendo = await client.post(
+        f"/api/v1/servicios/{en_atencion['id']}/estado",
+        json={"estado": "en_atencion"},
+        headers=headers,
+    )
+    assert atendiendo.status_code == 200, atendiendo.text
+
+    await _se_va(db, afiliada.id, como)
+
+    servicios = {
+        str(s.id): s
+        for s in await db.scalars(select(Servicio).where(Servicio.familia_id == afiliada.id))
+    }
+    for cancelado in (agendado, por_autorizar):
+        servicio = servicios[cancelado["id"]]
+        assert servicio.estado == "cancelado"
+        assert servicio.motivo_estado.startswith("Se canceló el contrato")
+        assert servicio.motivo_estado.endswith("Se muda")
+    assert servicios[en_atencion["id"]].estado == "en_atencion"
+    tareas = list(await db.scalars(select(Tarea).where(Tarea.familia_id == afiliada.id)))
+    abiertas = [t for t in tareas if t.estado != "cerrada"]
+    assert [(t.area, t.prioridad, str(t.servicio_id)) for t in abiertas] == [
+        ("operaciones", "alta", en_atencion["id"])
+    ]
+    # La de autorizar la vacuna, que dejo su regla al agendarla, se cerro sola y dice por que.
+    [autorizar] = [t for t in tareas if str(t.servicio_id) == por_autorizar["id"]]
+    assert autorizar.estado == "cerrada" and "se canceló el contrato" in autorizar.resolucion
+
+
+@pytest.mark.obligacion("6.23-07")
+async def test_los_pendientes_de_quien_se_va_salen_del_listado(
+    client: AsyncClient, db, headers, equipo, afiliada
+):
+    """Decidido con el usuario el 2026-12-01: como los preventivos, se filtran sin cambiar de
+    estado. En la ficha de su servicio siguen: es su historia."""
+    otra, _ = await fabricas.afiliada(db, hoy(), telefono="+573005556677")
+    de_otra = ids(otra)
+    await db.commit()
+    origen = {}
+    for familia, hora, descripcion in ((afiliada, 9, "Radiografia"), (de_otra, 11, "Ecografia")):
+        servicio = (await _agendar(client, headers, familia, inicio=_hora(hora))).json()
+        origen[descripcion] = servicio["id"]
+        await del_medico(db, servicio["id"], equipo[Rol.MEDICO])
+        creado = await client.post(
+            f"/api/v1/servicios/{servicio['id']}/pendientes",
+            json={"descripcion": descripcion},
+            headers=headers,
+        )
+        assert creado.status_code == 201, creado.text
+
+    await _se_va(db, afiliada.id, "cancelar")
+    await db.commit()
+
+    def pendientes(**filtros):
+        return client.get("/api/v1/pendientes", params=filtros, headers=headers)
+
+    assert [p["descripcion"] for p in (await pendientes()).json()] == ["Ecografia"]
+    por_autorizar = (await pendientes(estado="pendiente_autorizacion")).json()
+    assert [p["descripcion"] for p in por_autorizar] == ["Ecografia"]
+    del_servicio = (await pendientes(servicio_id=origen["Radiografia"])).json()
+    assert [(p["descripcion"], p["estado"]) for p in del_servicio] == [
+        ("Radiografia", "pendiente_autorizacion")
+    ]
 
 
 # --- Bandeja de tareas: filtros y ciclo ----------------------------------------------------------

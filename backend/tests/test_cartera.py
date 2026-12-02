@@ -10,6 +10,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 
 from app.core.config import settings
+from app.core.outbox import EventoSaliente
 from app.core.tiempo import hoy
 from app.integrations.payments import ErrorPasarela
 from app.modules.cartera import pasarela, service
@@ -17,6 +18,7 @@ from app.modules.cartera.models import AvisoCartera, Cuota, EventoPasarela, Inte
 from app.modules.cartera.periodos import dinero, sumar_meses
 from app.modules.comunicaciones.models import Mensaje
 from app.modules.familias.models import Familia
+from app.modules.tareas import service as tareas
 from app.modules.tareas.models import Tarea
 from tests import fabricas
 
@@ -565,6 +567,55 @@ async def test_baja_de_familia_cancela_contrato_y_tarjeta(db):
     assert await db.run_sync(service.generar_cuotas, date(2026, 4, 8)) == 0
     medio = await db.scalar(select(MedioPagoRecurrente))
     assert medio.activo is False
+
+
+@pytest.mark.obligacion("6.23-07")
+@pytest.mark.parametrize("al_dia", [False, True])
+async def test_cancelar_cierra_las_tareas_salvo_las_de_cartera_con_deuda(db, al_dia):
+    """Problema de diseno 1: lo que se debe se sigue cobrando, y su tarea con ello."""
+    familia, contrato = await fabricas.afiliada(db, hoy())
+    if al_dia:
+        [cuota] = await _cuotas(db, contrato)
+        await db.run_sync(
+            lambda s: service.registrar_pago_manual(
+                s,
+                familia_id=familia.id,
+                valor=dinero(cuota.valor),
+                medio="transferencia",
+                referencia="T-1",
+                fecha_pago=None,
+                cuota_id=None,
+                notas=None,
+                usuario_id=None,
+            )
+        )
+    for area in ("cartera", "comercial"):
+        await db.run_sync(
+            lambda s, a=area: tareas.crear(s, titulo=f"De {a}", area=a, familia_id=familia.id)
+        )
+    await db.run_sync(service.cancelar, contrato, "No volvio a pagar")
+    abiertas = await db.scalars(
+        select(Tarea.area).where(Tarea.familia_id == familia.id, Tarea.estado != "cerrada")
+    )
+    assert set(abiertas) == (set() if al_dia else {"cartera"})
+
+
+@pytest.mark.obligacion("6.23-06", parte="el evento contrato.estado_cambiado")
+async def test_cada_cambio_de_estado_del_contrato_se_publica(db):
+    """Problema de diseno 1: el motor (problemas 4 y 10) se colgara de este evento."""
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=10))
+    assert await db.run_sync(service.reevaluar_estado, contrato) == "en_mora"
+    await db.run_sync(service.cancelar, contrato, "Sin pago")
+    eventos = await db.scalars(
+        select(EventoSaliente.datos)
+        .where(EventoSaliente.nombre == service.EVENTO_ESTADO)
+        .order_by(EventoSaliente.id)
+    )
+    ids = {"contrato_id": str(contrato.id), "familia_id": str(familia.id)}
+    assert list(eventos) == [
+        {**ids, "estado_anterior": "activa", "estado_nuevo": "en_mora"},
+        {**ids, "estado_anterior": "en_mora", "estado_nuevo": "cancelada"},
+    ]
 
 
 async def test_un_contrato_con_error_no_frena_la_generacion(db, monkeypatch):

@@ -157,7 +157,13 @@ def _de_la_bandeja(
         select(EventoPreventivo, Mascota, Familia)
         .join(Mascota, Mascota.id == EventoPreventivo.mascota_id)
         .join(Familia, Familia.id == Mascota.familia_id)
-        .where(condicion)
+        .where(
+            condicion,
+            # 6.23-07 Quien cancela o se da de baja, y el peludo retirado, no son trabajo del
+            # equipo. Sus preventivos no se cancelan: si vuelve, vuelven a la bandeja.
+            Familia.estado.in_(contratos.VIGENTES),
+            Mascota.activa.is_(True),
+        )
     )
     if ciudad:
         stmt = stmt.where(Familia.ciudad == ciudad)

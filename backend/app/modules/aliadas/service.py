@@ -271,7 +271,7 @@ def _de_la_clinica(db: Session, codigo: str, clinica_id: UUID) -> RemisionAliada
     return remision
 
 
-def cortar_vigencia_al_cancelar(db: Session, contrato: Contrato) -> None:
+def cortar_vigencia_al_cancelar(db: Session, contrato: Contrato, motivo: str) -> None:
     """Sin contrato no hay cobertura: las remisiones por usar de la familia dejan de servir el
     dia en que se cancela (decidido con el usuario el 2026-11-16). No se anulan: una atencion
     hecha hasta ese dia y aun sin reportar se sigue pudiendo reportar y cobrar. Que pasa con la
@@ -287,7 +287,7 @@ def cortar_vigencia_al_cancelar(db: Session, contrato: Contrato) -> None:
     db.flush()
 
 
-cartera.conectar_al_cancelar(cortar_vigencia_al_cancelar)
+cartera.conectar_al_cancelar("aliadas", cortar_vigencia_al_cancelar)
 
 
 def reportar_hasta(remision: RemisionAliada) -> date:

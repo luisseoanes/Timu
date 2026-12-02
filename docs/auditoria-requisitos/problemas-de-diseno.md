@@ -46,6 +46,15 @@ suyos o amplía los que ya están.
      los treinta días (47), así que esta propagación se dispararía sin que nadie mire. «Retirado» y
      «Fallecido» siguen abiertos (55). «Se retiran los registros preventivos» no cambia lo decidido: se
      filtran y la historia no se borra.
+   - **Los pendientes de una atención** (decidido con el usuario el 2026-12-01; lo de arriba no los
+     nombraba): como los preventivos, salen del listado sin cambiar de estado y siguen en la ficha de
+     su servicio.
+   - **Hecho el 2026-12-02** (unidad 4): cancelar y dar de baja se propagan como se decidió, y 6.23-07
+     cumple. Un servicio cancelado sale de su ruta lo cancele quien lo cancele, también desde su
+     ficha, donde antes seguía como parada. Lo de una clínica aliada lo sigue su remisión. Queda de
+     este problema congelar (6.23-08 y 6.2-05, unidades 17 y 18) y el peludo retirado (6.22-06,
+     unidad 5; la bandeja ya lo deja fuera). Las familias canceladas antes del cambio conservan lo
+     que tenían: no hay migración.
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
    formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó, después de

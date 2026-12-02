@@ -10,10 +10,12 @@ import structlog
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.enums import EstadoAfiliacion, EstadoServicio
+from app.core.enums import EstadoAfiliacion, EstadoServicio, TipoServicio
 from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.tiempo import ZONA_NEGOCIO, ahora, con_zona, hoy
 from app.modules.cartera import contratos
+from app.modules.cartera import service as cartera
+from app.modules.cartera.models import Contrato
 from app.modules.catalogos.models import TipoServicioCatalogo
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias.models import Familia, Mascota
@@ -495,6 +497,59 @@ def conectar_al_cambiar_estado(dominio: str, seguir: AlCambiarEstado) -> None:
     _al_cambiar_estado[dominio] = seguir
 
 
+# Problema de diseno 1: al cancelarse el contrato, lo que no ha empezado se cancela y lo que esta
+# en curso no se toca: se avisa a Operaciones para que decida.
+SIN_EMPEZAR = (
+    EstadoServicio.SOLICITADO,
+    EstadoServicio.PENDIENTE_AUTORIZACION,
+    EstadoServicio.AGENDADO,
+    EstadoServicio.REPROGRAMADO,
+)
+EN_CURSO = (EstadoServicio.EN_RUTA, EstadoServicio.EN_ATENCION)
+
+
+def _seguir_cancelacion(db: Session, contrato: Contrato, motivo: str) -> None:
+    """6.23-07 Un contrato cancelado no deja visitas por hacer: lo que no ha empezado se cancela
+    con su motivo (y sale de su ruta, `rutas._seguir_servicio`), y lo que esta en ruta o en
+    atencion deja una tarea a Operaciones. Lo de una clinica aliada lo sigue aliadas: corta la
+    vigencia de la remision, lo atendido hasta ese dia se sigue reportando (decidido con el
+    usuario el 2026-11-16) y, si no se usa, el proceso diario la vence y cancela su servicio."""
+    abiertos = db.scalars(
+        select(Servicio)
+        .where(
+            Servicio.familia_id == contrato.familia_id,
+            Servicio.estado.in_(SIN_EMPEZAR + EN_CURSO),
+            Servicio.tipo != TipoServicio.ALIADA,
+        )
+        .order_by(Servicio.id)
+    ).all()
+    for servicio in abiertos:
+        if servicio.estado in EN_CURSO:
+            tareas.crear(
+                db,
+                titulo="Servicio en curso de un contrato cancelado: decidir si se termina",
+                area="operaciones",
+                prioridad="alta",
+                vence_en_dias=0,
+                descripcion=(
+                    f"Se canceló el contrato de la familia ({motivo}) con este servicio "
+                    "en curso. No se canceló solo."
+                ),
+                familia_id=contrato.familia_id,
+                servicio_id=servicio.id,
+                contrato_id=contrato.id,
+                origen="contrato_cancelado",
+                clave=f"contrato_cancelado:{contrato.id}:{servicio.id}",
+            )
+        else:
+            cambiar_estado(
+                db, servicio, EstadoServicio.CANCELADO, f"Se canceló el contrato: {motivo}"[:255]
+            )
+
+
+cartera.conectar_al_cancelar("servicios", _seguir_cancelacion)
+
+
 def _disparadores(
     db: Session, servicio: Servicio, anterior: EstadoServicio, destino: EstadoServicio
 ) -> None:
@@ -629,6 +684,26 @@ def crear_pendiente(
     db.add(pendiente)
     db.flush()
     return pendiente
+
+
+def pendientes(
+    db: Session, *, estado: str | None = None, servicio_id: UUID | None = None
+) -> list[Pendiente]:
+    """6.6 Los pendientes de las atenciones. Los de un servicio, todos: son su historia en la
+    ficha. Sin servicio, solo los de familias con contrato vigente (6.23-07, decidido con el
+    usuario el 2026-12-01): los de quien se va no son trabajo del equipo, y no cambian de estado
+    para que vuelvan si se afilia otra vez."""
+    stmt = select(Pendiente).order_by(Pendiente.created_at)
+    if estado:
+        stmt = stmt.where(Pendiente.estado == estado)
+    if servicio_id:
+        return list(db.scalars(stmt.where(Pendiente.servicio_origen_id == servicio_id)))
+    stmt = (
+        stmt.join(Servicio, Servicio.id == Pendiente.servicio_origen_id)
+        .join(Familia, Familia.id == Servicio.familia_id)
+        .where(Familia.estado.in_(contratos.VIGENTES))
+    )
+    return list(db.scalars(stmt))
 
 
 def obtener_pendiente(db: Session, pendiente_id: UUID) -> Pendiente:

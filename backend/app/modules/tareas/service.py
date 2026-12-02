@@ -177,6 +177,20 @@ def cerrar(db: Session, tarea: Tarea, resolucion: str) -> Tarea:
     return tarea
 
 
+def cerrar_las_de_la_familia(
+    db: Session, familia_id: UUID, resolucion: str, *, salvo_areas: tuple[str, ...] = ()
+) -> int:
+    """Cierra las tareas abiertas o en progreso de la familia, menos las de `salvo_areas`."""
+    abiertas = select(Tarea).where(Tarea.familia_id == familia_id, Tarea.estado != "cerrada")
+    if salvo_areas:
+        abiertas = abiertas.where(Tarea.area.not_in(salvo_areas))
+    cerradas = 0
+    for tarea in db.scalars(abiertas.order_by(Tarea.id)):
+        cerrar(db, tarea, resolucion)
+        cerradas += 1
+    return cerradas
+
+
 # --- A quien afecta: el titular de la familia y, si es de un servicio, su tipo y su mascota --
 # servicios importa tareas (crea tareas al cambiar de estado), asi que tareas no puede importar
 # servicios: servicios le conecta como describir sus servicios (`conectar_servicios`, al

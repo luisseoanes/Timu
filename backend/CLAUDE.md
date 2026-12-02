@@ -55,8 +55,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   `comunicaciones` no depende de nadie (`app/workers/tasks/comunicaciones.py` le da
   `conectar_entrantes`); `tareas` ← `servicios` (`conectar_servicios`, para nombrar cada tarea);
   `servicios` ← `preventivos` y `rutas` (`conectar_al_cambiar_estado`, ver
-  `docs/flujo-de-la-visita.md`);
-  `cartera` ← `aliadas` (`conectar_al_cancelar` corta la vigencia de las remisiones por usar);
+  `docs/flujo-de-la-visita.md`); `cartera` ← `aliadas` y `servicios` (`conectar_al_cancelar`:
+  cortan la vigencia de las remisiones por usar y cancelan lo que no ha empezado);
   `catalogos` ← `clinica` (`conectar_campos_de_la_consulta`, `lo_registra_la_consulta`); `reglas` ←
   `planes` (`conectar_planes` da los planes al editor de reglas y a su validación); `familias` ←
   `cartera` (`conectar_orden`, el orden `urgencia` del listado por días de mora); `tareas` ←

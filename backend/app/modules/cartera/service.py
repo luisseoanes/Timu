@@ -16,6 +16,8 @@ from app.core.config import settings
 from app.core.database import nuevo_id
 from app.core.enums import MESES_PERIODICIDAD, EstadoAfiliacion, Periodicidad
 from app.core.errores import Conflicto, NoEncontrado, ReglaNegocio
+from app.core.eventos import EventoDominio, declarar_evento
+from app.core.outbox import publicar
 from app.core.plantillas import declarar_plantilla
 from app.core.tiempo import ahora, hoy
 from app.modules.archivos import service as archivos
@@ -50,6 +52,10 @@ logger = structlog.get_logger(__name__)
 T = TypeVar("T")
 
 GENERAN_CUOTAS = (EstadoAfiliacion.ACTIVA, EstadoAfiliacion.EN_MORA)
+
+# Problema de diseno 1: cada cambio de estado de un contrato, para que el motor (problemas 4 y
+# 10) y cualquier integracion se enteren sin que cartera los llame.
+EVENTO_ESTADO = declarar_evento("contrato.estado_cambiado")
 
 
 # --- 6.2 Contrato -----------------------------------------------------------------------
@@ -283,6 +289,7 @@ def reevaluar_estado(db: Session, contrato: Contrato, dia: date | None = None) -
     contrato.estado = nuevo
     db.flush()
     _sincronizar_familia(db, contrato)
+    _publicar_estado(db, contrato, anterior)
     transicion = "reactivada" if anterior == EstadoAfiliacion.CONGELADA else nuevo.value
     _notificar_transicion(db, contrato, transicion)
     return transicion
@@ -522,9 +529,37 @@ def renovar(db: Session, contrato: Contrato) -> Contrato:
     return contrato
 
 
+def _publicar_estado(db: Session, contrato: Contrato, anterior: EstadoAfiliacion) -> None:
+    publicar(
+        db,
+        EventoDominio(
+            EVENTO_ESTADO,
+            {
+                "contrato_id": str(contrato.id),
+                "familia_id": str(contrato.familia_id),
+                "estado_anterior": EstadoAfiliacion(anterior).value,
+                "estado_nuevo": EstadoAfiliacion(contrato.estado).value,
+            },
+        ),
+    )
+
+
 def cancelar(db: Session, contrato: Contrato, motivo: str) -> Contrato:
+    """6.23-06 y 6.23-07 Cancela el contrato (tambien dentro de la baja de la familia) y, en la
+    misma transaccion, lo que dependia de el (problema de diseno 1): las cuotas futuras, la
+    tarjeta, las tareas abiertas (salvo las de Cartera si queda deuda) y lo que conecta cada
+    dominio de `SIGUEN_A_LA_CANCELACION`. Los preventivos no se cancelan, porque acabaria su
+    serie: la bandeja deja fuera a la familia."""
     if contrato.estado == EstadoAfiliacion.CANCELADA:
         raise ReglaNegocio("El contrato ya esta cancelado")
+    faltan = [d for d in SIGUEN_A_LA_CANCELACION if d not in _al_cancelar]
+    if faltan:
+        # Sin aliadas, la familia conservaria sus remisiones por usar; sin servicios, sus
+        # visitas seguirian agendadas y en la ruta. Ninguno de los dos avisaria.
+        raise RuntimeError(
+            f"cartera sin conectar: falta conectar_al_cancelar() de {', '.join(faltan)}"
+        )
+    anterior = EstadoAfiliacion(contrato.estado)
     contrato.estado = EstadoAfiliacion.CANCELADA
     contrato.fecha_fin = hoy()
     for cuota in cuotas_abiertas(db, contrato.id):
@@ -540,28 +575,40 @@ def cancelar(db: Session, contrato: Contrato, motivo: str) -> Contrato:
         medio.activo = False
     db.flush()
 
-    if _al_cancelar is None:
-        # Sin conectar, la familia que se va conservaria sus remisiones por usar sin avisar.
-        raise RuntimeError("cartera sin conectar: falta conectar_al_cancelar()")
-    _al_cancelar(db, contrato)
     familia = db.get(Familia, contrato.familia_id)
     assert familia is not None
     familias.cambiar_estado(db, familia, EstadoAfiliacion.CANCELADA, motivo)
+    # Lo que queda abierto ya vencio o vence hoy: se sigue cobrando, y su tarea con ello.
+    queda_deuda = bool(cuotas_abiertas(db, contrato.id))
+    tareas.cerrar_las_de_la_familia(
+        db,
+        contrato.familia_id,
+        f"Se cerró sola: se canceló el contrato ({motivo})",
+        salvo_areas=("cartera",) if queda_deuda else (),
+    )
+    for dominio in SIGUEN_A_LA_CANCELACION:
+        _al_cancelar[dominio](db, contrato, motivo)
+    _publicar_estado(db, contrato, anterior)
     return contrato
 
 
 # --- Lo que sigue a la cancelacion en otro dominio ----------------------------------------------
-# aliadas importa cartera (valida la cartera al remitir), asi que cartera no puede importar
-# aliadas: aliadas le conecta, al importar aliadas/service.py (que la API carga siempre), que
-# hacer con lo que la familia tenia emitido cuando su contrato se cancela.
-AlCancelar = Callable[[Session, Contrato], None]
+# aliadas (valida la cartera al remitir) y servicios (al agendar) importan cartera, asi que
+# cartera no puede importarlos: cada uno le conecta, al importar su service.py (que la API y el
+# worker cargan siempre), que hacer con lo suyo cuando un contrato se cancela. Aliadas corta la
+# vigencia de las remisiones por usar; servicios cancela lo que no ha empezado.
+AlCancelar = Callable[[Session, Contrato, str], None]
 
-_al_cancelar: AlCancelar | None = None
+# Quienes siguen a la cancelacion, en el orden en que actuan. Sin uno, cancelar falla.
+SIGUEN_A_LA_CANCELACION = ("aliadas", "servicios")
+
+_al_cancelar: dict[str, AlCancelar] = {}
 
 
-def conectar_al_cancelar(seguir: AlCancelar) -> None:
-    global _al_cancelar
-    _al_cancelar = seguir
+def conectar_al_cancelar(dominio: str, seguir: AlCancelar) -> None:
+    if dominio not in SIGUEN_A_LA_CANCELACION:
+        raise ValueError(f"{dominio} no esta entre los que siguen a la cancelacion")
+    _al_cancelar[dominio] = seguir
 
 
 def url_documento(db: Session, contrato: Contrato) -> dict[str, str]:

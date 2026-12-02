@@ -486,12 +486,9 @@ async def crear_pendiente(
 async def listar_pendientes(
     db: DbSession, estado: str | None = None, servicio_id: UUID | None = None
 ) -> list[Pendiente]:
-    stmt = select(Pendiente).order_by(Pendiente.created_at)
-    if estado:
-        stmt = stmt.where(Pendiente.estado == estado)
-    if servicio_id:
-        stmt = stmt.where(Pendiente.servicio_origen_id == servicio_id)
-    return list(await db.scalars(stmt))
+    return await db.run_sync(
+        lambda s: service.pendientes(s, estado=estado, servicio_id=servicio_id)
+    )
 
 
 @pendientes_router.post("/{pendiente_id}/autorizacion", response_model=PendienteRead)

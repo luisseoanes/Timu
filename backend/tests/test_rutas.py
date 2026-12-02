@@ -12,6 +12,8 @@ from app.core.enums import EstadoServicio, Rol
 from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.integrations import mapas
 from app.integrations.routing import Visita, insertar_mas_barato, optimizar
+from app.modules.cartera import contratos
+from app.modules.cartera import service as cartera
 from app.modules.catalogos.models import Ciudad
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
 from app.modules.familias.models import Familia
@@ -380,6 +382,23 @@ async def test_un_servicio_cancelado_sale_de_su_ruta(db, dia_con_servicios, tecn
     activas = sorted((p for p in ruta.paradas if p.estado != "omitida"), key=lambda p: p.orden)
     assert [p.orden for p in activas] == [1, 2]
     assert all(p.llegada_estimada is not None for p in activas)
+
+
+@pytest.mark.obligacion("6.23-07")
+async def test_cancelar_el_contrato_saca_sus_visitas_de_la_ruta(db, dia_con_servicios, tecnico):
+    """Reproducido el 2026-11-24: la visita de una familia cancelada seguia en `por_rutear` y
+    llegaba a la ruta."""
+    await _planificar(db, [tecnico.id])
+    ruta = await db.scalar(select(Ruta))
+    parada = ruta.paradas[1]
+    servicio = await db.get(Servicio, parada.servicio_id)
+    contrato = await db.run_sync(contratos.contrato_vigente, servicio.familia_id)
+    await db.run_sync(cartera.cancelar, contrato, "Se muda")
+    assert servicio.estado == "cancelado"
+    assert (parada.estado, parada.motivo_omision) == ("omitida", "Se canceló el contrato: Se muda")
+    activas = [p for p in ruta.paradas if p.estado != "omitida"]
+    assert sorted(p.orden for p in activas) == [1, 2]
+    assert servicio.id not in {s.id for s in await db.run_sync(service.por_rutear, DIA, "Cali")}
 
 
 async def test_omitir_y_cancelar_deja_una_sola_omision(db, dia_con_servicios, tecnico):
