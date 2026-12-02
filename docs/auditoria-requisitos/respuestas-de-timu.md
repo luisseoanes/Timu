@@ -141,7 +141,7 @@ ese mismo día:
 
 | Qué | Dónde | En qué está |
 | --- | --- | --- |
-| Alternativa a 360dialog, con sus costos y condiciones | 1 | Enviado el 2026-11-30. TIMU tiene que leerlo y elegir |
+| Alternativa a 360dialog, con sus costos y condiciones | 1 | Enviado el 2026-11-30. **TIMU eligió 360dialog el 2026-12-02** (abajo) |
 | Cuándo y cómo se conecta WhatsApp | 1 | Sin decir: depende de la elección |
 | Los límites de Maps y Gemini, qué pasa al llegar a cada uno y que estén en Google **y** en la plataforma | 2 | Dicho en parte en ese mensaje. **No están puestos**: en Google falta el acceso; en la plataforma, el tope que cambia Administración (unidad 53) y la geocodificación sin tope |
 | Avisar cuándo se prueba Gemini | 3 | El conector sigue siendo el de Anthropic ([pendientes externos](../pendientes-externos.md)) |
@@ -200,3 +200,20 @@ Las preguntas nuevas siguen la numeración de la lista, **de la 47 a la 58**:
   el gasto tienen que cambiar con él.
 - **Correo**: Google recomienda la retransmisión SMTP, que puede necesitar una IP fija; la contraseña
   de aplicación sigue valiendo.
+
+## Mensaje del 2026-12-02
+
+Por WhatsApp, a la persona del equipo; literal en `entregas-timu/recibidos/` (fuera de git). Responde
+las dos cosas que se le pidieron el 2026-11-30:
+
+- **WhatsApp: «escoger la App 360»**, que se lee como la opción A (el número sigue en la app y también en
+  la plataforma) con 360dialog, el único de los ofrecidos con ese nombre. Antes de que contrate, le
+  preguntamos por escrito si acepta números de Colombia y qué incluye su plan (P-18), como se le dijo el
+  2026-11-30 y el 2026-12-01.
+- **El tope de las campañas: US$ 15 al mes, confirmado como valor inicial.** Es oficial; falta
+  construirlo (fila de lo que falta en el código).
+- Anuncia para la tarde el documento con las respuestas 41 a 51.
+
+Anotado en P-18 del [anexo](anexo-propuesta.md), el problema de diseño 13, el
+[plan](plan-de-arreglos.md), [lo que falta en el código](../pendiente-en-el-codigo.md),
+[pendientes externos](../pendientes-externos.md) e [integraciones](../integraciones.md).

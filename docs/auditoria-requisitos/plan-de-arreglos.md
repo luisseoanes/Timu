@@ -111,6 +111,6 @@ antes de la validación de staging. Una unidad que resulte grande al abrirla se 
 | Respuestas 41 a 46 | TIMU | Migración, la nube, la cuenta de GitHub, el objetivo de disponibilidad y las integraciones por decidir |
 | Accesos de Meta, Google y Workspace; plantillas | TIMU y Meta | La salida de los avisos, las claves de 53 y 54 |
 | Llaves y cobro recurrente de Wompi | TIMU y Wompi | 9-05, I-16 y 6.12-01 |
-| Confirmar 360dialog | TIMU | El conector, la coexistencia y los archivos de WhatsApp |
+| Si acepta números de Colombia, qué incluye su plan y si verifica la empresa (P-18; TIMU lo eligió el 2026-12-02) | 360dialog | Que TIMU contrate; el conector, la coexistencia y los archivos de WhatsApp se pueden construir antes |
 | Gemini con saldo | TIMU | I-24 y P-04 |
 | Que el repositorio sea privado | El dueño de la cuenta | Nada, y conviene ya |

@@ -195,5 +195,5 @@ De [lo que falta en el código](../pendiente-en-el-codigo.md), con la fecha en q
 | P-15 | 2026-12-01: avisar cuando la plataforma esté adaptada a Gemini, y probar antes que siga funcionando sin saldo | Propuesta | Falta | P-04. |
 | P-16 | 2026-12-01: «vamos a construir la pantalla para guardar la tarjeta» | Propuesta | Falta | 9-05. |
 | P-17 | 2026-12-01: corregir que quien cancela siga saliendo en la lista de preventivos del equipo | Propuesta | Cumple | Hecho el 2026-12-02 (unidad 4, 6.23-07): la bandeja deja fuera a quien cancela o se da de baja, y al peludo retirado, sin cancelar sus preventivos (`test_la_bandeja_deja_fuera_a_quien_se_va_y_al_peludo_retirado`, `backend/tests/test_preventivos.py`). |
-| P-18 | 2026-12-01: preguntarle por escrito al proveedor de WhatsApp, antes de contratar, si acepta números de Colombia y qué incluye su plan | Propuesta | Externo | Espera que TIMU elija el proveedor. |
+| P-18 | 2026-12-01: preguntarle por escrito al proveedor de WhatsApp, antes de contratar, si acepta números de Colombia y qué incluye su plan | Propuesta | Falta | TIMU eligió 360dialog el 2026-12-02: falta preguntárselo, antes de que TIMU contrate. |
 | P-19 | 2026-12-01: los registros del dominio y la fecha, «cuando esté el servidor definitivo» | Propuesta | Externo | Espera la nube (respuesta 42). |

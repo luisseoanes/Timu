@@ -151,6 +151,37 @@ y de 360dialog ([requisitos](https://docs.360dialog.com/docs/resources/phone-num
   suma IVA fuera de la Unión Europea. En lo leído, ninguno de los dos da una lista de países: si
   acepta números de Colombia se le pregunta por escrito antes de contratar.
 
+### 360dialog: lo verificado el 2026-12-02
+
+TIMU eligió 360dialog ese día. En su documentación ([clave](https://docs.360dialog.com/docs/hub/api-key),
+[webhook](https://docs.360dialog.com/docs/messaging/webhook), [pruebas](https://docs.360dialog.com/docs/get-started/sandbox),
+[precios](https://docs.360dialog.com/docs/get-started/pricing) y su [página de precios](https://360dialog.com/pricing),
+[verificación por el socio](https://docs.360dialog.com/docs/resources/meta-business-verification/plbv),
+[soporte](https://docs.360dialog.com/docs/support/get-support)) y en la de
+[Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits):
+
+- **La clave de la API la genera TIMU**, como cliente directo, en su Client Hub (el número → *API
+  Settings* → *Generate new API Key*). Se ve una sola vez y generar otra revoca la anterior: nos la pasa
+  por un medio seguro, y si la regenera, nos avisa.
+- **El webhook se autentica con una cabecera que elegimos** (`Authorization` básica u otra), al
+  configurarlo por la API o en el Hub; no documenta una firma como `X-Hub-Signature-256`. Hay que
+  responder 200 en menos de 5 segundos y procesar después; Meta reintenta hasta 7 días.
+- **Entorno de pruebas** (`waba-sandbox.360dialog.io`): una clave gratuita que se pide escribiendo
+  `START` por WhatsApp a su número, con un solo destinatario (quien la pidió), 25 mensajes en total, solo
+  sus tres plantillas y sin archivos. Sirve para probar el conector antes de que TIMU contrate, y poco más.
+- **Planes**: Regular, 49 EUR o 59 USD al mes, con la API completa y soporte humano 24/7 (primera
+  respuesta en menos de 4 horas). Premium, 99 EUR o 119 USD, añade entre otras cosas «verificación de la
+  empresa desde 48 h». La guía de esa verificación (*PLBV*) solo pide un canal con suscripción activa, sin
+  decir el plan: **se le pregunta**. Se cobra desde que se activa, se renueva el día 1 y sigue hasta que
+  se cancela.
+- **Sin verificar la empresa, Meta deja escribir a 250 personas distintas al día** fuera de la ventana
+  de 24 horas, por portafolio: una campaña a las 560 familias no cabe en un día. Se sube a 2.000
+  verificando la empresa (en Meta, o el socio) o enviando 2.000 mensajes de buena calidad en 30 días.
+- **El historial se elige al conectar** (una casilla opcional del alta): si se marca, llega una sola vez
+  y el webhook tiene que estar listo para recibirlo.
+- **Soporte**: chat en el Hub (con cuenta), `support@360dialog.com` y WhatsApp, en español si hay quien
+  lo hable. Ninguna página dice si acepta números de Colombia.
+
 ## Google Maps Platform
 
 Variable: `GOOGLE_MAPS_API_KEY`.
