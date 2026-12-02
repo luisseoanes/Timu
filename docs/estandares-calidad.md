@@ -19,8 +19,8 @@ Las reglas detalladas viven junto al código ([`backend/CLAUDE.md`](../backend/C
 - **Al cambiar código**: si el cambio toca una fila de las tablas, cumple su regla. Si la
   guarda falla, se arregla el código; no se relaja la guarda.
 - **Al añadir una excepción** (una arista en `CICLOS_CONOCIDOS`, una tabla en `_ACOTADAS`, un
-  `--ignore-vuln`, un aviso en `EXCEPCIONES` de `.github/scripts/auditar-npm.mjs`): solo con el
-  motivo escrito al lado. Las listas de excepciones solo
+  `--ignore-vuln`, un aviso en `EXCEPCIONES_POR_PAQUETE` de `.github/scripts/auditar-npm.mjs`):
+  solo con el motivo escrito al lado. Las listas de excepciones solo
   encogen; las que tienen guarda de «ya no hace falta» fallan cuando sobra una entrada.
 - **Al cerrar deuda**: se borra de la columna y, si nace una regla, se añade su guarda en el
   mismo cambio.

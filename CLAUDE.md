@@ -168,8 +168,8 @@ guarda.** Las tres que más se tropiezan:
 - **Eventos**: todo nombre que se publica o se escucha se declara con `declarar_evento` en el dominio que
   lo emite.
 - **Dependencias**: ninguna vulnerabilidad publicada en lo que se despliega; sin versión corregida,
-  `--ignore-vuln` en el job con motivo y fecha (en las herramientas de npm, `EXCEPCIONES` de
-  `.github/scripts/auditar-npm.mjs`).
+  `--ignore-vuln` en el job con motivo y fecha (en las herramientas de npm, `EXCEPCIONES_POR_PAQUETE`
+  de `.github/scripts/auditar-npm.mjs`, la lista de su paquete).
 
 ## Invariante: el CI ejecuta todas las pruebas, y todas pasan
 
@@ -186,7 +186,7 @@ suites, y ninguna se desactiva:
 | `backend/tests/test_base_tecnica.py` | Un ajuste de `Settings` que no está en `backend/.env.example`, salvo los `*_OVERRIDE` (`test_cada_ajuste_de_la_configuracion_esta_en_el_env_de_ejemplo`). |
 | `backend/tests/test_arquitectura.py` | Una capa que importa de otra superior, un dominio que usa el router de otro, una dependencia entre dominios que cierra un ciclo nuevo, una entrada de `CICLOS_CONOCIDOS` que ya no hace falta o un import de `app` dentro de una función. |
 | `backend/tests/test_permisos.py` | Que la guarda de permisos deje de ver rutas que publica el OpenAPI (`test_la_guarda_recorre_todas_las_rutas_de_la_api`: pasó al subir a FastAPI 0.162, cuando `app.routes` dejó de listarlas). |
-| Job **Vulnerabilidades conocidas** de `ci.yml` | Una dependencia de la API, el worker o el panel con una vulnerabilidad publicada; en las herramientas de npm, una alta o crítica fuera de `EXCEPCIONES` de `.github/scripts/auditar-npm.mjs` (con motivo y fecha, solo sin versión corregida), o una excepción que ya no hace falta. |
+| Job **Vulnerabilidades conocidas** de `ci.yml` | Una dependencia de la API, el worker o el panel con una vulnerabilidad publicada; en las herramientas de npm, una alta o crítica fuera de `EXCEPCIONES_POR_PAQUETE` de `.github/scripts/auditar-npm.mjs` (con motivo y fecha, solo sin versión corregida), o una excepción que ya no hace falta. |
 | `frontend/src/test/tokens.test.ts` | Un color escrito a mano en `frontend/src` fuera de `styles/tokens.css` (`#hex`, `rgb()`, `oklch()` o un nombre, también en `style={{}}` y en atributos SVG), un `var(--…)` sin definir, un `z-index` fuera de la escala `--capa-*`, o un radio o el espaciado de una etiqueta escritos a mano en lugar de `--r-…` y `--tracking-etiqueta`. |
 | `frontend/e2e-stack/responsive.spec.ts` | Una ruta que a 375, 768, 900 o 1280 px desborda en horizontal, tiene un fallo de WCAG 2.2 A o AA según axe-core (contraste, nombre con el texto visible, enlaces solo por color, tamaño de los objetivos, teclado…) o salta un nivel de encabezado; o una pantalla de `App.tsx` que el recorrido no abre. Mide cada pestaña (`pestanas: true`), cada sección de un índice por su dirección (`secciones`) y cada ficha que la pantalla abre desde la URL (`fichas`, con un registro de `datos_demo`); ante un 429 espera a `Retry-After` y vuelve a cargar, y si persiste falla en vez de medir una pantalla de error. Sin lista de excepciones: un fallo se arregla. |
 | `frontend/e2e/publicas.spec.ts` | La encuesta, la verificación del carnet o el registro en línea que, con la API interceptada, desbordan o tienen un fallo de WCAG 2.2 A o AA a 375 o 1280 px. |
