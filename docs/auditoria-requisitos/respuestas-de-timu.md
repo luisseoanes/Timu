@@ -121,7 +121,8 @@ se apoya cada uno está en el [alcance adicional](../alcance-adicional.md).
 
 ## Lo que cambia en el plan
 
-Propuesto el 2026-11-30 y aceptado por el usuario el 2026-12-01, sin aplicar todavía:
+Propuesto el 2026-11-30, aceptado por el usuario el 2026-12-01 y aplicado al [plan](plan-de-arreglos.md)
+ese mismo día:
 
 - **Parar** hasta confirmar la mora (puntos 1 a 3): 17, 18 y 22 en lo de cartera. **Adelantar** la 4,
   que con la cancelación automática pasa a ser más grave.
@@ -158,8 +159,7 @@ servicio. El remitente del correo será `notificaciones@timu.com.co` (doc. 04, 6
 
 - Las transcripciones siguen fuera de git mientras el repositorio sea público.
 - El plan cambia como se propone arriba (parar 17, 18 y lo de cartera de la 22; adelantar la 4; una
-  unidad de perfiles). **Se aplica en otra sesión**: el [plan](plan-de-arreglos.md) aún no está
-  cambiado.
+  unidad de perfiles). Aplicado al [plan](plan-de-arreglos.md) el mismo día.
 - **Lo que aparece y no está en el documento de requerimientos se hace sin costo.** Qué incluye cada
   proceso se acuerda con TIMU antes de construirlo; ninguno tiene unidad todavía.
 
