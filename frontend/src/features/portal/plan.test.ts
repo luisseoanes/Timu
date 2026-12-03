@@ -25,7 +25,8 @@ describe('el plan dicho a la familia', () => {
     expect(frase(plan('congelada'), 0)).toMatch(/en pausa/)
     // Sin la línea no se sabe cuántas: no inventa un número ni dice que no hay ninguna.
     expect(frase(plan('congelada'), null)).toBe('Tus cuotas vencidas pausaron el plan. Al pagar, Luna y Michi recuperan sus beneficios.')
-    expect(frase(plan('en_mora'), 2)).toMatch(/Ponte al día/)
+    // Respuesta 47 de TIMU: en los días de gracia conserva todos los servicios del plan.
+    expect(frase(plan('en_mora'), 2)).toBe('Tienes cuotas vencidas. Mientras tanto sigues con todos los servicios del plan; págalas para que no se pause.')
     expect(frase(plan('cancelada'), 0)).toMatch(/cancelado/)
     expect(frase(plan('prospecto'), 0)).toMatch(/en proceso/)
     expect(frase(null, 0)).toMatch(/Aún no tienes un plan activo/)
@@ -64,13 +65,15 @@ describe('el plan dicho a la familia', () => {
   it('cierra la línea diciendo qué viene, según el plan', () => {
     expect(finDeLinea(plan('congelada'))).toMatch(/^Al ponerte al día/)
     expect(finDeLinea(plan('activa'), 'Luna')).toBe('Nada más programado. Cuando agendes una visita para Luna, aparece aquí.')
+    // En mora se agenda igual: el cierre no le pide ponerse al día.
+    expect(finDeLinea(plan('en_mora'))).toMatch(/^Nada más programado/)
     // La línea de un peludo no lleva cuotas: su cierre no las promete.
     expect(finDeLinea(plan('congelada'), 'Michi')).toBe('Al ponerte al día, aquí aparecen las vacunas, desparasitaciones y visitas que agendes para Michi.')
   })
 
   it('junto al saldo dice qué cambia al pagar', () => {
     expect(alPagar(plan('congelada'))).toMatch(/sale de la pausa/)
-    expect(alPagar(plan('en_mora'))).toMatch(/volver a agendar/)
+    expect(alPagar(plan('en_mora'))).toMatch(/no se pausa/)
     expect(alPagar(plan('activa'))).toBeNull()
   })
 })

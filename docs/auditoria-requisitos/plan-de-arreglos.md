@@ -10,7 +10,7 @@ la prueba lleva el ID de su obligación (guarda del punto 5 del método); la fil
 el mismo commit. Lo provisional se deja en un dato o un solo sitio, para que una respuesta de TIMU lo
 cambie sin rehacerlo.
 
-**Hechas**: 1 y 2 (2026-11-30), y 4 y 61 (2026-12-02).
+**Hechas**: 1 y 2 (2026-11-30), 4 y 61 (2026-12-02), y 17 (2026-12-03).
 
 **Los documentos 03 y 04 de TIMU** (2026-11-30) tocan parte del plan; qué, y por qué, en [lo que
 respondió TIMU](respuestas-de-timu.md). Aceptado por el usuario y aplicado el 2026-12-01: parar la 17,

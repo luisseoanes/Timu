@@ -37,7 +37,7 @@ export function PortalCitas() {
       </header>
       {plan.data !== undefined && sinAgendar !== null && (
         <p className="portal-aviso">
-          {sinAgendar} {(plan.data?.estado === 'congelada' || plan.data?.estado === 'en_mora') && <Link to="/portal/pagos">Ir a tus pagos</Link>}
+          {sinAgendar} {plan.data?.estado === 'congelada' && <Link to="/portal/pagos">Ir a tus pagos</Link>}
         </p>
       )}
       <div className="portal-panel">

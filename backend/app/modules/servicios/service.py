@@ -82,9 +82,9 @@ class Elegibilidad:
 def elegibilidad(
     db: Session, familia: Familia, mascota: Mascota | None, tipo: TipoServicioCatalogo
 ) -> Elegibilidad:
-    """Plan vigente, afiliacion activa, cartera al dia, mascota valida, beneficio con cupo y
-    reglas adicionales `servicio.elegibilidad`. Devuelve todos los motivos, no solo el primero,
-    para que quien agenda sepa que resolver.
+    """Plan vigente, afiliacion no congelada (en mora, los dias de gracia, si), mascota valida,
+    beneficio con cupo y reglas adicionales `servicio.elegibilidad`. Devuelve todos los motivos,
+    no solo el primero, para que quien agenda sepa que resolver.
 
     El beneficio y su cupo son los del plan del peludo que recibe el servicio (6.3): cada
     uno tiene el suyo. Sin mascota, se toma el unico peludo del contrato; con varios hay que
@@ -97,10 +97,10 @@ def elegibilidad(
         return Elegibilidad(False, ["La familia no tiene un plan vigente"])
     if contrato.fecha_renovacion < hoy():
         motivos.append(f"El plan vencio el {contrato.fecha_renovacion:%d/%m/%Y} y no se renovo")
+    # Respuesta 47 de TIMU (2026-12-02): en mora (los cinco dias de gracia) la familia conserva
+    # todos los servicios del plan; congelada, no.
     if contrato.estado == EstadoAfiliacion.CONGELADA:
         motivos.append("La afiliacion esta congelada por mora: se reactiva al ponerse al dia")
-    elif contrato.estado == EstadoAfiliacion.EN_MORA:
-        motivos.append("La familia tiene cartera vencida")
     if mascota is not None:
         if mascota.familia_id != familia.id:
             motivos.append("La mascota no pertenece a la familia")

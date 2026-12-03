@@ -704,6 +704,22 @@ async def test_el_equipo_quita_la_foto_de_una_mascota(client, portal, headers, a
     assert resp.status_code == 200 and resp.json()["foto_url"] is None
 
 
+@pytest.mark.obligacion("6.23-02")
+async def test_en_mora_el_portal_deja_agendar(client, db, portal):
+    """Respuesta 47 de TIMU: en los dias de gracia el portal no dice el plan en pausa ni impide
+    agendar. Agregar un peludo sigue sin poderse (valor provisional: TIMU no lo dijo)."""
+    contrato = await db.get(Contrato, portal["contrato_id"])
+    contrato.estado = "en_mora"
+    await db.commit()
+    plan = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()
+    assert plan["motivo_sin_agendar"] is None
+    assert "todos los servicios" in plan["aviso_pausa"]
+    assert "pausa" not in plan["aviso_pausa"].split(".")[0]
+    assert (
+        plan["motivo_sin_alta"] == "Tienes cuotas vencidas: al pagarlas, podrás agregar un peludo."
+    )
+
+
 async def test_el_plan_dice_por_que_no_se_puede_agendar(client, db, portal, monkeypatch):
     """DEU-2: el portal no copia las causas de la elegibilidad del backend."""
     contrato = await db.get(Contrato, portal["contrato_id"])

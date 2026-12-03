@@ -62,17 +62,16 @@ def _motivo_sin_agendar(contrato: Any) -> str | None:
         return "Tu plan venció y no se ha renovado: escríbenos por WhatsApp para renovarlo."
     if contrato.estado == EstadoAfiliacion.CONGELADA:
         return "Tu plan está en pausa por cuotas vencidas: al pagarlas, podrás agendar."
-    if contrato.estado == EstadoAfiliacion.EN_MORA:
-        return "Tienes cuotas vencidas: al pagarlas, podrás agendar."
-    if contrato.estado != EstadoAfiliacion.ACTIVA:
+    if contrato.estado not in (EstadoAfiliacion.ACTIVA, EstadoAfiliacion.EN_MORA):
         return "Escríbenos por WhatsApp para agendar."
     return None
 
 
 def _aviso_pausa(contrato: Any) -> str | None:
-    """Que sigue disponible con cuotas vencidas, dicho de frente (R4-CIE-02). Valor provisional
-    del 2026-11-21, el comportamiento de hoy: no se agenda ni se agrega un peludo, y la
-    orientacion virtual sigue. Lo confirma TIMU (docs/pendientes-externos.md)."""
+    """Que sigue disponible con cuotas vencidas, dicho de frente (R4-CIE-02). En mora, los dias de
+    gracia de la respuesta 47 de TIMU: todo el plan, salvo agregar un peludo (provisional: TIMU no
+    lo dijo). En pausa no se agenda ni se agrega un peludo, y la orientacion virtual sigue
+    (provisional; preguntado a TIMU el 2026-12-03, docs/pendientes-externos.md)."""
     if contrato.estado == EstadoAfiliacion.CONGELADA:
         return (
             "Mientras el plan esté en pausa no se pueden agendar servicios ni agregar peludos. "
@@ -80,8 +79,8 @@ def _aviso_pausa(contrato: Any) -> str | None:
         )
     if contrato.estado == EstadoAfiliacion.EN_MORA:
         return (
-            "Mientras tengas cuotas vencidas no se pueden agendar servicios ni agregar peludos. "
-            "Sí puedes hablar con un veterinario."
+            "Tienes cuotas vencidas, y mientras tanto sigues con todos los servicios del plan, "
+            "salvo agregar peludos. Págalas pronto para que tu plan no quede en pausa."
         )
     return None
 

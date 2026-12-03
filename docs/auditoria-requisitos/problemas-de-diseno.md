@@ -190,8 +190,8 @@ suyos o amplía los que ya están.
    - **Hecho el 2026-12-03** (unidad 17): congelada sigue emitiendo, y 6.2-06 pasa de Contradice a
      Parcial (queda la espera de la 48). Las reglas de TIMU (en mora el día 1, congelada el 6,
      cancelada sola el 30 por `cartera.cancelar`), la migración de las sembradas sin pisar lo editado y
-     los avisos reordenados: 6.23-04 cumple. Quedan 6.23-02 (los días de gracia con acceso, en la
-     misma unidad) y 6.2-05 (lo agendado, unidad 18).
+     los avisos reordenados, y los días de gracia con acceso a todo: 6.23-02 y 6.23-04 cumplen. Queda
+     6.2-05 (lo agendado, unidad 18).
 6. **La renovación es solo una fecha.** Renovar mueve `fecha_renovacion` un año y nada más: no
    aplica ninguna regla, no actualiza el precio, no deja un registro que se vea y no cierra su
    tarea. El precio, en cambio, se vuelve a cotizar con la lista del día cada vez que entra o sale

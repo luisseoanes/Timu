@@ -19,7 +19,8 @@ describe('los pagos dichos a la familia', () => {
     const vencida = { estado: 'pendiente', dias_mora: 10 } as CuotaRead
     const plan = (estado: string) => ({ estado }) as PlanPortal
     expect(avisoPagoParcial(plan('congelada'), [vencida, vencida])).toMatch(/sigue en pausa hasta que pagues todas/)
-    expect(avisoPagoParcial(plan('en_mora'), [vencida, vencida])).toMatch(/sin poder agendar/)
+    // En mora (los días de gracia) se agenda igual: lo que cambia es que el plan puede pausarse.
+    expect(avisoPagoParcial(plan('en_mora'), [vencida, vencida])).toMatch(/las demás siguen vencidas/)
     // Con una sola vencida, pagarla sí lo cambia; y al día no hay pausa que explicar.
     expect(avisoPagoParcial(plan('congelada'), [vencida, { estado: 'pendiente', dias_mora: 0 } as CuotaRead])).toBeNull()
     expect(avisoPagoParcial(plan('activa'), [vencida, vencida])).toBeNull()

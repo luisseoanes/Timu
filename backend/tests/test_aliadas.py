@@ -158,14 +158,23 @@ async def test_la_bandeja_dice_de_quien_es_cada_remision_y_cuantas_hay(
     assert de_otra.json()["todas"] == 0
 
 
-async def test_no_se_remite_con_cartera_en_mora(client, db, headers, escenario):
+@pytest.mark.obligacion("6.23-02")
+async def test_en_mora_se_remite_y_congelada_no(client, db, headers, escenario):
+    """Respuesta 47 de TIMU: en los dias de gracia la familia conserva todo el plan, tambien la
+    clinica aliada; congelada, no."""
     from app.modules.cartera.models import Contrato
 
     contrato = await db.get(Contrato, escenario["contrato_id"])
     contrato.estado = "en_mora"
     await db.commit()
     resp = await _remitir(client, headers, escenario)
-    assert resp.status_code == 422 and "cartera" in resp.json()["detail"]
+    assert resp.status_code == 201, resp.text
+
+    contrato = await db.get(Contrato, escenario["contrato_id"])
+    contrato.estado = "congelada"
+    await db.commit()
+    resp = await _remitir(client, headers, escenario, motivo="Radiografia de control")
+    assert resp.status_code == 422 and "congelada" in resp.json()["detail"]
 
 
 @pytest.mark.obligacion("6.22-05")

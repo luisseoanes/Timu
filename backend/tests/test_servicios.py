@@ -146,6 +146,18 @@ async def test_elegibilidad_explica_los_motivos(client: AsyncClient, db, headers
     assert "congelada por mora" in agendar.json()["detail"]
 
 
+@pytest.mark.obligacion("6.23-02")
+async def test_en_los_dias_de_gracia_se_agenda(client: AsyncClient, db, headers, agenda):
+    """Respuesta 47 de TIMU (2026-12-02): del dia 1 al 5 despues del corte la familia esta en
+    mora y conserva el acceso a todos los servicios del plan."""
+    familia, contrato = await fabricas.afiliada(db, hoy(), telefono="+573109998866")
+    contrato.estado = "en_mora"
+    en_mora = ids(familia)
+    await db.commit()
+    agendar = await _agendar(client, headers, en_mora)
+    assert agendar.status_code == 201, agendar.text
+
+
 async def test_cupo_del_beneficio(client: AsyncClient, db, headers, agenda):
     p = await db.run_sync(
         fabricas.plan,

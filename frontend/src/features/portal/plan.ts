@@ -29,7 +29,8 @@ export function frase(p: PlanPortal | null, cuotasVencidas: number | null): stri
     case 'activa':
       return `Tu plan está al día. Se renueva el ${fechaDicha(p.fecha_renovacion)}.`
     case 'en_mora':
-      return 'Tienes cuotas vencidas. Ponte al día para seguir agendando visitas.'
+      // Respuesta 47 de TIMU: en los días de gracia la familia conserva todo el plan.
+      return 'Tienes cuotas vencidas. Mientras tanto sigues con todos los servicios del plan; págalas para que no se pause.'
     case 'congelada':
       if (cuotasVencidas === null) {
         return `Tus cuotas vencidas pausaron el plan. Al pagar, ${peludos(p)} ${p.mascotas.length === 1 ? 'recupera sus' : 'recuperan sus'} beneficios.`
@@ -86,7 +87,7 @@ export function planesDe(p: PlanPortal): { nombre: string; color: ColorPlan; mas
 
 /** Lo que dice la línea cuando no hay nada después de hoy. */
 export function finDeLinea(p: PlanPortal | null | undefined, peludo?: string): string {
-  const pausado = p?.estado === 'congelada' || p?.estado === 'en_mora'
+  const pausado = p?.estado === 'congelada'
   // La línea de un peludo no lleva cuotas (son de la familia): no se le prometen.
   if (peludo) {
     return pausado
@@ -101,6 +102,6 @@ export function finDeLinea(p: PlanPortal | null | undefined, peludo?: string): s
 /** Junto al saldo: qué cambia al pagar lo vencido. */
 export function alPagar(p: PlanPortal | null | undefined): string | null {
   if (p?.estado === 'congelada') return 'Al pagar lo vencido, tu plan sale de la pausa y puedes volver a agendar.'
-  if (p?.estado === 'en_mora') return 'Al pagar lo vencido, puedes volver a agendar.'
+  if (p?.estado === 'en_mora') return 'Al pagar lo vencido, tu plan no se pausa.'
   return null
 }
