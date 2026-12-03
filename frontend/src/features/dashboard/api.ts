@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { api } from '@/api/client'
 import type {
+  ConexionWhatsApp,
   ContratoListado,
   ConversacionRead,
   DatosTimuRead,
@@ -186,17 +187,19 @@ export function useComercialHoy(habilitado: boolean) {
 }
 
 /** Lo que falta configurar (el Inicio del administrador): las plantillas que citan las reglas y no
- * están aprobadas, los Datos de TIMU y los usuarios inactivos. Mismas claves que Administración. */
+ * están aprobadas, los Datos de TIMU, los usuarios inactivos y el saldo de WhatsApp en 360dialog.
+ * Mismas claves que Administración. */
 export function useLoQueFalta() {
   return useQuery({
     queryKey: ['dashboard', 'configuracion'],
     queryFn: async () => {
-      const [plantillas, datos, usuarios] = await Promise.all([
+      const [plantillas, datos, usuarios, whatsapp] = await Promise.all([
         api.get<PlantillaFaltante[]>('/reglas/plantillas-faltantes').then((r) => r.data),
         api.get<DatosTimuRead>('/institucional').then((r) => r.data),
         api.get<RecuentosUsuarios>('/auth/usuarios/recuentos').then((r) => r.data),
+        api.get<ConexionWhatsApp>('/comunicaciones/whatsapp').then((r) => r.data),
       ])
-      return { plantillas, datos, usuarios }
+      return { plantillas, datos, usuarios, whatsapp }
     },
   })
 }

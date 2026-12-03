@@ -408,6 +408,22 @@ describe('Inicio del administrador', () => {
     expect(document.querySelectorAll('.inicio-config .btn-suave')).toHaveLength(5)
   })
 
+  it('avisa cuando se acabó el saldo de WhatsApp, que no se arregla dentro de la plataforma', async () => {
+    server.use(
+      http.get(`${API}/reglas/plantillas-faltantes`, () => HttpResponse.json([])),
+      http.get(`${API}/institucional`, () => HttpResponse.json(DATOS_COMPLETOS)),
+      http.get(`${API}/auth/usuarios/recuentos`, () => HttpResponse.json({ equipo: 6, aliadas: 1, familias: 2, inactivos: 0 })),
+      http.get(`${API}/comunicaciones/whatsapp`, () =>
+        HttpResponse.json({ conectado: true, pruebas: false, sin_saldo_desde: '2026-12-03T14:00:00Z', sin_enviar: 12 }),
+      ),
+    )
+    renderizar(<DashboardPage />)
+    expect(await screen.findByText('Se acabó el saldo de WhatsApp: 12 mensajes no salieron')).toBeInTheDocument()
+    expect(screen.getByText(/se recarga en la cuenta de 360dialog/)).toBeInTheDocument()
+    // Se resuelve fuera de la plataforma: no lleva un botón que no lleve a ningún sitio.
+    expect(document.querySelectorAll('.inicio-config .btn-suave')).toHaveLength(0)
+  })
+
   it('con todo configurado lo dice', async () => {
     server.use(
       http.get(`${API}/reglas/plantillas-faltantes`, () => HttpResponse.json([])),

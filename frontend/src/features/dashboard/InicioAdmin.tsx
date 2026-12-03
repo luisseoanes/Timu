@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 
 import { Consulta } from '@/components/Consulta'
 import { Icono } from '@/components/Icono'
+import { fechaHora } from '@/lib/formato'
 import type { DatosTimuRead, PlantillaFaltante } from '@/types'
 
 import { useLoQueFalta } from './api'
@@ -23,8 +24,9 @@ interface Pendiente {
   bloquea: boolean
   titulo: string
   detalle?: string
-  /** A dónde lleva, dentro de Administración (`pestana` y lo que la pestaña necesita). */
-  accion: { texto: string; destino: Record<string, string> }
+  /** A dónde lleva, dentro de Administración (`pestana` y lo que la pestaña necesita). Sin ella,
+   * se resuelve fuera de la plataforma. */
+  accion?: { texto: string; destino: Record<string, string> }
 }
 
 function lista(cosas: string[]): string {
@@ -48,10 +50,21 @@ export function InicioAdmin() {
           Lo que falta configurar
         </h2>
         <Consulta consulta={falta} cargando="Revisando la configuración…" error="No fue posible revisar la configuración.">
-          {({ plantillas, datos, usuarios }) => {
+          {({ plantillas, datos, usuarios, whatsapp }) => {
             // La que falta del todo se registra (la ventana sale con su código y su nombre); la que
             // ya está espera a que Meta la apruebe.
-            const pendientes: Pendiente[] = plantillas.map((p): Pendiente => ({
+            const pendientes: Pendiente[] = []
+            // A cero, 360dialog detiene todo lo que sale, también los avisos de la operación
+            // (unidad 63). Se recarga en su cuenta, no aquí: va primero y sin botón.
+            if (whatsapp.sin_saldo_desde) {
+              pendientes.push({
+                clave: 'saldo-whatsapp',
+                bloquea: true,
+                titulo: `Se acabó el saldo de WhatsApp: ${whatsapp.sin_enviar === 1 ? '1 mensaje no salió' : `${whatsapp.sin_enviar} mensajes no salieron`}`,
+                detalle: `Desde el ${fechaHora(whatsapp.sin_saldo_desde)} no sale ningún mensaje, tampoco los avisos. El saldo se recarga en la cuenta de 360dialog (Funds); conviene dejar activa la recarga automática.`,
+              })
+            }
+            pendientes.push(...plantillas.map((p): Pendiente => ({
               clave: p.codigo,
               bloquea: true,
               titulo: p.registrada
@@ -61,7 +74,7 @@ export function InicioAdmin() {
               accion: p.registrada
                 ? { texto: 'Ver las plantillas', destino: { pestana: 'plantillas' } }
                 : { texto: 'Registrarla', destino: { pestana: 'plantillas', nueva: p.codigo, titulo: p.titulo } },
-            }))
+            })))
             const vacios = DATOS_NECESARIOS.filter(([campo]) => !datos[campo]).map(([, nombre]) => nombre)
             if (vacios.length > 0) {
               pendientes.push({
@@ -95,9 +108,11 @@ export function InicioAdmin() {
                       <strong>{p.titulo}</strong>
                       {p.detalle && <span>{p.detalle}</span>}
                     </div>
-                    <Link className="btn btn-suave" to={`/panel/admin?${new URLSearchParams(p.accion.destino)}`}>
-                      {p.accion.texto}
-                    </Link>
+                    {p.accion && (
+                      <Link className="btn btn-suave" to={`/panel/admin?${new URLSearchParams(p.accion.destino)}`}>
+                        {p.accion.texto}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
