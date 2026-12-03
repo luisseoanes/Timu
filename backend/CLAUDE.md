@@ -206,6 +206,8 @@ servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, 
 - Para ver que una prueba de RLS falla sin el arreglo, quita la matriz **y** la migración: la base de
   pruebas se crea con las migraciones, y con la migración puesta la prueba sigue pasando.
 - Dentro de una prueba todo comparte `created_at`: se comparan conjuntos, no órdenes por fecha.
+- Mientras corre la suite con cobertura no se edita `app/`: el informe lee los ficheros al terminar y
+  mide otro código. Las pruebas y la documentación sí se pueden tocar.
 - Tras `await db.commit()`, o tras una petición de la prueba que falla (4xx), los objetos ORM
   caducan (`MissingGreenlet`): guarda los ids antes.
 - Una fila con estado avanzado se inserta ya en él: el trigger de transiciones solo valida `UPDATE`.

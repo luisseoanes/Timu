@@ -1,8 +1,8 @@
 # Alcance adicional: lo que TIMU pide fuera del documento
 
 Lo que TIMU describió en el documento 03 (2026-11-30) y no está en el [documento de
-requerimientos](documento-requerimientos-funcionales.md), la única fuente de verdad de lo que hay que
-construir. El usuario decidió el 2026-12-01 **hacerlo sin costo**, y así se le dijo a TIMU ese día.
+requerimientos](documento-requerimientos-funcionales.md), la fuente de verdad de lo que hay que
+construir junto con lo que TIMU responde a nuestras preguntas. El usuario decidió el 2026-12-01 **hacerlo sin costo**, y así se le dijo a TIMU ese día.
 
 **Las reglas**, las mismas que se le dijeron a TIMU:
 

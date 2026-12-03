@@ -17,9 +17,11 @@ en `entregas-timu/recibidos/` (fuera de git, en la máquina del equipo).
    expresamente sigue preguntado.
 2. **El documento 03 no amplía el alcance.** Sus partes I y II describen «el funcionamiento actual»; las
    oportunidades de la III «no representan funcionalidades aprobadas ni compromisos de implementación
-   hasta que se validen con TIMU y el equipo de desarrollo» (IV, 3). La única fuente de verdad de lo
-   que hay que construir sigue siendo el [documento de
-   requerimientos](../documento-requerimientos-funcionales.md): por eso ningún veredicto cambia.
+   hasta que se validen con TIMU y el equipo de desarrollo» (IV, 3). Por eso, al recibirlo, ningún
+   veredicto cambió. **Las respuestas a nuestras preguntas sí son fuente de verdad** (decidido con el
+   usuario el 2026-12-02), junto con el [documento de
+   requerimientos](../documento-requerimientos-funcionales.md): precisan o cambian lo que pide y mandan
+   sobre lo provisional y lo decidido sin ellas, como las 47 a 51 (abajo).
 3. **Que TIMU trabaje así hoy no dice que la plataforma deba hacerlo igual.** Donde el documento 03
    choca con un valor provisional, el valor sigue **PENDIENTE** en [pendientes
    externos](../pendientes-externos.md) hasta que se informe que TIMU da ese por oficial.

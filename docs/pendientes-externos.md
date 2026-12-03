@@ -7,7 +7,8 @@ se puede resolver desde el repositorio. Se tacha cuando se resuelve.
 Lo que falta **dentro** del código está en [lo que falta en el código](pendiente-en-el-codigo.md);
 cómo funciona cada integración, en
 [integraciones](integraciones.md). Los requisitos se citan por su número en el [documento de
-requerimientos](documento-requerimientos-funcionales.md), la única fuente de verdad.
+requerimientos](documento-requerimientos-funcionales.md), la fuente de verdad junto con lo que TIMU responde
+a nuestras preguntas.
 
 Lo que TIMU tiene que hacer para cada integración (Meta, Wompi, Google, Workspace, el dominio) está
 paso a paso en el documento para la cliente, [integraciones para TIMU](integraciones-timu.md); las

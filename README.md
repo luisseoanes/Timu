@@ -22,7 +22,7 @@ registro en línea con pago (`/afiliacion`), las encuestas y la verificación de
 | Tareas programadas | Celery + Redis (`worker` ejecuta, `beat` programa) |
 | Adjuntos | S3 compatible (SeaweedFS en desarrollo), siempre con URL firmada |
 | Sesión | Cookies httpOnly: acceso corto y renovación que rota en cada uso |
-| WhatsApp | Meta Cloud API oficial, con el número actual de TIMU |
+| WhatsApp | Cloud API de Meta, hoy directa; se pasa a 360dialog, socio de Meta, con el número actual de TIMU en la app y en la plataforma (elegido por TIMU el 2026-12-02; conector pendiente) |
 | Pagos | Wompi (webhooks firmados para la conciliación) |
 | Correo | Google Workspace de TIMU, por SMTP |
 | Rutas | Google OR-Tools + Google Maps Platform |
@@ -158,7 +158,7 @@ infra/carga/       escenario de k6 de la prueba de carga
 | Documento | Contenido |
 |---|---|
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Cómo se escriben los commits, cómo se trabaja sobre `main` y cómo salen las versiones |
-| [docs/documento-requerimientos-funcionales.md](docs/documento-requerimientos-funcionales.md) | Lo que TIMU pidió, copia literal del PDF y única fuente de verdad: los requisitos que cita el código (6.10, Sección 8…) |
+| [docs/documento-requerimientos-funcionales.md](docs/documento-requerimientos-funcionales.md) | Lo que TIMU pidió, copia literal del PDF y fuente de verdad, con lo que TIMU responde a nuestras preguntas: los requisitos que cita el código (6.10, Sección 8…) |
 | [docs/propuesta-timu-puntos-15-19.md](docs/propuesta-timu-puntos-15-19.md) | Contrato funcional: la propuesta que responde a ese documento (secciones A a E) |
 | [docs/pendiente-en-el-codigo.md](docs/pendiente-en-el-codigo.md) | Lo que falta en el código, con el requisito que lo pide: el trabajo concreto ya identificado (el mapa completo de lo que no cumple es la auditoría) |
 | [docs/auditoria-requisitos/](docs/auditoria-requisitos/README.md) | Auditoría de cumplimiento del documento de requerimientos (del 2026-11-24 al 2026-11-29, cerrada: 505 obligaciones y 16 problemas de diseño, [decididos](docs/auditoria-requisitos/problemas-de-diseno.md) el 2026-11-30, con su [plan de arreglos](docs/auditoria-requisitos/plan-de-arreglos.md)): cada obligación con su veredicto y su evidencia, por bloques, el anexo de lo prometido las [preguntas para TIMU](docs/auditoria-requisitos/preguntas-para-timu.md) y [lo que respondió](docs/auditoria-requisitos/respuestas-de-timu.md) |

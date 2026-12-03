@@ -7,10 +7,13 @@ dos lados (un schema nuevo, una regla de sesión) lee los dos.
 
 ## Qué es este repositorio
 
-TIMU, plataforma de gestión veterinaria por afiliación. **La única fuente de verdad de lo que hay que
+TIMU, plataforma de gestión veterinaria por afiliación. **La fuente de verdad de lo que hay que
 construir es el [documento de requerimientos](docs/documento-requerimientos-funcionales.md)**, copia
 literal del PDF de TIMU, que no se edita; la
-[propuesta](docs/propuesta-timu-puntos-15-19.md) le responde.
+[propuesta](docs/propuesta-timu-puntos-15-19.md) le responde. **Lo que TIMU responde a nuestras
+preguntas también es fuente de verdad** (decidido con el usuario el 2026-12-02): precisa o cambia lo que
+pide el documento y manda sobre lo provisional y lo decidido sin ella. Lo que propone como mejora (la
+parte III de su documento 03) no es alcance aprobado hasta acordarlo.
 
 - **Cómo se citan.** Un requisito (`6.10`) o una sección por número (`Sección 8`): el documento de
   requerimientos (la propuesta repite los `6.x` en su tabla B y los números 15 a 19 porque responde a
@@ -30,11 +33,14 @@ literal del PDF de TIMU, que no se edita; la
   su README tiene el método y el recuento, y aparte están los [problemas de diseño con sus
   decisiones](docs/auditoria-requisitos/problemas-de-diseno.md) (tomadas el 2026-11-30), las [preguntas
   para TIMU](docs/auditoria-requisitos/preguntas-para-timu.md), enviadas ese día, y [lo que
-  respondió](docs/auditoria-requisitos/respuestas-de-timu.md) (documentos 03 y 04: cómo trabaja hoy;
-  sus oportunidades de mejora no son alcance aprobado). Se arregla por
+  respondió](docs/auditoria-requisitos/respuestas-de-timu.md) (los documentos 03 y 04 y las respuestas
+  que van llegando). Se arregla por
   unidades ([plan](docs/auditoria-requisitos/plan-de-arreglos.md)): antes de una se lee la decisión de
   su problema, y en el mismo commit cambian la fila y el recuento. Al arreglar, cada obligación queda
   atada a la prueba que lleva su ID (punto 5 de su método).
+- **Una fila que deja de cumplir** (también a Decidido, que no cuenta como cumplida) cambia en el mismo
+  commit: sus marcas pasan a `parte=`, se corrigen las filas que la cuentan (B, 2-xx, 5-xx) y, si
+  queda abierta, entra en la lista «Obligaciones:» de un problema o en la tanda 17.
 - **Lo que se le dice a TIMU se comprueba antes**: un documento, una respuesta o una promesa a la
   cliente no afirma nada de la plataforma sin su `fichero:línea` o su prueba, y lo que aún no existe
   se dice como pendiente (problema de diseño 16 de la auditoría).
@@ -42,6 +48,8 @@ literal del PDF de TIMU, que no se edita; la
   respondió](docs/auditoria-requisitos/respuestas-de-timu.md): su obligación, el valor en pendientes
   externos (que sigue pendiente hasta que TIMU lo dé por oficial), la decisión de su problema de diseño,
   y una fila en lo que falta en el código.
+- **Lo que TIMU manda con nombres de personas** se cita por su función en lo que va en git: el
+  repositorio es público. El texto literal se queda en `entregas-timu/`.
 - **Lo que TIMU pide fuera del documento se hace sin costo** (2026-12-01), y no se construye sin acordar
   antes qué incluye: [`docs/alcance-adicional.md`](docs/alcance-adicional.md).
 - **Diseño.** El frontend se rediseñó con la marca real de TIMU por unidades (`R0-…` a `R4-…`, en la
