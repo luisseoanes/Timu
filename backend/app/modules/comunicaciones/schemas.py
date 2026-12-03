@@ -27,6 +27,9 @@ class PlantillaCreate(BaseModel):
     categoria: Literal["utility", "marketing", "authentication"] = "utility"
     cuerpo: str = Field(min_length=1, max_length=1024)
     variables: list[str] = Field(default_factory=list, description="Nombre de cada {{n}}")
+    ejemplos: list[str] = Field(
+        default_factory=list, description="Un ejemplo por variable, que Meta pide para revisarla"
+    )
 
     @model_validator(mode="after")
     def _variables_coinciden(self) -> "PlantillaCreate":
@@ -35,6 +38,8 @@ class PlantillaCreate(BaseModel):
         usadas = {int(n) for n in re.findall(r"\{\{(\d+)\}\}", self.cuerpo)}
         if usadas != set(range(1, len(self.variables) + 1)):
             raise ValueError("El cuerpo debe usar {{1}}..{{n}}, una por cada variable declarada")
+        if self.ejemplos and len(self.ejemplos) != len(self.variables):
+            raise ValueError("Va un ejemplo por cada variable, en el mismo orden")
         return self
 
 
@@ -56,6 +61,15 @@ class PlantillaRead(BaseModel):
     variables: list[str]
     estado_aprobacion: str
     activa: bool
+    ejemplos: list[str]
+    motivo_rechazo: str | None
+
+
+class ConexionWhatsApp(BaseModel):
+    """Si la plataforma esta conectada a 360dialog: con conexion, Meta trae la aprobacion."""
+
+    conectado: bool
+    pruebas: bool
 
 
 class EnvioPlantilla(BaseModel):

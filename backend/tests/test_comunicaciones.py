@@ -151,6 +151,163 @@ async def test_no_se_activa_sin_aprobacion(client: AsyncClient, headers):
     assert resp.status_code == 422
 
 
+class MetaFalso:
+    """Sustituye al cliente de 360dialog en lo que toca a las plantillas."""
+
+    configurado = True
+
+    def __init__(self, remotas: list[dict] | None = None) -> None:
+        self.creadas: list[tuple] = []
+        self.editadas: list[tuple] = []
+        self.remotas = remotas or []
+
+    def crear_plantilla(self, nombre, idioma, categoria, componentes) -> str:
+        self.creadas.append((nombre, idioma, categoria, componentes))
+        return "meta-1"
+
+    def editar_plantilla(self, id_meta, componentes) -> None:
+        self.editadas.append((id_meta, componentes))
+
+    def listar_plantillas(self) -> list[dict]:
+        return self.remotas
+
+
+async def _borrador(client, headers, ejemplos=("Ana Ruiz", "$45.000")) -> dict:
+    creada = await client.post(
+        "/api/v1/comunicaciones/plantillas",
+        json={
+            "nombre": "recordatorio_pago",
+            "cuerpo": "Hola {{1}}, tu cuota de {{2}} vence pronto.",
+            "variables": ["titular", "valor"],
+            "ejemplos": list(ejemplos),
+        },
+        headers=headers,
+    )
+    assert creada.status_code == 201, creada.text
+    return creada.json()
+
+
+@pytest.mark.obligacion("6.19-07")
+@pytest.mark.obligacion("I-11", parte="el registro por la API de 360dialog")
+async def test_enviar_a_meta_crea_la_primera_version_y_edita_las_siguientes(
+    client: AsyncClient, db, headers, monkeypatch
+):
+    """Meta guarda un texto por nombre e idioma: la primera version se crea y cada version nueva
+    edita esa misma plantilla, que vuelve a revision."""
+    meta = MetaFalso()
+    monkeypatch.setattr(service, "WhatsAppClient", lambda: meta)
+    v1 = await _borrador(client, headers)
+    enviada = await client.post(
+        f"/api/v1/comunicaciones/plantillas/{v1['id']}/meta", headers=headers
+    )
+    assert enviada.status_code == 200, enviada.text
+    assert enviada.json()["estado_aprobacion"] == "enviada"
+    assert meta.creadas == [
+        (
+            "recordatorio_pago",
+            "es",
+            "UTILITY",
+            [
+                {
+                    "type": "BODY",
+                    "text": "Hola {{1}}, tu cuota de {{2}} vence pronto.",
+                    "example": {"body_text": [["Ana Ruiz", "$45.000"]]},
+                }
+            ],
+        )
+    ]
+    v2 = await _borrador(client, headers)
+    await client.post(f"/api/v1/comunicaciones/plantillas/{v2['id']}/meta", headers=headers)
+    assert [e[0] for e in meta.editadas] == ["meta-1"]
+    # Una ya enviada no se vuelve a enviar.
+    otra_vez = await client.post(
+        f"/api/v1/comunicaciones/plantillas/{v2['id']}/meta", headers=headers
+    )
+    assert otra_vez.status_code == 422
+
+
+async def test_sin_el_ejemplo_de_cada_variable_no_se_envia_a_meta(
+    client: AsyncClient, headers, monkeypatch
+):
+    """Meta pide un ejemplo por variable para revisar el texto."""
+    monkeypatch.setattr(service, "WhatsAppClient", lambda: MetaFalso())
+    borrador = await _borrador(client, headers, ejemplos=())
+    resp = await client.post(
+        f"/api/v1/comunicaciones/plantillas/{borrador['id']}/meta", headers=headers
+    )
+    assert resp.status_code == 422 and "ejemplo" in resp.json()["detail"]
+
+
+@pytest.mark.obligacion("6.19-07")
+async def test_sincronizar_trae_de_meta_la_aprobacion_el_rechazo_y_la_pausa(
+    client: AsyncClient, db, headers, monkeypatch
+):
+    """Lo que Meta decide llega solo: aprobada pasa a enviarse, rechazada guarda el motivo, y una
+    pausada por su calidad deja de enviarse (antes la plataforma no se enteraba)."""
+    meta = MetaFalso()
+    monkeypatch.setattr(service, "WhatsAppClient", lambda: meta)
+    v1 = await _borrador(client, headers)
+    await client.post(f"/api/v1/comunicaciones/plantillas/{v1['id']}/meta", headers=headers)
+
+    def remota(status: str, **extra) -> list[dict]:
+        return [
+            {
+                "name": "recordatorio_pago",
+                "language": "es",
+                "id": "meta-1",
+                "status": status,
+                **extra,
+            }
+        ]
+
+    async def estado() -> tuple[str, bool, str | None]:
+        todas = (await client.get("/api/v1/comunicaciones/plantillas", headers=headers)).json()
+        p = todas[0]
+        return p["estado_aprobacion"], p["activa"], p["motivo_rechazo"]
+
+    meta.remotas = remota("PENDING")
+    await client.post("/api/v1/comunicaciones/plantillas/sincronizar", headers=headers)
+    assert await estado() == ("enviada", False, None)
+    meta.remotas = remota("APPROVED")
+    sincronizadas = await client.post(
+        "/api/v1/comunicaciones/plantillas/sincronizar", headers=headers
+    )
+    assert sincronizadas.json() == {"actualizadas": 1}
+    assert await estado() == ("aprobada", True, None)
+    meta.remotas = remota("PAUSED")
+    await client.post("/api/v1/comunicaciones/plantillas/sincronizar", headers=headers)
+    assert await estado() == ("pausada", False, None)
+
+    # Una version nueva enviada y rechazada guarda el motivo; un borrador posterior no se toca.
+    v2 = await _borrador(client, headers)
+    await client.post(f"/api/v1/comunicaciones/plantillas/{v2['id']}/meta", headers=headers)
+    await _borrador(client, headers)
+    meta.remotas = remota("REJECTED", rejected_reason="INVALID_FORMAT")
+    await client.post("/api/v1/comunicaciones/plantillas/sincronizar", headers=headers)
+    todas = (await client.get("/api/v1/comunicaciones/plantillas", headers=headers)).json()
+    assert [(p["version"], p["estado_aprobacion"], p["motivo_rechazo"]) for p in todas] == [
+        (3, "borrador", None),
+        (2, "rechazada", "INVALID_FORMAT"),
+        (1, "pausada", None),
+    ]
+
+
+@pytest.mark.obligacion("6.19-07")
+async def test_con_whatsapp_conectado_la_aprobacion_la_trae_meta(
+    client: AsyncClient, headers, monkeypatch
+):
+    monkeypatch.setattr(service, "WhatsAppClient", lambda: MetaFalso())
+    borrador = await _borrador(client, headers)
+    resp = await client.patch(
+        f"/api/v1/comunicaciones/plantillas/{borrador['id']}/estado",
+        json={"estado_aprobacion": "aprobada"},
+        headers=headers,
+    )
+    assert resp.status_code == 422 and "Meta" in resp.json()["detail"]
+    conexion = await client.get("/api/v1/comunicaciones/whatsapp", headers=headers)
+    assert conexion.json() == {"conectado": True, "pruebas": False}
+
+
 async def test_variables_deben_coincidir_con_el_cuerpo(client: AsyncClient, headers):
     resp = await client.post(
         "/api/v1/comunicaciones/plantillas",

@@ -172,6 +172,7 @@ ESQUEMAS = [
     "PeludoRegistroRead",
     "RegistroRead",
     "ResultadoRegistro",
+    "ConexionWhatsApp",
 ]
 # Nombres de schema repetidos entre modulos: se exponen con un nombre propio.
 ALIAS = {

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_, select
 
 from app.api.deps import DbSession, requiere
+from app.core.config import settings
 from app.core.enums import Rol
 from app.core.tiempo import ZONA_NEGOCIO
 from app.modules.comunicaciones import service
@@ -15,6 +16,7 @@ from app.modules.comunicaciones.models import BajaComunicaciones, Mensaje, Plant
 from app.modules.comunicaciones.schemas import (
     BajaCreate,
     BajaRead,
+    ConexionWhatsApp,
     EnvioPlantilla,
     EnvioTexto,
     MensajeRead,
@@ -64,7 +66,27 @@ async def cambiar_estado_plantilla(
     db: DbSession, plantilla_id: UUID, data: PlantillaEstado
 ) -> PlantillaWhatsApp:
     return await db.run_sync(
-        service.cambiar_estado_plantilla, plantilla_id, data.estado_aprobacion, data.activa
+        service.cambiar_estado_a_mano, plantilla_id, data.estado_aprobacion, data.activa
+    )
+
+
+@router.post("/plantillas/{plantilla_id}/meta", response_model=PlantillaRead, dependencies=[ADMIN])
+async def enviar_plantilla_a_meta(db: DbSession, plantilla_id: UUID) -> PlantillaWhatsApp:
+    """Unidad 63: la manda a revision en Meta por 360dialog."""
+    return await db.run_sync(service.enviar_a_meta, plantilla_id)
+
+
+@router.post("/plantillas/sincronizar", dependencies=[ADMIN])
+async def sincronizar_plantillas(db: DbSession) -> dict[str, int]:
+    """Trae de Meta el estado de cada plantilla (tambien lo hace el beat cada hora)."""
+    return {"actualizadas": await db.run_sync(service.sincronizar_plantillas)}
+
+
+@router.get("/whatsapp", response_model=ConexionWhatsApp, dependencies=[ADMIN_COMERCIAL_Y_ATENCION])
+async def conexion_whatsapp() -> ConexionWhatsApp:
+    """Si hay conexion con 360dialog: con ella, la aprobacion de las plantillas la trae Meta."""
+    return ConexionWhatsApp(
+        conectado=service.WhatsAppClient().configurado, pruebas=settings.WHATSAPP_PRUEBAS
     )
 
 

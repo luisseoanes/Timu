@@ -11,6 +11,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -110,6 +111,13 @@ class PlantillaWhatsApp(Base, UUIDMixin, TimestampMixin):
         EnumDb(EstadoAprobacionPlantilla), default="borrador"
     )
     activa: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Unidad 63: la plantilla en Meta (una por nombre e idioma; cada version nueva la edita), el
+    # motivo con que la rechaza y un ejemplo por variable, que Meta pide para revisarla.
+    id_externo: Mapped[str | None] = mapped_column(String(64))
+    motivo_rechazo: Mapped[str | None] = mapped_column(Text)
+    ejemplos: Mapped[list[str]] = mapped_column(
+        JSONTipo, default=list, server_default=text("'[]'::jsonb")
+    )
 
 
 class ConversacionWhatsApp(Base, UUIDMixin, TimestampMixin):

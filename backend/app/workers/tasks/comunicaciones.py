@@ -64,6 +64,14 @@ def procesar_evento_whatsapp(payload: dict[str, Any]) -> dict[str, int]:
         return service.procesar_evento_whatsapp(db, payload)
 
 
+@celery_app.task(name="comunicaciones.sincronizar_plantillas")
+def sincronizar_plantillas() -> dict[str, int]:
+    """Unidad 63: trae de Meta el estado de cada plantilla (aprobada, rechazada, pausada por su
+    calidad). Sin conexion con 360dialog no hace nada. Solo lee de Meta: sin efectos fuera."""
+    with sesion_worker() as db:
+        return {"actualizadas": service.sincronizar_plantillas(db)}
+
+
 @celery_app.task(name="comunicaciones.reencolar_pendientes")
 def reencolar_pendientes() -> dict[str, int]:
     """Barrido: mensajes encolados cuya tarea se perdio (p. ej. un worker que murio a

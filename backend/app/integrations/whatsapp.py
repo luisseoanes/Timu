@@ -73,11 +73,20 @@ class WhatsAppClient:
     def configurado(self) -> bool:
         return bool(settings.WHATSAPP_API_KEY)
 
-    def _llamar(self, ruta: str, payload: dict[str, Any]) -> httpx.Response:
+    def _llamar(
+        self,
+        ruta: str,
+        payload: dict[str, Any] | None = None,
+        *,
+        metodo: str = "POST",
+        params: dict[str, Any] | None = None,
+    ) -> httpx.Response:
         headers = {"D360-API-KEY": settings.WHATSAPP_API_KEY}
         try:
             with httpx.Client(timeout=self._timeout) as client:
-                resp = client.post(f"{self._raiz}{ruta}", json=payload, headers=headers)
+                resp = client.request(
+                    metodo, f"{self._raiz}{ruta}", json=payload, params=params, headers=headers
+                )
         except httpx.TransportError as e:
             raise ErrorWhatsApp(f"Error de red: {e}", temporal=True) from e
         if resp.status_code == 429 or resp.status_code >= 500:
@@ -99,6 +108,35 @@ class WhatsAppClient:
         self._llamar(
             RUTA_WEBHOOK, {"url": url, "headers": {"Authorization": cabecera_del_webhook()}}
         )
+
+    # --- Plantillas (unidad 63): Meta guarda un texto por nombre e idioma -----------------
+
+    def crear_plantilla(
+        self, nombre: str, idioma: str, categoria: str, componentes: list[dict[str, Any]]
+    ) -> str:
+        """Registra la plantilla para que Meta la revise. Devuelve su id en Meta."""
+        resp = self._llamar(
+            "/message_templates",
+            {"name": nombre, "language": idioma, "category": categoria, "components": componentes},
+        )
+        return str(resp.json()["id"])
+
+    def editar_plantilla(self, id_meta: str, componentes: list[dict[str, Any]]) -> None:
+        """Sustituye el texto: Meta la vuelve a revisar (una aprobada, una vez al dia)."""
+        self._llamar(f"/message_templates/{id_meta}", {"components": componentes})
+
+    def listar_plantillas(self) -> list[dict[str, Any]]:
+        """Todas las plantillas de la cuenta con su estado en Meta, pagina a pagina."""
+        plantillas: list[dict[str, Any]] = []
+        params: dict[str, Any] = {"limit": 100}
+        while True:
+            datos = self._llamar("/message_templates", metodo="GET", params=params).json()
+            plantillas.extend(datos.get("data", []))
+            paging = datos.get("paging") or {}
+            despues = (paging.get("cursors") or {}).get("after")
+            if not (paging.get("next") and despues):
+                return plantillas
+            params = {"limit": 100, "after": despues}
 
     def enviar_texto(self, telefono: str, texto: str) -> str:
         return self._post(

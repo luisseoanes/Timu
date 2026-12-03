@@ -57,6 +57,7 @@ def test_la_agenda_preventiva_se_envia_de_dia():
         (cartera.detectar_renovaciones, {"tareas_creadas": 0}),
         (campanas.lanzar_programadas, {"lanzadas": 0}),
         (comunicaciones.reencolar_pendientes, {"reencolados": 0}),
+        (comunicaciones.sincronizar_plantillas, {"actualizadas": 0}),
         (outbox.drenar, {"despachados": 0, "fallidos": 0}),
     ],
     ids=lambda v: getattr(v, "name", None) or "",

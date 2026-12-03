@@ -1472,6 +1472,11 @@ export interface ResultadoRegistro {
   mensaje: string
 }
 
+export interface ConexionWhatsApp {
+  conectado: boolean
+  pruebas: boolean
+}
+
 export interface SolicitudVirtualRead {
   id: string
   familia_id: string
@@ -1525,4 +1530,6 @@ export interface PlantillaWhatsAppRead {
   variables: string[]
   estado_aprobacion: string
   activa: boolean
+  ejemplos: string[]
+  motivo_rechazo: string | null
 }

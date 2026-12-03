@@ -323,6 +323,50 @@ def test_un_webhook_rechazado_por_360dialog_es_un_error(wa, red):
         wa.configurar_webhook("http://api.timu.co/api/v1/webhooks/whatsapp")
 
 
+CUERPO_META = [{"type": "BODY", "text": "Hola {{1}}", "example": {"body_text": [["Ana Ruiz"]]}}]
+
+
+@pytest.mark.obligacion("I-11", parte="el registro por la API de 360dialog")
+def test_crear_una_plantilla_en_meta(wa, red):
+    red.responde(httpx.Response(200, json={"id": "meta-77", "status": "PENDING"}))
+    assert wa.crear_plantilla("bienvenida", "es", "UTILITY", CUERPO_META) == "meta-77"
+    assert str(red.ultima.url) == "https://waba-v2.360dialog.io/message_templates"
+    assert red.ultima.headers["D360-API-KEY"] == "clave-360"
+    assert _cuerpo(red.ultima) == {
+        "name": "bienvenida",
+        "language": "es",
+        "category": "UTILITY",
+        "components": CUERPO_META,
+    }
+
+
+def test_editar_una_plantilla_en_meta(wa, red):
+    """Meta edita en el sitio: un nombre por idioma, y el texto nuevo vuelve a revision."""
+    red.responde(httpx.Response(200, json={"success": True}))
+    wa.editar_plantilla("meta-77", CUERPO_META)
+    assert str(red.ultima.url) == "https://waba-v2.360dialog.io/message_templates/meta-77"
+    assert _cuerpo(red.ultima) == {"components": CUERPO_META}
+
+
+def test_listar_las_plantillas_de_meta_recorre_las_paginas(wa, red):
+    red.responde(
+        httpx.Response(
+            200,
+            json={
+                "data": [{"name": "a", "language": "es", "status": "APPROVED", "id": "1"}],
+                "paging": {"cursors": {"after": "c1"}, "next": "https://siguiente"},
+            },
+        ),
+        httpx.Response(
+            200,
+            json={"data": [{"name": "b", "language": "es", "status": "REJECTED", "id": "2"}]},
+        ),
+    )
+    assert [p["name"] for p in wa.listar_plantillas()] == ["a", "b"]
+    assert red.peticiones[0].method == "GET"
+    assert parse_qs(urlparse(str(red.peticiones[1].url)).query)["after"] == ["c1"]
+
+
 @pytest.mark.obligacion("6.19-02")
 def test_enviar_plantilla_con_parametros(wa, red):
     red.responde(_wamid())

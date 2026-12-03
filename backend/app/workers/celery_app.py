@@ -70,6 +70,11 @@ celery_app.conf.update(
             "task": "afiliaciones.anonimizar_registros_abandonados",
             "schedule": crontab(hour=3, minute=50),
         },
+        # 6.19 el estado de las plantillas en Meta (unidad 63)
+        "comunicaciones-sincronizar-plantillas": {
+            "task": "comunicaciones.sincronizar_plantillas",
+            "schedule": crontab(minute=25),
+        },
         # 6.19 mensajes cuya tarea se perdio (worker caido a mitad del envio)
         "comunicaciones-reencolar": {
             "task": "comunicaciones.reencolar_pendientes",

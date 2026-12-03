@@ -143,6 +143,120 @@ def cambiar_estado_plantilla(
     return plantilla
 
 
+def cambiar_estado_a_mano(
+    db: Session, plantilla_id: UUID, estado: str, activa: bool | None
+) -> PlantillaWhatsApp:
+    """Lo que marca el equipo. Con WhatsApp conectado, que Meta la aprobo lo trae la
+    sincronizacion: marcarla a mano haria intentar envios que Meta rechaza."""
+    if estado == "aprobada" and WhatsAppClient().configurado:
+        raise ReglaNegocio(
+            "Con WhatsApp conectado, la aprobacion la trae Meta: usa «Sincronizar con Meta»"
+        )
+    return cambiar_estado_plantilla(db, plantilla_id, estado, activa)
+
+
+# --- Plantillas en Meta por 360dialog (unidad 63) ---------------------------------------
+
+_CATEGORIAS_META = {
+    "utility": "UTILITY",
+    "marketing": "MARKETING",
+    "authentication": "AUTHENTICATION",
+}
+# Como dice Meta el estado de una plantilla, en los nuestros. DISABLED es la que Meta desactiva
+# por su calidad: deja de poder enviarse, como una rechazada.
+_ESTADOS_PLANTILLA_META = {
+    "PENDING": "enviada",
+    "IN_APPEAL": "enviada",
+    "APPROVED": "aprobada",
+    "REJECTED": "rechazada",
+    "DISABLED": "rechazada",
+    "PAUSED": "pausada",
+}
+
+
+def _id_en_meta(db: Session, plantilla: PlantillaWhatsApp) -> str | None:
+    """El id de la plantilla en Meta, si alguna version ya se registro."""
+    return db.scalar(
+        select(PlantillaWhatsApp.id_externo)
+        .where(
+            PlantillaWhatsApp.nombre == plantilla.nombre,
+            PlantillaWhatsApp.idioma == plantilla.idioma,
+            PlantillaWhatsApp.id_externo.is_not(None),
+        )
+        .limit(1)
+    )
+
+
+def enviar_a_meta(db: Session, plantilla_id: UUID) -> PlantillaWhatsApp:
+    """Manda la version a revision en Meta: la primera se crea y las siguientes editan la misma
+    plantilla, porque Meta guarda un texto por nombre e idioma."""
+    plantilla = db.get(PlantillaWhatsApp, plantilla_id)
+    if plantilla is None:
+        raise NoEncontrado("Plantilla no encontrada")
+    if plantilla.estado_aprobacion not in ("borrador", "rechazada"):
+        raise ReglaNegocio("Solo se envia a revision un borrador o una version rechazada")
+    if not _es_la_mas_reciente(db, plantilla):
+        raise ReglaNegocio("Solo se envia la version mas reciente: Meta guarda un texto")
+    cliente = WhatsAppClient()
+    if not cliente.configurado:
+        raise ReglaNegocio("WhatsApp no esta conectado: no hay a donde enviarla")
+    if len(plantilla.ejemplos) != len(plantilla.variables):
+        raise ReglaNegocio("Falta un ejemplo de cada variable: Meta los pide para revisarla")
+    cuerpo: dict[str, Any] = {"type": "BODY", "text": plantilla.cuerpo}
+    if plantilla.ejemplos:
+        cuerpo["example"] = {"body_text": [list(plantilla.ejemplos)]}
+    id_meta = _id_en_meta(db, plantilla)
+    try:
+        if id_meta:
+            cliente.editar_plantilla(id_meta, [cuerpo])
+        else:
+            id_meta = cliente.crear_plantilla(
+                plantilla.nombre, plantilla.idioma, _CATEGORIAS_META[plantilla.categoria], [cuerpo]
+            )
+    except ErrorWhatsApp as e:
+        raise ReglaNegocio(f"Meta no recibio la plantilla: {e}") from e
+    plantilla.id_externo = id_meta
+    plantilla.estado_aprobacion = "enviada"
+    plantilla.motivo_rechazo = None
+    db.flush()
+    return plantilla
+
+
+def sincronizar_plantillas(db: Session) -> int:
+    """Trae de Meta el estado de cada plantilla y lo aplica a la ultima version enviada (no a un
+    borrador posterior). Aprobada pasa a enviarse; pausada o rechazada deja de hacerlo.
+    Devuelve cuantas cambiaron."""
+    cliente = WhatsAppClient()
+    if not cliente.configurado:
+        return 0
+    actualizadas = 0
+    for remota in cliente.listar_plantillas():
+        estado = _ESTADOS_PLANTILLA_META.get(str(remota.get("status")))
+        if estado is None:
+            continue
+        plantilla = db.scalar(
+            select(PlantillaWhatsApp)
+            .where(
+                PlantillaWhatsApp.nombre == remota.get("name"),
+                PlantillaWhatsApp.idioma == remota.get("language"),
+                PlantillaWhatsApp.estado_aprobacion != "borrador",
+            )
+            .order_by(PlantillaWhatsApp.version.desc())
+            .limit(1)
+        )
+        if plantilla is None:
+            continue  # registrada en Meta por otro medio: la plataforma no la conoce
+        plantilla.id_externo = plantilla.id_externo or str(remota.get("id"))
+        motivo = remota.get("rejected_reason") if estado == "rechazada" else None
+        if (plantilla.estado_aprobacion, plantilla.motivo_rechazo) == (estado, motivo):
+            continue
+        plantilla.motivo_rechazo = motivo
+        cambiar_estado_plantilla(db, plantilla.id, estado, None)
+        actualizadas += 1
+    db.flush()
+    return actualizadas
+
+
 # --- Bajas y ventana (6.19) --------------------------------------------------------------
 
 
