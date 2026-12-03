@@ -15,7 +15,9 @@ cambie sin rehacerlo.
 **Los documentos 03 y 04 de TIMU** (2026-11-30) tocan parte del plan; qué, y por qué, en [lo que
 respondió TIMU](respuestas-de-timu.md). Aceptado por el usuario y aplicado el 2026-12-01: parar la 17,
 la 18 y la parte de cartera de la 22 hasta que TIMU confirme la mora; adelantar la 4; usar ya los datos
-de 9, 29 y 31; y la unidad 59, los perfiles, antes de 10, 11, 22, 23 y 35. Lo que
+de 9, 29 y 31; y la unidad 59, los perfiles, antes de 10, 11, 22, 23 y 35. **Las respuestas 47 a 51 y la de
+360dialog** (2026-12-02) reanudan la 17, la 18, la 22 y la 59, cambian el contenido de la 17 y la 59 y
+añaden la 63, la 64 y la 65; el orden de abajo es el aprobado por el usuario el 2026-12-03. Lo que
 TIMU pide y no está en el documento de requerimientos se hace sin costo y entra aquí cuando se acuerde
 qué incluye ([alcance adicional](../alcance-adicional.md)).
 
@@ -39,12 +41,12 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 14 | El plan en preventivos y en la orientación | 6.8-01, 6.17-01 | 13 |
 | 15 | La aliada: el porcentaje del plan y la solicitud con su negación | 6.22-01, 6.22-02, 6.22-10 | 6, 13 |
 | 16 | La remisión que se lee, y el código a la familia | 6.22-11 | 15 |
-| 17 | El periodo congelado: registro, política y emisión | 6.2-05, 6.2-06, 6.2-14 | 4; respuestas 47 y 49 |
-| 18 | Suspender lo agendado al congelar | 6.23-08, 6.2-05 | 6, 17; respuesta 48 |
+| 17 | La mora de TIMU: en mora del día 1 al 5 con acceso a todo, congelada el día 6 sin dejar de emitir, cancelada sola el día 30, las reglas sembradas, los avisos y la demostración | 6.23-02, 6.23-04, 6.2-05, 6.2-06, 6.2-14 | 4 |
+| 18 | Suspender lo agendado al congelar, y la visita que cae en la espera | 6.23-08, 6.2-05 | 6, 17 |
 | 19 | La lista de precios con vigencia | 6.4-04 | 1 |
 | 20 | La renovación con su regla y su registro | 6.4-03, 6.4-04, 6.4-06, 8-11 | 19 |
 | 21 | Quien no renueva y el retiro por regla | 6.4, 6.3-04 | 19 |
-| 22 | El motor, tanda (a), y las alertas en el panel | 7-02, 7-07, 6.2-09 | 4, 59; respuestas 47 a 49 en lo de cartera |
+| 22 | El motor, tanda (a), y las alertas en el panel | 7-02, 7-07, 6.2-09 | 4, 59 |
 | 23 | Las seis tareas como reglas | 6.2-10, 6.3-06, 6.6-04, 6.17-06 | 22, 59 |
 | 24 | El recordatorio antes de vencer y la vista «Por vencer» | 6.2-02, 6.2-07 | 22 |
 | 25 | Los tipos de servicio en Administración | 6.5-15, 6.7-12 | 7 |
@@ -81,36 +83,41 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 56 | Las alertas de caída y Sentry en staging | 4-03 | — |
 | 57 | Producción preparada: lista de seguridad, reversa y traspaso | 11-08, 11-12 | — |
 | 58 | «Estado de la plataforma» para TIMU y su guarda | 3-08, 3-10, 4-10, 8-21, 11-01 a 11-03, 13-07, 13-09 | 1 |
-| 59 | Los perfiles con la organización real de TIMU | 12-07, 12-09 | Respuestas 50 y 51 |
+| 59 | Los perfiles con la organización real de TIMU: Administración con la cartera, Atención al Afiliado, el auxiliar veterinario y varios perfiles por persona | 12-07, 12-09 | 1 |
 | 60 | «Retirado» y «Fallecido», con motivos cerrados | 6.23-05, 8-10 | 4; respuesta 55 |
 | 61 | Cobrar lo que se debe de un contrato cancelado | 6.2-12 | 4 |
 | 62 | La bienvenida con lo que dice TIMU | I-01 | El texto, con TIMU |
+| 63 | El conector de 360dialog: envío, webhook con cabecera secreta, plantillas por su API, copias de la app y el bot que calla, historial, archivos y saldo agotado | I-08, I-10, I-11, I-12, 6.17, 6.19 | 1 |
+| 64 | La espera para reactivar, con su calendario de días hábiles | 6.2-06, 6.2-13, 6.23-08 | 17; que TIMU confirme que es una espera (preguntado el 2026-12-03) |
+| 65 | El tope mensual de las campañas (US$ 15, que cambia Administración) | 6.18, 6.19 | 63 |
 
-**Primero** va la 4 (hecha), adelantada: si TIMU confirma que cancela sola a los treinta días (respuesta 47),
-la cancelación llegaría sin que nadie la mire. Justo después, la 61 (hecha), que dependía de ella,
-y la 5; luego 6 a 9 y 13, que tocan lo grave. **Paradas** hasta las respuestas 47 a 49: la 17, la
-18 y la parte de cartera de la 22 y la 23. **La 59 va antes** que la 10, la 11, la 22, la 23 y la 35, y
-espera las respuestas 50 y 51: hasta entonces esas cinco no se empiezan, ni lo que cuelga de ellas
-(24, 27, 28, 36 a 38, 43, 44 y 47). 55 puede ir en cualquier momento y conviene pronto. 58 se entrega
-antes de la validación de staging. Una unidad que resulte grande al abrirla se parte, y lo dice.
+**El orden** (aprobado por el usuario el 2026-12-03). Hechas la 4 y la 61, que la cancelación
+automática de TIMU necesitaba. **Primero, la 17**, la mora que TIMU confirmó, partida al abrirla si
+hace falta (las reglas y la cancelación; los días de gracia con acceso; la demostración). **Después,
+la 63**: TIMU ya puede conectar el número, y 360dialog cobra desde la activación, así que el conector va
+antes de que lo conecte. **Después, la 59**, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
+que cuelga de ellas (24, 27, 28, 36 a 38, 43, 44 y 47). Luego la 5, de la 6 a la 9 y la 13, la 18 (que
+depende de la 6 y la 17) y después la 10, la 11, la 22, la 23 y la 35. La 64 solo si TIMU confirma que
+la cobertura espera; la 65, después de la 63. 55 puede ir en cualquier momento y conviene pronto. 58 se
+entrega antes de la validación de staging. Una unidad que resulte grande al abrirla se parte, y lo dice.
 
 ## Lo que espera a TIMU o a un tercero
 
 | Qué | De quién | Qué bloquea |
 | --- | --- | --- |
-| Respuestas 1 a 5 (mora, congelamiento, recordatorio, tareas, pausa) | TIMU | Los valores de 17, 18, 22, 23 y 24; no impide construirlas |
+| Respuestas 2 y 4 (el recordatorio antes de vencer y las tareas de cobro) y los días de los avisos de mora | TIMU | Los valores de 17, 22, 23 y 24; no impide construirlas |
+| La 48: si la cobertura vuelve al confirmar el pago o tras 24 horas hábiles; y si la orientación sigue con el plan congelado (preguntadas el 2026-12-03) | TIMU | 64, y el valor inicial de 18 |
 | Respuestas 6 y 7 (renovación), 8 y 9 (plan grupal, retiro) | TIMU | Los valores de 20 y 21; 6.3 sigue «Por decidir» por la 8 |
 | Respuestas 10 y 55 («Retirado») | TIMU | 60 |
-| Respuestas 47 a 49 (mora, espera y cuotas congeladas) | TIMU | 17, 18 y la parte de cartera de 22 y 23; cancelar por regla y la espera al reactivar, que no tienen unidad propia: salen de la 17 y la 18 cuando se confirmen |
-| Respuestas 50 y 51 (funciones) | TIMU | 59, y con ella 10, 11, 22, 23 y 35 |
 | Respuestas 52 y 57 | TIMU | El [alcance adicional](../alcance-adicional.md): qué incluye y en qué orden |
 | Qué es un sector de ruta | Sin preguntar | 6.7-03, sin unidad |
 | Respuestas 11 a 18 (cupos, carencia, aliadas) | TIMU | Los valores de 13, 15 y 16; la 14 decide si la clínica pide desde su espacio |
 | Respuestas 19 a 24, 25 a 27 | TIMU | Los valores de 12, 31, 33, 36, 37 y 42; 6.5-09, 6.7-03, 6.8-05, 6.11-14 y 6.11-15 no tienen unidad hasta ellas |
 | Respuestas 28 a 40 | TIMU | Validación, 8-04, 8-08, 6.1-03, 6.18-11 y los valores de 47 y 48 |
 | Respuestas 41 a 46 | TIMU | Migración, la nube, la cuenta de GitHub, el objetivo de disponibilidad y las integraciones por decidir |
-| Accesos de Meta, Google y Workspace; plantillas | TIMU y Meta | La salida de los avisos, las claves de 53 y 54 |
+| Accesos de Google y Workspace; los textos de las plantillas | TIMU | La salida de los avisos, las claves de 53 y 54 |
+| Que TIMU abra su cuenta de 360dialog, conecte el número y nos pase la clave, cuando el conector esté listo | TIMU | Que la 63 salga con el número real; registrar las plantillas (I-11) |
 | Llaves y cobro recurrente de Wompi | TIMU y Wompi | 9-05, I-16 y 6.12-01 |
-| Si acepta números de Colombia, qué incluye su plan y si verifica la empresa (P-18; TIMU lo eligió el 2026-12-02) | 360dialog | Que TIMU contrate; el conector, la coexistencia y los archivos de WhatsApp se pueden construir antes |
 | Gemini con saldo | TIMU | I-24 y P-04 |
+| La verificación de la empresa en Meta (en revisión desde el 2026-12-02) | Meta | Escribir a más de 250 personas al día: una campaña a las 560 familias |
 | Que el repositorio sea privado | El dueño de la cuenta | Nada, y conviene ya |
