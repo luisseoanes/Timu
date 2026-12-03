@@ -34,6 +34,7 @@ from sqlalchemy import create_engine, select, text
 from app.core.config import settings
 from app.core.database import sesion_worker
 from app.core.enums import Rol
+from app.modules.cartera.periodos import sumar_meses
 from app.modules.encuestas import service as encuestas
 from app.modules.encuestas.models import Encuesta
 from app.modules.tareas.service import AREAS_POR_ROL
@@ -408,7 +409,7 @@ def familias_y_cartera(c: Cliente, hoy: date) -> list[dict[str, Any]]:
         lat, lng = datos["coordenadas"]
         c.http.patch(f"/familias/{familia['id']}", json={"latitud": lat, "longitud": lng})
         perfil = datos["perfil"]
-        inicio = hoy - timedelta(days=datos["inicio"])
+        inicio = inicio_del_contrato(perfil, datos["inicio"], hoy)
         c.post(
             "/cartera/contratos",
             {
@@ -441,15 +442,34 @@ def familias_y_cartera(c: Cliente, hoy: date) -> list[dict[str, Any]]:
     return creadas
 
 
+# Respuesta 47 de TIMU (2026-12-02): en mora del dia 1 al 5 despues del corte, congelada del 6 y
+# cancelada a los 30. Los dias desde el ultimo corte que deja cada perfil, en orden de preferencia
+# (el corte va hasta el 28): la familia deja sin pagar solo esa cuota.
+DIAS_DESDE_EL_CORTE = {"mora": (3, 2, 4, 1, 5), "congelada": (12, 11, 13, 14, 15)}
+
+
+def inicio_del_contrato(perfil: str, dias: int, hoy: date) -> date:
+    """El inicio, `dias` atras. En mora y congelada, el mismo dia del mes que el corte que las deja
+    en su estado, con los meses de historia que dice la ficha."""
+    if perfil not in DIAS_DESDE_EL_CORTE:
+        return hoy - timedelta(days=dias)
+    corte = next(
+        hoy - timedelta(days=d)
+        for d in DIAS_DESDE_EL_CORTE[perfil]
+        if (hoy - timedelta(days=d)).day <= 28
+    )
+    return sumar_meses(corte, -round(dias / 30))
+
+
 def pagar_cuotas(c: Cliente, familia: dict[str, Any], perfil: str, hoy: date) -> None:
-    """Paga cada cuota vencida el dia que vencia (o unos dias antes), salvo las que el perfil
-    deja sin pagar: la ultima en mora, las dos ultimas en congelada."""
+    """Paga cada cuota vencida el dia que vencia (o unos dias antes), salvo la ultima en mora y en
+    congelada (`inicio_del_contrato` pone su corte para que quede en ese estado)."""
     cuenta = c.get(f"/cartera/familias/{familia['id']}/estado-cuenta")
     vencidas = sorted(
         (q for q in cuenta["cuotas"] if date.fromisoformat(q["fecha_vencimiento"]) <= hoy),
         key=lambda q: q["fecha_vencimiento"],
     )
-    sin_pagar = {"mora": 1, "congelada": 2}.get(perfil, 0)
+    sin_pagar = 1 if perfil in DIAS_DESDE_EL_CORTE else 0
     a_pagar = vencidas[: len(vencidas) - sin_pagar] if sin_pagar else vencidas
     if perfil == "nueva":
         a_pagar = vencidas[:1] or [

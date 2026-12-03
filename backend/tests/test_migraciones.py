@@ -5,6 +5,7 @@ las pruebas pasan porque el esquema se construye desde las migraciones... pero l
 migracion que falta no existe y produccion se queda sin esa columna.
 """
 
+import json
 import warnings
 from decimal import Decimal
 from uuid import uuid4
@@ -648,3 +649,94 @@ def test_0060_deja_activas_solo_las_ciudades_con_operacion(base_en_0059):
     assert activas() == {"Bogotá": True, "Envigado": True, "Cali": False}
     command.downgrade(cfg, "0059")
     assert activas() == {"Bogotá": True, "Envigado": True, "Cali": True}
+
+
+@pytest.fixture
+def base_en_0065():
+    yield from _base_en("0065")
+
+
+# Las reglas de mora como se sembraron hasta la 0065: (codigo, nombre, evento, condicion, accion,
+# prioridad, detener).
+_MORA_ANTES = [
+    (
+        "cartera_congelada",
+        "Congelar a los 30 días de mora",
+        "cartera.estado",
+        {"campo": "dias_mora", "op": "gte", "valor": 30},
+        {"tipo": "estado", "estado": "congelada"},
+        10,
+        True,
+    ),
+    (
+        "cartera_en_mora",
+        "En mora desde 5 días de vencida la cuota",
+        "cartera.estado",
+        {"campo": "dias_mora", "op": "gte", "valor": 5},
+        {"tipo": "estado", "estado": "en_mora"},
+        20,
+        True,
+    ),
+    *[
+        (
+            f"alerta_mora_{dias}",
+            f"Aviso de mora a los {dias} días",
+            "cartera.alerta",
+            {"campo": "dias_mora", "op": "gte", "valor": dias},
+            {"tipo": "notificar", "plantilla": plantilla, "clave": f"mora_{dias}"},
+            100 - dias,
+            False,
+        )
+        for dias, plantilla in ((5, "aviso_mora"), (15, "aviso_mora"), (25, "aviso_congelamiento"))
+    ],
+]
+
+
+def test_0066_pone_la_mora_de_timu_sin_pisar_lo_editado(base_en_0065):
+    """Respuesta 47 de TIMU: en mora desde el dia 1, congelada desde el 6; los avisos, antes de
+    congelar y antes de cancelar. `sembrar` solo crea las que faltan, asi que donde ya estaban
+    sembradas las cambia la migracion, salvo las que Administracion edito (aqui, la de en mora,
+    que puso a 7 dias). El downgrade las devuelve como estaban."""
+    cfg, engine = base_en_0065
+    with engine.begin() as conn:
+        for codigo, nombre, evento, condicion, accion, prioridad, detener in _MORA_ANTES:
+            if codigo == "cartera_en_mora":
+                condicion = {**condicion, "valor": 7}
+            conn.execute(
+                text(
+                    "INSERT INTO reglas (codigo, nombre, evento, condicion, accion, prioridad,"
+                    " detener, activa) VALUES (:codigo, :nombre, :evento, CAST(:condicion AS"
+                    " jsonb), CAST(:accion AS jsonb), :prioridad, :detener, true)"
+                ),
+                {
+                    "codigo": codigo,
+                    "nombre": nombre,
+                    "evento": evento,
+                    "condicion": json.dumps(condicion),
+                    "accion": json.dumps(accion),
+                    "prioridad": prioridad,
+                    "detener": detener,
+                },
+            )
+
+    def leer():
+        with engine.connect() as conn:
+            filas = conn.execute(
+                text("SELECT codigo, condicion, accion, activa FROM reglas ORDER BY codigo")
+            ).all()
+        return {
+            codigo: (cond.get("valor"), acc.get("estado") or acc.get("plantilla"), activa)
+            for codigo, cond, acc, activa in filas
+        }
+
+    antes = leer()
+    command.upgrade(cfg, "0066")
+    assert leer() == {
+        "alerta_mora_15": (15, "aviso_mora", False),
+        "alerta_mora_25": (25, "aviso_cancelacion", True),
+        "alerta_mora_5": (5, "aviso_congelamiento", True),
+        "cartera_congelada": (6, "congelada", True),
+        "cartera_en_mora": (7, "en_mora", True),
+    }
+    command.downgrade(cfg, "0065")
+    assert leer() == antes

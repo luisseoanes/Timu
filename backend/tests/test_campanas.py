@@ -39,8 +39,9 @@ async def base(db):
     cali, _ = await fabricas.afiliada(db, hoy(), telefono="+573001000001")
     bogota, _ = await fabricas.afiliada(db, hoy(), ciudad="Bogotá", telefono="+573001000002")
     bogota.mascotas[0].especie = "felino"
+    # Congelada: debe desde hace 15 dias (a los 30 se cancelaria, respuesta 47 de TIMU).
     morosa, contrato = await fabricas.afiliada(
-        db, hoy() - timedelta(days=40), telefono="+573001000003"
+        db, hoy() - timedelta(days=15), telefono="+573001000003"
     )
     await db.run_sync(cartera.generar_cuotas, hoy())
     await db.run_sync(cartera.revisar_cartera, hoy())

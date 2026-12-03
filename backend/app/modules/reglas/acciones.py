@@ -15,7 +15,7 @@ from app.modules.reglas.contextos import CONTEXTOS, PLANES, PLANTILLAS, Opciones
 
 class AccionEstadoCartera(BaseModel):
     tipo: Literal["estado"]
-    estado: Literal["activa", "en_mora", "congelada"] = Field(title="Estado")
+    estado: Literal["activa", "en_mora", "congelada", "cancelada"] = Field(title="Estado")
 
 
 class AccionNotificar(BaseModel):
@@ -63,7 +63,12 @@ NOMBRES_ACCIONES = {
 }
 
 NOMBRES_OPCIONES_ACCION: dict[str, dict[str, str]] = {
-    "estado": {"activa": "Al día", "en_mora": "En mora", "congelada": "Congelada"},
+    "estado": {
+        "activa": "Al día",
+        "en_mora": "En mora",
+        "congelada": "Congelada",
+        "cancelada": "Cancelada",
+    },
     "area": {
         "comercial": "Comercial",
         "operaciones": "Operaciones",

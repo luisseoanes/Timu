@@ -31,6 +31,7 @@ from app.core.enums import Rol
 from app.main import app as api_app
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.comunicaciones.models import Mensaje
+from app.workers.tasks import cartera as tareas_cartera
 from scripts.datos_portada import ADICIONALES, ALIADAS, DATOS_TIMU
 from scripts.seed import PLANES_TIMU, clave_inicial
 
@@ -481,6 +482,22 @@ PLANTILLAS_DEMO = [
         ["titular"],
     ),
     (
+        "aviso_cancelacion",
+        "Aviso de cancelación",
+        "utility",
+        "Hola {{1}}, tu plan TIMU sigue en pausa con un saldo de {{2}} desde el {{3}}. Si no se "
+        "paga, el plan se cancela a los 30 días.",
+        ["titular", "saldo", "vencimiento"],
+    ),
+    (
+        "afiliacion_cancelada",
+        "Afiliación cancelada",
+        "utility",
+        "Hola {{1}}, tu plan TIMU se canceló porque pasaron 30 días sin registrar el pago. "
+        "Escríbenos si quieres volver.",
+        ["titular"],
+    ),
+    (
         "bienvenida",
         "Bienvenida",
         "utility",
@@ -613,7 +630,8 @@ def proximo_habil(desde: date, dias: int) -> date:
 
 # Las visitas de la ruta de prueba: (familia, mascota, observaciones). Todas son consultas a
 # domicilio: vacunar y desparasitar piden autorizacion medica antes de poder rutearse. Ana Ruiz,
-# la primera familia, queda fuera: es la que se ve con cuotas vencidas en Familias y en Cartera.
+# la primera familia, queda fuera: es la que se ve con cuotas vencidas en Familias y en Cartera
+# (`corte_de_ana`).
 # De Jorge va Kira (Colita Feliz): Rocky esta en Mi Amigo Fiel, con una consulta al mes, y al
 # repetir datos_demo en el mismo mes se quedaria sin cupo.
 VISITAS = [
@@ -628,24 +646,14 @@ ESPERA_PLANIFICACION = 40
 INTERVALO_PLANIFICACION = 3
 
 
-def poner_al_dia(c: Cliente, familia: dict[str, Any]) -> None:
-    """En un stack de varios dias la mora ya congelo a las familias de prueba, y a una familia
-    congelada no se le agenda: se registra el pago de lo vencido, como lo haria cartera."""
-    resp = c.http.get(f"/cartera/familias/{familia['id']}/estado-cuenta")
-    if resp.status_code != 200:
-        return
-    cuenta = resp.json()
-    if cuenta["estado"] == "congelada" and float(cuenta["saldo_vencido"]) > 0:
-        c.post(
-            "/cartera/pagos",
-            {
-                "familia_id": familia["id"],
-                "valor": cuenta["saldo_vencido"],
-                "medio": "transferencia",
-                # La referencia de un pago es unica.
-                "referencia": f"DEMO-{familia['documento']}-{datetime.now(BOGOTA):%Y%m%d%H%M%S}",
-            },
-        )
+def corte_de_ana(hoy: date) -> date:
+    """Ana debe su primera cuota desde hace una semana: la respuesta 47 de TIMU la congela el dia 6
+    y la cancela el 30, asi que tiene que deber entre esos dos. El contrato empieza ese dia, que
+    es su corte (va hasta el 28). En un stack de varias semanas la mora la acaba cancelando, y la
+    siguiente pasada le da un contrato nuevo."""
+    return next(
+        hoy - timedelta(days=d) for d in (7, 8, 9, 10, 11) if (hoy - timedelta(days=d)).day <= 28
+    )
 
 
 def pagar_lo_vencido(c: Cliente, familia: dict[str, Any]) -> None:
@@ -747,7 +755,6 @@ def ruta_de_prueba(c: Cliente, familias: list[dict[str, Any]], hoy: date) -> Non
     if len(por_rutear(dia)) < 2:
         for (i, m, obs), inicio in zip(VISITAS, horas, strict=False):
             familia = familias[i]
-            poner_al_dia(c, familia)
             c.post(
                 "/servicios",
                 {
@@ -858,7 +865,7 @@ def main() -> None:
 
     print("Familias y contratos")
     familias: list[dict[str, Any]] = []
-    for datos in FAMILIAS:
+    for i, datos in enumerate(FAMILIAS):
         encontrada = c.get("/familias", q=datos["documento"])["items"]
         if encontrada:
             familia = encontrada[0]
@@ -868,8 +875,10 @@ def main() -> None:
         familias.append(familia)
         if datos["plan"]:
             estado = c.http.get(f"/cartera/familias/{familia['id']}/estado-cuenta")
-            if estado.status_code == 404:
-                inicio = (hoy - timedelta(days=75)).isoformat()
+            # Un stack de varias semanas deja que la mora cancele a una familia de prueba (a los
+            # 30 dias sin pago, respuesta 47 de TIMU): se le da un contrato nuevo.
+            if estado.status_code == 404 or estado.json()["estado"] == "cancelada":
+                inicio = (corte_de_ana(hoy) if i == 0 else hoy - timedelta(days=75)).isoformat()
                 # Cada peludo con su plan; la familia de dos perros los tiene en planes
                 # distintos, para ver la tarifa de grupo con planes mezclados.
                 elegidos = [planes[datos["plan"]]["id"]] * len(familia["mascotas"])
@@ -886,6 +895,13 @@ def main() -> None:
                         "fecha_inicio": inicio,
                     },
                 )
+    # El beat emite a las 5:00 las cuotas que van venciendo: con contratos que empezaron hace
+    # semanas, se emiten de una vez (como en operacion_demo), y las familias que no son Ana pagan
+    # lo vencido en cada pasada, como lo haria cartera. Si no, la revision de mora de la manana
+    # las congelaria, y a los 30 dias las cancelaria con sus visitas de la ruta.
+    tareas_cartera.generar_cuotas()
+    for familia in familias[1:]:
+        pagar_lo_vencido(c, familia)
 
     print("Ubicaciones (sin Google Maps no se geocodifica: se fijan a mano)")
     for familia, (lat, lng) in zip(familias, UBICACIONES, strict=False):

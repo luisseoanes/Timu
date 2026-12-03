@@ -17,24 +17,37 @@ PLANTILLAS_DE_LAS_REGLAS = {
     "cuota_vencida": "Cuota vencida",
     "aviso_mora": "Aviso de mora",
     "aviso_congelamiento": "Aviso de congelamiento",
+    "aviso_cancelacion": "Aviso de cancelación",
 }
 
 REGLAS: list[dict[str, Any]] = [
-    # 6.2 Estado de cartera por dias de mora de la cuota mas antigua sin pagar.
+    # 6.2 Estado de cartera por dias de mora de la cuota mas antigua sin pagar. Valor oficial de
+    # TIMU (respuesta 47, 2026-12-02), para todos los planes: cinco dias de gracia despues del
+    # corte con acceso a todo, congelada al empezar el dia 6 y cancelada sola a los 30 dias sin
+    # pago. Donde ya estaban sembradas las cambia la migracion 0066.
     {
-        "codigo": "cartera_congelada",
-        "nombre": "Congelar a los 30 días de mora",
+        "codigo": "cartera_cancelada",
+        "nombre": "Cancelar a los 30 días sin pago",
         "evento": "cartera.estado",
         "condicion": _desde("dias_mora", 30),
+        "accion": {"tipo": "estado", "estado": "cancelada"},
+        "prioridad": 5,
+        "detener": True,
+    },
+    {
+        "codigo": "cartera_congelada",
+        "nombre": "Congelar desde el día 6 de mora",
+        "evento": "cartera.estado",
+        "condicion": _desde("dias_mora", 6),
         "accion": {"tipo": "estado", "estado": "congelada"},
         "prioridad": 10,
         "detener": True,
     },
     {
         "codigo": "cartera_en_mora",
-        "nombre": "En mora desde 5 días de vencida la cuota",
+        "nombre": "En mora desde el día siguiente al corte",
         "evento": "cartera.estado",
-        "condicion": _desde("dias_mora", 5),
+        "condicion": _desde("dias_mora", 1),
         "accion": {"tipo": "estado", "estado": "en_mora"},
         "prioridad": 20,
         "detener": True,
@@ -48,7 +61,9 @@ REGLAS: list[dict[str, Any]] = [
         "prioridad": 100,
         "detener": True,
     },
-    # 6.2 Avisos escalonados. Se envia el mas avanzado que aun no se haya enviado.
+    # 6.2 Avisos escalonados. Se envia el mas avanzado que aun no se haya enviado. Dias
+    # provisionales (docs/pendientes-externos.md): TIMU no los dio. Van antes de congelar (dia 6)
+    # y antes de cancelar (dia 30).
     *[
         {
             "codigo": f"alerta_mora_{dias}",
@@ -60,9 +75,9 @@ REGLAS: list[dict[str, Any]] = [
         }
         for dias, plantilla in (
             (1, "cuota_vencida"),
-            (5, "aviso_mora"),
-            (15, "aviso_mora"),
-            (25, "aviso_congelamiento"),
+            (3, "aviso_mora"),
+            (5, "aviso_congelamiento"),
+            (25, "aviso_cancelacion"),
         )
     ],
     # 6.4 Renovacion anual.

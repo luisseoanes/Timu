@@ -20,7 +20,7 @@ actualiza lo ya sembrado, así que un stack viejo conserva los datos de cuando s
 | --- | --- |
 | Equipo (clave `demo12345`) | Un usuario por perfil ([perfiles y permisos](perfiles-y-permisos.md)): `gerencia@timu.co`, `comercial@timu.co`, `atencion@timu.co`, `operaciones@timu.co` y `medico@timu.co`. Si ya existían con otro perfil (una base sembrada antes del 2026-11-19), pasan al suyo. El administrador `admin@timu.co` / `cambiar123` lo crea `inicializar` (en staging, con `ADMIN_PASSWORD_INICIAL`). |
 | Clínica aliada | «Clínica Veterinaria del Norte», con un convenio y el usuario `aliada@timu.co`. |
-| Portal de familias | `ana@example.com`, con el plan en pausa por cuotas vencidas, y `jorge@example.com`, al día: en cada pasada se le paga lo vencido. |
+| Portal de familias | `ana@example.com`, que debe su primera cuota desde hace una semana (`corte_de_ana`), así que la revisión de mora la congela, y `jorge@example.com`, al día. Las demás familias pagan lo vencido en cada pasada, después de emitir sus cuotas como el beat. |
 | Familias | Cinco, en Bogotá y Medellín, con sus mascotas y contratos (una sin plan). |
 | Planes | Los beneficios provisionales: lo que dice el plegable 2026 donde lo dice y cupos de prueba en lo demás (`BENEFICIOS` y `DEL_PLEGABLE`), y la carencia y las exclusiones provisionales que dice el registro (`CONDICIONES`); ver [pendientes externos](pendientes-externos.md). |
 | Agenda | Franjas de lunes a sábado, a domicilio y preventivas, en Bogotá y Medellín, y en la clínica solo en Medellín (la sede de Laureles, la única de TIMU; `FRANJAS_MEDELLIN`). |
@@ -126,10 +126,11 @@ los mismos módulos de tareas que el worker.
 
 ### Límites conocidos
 
-- **Las congeladas de hoy dejan de ser posibles**: TIMU confirmó el 2026-12-02 que cancela sola a los
-  30 días (respuesta 47). Ana (`datos_demo`) debe tres cuotas, y `operacion_demo` exige una familia
-  congelada en sus mínimos: una congelada tendrá que deber entre 6 y 29 días (unidad 17, [lo que
-  falta](pendiente-en-el-codigo.md)).
+- **La mora corre con los días** (respuesta 47 de TIMU: congelada el día 6, cancelada el 30). Ana
+  debe desde hace una semana al sembrar, y las familias en mora y congelada de `operacion_demo`
+  tienen su corte a unos 3 y 12 días de hoy (`inicio_del_contrato`). En un stack de varias semanas
+  la revisión de mora acaba cancelando a Ana (y a quien deje de pagar): volver a correr `datos_demo`
+  le da un contrato nuevo, y un stack de staging que lleva semanas se vuelve a sembrar.
 - **Ningún interesado llega a «afiliado»**: esa etapa la pone la afiliación en línea al aprobarse
   el pago, y en local no hay pasarela de pruebas (Wompi, pendiente de TIMU). No se fuerza por SQL.
 - **Las plantillas de WhatsApp** de campañas y encuestas se dan por aprobadas en local; en Meta

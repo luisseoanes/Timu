@@ -177,16 +177,16 @@ def test_accion_debe_corresponder_al_evento():
 async def test_regla_nueva_opera_sin_desplegar(client: AsyncClient, db, headers):
     """El criterio de Seccion 7: una regla creada por API cambia el resultado de inmediato."""
     antes = await db.run_sync(service.primera, _mora(3))
-    assert antes.accion["estado"] == "activa"
+    assert antes.accion["estado"] == "en_mora"
 
     resp = await client.post(
         "/api/v1/reglas",
         json={
-            "codigo": "mora_temprana",
-            "nombre": "Mora desde el dia 2",
+            "codigo": "congelar_temprano",
+            "nombre": "Congelar desde el dia 2",
             "evento": "cartera.estado",
             "condicion": {"campo": "dias_mora", "op": "gte", "valor": 2},
-            "accion": {"tipo": "estado", "estado": "en_mora"},
+            "accion": {"tipo": "estado", "estado": "congelada"},
             "prioridad": 15,
             "detener": True,
         },
@@ -201,16 +201,16 @@ async def test_regla_nueva_opera_sin_desplegar(client: AsyncClient, db, headers)
     )
     assert prueba.json() == [
         {
-            "regla": "mora_temprana",
-            "nombre": "Mora desde el dia 2",
-            "accion": {"tipo": "estado", "estado": "en_mora"},
-            "accion_texto": "Pasa el contrato a «en mora»",
+            "regla": "congelar_temprano",
+            "nombre": "Congelar desde el dia 2",
+            "accion": {"tipo": "estado", "estado": "congelada"},
+            "accion_texto": "Pasa el contrato a «congelada»",
         }
     ]
     [creada] = [
         r
         for r in (await client.get("/api/v1/reglas", headers=headers)).json()
-        if r["codigo"] == "mora_temprana"
+        if r["codigo"] == "congelar_temprano"
     ]
     # Lo que hay que contarle al motor para probar la regla, y su evento por su nombre.
     assert creada["campos_condicion"] == [
@@ -262,7 +262,7 @@ async def test_desactivar_y_vigencia(client: AsyncClient, db, headers):
     ).json()
     congelar = next(r for r in reglas if r["codigo"] == "cartera_congelada")
     await client.patch(f"/api/v1/reglas/{congelar['id']}", json={"activa": False}, headers=headers)
-    resultado = await db.run_sync(service.primera, _mora(40))
+    resultado = await db.run_sync(service.primera, _mora(10))
     assert resultado.accion["estado"] == "en_mora"
 
     await client.patch(
@@ -270,7 +270,7 @@ async def test_desactivar_y_vigencia(client: AsyncClient, db, headers):
         json={"activa": True, "vigente_desde": "2999-01-01"},
         headers=headers,
     )
-    resultado = await db.run_sync(service.primera, _mora(40))
+    resultado = await db.run_sync(service.primera, _mora(10))
     assert resultado.accion["estado"] == "en_mora"
 
 
@@ -577,7 +577,7 @@ async def test_lo_sembrado_se_lee_sin_codigos(client: AsyncClient, headers, plan
     for r in reglas:
         assert "_" not in r["condicion_texto"] + r["accion_texto"], r["codigo"]
     aviso = next(r for r in reglas if r["codigo"] == "alerta_mora_5")
-    assert aviso["accion_texto"] == "Envía por WhatsApp «Aviso de mora»"
+    assert aviso["accion_texto"] == "Envía por WhatsApp «Aviso de congelamiento»"
     for evento in (await client.get("/api/v1/reglas/eventos", headers=headers)).json():
         nombres = [o["nombre"] for c in evento["campos"] for o in c["opciones"] or []]
         nombres += [

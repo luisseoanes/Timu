@@ -263,10 +263,15 @@ def _sincronizar_familia(db: Session, contrato: Contrato) -> None:
         familias.cambiar_estado(db, familia, contrato.estado)
 
 
-def reevaluar_estado(db: Session, contrato: Contrato, dia: date | None = None) -> str:
+def reevaluar_estado(
+    db: Session, contrato: Contrato, dia: date | None = None, *, puede_cancelar: bool = True
+) -> str:
     """Deriva el estado del contrato de las reglas `cartera.estado` (dias parametrizables).
 
-    Devuelve la transicion ocurrida: 'sin_cambio', 'en_mora', 'congelada' o 'reactivada'.
+    Devuelve la transicion ocurrida: 'sin_cambio', 'en_mora', 'congelada', 'reactivada' o
+    'cancelada'. Cancelar pasa por `cancelar`, con todo lo que arrastra (respuesta 47 de TIMU:
+    a los 30 dias sin pago la plataforma cancela sola). Un pago no cancela (`puede_cancelar`):
+    quien abona y sigue debiendo 30 dias o mas lo decide la revision diaria.
     """
     if contrato.estado == EstadoAfiliacion.CANCELADA:
         return "sin_cambio"
@@ -288,6 +293,12 @@ def reevaluar_estado(db: Session, contrato: Contrato, dia: date | None = None) -
     anterior = contrato.estado
     if nuevo == anterior:
         return "sin_cambio"
+    if nuevo == EstadoAfiliacion.CANCELADA:
+        if not puede_cancelar:
+            return "sin_cambio"
+        cancelar(db, contrato, MOTIVO_CANCELADA_POR_MORA)
+        _notificar_transicion(db, contrato, "cancelada")
+        return "cancelada"
     contrato.estado = nuevo
     db.flush()
     _sincronizar_familia(db, contrato)
@@ -304,7 +315,14 @@ _PLANTILLAS_TRANSICION = {
     "reactivada": declarar_plantilla(
         "afiliacion_reactivada", "Afiliación reactivada", "el aviso de que el plan se reactivó"
     ),
+    "cancelada": declarar_plantilla(
+        "afiliacion_cancelada",
+        "Afiliación cancelada",
+        "el aviso de que el plan se canceló por cuotas sin pagar",
+    ),
 }
+
+MOTIVO_CANCELADA_POR_MORA = "Cancelada por la regla de mora: 30 días sin pago"
 
 
 def _notificar_transicion(db: Session, contrato: Contrato, transicion: str) -> None:
@@ -404,8 +422,9 @@ def revisar_cartera(db: Session, dia: date | None = None) -> ResumenRevision:
 
 
 def _revisar_contrato(db: Session, contrato: Contrato, dia: date) -> tuple[str, bool]:
+    """Congelada tambien recibe avisos: el de cancelacion llega antes del dia 30."""
     transicion = reevaluar_estado(db, contrato, dia)
-    avisado = contrato.estado != EstadoAfiliacion.CONGELADA and bool(avisar_mora(db, contrato, dia))
+    avisado = contrato.estado != EstadoAfiliacion.CANCELADA and bool(avisar_mora(db, contrato, dia))
     return transicion, avisado
 
 
@@ -460,7 +479,7 @@ def aplicar_pago(db: Session, pago: Pago) -> list[AplicacionPago]:
     db.flush()
     if contrato.estado == EstadoAfiliacion.CANCELADA and pago.registrado_por_id is None:
         _avisar_a_cartera(db, pago, contrato, debia=bool(aplicaciones), sobrante=restante)
-    reevaluar_estado(db, contrato)
+    reevaluar_estado(db, contrato, puede_cancelar=False)
     return aplicaciones
 
 

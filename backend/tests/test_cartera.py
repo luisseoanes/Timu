@@ -51,16 +51,15 @@ async def test_contrato_con_corte_renovacion_y_primera_cuota(db):
 @pytest.mark.parametrize("dia", [29, 30, 31])
 async def test_la_primera_cuota_no_vence_antes_de_empezar(db, dia):
     """6.2-14 El corte va hasta el 28: un contrato que empezaba el 29, el 30 o el 31 tenia su
-    primera cuota vencida desde el primer dia, y la familia pasaba a mora antes de los cinco
-    dias de gracia (las pruebas de la bandeja de cartera fallaban esos dias del mes)."""
+    primera cuota vencida desde el primer dia, y la familia pasaba a mora el dia que empezaba
+    (las pruebas de la bandeja de cartera fallaban esos dias del mes)."""
     inicio = date(2026, 10, dia)
     _, contrato = await fabricas.afiliada(db, inicio)
     await db.run_sync(service.generar_cuotas, date(2026, 11, 25))
     primera, segunda = await _cuotas(db, contrato)
     assert primera.fecha_vencimiento == inicio
     assert segunda.fecha_vencimiento == date(2026, 11, 28)
-    cuatro_dias = inicio + timedelta(days=4)
-    assert await db.run_sync(service.reevaluar_estado, contrato, cuatro_dias) == "sin_cambio"
+    assert await db.run_sync(service.reevaluar_estado, contrato, inicio) == "sin_cambio"
 
 
 async def test_no_hay_dos_contratos_vigentes(db):
@@ -149,17 +148,20 @@ async def test_estados_por_dias_de_mora_y_reactivacion(db, tareas):
     familia, contrato = await fabricas.afiliada(db, inicio)
     vence = (await _cuotas(db, contrato))[0].fecha_vencimiento
 
+    # Respuesta 47 de TIMU (2026-12-02): en mora desde el dia siguiente al corte, cinco dias
+    # de gracia, y congelada al empezar el dia 6.
+    assert await db.run_sync(service.reevaluar_estado, contrato, vence) == "sin_cambio"
     assert (
-        await db.run_sync(service.reevaluar_estado, contrato, vence + timedelta(days=2))
-        == "sin_cambio"
-    )
-    assert (
-        await db.run_sync(service.reevaluar_estado, contrato, vence + timedelta(days=5))
+        await db.run_sync(service.reevaluar_estado, contrato, vence + timedelta(days=1))
         == "en_mora"
     )
     assert familia.estado == "en_mora"
     assert (
-        await db.run_sync(service.reevaluar_estado, contrato, vence + timedelta(days=30))
+        await db.run_sync(service.reevaluar_estado, contrato, vence + timedelta(days=5))
+        == "sin_cambio"
+    )
+    assert (
+        await db.run_sync(service.reevaluar_estado, contrato, vence + timedelta(days=6))
         == "congelada"
     )
     assert familia.estado == "congelada"
@@ -194,10 +196,91 @@ async def test_avisos_escalonados_sin_repetir(db):
 
     assert await db.run_sync(service.avisar_mora, contrato, vence + timedelta(days=1)) == "mora_1"
     assert await db.run_sync(service.avisar_mora, contrato, vence + timedelta(days=1)) is None
-    # El proceso no corrio del dia 2 al 16: se envia solo el aviso mas avanzado.
-    assert await db.run_sync(service.avisar_mora, contrato, vence + timedelta(days=16)) == "mora_15"
+    # El proceso no corrio del dia 2 al 5: se envia solo el aviso mas avanzado.
+    assert await db.run_sync(service.avisar_mora, contrato, vence + timedelta(days=5)) == "mora_5"
     avisos = {a.clave: a.omitido for a in await db.scalars(select(AvisoCartera))}
-    assert avisos == {"mora_1": False, "mora_5": True, "mora_15": False}
+    assert avisos == {"mora_1": False, "mora_3": True, "mora_5": False}
+
+
+@pytest.mark.obligacion("6.2-04")
+@pytest.mark.obligacion("6.2-05", parte="el aviso antes de congelar y antes de cancelar")
+async def test_los_avisos_llegan_antes_de_congelar_y_de_cancelar(db):
+    """Respuesta 47: congelada el dia 6 y cancelada el 30. Los avisos provisionales (TIMU no dio
+    sus dias) van antes de cada uno: el de congelamiento el dia 5, en mora, y el de cancelacion
+    el 25, ya congelada, que antes no recibia ninguno."""
+    await db.run_sync(fabricas.plantillas_aprobadas)
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=40))
+    vence = (await _cuotas(db, contrato))[0].fecha_vencimiento
+
+    await db.run_sync(service.revisar_cartera, vence + timedelta(days=5))
+    assert contrato.estado == "en_mora"
+    await db.run_sync(service.revisar_cartera, vence + timedelta(days=25))
+    assert contrato.estado == "congelada"
+    enviados = list(
+        await db.scalars(
+            select(Mensaje.plantilla).where(Mensaje.familia_id == familia.id).order_by(Mensaje.id)
+        )
+    )
+    assert enviados == [
+        "aviso_congelamiento",
+        "afiliacion_congelada",
+        "aviso_cancelacion",
+    ]
+
+
+@pytest.mark.obligacion("6.23-04")
+@pytest.mark.obligacion("6.2-05", parte="la cancelacion a los 30 dias por regla")
+async def test_a_los_30_dias_sin_pago_se_cancela_sola(db, tareas):
+    """Respuesta 47 de TIMU (2026-12-02): si pasan 30 dias calendario sin registrar el pago, la
+    plataforma cancela el plan sola, sin intervencion de Administracion. Pasa por
+    `cartera.cancelar`, con toda su propagacion (unidad 4), y se le avisa a la familia."""
+    await db.run_sync(fabricas.plantillas_aprobadas)
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=40))
+    vence = (await _cuotas(db, contrato))[0].fecha_vencimiento
+    await db.run_sync(service.generar_cuotas, vence + timedelta(days=29))
+
+    resumen = await db.run_sync(service.revisar_cartera, vence + timedelta(days=29))
+    assert contrato.estado == "congelada"
+    resumen = await db.run_sync(service.revisar_cartera, vence + timedelta(days=30))
+    assert resumen.transiciones == {"cancelada": 1}
+    assert (contrato.estado, familia.estado) == ("cancelada", "cancelada")
+    assert service.MOTIVO_CANCELADA_POR_MORA in familia.notas
+    # Lo vencido se sigue cobrando (6.2-12); lo que aun no vencia se anula.
+    cuotas = await _cuotas(db, contrato)
+    assert {c.estado for c in cuotas if c.fecha_vencimiento <= hoy()} == {"pendiente"}
+    plantillas = set(
+        await db.scalars(select(Mensaje.plantilla).where(Mensaje.familia_id == familia.id))
+    )
+    assert "afiliacion_cancelada" in plantillas
+    # Un contrato cancelado no se revisa ni recibe mas avisos.
+    resumen = await db.run_sync(service.revisar_cartera, vence + timedelta(days=31))
+    assert (resumen.revisados, resumen.avisos) == (0, 0)
+
+
+@pytest.mark.obligacion("6.23-04")
+async def test_un_pago_no_cancela_aunque_quede_deuda_de_30_dias(db):
+    """Quien paga una cuota antigua y aun debe otra de mas de 30 dias no se cancela al pagar: lo
+    decide la revision diaria. Pasaba al pagar las vencidas una a una (operacion_demo, el
+    2026-12-03): tras la primera, la siguiente seguia vencida y el contrato se cancelaba en medio
+    de los pagos."""
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=70))
+    await db.run_sync(service.generar_cuotas, hoy())
+    contrato.estado = "congelada"
+    primera = (await _cuotas(db, contrato))[0]
+    await db.run_sync(
+        service.registrar_pago_manual,
+        familia_id=familia.id,
+        valor=dinero(primera.valor),
+        medio="efectivo",
+        referencia="REC-070",
+        fecha_pago=None,
+        cuota_id=primera.id,
+        notas=None,
+        usuario_id=None,
+    )
+    assert contrato.estado == "congelada"
+    resumen = await db.run_sync(service.revisar_cartera, hoy())
+    assert resumen.transiciones == {"cancelada": 1}
 
 
 @pytest.mark.obligacion("6.2-03")
@@ -212,7 +295,7 @@ async def test_revision_diaria(db):
     await db.run_sync(fabricas.plantillas_aprobadas)
     await fabricas.afiliada(db, date(2026, 1, 10))
     await fabricas.afiliada(db, date(2026, 1, 10), telefono="+573109998877")
-    resumen = await db.run_sync(service.revisar_cartera, date(2026, 1, 20))
+    resumen = await db.run_sync(service.revisar_cartera, date(2026, 1, 13))
     assert resumen.revisados == 2
     assert resumen.transiciones == {"en_mora": 2}
     assert resumen.avisos == 2
@@ -723,7 +806,7 @@ async def test_cancelar_cierra_las_tareas_salvo_las_de_cartera_con_deuda(db, al_
 @pytest.mark.obligacion("6.23-06", parte="el evento contrato.estado_cambiado")
 async def test_cada_cambio_de_estado_del_contrato_se_publica(db):
     """Problema de diseno 1: el motor (problemas 4 y 10) se colgara de este evento."""
-    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=10))
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=3))
     assert await db.run_sync(service.reevaluar_estado, contrato) == "en_mora"
     await db.run_sync(service.cancelar, contrato, "Sin pago")
     eventos = await db.scalars(

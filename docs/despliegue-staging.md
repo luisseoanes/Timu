@@ -126,7 +126,9 @@ ssh_api tail -n 3 /tmp/operacion.log   # ~5 min, hasta «Listo: … rutas, … v
   script termina con error.
 - Todo comando `railway` lleva `-p $P`: este repositorio no tiene un proyecto enlazado.
 - Las fechas son relativas al día en que se siembra: la ruta de la médica de `datos_demo` cae en el
-  primer día con cupo de esa semana, y con los días se queda en el pasado.
+  primer día con cupo de esa semana, y con los días se queda en el pasado. Y la mora corre: Ana, que
+  se siembra debiendo una semana, se congela, y a los 30 días la regla la cancela. Volver a correr
+  `datos_demo` le da un contrato nuevo ([datos de demostración](datos-de-demostracion.md)).
 
 ## Lo que queda abierto
 

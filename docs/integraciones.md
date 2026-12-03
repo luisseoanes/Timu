@@ -116,8 +116,8 @@ nombre y las mismas variables:
 | `completar_afiliacion` | Registro en línea pagado, y otra vez a las 24 h sin formulario | `afiliaciones/enlaces.py` |
 | `activar_cuenta`, `recuperar_clave` | Enlace para crear o cambiar la contraseña del portal | `auth/service.py` |
 | `codigo_ingreso` | Ingreso al portal con código | `auth/service.py` |
-| `cuota_vencida`, `aviso_mora`, `aviso_congelamiento` | 1, 5 y 15, y 25 días de mora (reglas configurables) | `reglas/datos.py` |
-| `afiliacion_congelada`, `afiliacion_reactivada` | Cambio de estado del contrato | `cartera/service.py` |
+| `cuota_vencida`, `aviso_mora`, `aviso_congelamiento`, `aviso_cancelacion` | 1, 3, 5 y 25 días de mora (reglas configurables, días provisionales) | `reglas/datos.py` |
+| `afiliacion_congelada`, `afiliacion_reactivada`, `afiliacion_cancelada` | Cambio de estado del contrato (la cancelación, la de la regla de mora) | `cartera/service.py` |
 | `recordatorio_preventivo` | Días antes de un evento preventivo (`PREVENTIVO_ANTICIPACION_DIAS`), a las 9:00 y uno por familia: titular, sus peludos, cada preventivo (con su peludo si hay varios y su fecha si no coinciden) y la fecha más próxima. Lo ya vencido no se recuerda | `preventivos/service.py` |
 | `ventana_llegada`, `tecnico_en_camino` | Ruta del día | `rutas/service.py` |
 | `encuesta_satisfaccion`, `seguimiento_post` | Tras un servicio (configurables por tipo) | `encuestas/service.py` |
