@@ -59,9 +59,9 @@ export function recorrido(estaciones: EstacionRead[], hoy: string, orden: string
 }
 
 /**
- * Con el plan en pausa no se generan cuotas nuevas, pero el estado de cuenta sí dice el
- * próximo cobro: entra como estación (sin botón de pago, porque esa cuota aún no existe) si la
- * línea no trae ya una cuota desde hoy.
+ * La cuota se emite unos días antes de vencer, pero el estado de cuenta ya dice el próximo
+ * cobro: entra como estación (sin botón de pago, porque esa cuota aún no existe) si la línea no
+ * trae ya una cuota desde hoy.
  */
 export function conProximoCobro(estaciones: EstacionRead[], cobro: { fecha: string } | null | undefined, hoy: string): EstacionRead[] {
   if (!cobro || cobro.fecha < hoy) return estaciones

@@ -51,7 +51,9 @@ logger = structlog.get_logger(__name__)
 
 T = TypeVar("T")
 
-GENERAN_CUOTAS = (EstadoAfiliacion.ACTIVA, EstadoAfiliacion.EN_MORA)
+# Respuesta 49 de TIMU (2026-12-02): congelado se siguen generando y venciendo las cuotas, y
+# para ponerse al dia se pagan todas las vencidas. Todo contrato vigente emite.
+GENERAN_CUOTAS = contratos.VIGENTES
 
 # Problema de diseno 1: cada cambio de estado de un contrato, para que el motor (problemas 4 y
 # 10) y cualquier integracion se enteren sin que cartera los llame.

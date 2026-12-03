@@ -88,10 +88,45 @@ async def test_generacion_de_cuotas_es_idempotente(db):
 
 
 @pytest.mark.obligacion("6.23-03")
-async def test_congelada_no_genera_cuotas(db):
+async def test_congelada_sigue_generando_cuotas(db):
+    """Respuesta 49 de TIMU (2026-12-02): congelado se siguen generando y venciendo las
+    cuotas."""
     _, contrato = await fabricas.afiliada(db, date(2026, 1, 10))
     contrato.estado = "congelada"
-    assert await db.run_sync(service.generar_cuotas, date(2026, 6, 1)) == 0
+    # La de enero sale al crear el contrato; de febrero a mayo, congelada.
+    assert await db.run_sync(service.generar_cuotas, date(2026, 6, 1)) == 4
+
+
+@pytest.mark.obligacion("6.2-06", parte="la reactivacion no se deshace al dia siguiente")
+@pytest.mark.obligacion("6.2-14")
+async def test_al_reactivarse_no_aparecen_cuotas_vencidas_de_golpe(db):
+    """6.2-06 Antes, congelada no se emitia nada y al reactivarse salian de golpe los meses
+    congelados, ya vencidos: la familia volvia a congelarse a la manana siguiente con el
+    doble de deuda. Ahora lo que se le pide al pagar es todo lo que debe (respuesta 49), y el
+    proximo cobro es el corte siguiente, no una fecha pasada (6.2-14)."""
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=50))
+    contrato.estado = "congelada"
+    await db.run_sync(service.generar_cuotas, hoy())
+    cuenta = await db.run_sync(service.estado_cuenta, familia.id)
+    assert cuenta["proximo_cobro"]["fecha"] >= hoy()
+
+    await db.run_sync(
+        service.registrar_pago_manual,
+        familia_id=familia.id,
+        valor=cuenta["saldo_vencido"],
+        medio="efectivo",
+        referencia="REC-049",
+        fecha_pago=None,
+        cuota_id=None,
+        notas=None,
+        usuario_id=None,
+    )
+    assert contrato.estado == "activa"
+    manana = hoy() + timedelta(days=1)
+    await db.run_sync(service.generar_cuotas, manana)
+    vencidas = [c for c in await _cuotas(db, contrato) if c.fecha_vencimiento < manana]
+    assert all(c.estado == "pagada" for c in vencidas)
+    assert await db.run_sync(service.reevaluar_estado, contrato, manana) == "sin_cambio"
 
 
 async def test_saldo_a_favor_se_descuenta_de_la_cuota(db):
