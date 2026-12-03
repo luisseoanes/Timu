@@ -833,7 +833,8 @@ async def test_reemplazar_beneficios_conserva_los_anteriores(db: AsyncSession):
 # --- RLS: lo que cada perfil ve y escribe -------------------------------------------------------
 
 
-@pytest.mark.obligacion("4-02", "12-08", "12-09")
+@pytest.mark.obligacion("4-02", "12-08")
+@pytest.mark.obligacion("12-09", parte="cada perfil, cerrado en la base")
 async def test_toda_tabla_tiene_rls_y_las_politicas_de_la_matriz(db: AsyncSession):
     """Guarda: una tabla nueva sin RLS, o un cambio en app/core/permisos_db.py sin la
     migracion que regenera sus politicas, hace fallar la suite. La expresion se compara por

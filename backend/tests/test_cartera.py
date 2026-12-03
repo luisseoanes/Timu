@@ -106,7 +106,8 @@ async def test_saldo_a_favor_se_descuenta_de_la_cuota(db):
 # --- 6.2 Estados, congelamiento y reactivacion -------------------------------------
 
 
-@pytest.mark.obligacion("6.2-04", "6.2-11", "6.2-13", "6.23-01", "6.23-02")
+@pytest.mark.obligacion("6.2-04", "6.2-11", "6.2-13", "6.23-01")
+@pytest.mark.obligacion("6.23-02", parte="el estado existe y lo pone una regla")
 async def test_estados_por_dias_de_mora_y_reactivacion(db, tareas):
     await db.run_sync(fabricas.plantillas_aprobadas)
     inicio = hoy() - timedelta(days=40)
@@ -638,7 +639,7 @@ async def test_conciliar_pendientes_consulta_la_pasarela(db, monkeypatch):
     assert pago.estado == "aprobado"
 
 
-@pytest.mark.obligacion("6.23-04")
+@pytest.mark.obligacion("6.23-04", parte="cancelar a mano y lo que arrastra")
 async def test_baja_de_familia_cancela_contrato_y_tarjeta(db):
     """Revision F1: dar de baja dejaba el contrato vigente y se seguia facturando."""
     from app.modules.afiliaciones import ciclo
@@ -792,7 +793,7 @@ async def test_la_bandeja_separa_la_mora_de_lo_que_esta_por_renovar(
 # --- Endpoints de contratos, medios de pago y eventos de la pasarela ---------------------------
 
 
-@pytest.mark.obligacion("6.23-04")
+@pytest.mark.obligacion("6.23-04", parte="cancelar a mano y lo que arrastra")
 async def test_contrato_por_api_se_crea_renueva_y_cancela(client: AsyncClient, db, headers):
     from uuid import uuid4
 

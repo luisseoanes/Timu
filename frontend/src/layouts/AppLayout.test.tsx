@@ -62,7 +62,7 @@ describe('AppLayout en escritorio', () => {
     expect(textos(within(mas).getAllByRole('menuitem'))).toEqual(['Aliadas'])
   })
 
-  it('un médico ve solo lo suyo: ni familias, ni cartera, ni comercial, ni administración', obligacion('12-07'), async () => {
+  it('un médico ve solo lo suyo: ni familias, ni cartera, ni comercial, ni administración', obligacion('12-07', 'el médico, sin el auxiliar veterinario'), async () => {
     comoMedico()
     abrir()
     const nav = await screen.findByRole('navigation', { name: 'Módulos' })

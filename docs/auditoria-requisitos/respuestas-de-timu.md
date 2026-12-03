@@ -58,7 +58,8 @@ responden; del inventario de herramientas que pide la 6, sí.
 
 ## Lo que choca con lo que hay o con lo que se decidió
 
-Por gravedad. Ninguno está resuelto: hay que confirmarlo con TIMU o decidirlo.
+Por gravedad. **Los puntos 1 a 4 los respondió TIMU el 2026-12-02** (respuestas 47 a 51, abajo); el 7, en
+parte. Los demás siguen sin resolver: hay que confirmarlos con TIMU o decidirlos.
 
 1. **La mora es otra.** Hoy: «en mora» el día 5, «congelada» el 30 y **nunca se cancela sola** (reglas
    `cartera_en_mora` y `cartera_congelada`, `backend/app/modules/reglas/datos.py`; la acción solo
@@ -186,6 +187,9 @@ Las preguntas nuevas siguen la numeración de la lista, **de la 47 a la 58**:
 | 57 | El orden de lo nuevo | — |
 | 58 | Los documentos 01 y 02 | — |
 
+**Respondidas el 2026-12-02: de la 47 a la 51** (abajo). Siguen sin respuesta de la 52 a la 58 y, de la
+lista anterior, de la 41 a la 46 (el mensaje que las anunciaba decía «de 41 a 51»).
+
 **Verificado en fuentes oficiales el 2026-12-01** (los enlaces, en el documento enviado):
 
 - **Meta y la coexistencia**: sin ningún rol para el equipo, y sus condiciones, en
@@ -217,3 +221,29 @@ las dos cosas que se le pidieron el 2026-11-30:
 Anotado en P-18 del [anexo](anexo-propuesta.md), el problema de diseño 13, el
 [plan](plan-de-arreglos.md), [lo que falta en el código](../pendiente-en-el-codigo.md),
 [pendientes externos](../pendientes-externos.md) e [integraciones](../integraciones.md).
+
+## Respuestas 47 a 51 (recibidas el 2026-12-02)
+
+Un documento de tres páginas, «Respuesta a los documentos 03 y 04», del 1 de diciembre de 2026». El PDF
+y su transcripción literal, comprobada contra él, están en `entregas-timu/recibidos/`, fuera de git:
+nombran a personas del equipo de TIMU, y aquí se citan por su función. Lo que responde es fuente de
+verdad: donde choca con lo que hay o con lo decidido, cambia lo que hay.
+
+| N.º | Qué dice | Qué cambia |
+| ---: | --- | --- |
+| 47 | Vale para todos los planes: mensual, trimestral, semestral y anual. Cinco días calendario de gracia después del corte, **con acceso a todos los servicios del plan**; sin pago, se congela al empezar el día 6; a los 30 días calendario sin pago, **la plataforma cancela sola**, sin intervención de Administración | En mora del día 1 al 5 sin bloquear nada, congelada el día 6 y cancelada el 30 por regla, por `cartera.cancelar` (unidad 17). 6.23-02 y 6.23-04 pasan a Parcial. Los días de los avisos de mora no los da: siguen provisionales, y los de 15 y 25 caerían ya congelada |
+| 48 | Confirmado el pago, la cobertura vuelve «dentro de las siguientes 24 horas hábiles», sea cual sea la mora; sábado, domingo y festivos no son hábiles. Si hay una visita en ese periodo, la familia espera y la reprograma, o la pide como particular y la paga | Sin tramos de 1, 3 o 5 días. **Admite dos lecturas**: un plazo máximo (reactivar al confirmar el pago, como hoy, ya lo cumple) o una espera obligatoria (con calendario de festivos). Se le pregunta el 2026-12-03, y la espera (unidad 64) no se construye antes. La visita en la espera, en la 18; lo particular es AD-02 |
+| 49 | No hay intereses. Congelado se siguen generando y venciendo las cuotas, y para ponerse al día se pagan todas las vencidas | Congelada sigue emitiendo (unidad 17), lo que arregla 6.2-06. Se descarta casi toda la decisión del problema de diseño 5 |
+| 50 | En ruta hay dos perfiles: el auxiliar veterinario (técnico) aplica vacunas y desparasitantes y toma muestras; el médico hace las consultas y también lo del auxiliar. Lo aplicado lo registra en el carné quien lo hizo | Un perfil de auxiliar que sale a la ruta, completa la aplicación y la toma de muestras y no firma consultas (unidad 59). El carné ya guarda quién completó el paso. 12-07 pasa a Parcial |
+| 51 | Tres personas llevan lo administrativo y la coordinación operativa: las tres hacen las funciones generales de Administración, y cada una lleva además lo suyo. Una, Comercial. Otra, Atención al Afiliado (con apoyo de una tercera), la contabilidad en la plataforma contable de TIMU, las cuentas de cobro y los pagos que llegan por WhatsApp, y los directorios y listas de precios. La tercera, el tablero mensual, el inventario, las deudas de servicios veterinarios y su cobro por WhatsApp, los estados de los afiliados y el registro de retirados y fallecidos, y la información de los pagos a IPS y proveedores. Gerencia hace las transferencias y los pagos | Perfiles que siguen esas funciones (Administración con la cartera y el cobro; Atención al Afiliado; Comercial; Gerencia) y **varios perfiles por persona**, que hoy no se puede: un usuario tiene uno, y la base filtra por él (unidad 59). 12-09 pasa a Parcial. Las tareas de mora y congelamiento van a Administración (22 y 23) |
+
+**Lo que no responden**: qué se hace con lo que paga quien ya está cancelado (el documento 03 dice que
+quien vuelve entra como nuevo, con la tarifa vigente); los días de los avisos de mora; si la orientación
+virtual sigue con el plan congelado; si una remisión ya emitida sigue sirviendo congelada; y si quien
+está en los días de gracia puede agregar un peludo.
+
+**Decidido con el usuario el 2026-12-03**: los veredictos de arriba (6.23-02, 6.23-04, 12-07 y 12-09 a
+Parcial); preguntarle a TIMU en dos líneas la lectura de la 48 y la orientación con el plan congelado,
+sin construir la espera antes; y el orden nuevo del [plan](plan-de-arreglos.md): la 17 (partida), el
+conector de 360dialog (63), la 59, la 5, de la 6 a la 9 y la 13, la 18 y después la 10, la 11, la 22,
+la 23 y la 35.

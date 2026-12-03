@@ -157,7 +157,8 @@ usuario), junto con la respuesta sobre el presupuesto de Google y el proveedor d
 
 Lo que ha llegado está en [lo que respondió TIMU](respuestas-de-timu.md): los documentos 03 y 04
 (2026-11-30) responden en parte 1, 3, 4, 5, 9, 10, 19, 20, 21, 24, 26, 27, 29, 31, 35, 36, 41 y 46, y
-abren doce preguntas nuevas, de la 47 a la 58, **enviadas el 2026-12-01** con la respuesta a esos
+abren doce preguntas nuevas, de la 47 a la 58, **enviadas el 2026-12-01** (TIMU respondió de la 47 a la 51 el
+2026-12-02, y con ellas lo de la mora de la 1, la 3 y la 5, y la 29) con la respuesta a esos
 documentos. Falta preguntar qué es un sector de ruta (6.7-03). Las demás siguen sin respuesta.
 
 | N.º | De qué depende |

@@ -6,11 +6,14 @@ diferenciados de acuerdo con sus funciones». Decidido con el usuario el 2026-11
 lo suyo y nada más**, cerrado en la API y en la base, no solo ocultando el menú. Cuando TIMU dé su
 opinión se verá qué se junta; de inicio queda así.
 
-> **Por revisar (2026-12-01).** TIMU describió su organización ([lo que
-> respondió](auditoria-requisitos/respuestas-de-timu.md), punto 4) y no es esta: Administración lleva la
-> cartera, los preventivos y las rutas; la coordinadora operativa sigue lo autorizado; un auxiliar de
-> ruta hace los servicios y registra lo aplicado, que aquí solo puede el médico; y hay una contadora,
-> sin perfil. Espera las respuestas 50 y 51 (unidad 59). Mientras, lo de abajo es lo que hace la
+> **Por cambiar (unidad 59).** TIMU describió su organización (documento 03, y las [respuestas 50 y
+> 51](auditoria-requisitos/respuestas-de-timu.md#respuestas-47-a-51-recibidas-el-2026-12-02) del
+> 2026-12-02) y no es esta: Administración lleva la cartera, el cobro, los estados de los afiliados y
+> el registro de retirados y fallecidos; hay Atención al Afiliado, Comercial y Gerencia; en la ruta, un
+> auxiliar veterinario aplica vacunas y desparasitantes, toma muestras y registra lo que aplica, que
+> aquí solo puede el médico; y tres personas comparten Administración y llevan además otra función
+> cada una, cuando aquí un usuario tiene un solo perfil. La contabilidad sigue fuera de la
+> plataforma. 12-07 y 12-09 son Parcial desde el 2026-12-03. Mientras, lo de abajo es lo que hace la
 > plataforma.
 
 Antes de esto el equipo tenía cuatro perfiles que leían casi todo (cada endpoint de lectura admitía a

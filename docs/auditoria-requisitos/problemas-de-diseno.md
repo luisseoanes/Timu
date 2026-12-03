@@ -55,6 +55,12 @@ suyos o amplía los que ya están.
      este problema congelar (6.23-08 y 6.2-05, unidades 17 y 18) y el peludo retirado (6.22-06,
      unidad 5; la bandeja ya lo deja fuera). Las familias canceladas antes del cambio conservan lo
      que tenían: no hay migración.
+   - **Respuestas de TIMU del 2026-12-02** (47 y 48): la cancelación a los 30 días es automática, sin
+     que nadie la confirme, y pasa por esta misma propagación (unidad 17). Se congela el día 6. Una
+     visita que cae en la espera para reactivar la reprograma la familia o la pide como particular y la
+     paga (lo particular es AD-02 del [alcance adicional](../alcance-adicional.md), sin acordar). Si la
+     orientación virtual sigue con el plan congelado se le preguntó el 2026-12-03: es el valor inicial
+     de lo que se suspende (unidad 18).
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
    formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó, después de
@@ -147,11 +153,15 @@ suyos o amplía los que ya están.
    - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): los días de la mora y quién recibe
      cada tarea cambian (47, 50 y 51): en TIMU la cartera la lleva Administración. La tarjeta guardada
      puede no depender de Wompi: su documentación no pide habilitar tarjetas ni Nequi.
+   - **Respuestas de TIMU del 2026-12-02** (47, 50 y 51): la mora va del día 1 al 5 (con acceso), se
+     congela el día 6 y se cancela el 30. Las tareas de mora y congelamiento van a **Administración**,
+     que lleva la cartera y el cobro; el reparto lo hace la unidad 59 antes que la 22 y la 23.
 5. **El periodo congelado no tiene política.** Congelada, la afiliación deja de emitir cuotas,
    pero la emisión retoma desde la última emitida: al reactivarse se cobran de golpe los meses
    congelados, ya vencidos, y la familia vuelve a congelarse al día siguiente (reproducido el
    2026-11-25). Ni el código ni el documento dicen si esos meses se cobran, se perdonan o corren la
    renovación. Obligaciones: P-08, 6.2-05, 6.2-06 y 6.2-14 (junto con 6.23-03 y 6.23-08).
+   Se añaden 6.23-02 y 6.23-04 el 2026-12-03, cuando la respuesta 47 los dejó Parcial.
    **Decidido el 2026-11-30**, con el usuario:
    - **La política es un dato**: `perdonar` (la inicial, provisional hasta la respuesta 3) o
      `cobrar`, y si la renovación se corre (no, provisional). Cada congelamiento queda registrado
@@ -167,6 +177,16 @@ suyos o amplía los que ya están.
    - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): **no se construye sin las respuestas
      47 y 49.** TIMU congela a los cinco días, cancela a los treinta y hace esperar al reactivar; en un
      plan mensual no se acumularía ninguna cuota, y la política de los meses congelados sobraría.
+   - **Respuestas de TIMU del 2026-12-02 (47 a 49): la decisión de arriba se descarta casi entera**, sin
+     que se haya construido nada. TIMU no cobra intereses, y **congelado se siguen generando y
+     venciendo las cuotas**: para ponerse al día se pagan todas las vencidas. Así que no hay política
+     que elegir (ni `perdonar` ni un dato), ni registro de cada congelamiento, ni emisión desde el
+     primer corte tras reactivarse, ni «próximo cobro: cuando se reactive», ni migración de las
+     congeladas: **congelada sigue emitiendo**, y eso arregla 6.2-06. Las reglas son de todos los planes
+     (mensual a anual): en mora del día 1 al 5 con acceso a todo, congelada el día 6, cancelada sola el
+     día 30. La cobertura vuelve «dentro de las siguientes 24 horas hábiles» tras confirmar el pago
+     (48), sin tramos; si es un plazo máximo o una espera obligatoria se le preguntó el 2026-12-03.
+     Unidades 17 (la mora) y 64 (la espera, si la hay).
 6. **La renovación es solo una fecha.** Renovar mueve `fecha_renovacion` un año y nada más: no
    aplica ninguna regla, no actualiza el precio, no deja un registro que se vea y no cierra su
    tarea. El precio, en cambio, se vuelve a cotizar con la lista del día cada vez que entra o sale
@@ -267,6 +287,8 @@ suyos o amplía los que ya están.
       posteriormente» admite que un criterio nuevo lo añada un desarrollador.
     - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): falta la acción de cancelar, y
       cambiar las reglas ya sembradas pide una migración de datos: `reglas.sembrar` nunca las modifica.
+    - **Respuesta de TIMU del 2026-12-02** (47): cancelar sola a los 30 días es obligatorio. La acción
+      `cancelar` de las reglas `cartera.estado` y la migración de las sembradas van en la unidad 17.
 11. **Lo clínico son consultas sueltas y texto libre.** La historia es una lista de consultas
     firmadas, bien protegida, pero sin episodios: una evolución, un control o un seguimiento son
     otra consulta, sin vínculo con la que los originó. Un procedimiento, una orden de examen o un
@@ -426,7 +448,7 @@ las Secciones 2 y 5, que resumen, ni las filas B, que toman el veredicto de su r
 8-03, 8-05, 8-06, 8-07, 8-14, 8-19, 8-20, 8-21, 9-01, 9-11, 10-02, 10-04, 10-06, 11-01, 11-02,
 11-03, 11-06, 11-08, 11-09, 11-13, 11-14, 11-16, 11-17, 13-01, 13-02, 13-04, 13-07, 13-09, C-06,
 C-08, D-01, D-04, D-05, E-01, E-02, E-03, I-05, I-15, I-20, I-21, I-22, I-24, I-26, I-29, M-01,
-M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-13, P-15, P-18 y R-01.
+M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-13, P-15, P-18, R-01, 12-07 y 12-09.
 
 **Decidido el 2026-11-30**, con el usuario:
 - **Ya resueltas por otra decisión**: 6.9-02 y 6.13-07 (problema 3), 6.10-11 (2), 6.23-05 (1 y la
@@ -460,3 +482,4 @@ M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-13, P-15, P-18 y R-01.
   las 53 y 54 y el conector. P-08, P-10, P-12, P-16 y P-17, en sus problemas.
 - **P-18** (añadida el 2026-12-02, cuando TIMU eligió 360dialog y dejó de ser Externo): la pregunta por
   escrito a 360dialog, antes de que TIMU contrate.
+- **12-07 y 12-09** (añadidas el 2026-12-03, Parcial por las respuestas 50 y 51): la unidad 59.

@@ -336,7 +336,9 @@ MATRIZ = {
 }
 
 
-@pytest.mark.obligacion("12-01", "12-02", "12-03", "12-04", "12-05", "12-06", "12-07", "12-09")
+@pytest.mark.obligacion("12-01", "12-02", "12-03", "12-04", "12-05", "12-06")
+@pytest.mark.obligacion("12-07", parte="el médico, sin el auxiliar veterinario")
+@pytest.mark.obligacion("12-09", parte="cada ruta admite exactamente sus perfiles")
 def test_cada_ruta_del_equipo_admite_exactamente_sus_perfiles():
     """Un perfil de mas en una ruta es informacion o una accion que no le toca; uno de menos,
     una pantalla rota. La matriz cambia aqui y en docs/perfiles-y-permisos.md a la vez."""
@@ -398,7 +400,7 @@ async def test_sin_token_responde_401(client: AsyncClient, clave: str):
     assert resp.status_code == 401, f"{clave} respondio {resp.status_code}"
 
 
-@pytest.mark.obligacion("12-09")
+@pytest.mark.obligacion("12-09", parte="un perfil sin permiso recibe 403")
 async def test_perfil_no_autorizado_recibe_403(client: AsyncClient, db):
     await crear_usuario(db, "medico@timu.co", Rol.MEDICO)
     headers = await login(client, "medico@timu.co")
