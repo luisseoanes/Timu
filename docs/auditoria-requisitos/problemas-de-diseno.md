@@ -376,7 +376,8 @@ suyos o amplía los que ya están.
       2026-12-03: se acepta**, con un secreto largo, solo HTTPS, comparación en tiempo constante y
       rotación, y se anota como excepción de la regla de webhooks de los
       [estándares](../estandares-calidad.md). Contradice lo que se le dijo a TIMU (I-08) y lo que se le
-      reprochó a otro proveedor el 2026-11-30: se le corrige antes de cambiar el código (problema 16).
+      reprochó a otro proveedor el 2026-11-30: se le corrigió el 2026-12-03, antes de cambiar el código
+      (problema 16).
       El celular de TIMU cumple las condiciones de la coexistencia (2026-12-02). El conector es la
       unidad 63.
 14. **Solo queda registrado lo que se aprueba.** La solicitud no existe por sí misma: lo que pasa

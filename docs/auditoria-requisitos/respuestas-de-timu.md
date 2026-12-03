@@ -243,7 +243,17 @@ primer cobro; y **la firma de los webhooks es solo para sus socios**. El detalle
 (excepción de los [estándares](../estandares-calidad.md)); C-05 pasa a Decidido, I-12 a Falta e I-13 a
 Decidido; el conector es la unidad 63, después de la 17; y a TIMU se le cuenta lo de 360dialog, que no
 pida la verificación por su medio mientras la de Meta siga en revisión, y la corrección de la firma
-(I-08), en el mensaje preparado ese día.
+(I-08), en el mensaje de ese día.
+
+**Enviado a TIMU el 2026-12-03** (por WhatsApp; el texto final, en `entregas-timu/mensajes/`): lo que
+respondió 360dialog (números de Colombia, el plan Regular de US$ 59, la mensualidad en dólares a la
+tarjeta, el saldo prepagado de Meta que a cero detiene todos los mensajes, con la recomendación de la
+recarga automática, y la razón social y el NIT antes del primer cobro); **que todavía no abran la cuenta**:
+primero se adapta la plataforma, y cuando esté lista se le mandan los pasos y se conecta en una llamada
+(unidad 63); que las revisiones del celular están bien; que no pida la verificación por 360dialog mientras
+la de Meta siga en revisión, y que al conectar elija el portafolio «TIMU S A S»; y la corrección de la
+firma (I-08): la plataforma comprobará cada mensaje con una clave secreta que solo conocen 360dialog y la
+plataforma.
 
 ## Respuestas 47 a 51 (recibidas el 2026-12-02)
 
@@ -270,3 +280,10 @@ Parcial); preguntarle a TIMU en dos líneas la lectura de la 48 y la orientació
 sin construir la espera antes; y el orden nuevo del [plan](plan-de-arreglos.md): la 17 (partida), el
 conector de 360dialog (63), la 59, la 5, de la 6 a la 9 y la 13, la 18 y después la 10, la 11, la 22,
 la 23 y la 35.
+
+**Enviado a TIMU el 2026-12-03**, en el mismo mensaje: que con estas respuestas «ajustamos la
+plataforma» (los cinco días de gracia con acceso a todo, el congelamiento el día 6, la cancelación
+automática a los 30 días, las cuotas que siguen generándose congelado, el perfil del auxiliar y el
+reparto de funciones), que es trabajo pendiente (unidades 17 y 59), y las dos preguntas: si la cobertura
+vuelve al confirmar el pago o espera siempre 24 horas hábiles (48), y si la orientación virtual sigue con
+el plan congelado. Y el recordatorio de las preguntas 41 a 46 y 52 a 58.
