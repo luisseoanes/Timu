@@ -16,6 +16,8 @@ import { readFileSync } from 'node:fs'
 // una excepcion que sobra en uno lo haria fallar. Una nueva va con su motivo y su fecha:
 // { 'GHSA-…': 'paquete: motivo, sin versión corregida' }.
 // La de picomatch (GHSA-fc5q-39xc-vjpf, del 2026-11-17) dejo de salir el 2026-11-18.
+const MOTIVO_TAR = 'tar en el npm de @semantic-release/npm: ningún npm trae la versión corregida'
+
 const EXCEPCIONES_POR_PAQUETE = {
   'timu-frontend': {},
   'timu-release': {
@@ -24,7 +26,28 @@ const EXCEPCIONES_POR_PAQUETE = {
     // publicado trae tar 8 (hasta 12.2.3 llevan 7.5.22) y npm 11.19.0, con un tar anterior, suma
     // diez avisos altos. Ademas ese plugin no esta en release.config.js: no se carga.
     // Sale de aqui en cuanto npm publique una version con tar 8: el script falla si sobra.
-    'GHSA-25mm-r35j-6hgm': 'tar en el npm de @semantic-release/npm: ningún npm trae la versión corregida',
+    'GHSA-25mm-r35j-6hgm': MOTIVO_TAR,
+    // 2026-12-03. Dieciocho avisos altos mas del mismo tar (se corrigen en 7.5.24, 8.0.0 u 8.0.2),
+    // por la misma razon: ningun npm publicado trae un tar corregido (comprobado ese dia: hasta
+    // 12.2.3, todos llevan 7.5.22).
+    'GHSA-mhqm-9wj8-w7r4': MOTIVO_TAR,
+    'GHSA-jmj2-9c5q-vw73': MOTIVO_TAR,
+    'GHSA-hqgx-p3r3-2cfg': MOTIVO_TAR,
+    'GHSA-gvrf-jx37-rjv5': MOTIVO_TAR,
+    'GHSA-6wwr-g865-f46r': MOTIVO_TAR,
+    'GHSA-4pf9-5fpx-xmr6': MOTIVO_TAR,
+    'GHSA-3wwj-8j6r-q339': MOTIVO_TAR,
+    'GHSA-98v3-7xjr-fg83': MOTIVO_TAR,
+    'GHSA-wpwg-r92p-fjjh': MOTIVO_TAR,
+    'GHSA-rgjp-p5j7-w36x': MOTIVO_TAR,
+    'GHSA-qv2w-fc3h-pm27': MOTIVO_TAR,
+    'GHSA-mpg7-vg3p-wc3m': MOTIVO_TAR,
+    'GHSA-ffhw-4r4q-5cwv': MOTIVO_TAR,
+    'GHSA-7c32-79xj-j3jp': MOTIVO_TAR,
+    'GHSA-72fp-85cc-g945': MOTIVO_TAR,
+    'GHSA-ph3c-p786-j4rp': MOTIVO_TAR,
+    'GHSA-xm6h-2993-3ch9': MOTIVO_TAR,
+    'GHSA-9hmx-4f52-v64x': MOTIVO_TAR,
   },
 }
 
