@@ -341,7 +341,8 @@ suyos o amplía los que ya están.
     respuesta se guarda sin la familia y no sale en su ficha, aunque a TIMU se le dijo que cada
     conversación queda en ella (reproducido el 2026-11-27). Obligaciones: 6.11-02, 6.17-01 y
     6.19-08.
-    Se añade 6.17-02, de la tanda 17: la conversación no se asocia al paciente.
+    Se añade 6.17-02, de la tanda 17: la conversación no se asocia al paciente. Y el 2026-12-03, I-12
+    (las copias de lo que se escribe desde la app), que dejó de ser Externo cuando TIMU eligió la A.
     **Decidido el 2026-11-30**, con el usuario:
     - **La familia afiliada tiene su propio menú** (mi peludo, un pago, una cita u otra cosa), y cada
       opción va a su cola: los médicos para el peludo, Atención para lo demás, provisional hasta la
@@ -366,6 +367,18 @@ suyos o amplía los que ya están.
       lo que se escribe desde la app; el historial al conectar) ya no espera la elección: espera a que
       construyamos el conector. Antes de que TIMU contrate, le preguntamos por escrito a 360dialog si
       acepta números de Colombia y qué incluye su plan (P-18).
+    - **360dialog respondió el 2026-12-02** (P-18, Cumple): acepta números de Colombia; el plan Regular
+      incluye la conexión, la Cloud API, las copias de la app, el historial y las plantillas por API, y
+      la verificación de la empresa por su medio. Los mensajes de Meta se pagan de un saldo prepagado
+      (Funds), que a cero detiene **todo** lo que sale, también la operación. Y **la firma de los
+      webhooks es solo para sus socios**: a un cliente directo, una cabecera secreta (por ejemplo
+      `Authorization` básica), sin direcciones de origen fijas. **Decidido con el usuario el
+      2026-12-03: se acepta**, con un secreto largo, solo HTTPS, comparación en tiempo constante y
+      rotación, y se anota como excepción de la regla de webhooks de los
+      [estándares](../estandares-calidad.md). Contradice lo que se le dijo a TIMU (I-08) y lo que se le
+      reprochó a otro proveedor el 2026-11-30: se le corrige antes de cambiar el código (problema 16).
+      El celular de TIMU cumple las condiciones de la coexistencia (2026-12-02). El conector es la
+      unidad 63.
 14. **Solo queda registrado lo que se aprueba.** La solicitud no existe por sí misma: lo que pasa
     la validación nace ya aprobado, y lo que no la pasa no deja nada. Pasa al agendar un servicio
     (6.5-03, también en el problema 2) y con las clínicas aliadas, donde además la solicitud va al

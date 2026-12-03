@@ -259,7 +259,8 @@ def test_sin_credenciales_no_sale_nada(monkeypatch, red):
     assert red.peticiones == []
 
 
-@pytest.mark.obligacion("6.19-01", "6.19-02", "C-05")
+@pytest.mark.obligacion("6.19-01", "6.19-02")
+@pytest.mark.obligacion("C-05", parte="la Cloud API, hoy directa")
 def test_enviar_texto(wa, red):
     red.responde(_wamid("wamid.texto"))
     assert wa.enviar_texto("573001112233", "Su servicio va en camino") == "wamid.texto"

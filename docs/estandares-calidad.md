@@ -112,7 +112,7 @@ ya hace `editar_plantilla`.
 | API REST versionada (`/api/v1`) y descrita por OpenAPI; el panel consume los mismos tipos. | `scripts/generar_tipos_frontend.py`, `npm run typecheck` |
 | Formatos estándar: fechas ISO 8601 con zona, teléfonos E.164, UUID, JSON; exportables en CSV y Excel. | `CHECK` de teléfono en la base, `tests/test_dashboard.py` |
 | Cada tercero detrás de un cliente en `app/integrations/`, configurado solo por variables; ningún dominio llama a una API externa por su cuenta. | Guarda de capas (las integraciones solo usan la base) |
-| Los webhooks entrantes se validan por firma, responden rápido y encolan. | `tests/test_comunicaciones.py`, `tests/test_cartera.py` |
+| Los webhooks entrantes se validan por firma, responden rápido y encolan. **Excepción decidida con el usuario el 2026-12-03**: el de WhatsApp por 360dialog, que a un cliente directo no le firma ni le da direcciones fijas, se valida con una cabecera secreta larga, solo por HTTPS, comparada en tiempo constante y que se rota (unidad 63). | `tests/test_comunicaciones.py`, `tests/test_cartera.py` |
 | `eventos_declarados()` es el catálogo de lo que el sistema emite: el punto de enganche de una integración nueva. | `test_cada_dominio_declara_los_eventos_que_publica` |
 
 **Deuda**: no hay acceso para sistemas (credenciales de servicio o claves de API) ni

@@ -222,6 +222,27 @@ Anotado en P-18 del [anexo](anexo-propuesta.md), el problema de diseño 13, el
 [plan](plan-de-arreglos.md), [lo que falta en el código](../pendiente-en-el-codigo.md),
 [pendientes externos](../pendientes-externos.md) e [integraciones](../integraciones.md).
 
+## WhatsApp: el celular de TIMU y la respuesta de 360dialog (2026-12-02)
+
+**TIMU**, por WhatsApp (literal y sus dos capturas, en `entregas-timu/recibidos/`), contesta a las
+revisiones del documento del 2026-12-01: WhatsApp Business 2.26.47.76; el número no está en Meta Business
+Suite ni tiene mensajes de marketing; no usan WhatsApp para Windows; Instagram y Facebook comparten el
+número pero no están enlazados. Y la **verificación de la empresa en Meta, para «TIMU S A S», está en
+revisión** (unos dos días laborables; caso de uso elegido: «Aumentar mi límite de gasto diario»). Cumple
+las condiciones de la coexistencia.
+
+**360dialog**, por correo (literal en `entregas-timu/terceros/`), a lo que se le preguntó ese día (P-18,
+que pasa a Cumple): acepta números de Colombia; el plan Regular basta, con la verificación por su medio;
+cobra en USD, con lo de Meta como saldo prepagado, y la razón social y el NIT se registran antes del
+primer cobro; y **la firma de los webhooks es solo para sus socios**. El detalle, en
+[integraciones](../integraciones.md#360dialog-lo-verificado-el-2026-12-02).
+
+**Decidido con el usuario el 2026-12-03**: se acepta validar el webhook con una cabecera secreta
+(excepción de los [estándares](../estandares-calidad.md)); C-05 pasa a Decidido, I-12 a Falta e I-13 a
+Decidido; el conector es la unidad 63, después de la 17; y a TIMU se le cuenta lo de 360dialog, que no
+pida la verificación por su medio mientras la de Meta siga en revisión, y la corrección de la firma
+(I-08), en el mensaje preparado ese día.
+
 ## Respuestas 47 a 51 (recibidas el 2026-12-02)
 
 Un documento de tres páginas, «Respuesta a los documentos 03 y 04», del 1 de diciembre de 2026». El PDF

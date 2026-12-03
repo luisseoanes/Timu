@@ -136,7 +136,8 @@ async def test_aprobar_el_texto_nuevo_lo_pone_en_uso(client: AsyncClient, header
     assert [(p["version"], p["activa"]) for p in todas] == [(2, True), (1, False)]
 
 
-@pytest.mark.obligacion("6.19-07", "C-05")
+@pytest.mark.obligacion("6.19-07")
+@pytest.mark.obligacion("C-05", parte="las plantillas aprobadas")
 async def test_no_se_activa_sin_aprobacion(client: AsyncClient, headers):
     creada = await client.post(
         "/api/v1/comunicaciones/plantillas",

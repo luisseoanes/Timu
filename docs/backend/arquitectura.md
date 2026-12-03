@@ -189,7 +189,9 @@ Reglas que atraviesan todo el backend:
 
 Integraciones (`app/integrations/`) y webhooks (`app/api/v1/webhooks.py`) están separados a
 propósito: los webhooks son públicos y se validan por token de verificación (Meta) o firma
-HMAC (pasarela), nunca por JWT. Su trabajo es responder rápido y encolar en Celery.
+HMAC (pasarela), nunca por JWT. El de WhatsApp por 360dialog, cuando llegue (unidad 63), por una
+cabecera secreta: a un cliente directo no le firma (decidido con el usuario el 2026-12-03, excepción de
+los [estándares](../estandares-calidad.md)). Su trabajo es responder rápido y encolar en Celery.
 `@pasarela.al_aprobar(PREFIJO)` registra el manejador de un pago aprobado al importar su
 módulo: tiene que importarse en la API y en el worker (`afiliaciones/altas.py` lo importan
 `portal/router.py` y `workers/tasks/afiliaciones.py`).

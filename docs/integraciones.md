@@ -146,8 +146,8 @@ y de 360dialog ([requisitos](https://docs.360dialog.com/docs/resources/phone-num
 - **WhatsApp para Windows no se admite** como dispositivo enlazado: lo escrito desde ahí no llega como
   copia. Todos los demás se desvinculan al conectar y se vuelven a enlazar.
 - Hay que abrir la aplicación cada 13 días y no desinstalarla. El número admite 20 mensajes por segundo.
-- **En 360dialog**: los perfiles son dueño y miembro; la mensualidad y los mensajes se pagan con la
-  tarjeta de esa cuenta (no en Meta); el primer cobro trae lo que queda del mes y el siguiente; y no
+- **En 360dialog**: los perfiles son dueño y miembro; la mensualidad y los mensajes se pagan desde esa
+  cuenta, no en Meta (los mensajes, de un saldo prepagado: abajo); el primer cobro trae lo que queda del mes y el siguiente; y no
   suma IVA fuera de la Unión Europea. En lo leído, ninguno de los dos da una lista de países: si
   acepta números de Colombia se le pregunta por escrito antes de contratar.
 
@@ -181,6 +181,35 @@ TIMU eligió 360dialog ese día. En su documentación ([clave](https://docs.360d
   y el webhook tiene que estar listo para recibirlo.
 - **Soporte**: chat en el Hub (con cuenta), `support@360dialog.com` y WhatsApp, en español si hay quien
   lo hable. Ninguna página dice si acepta números de Colombia.
+
+**Lo que respondió 360dialog por correo el 2026-12-02** (P-18; la respuesta literal, en
+`entregas-timu/terceros/`, fuera de git):
+
+- **Acepta números de Colombia (+57) en coexistencia.**
+- **El plan Regular basta**: incluye la conexión (*Embedded Signup*), la Cloud API, los webhooks de la
+  coexistencia (historial y `smb_message_echoes`) y las plantillas por API. Para producción pide una
+  tarjeta para la mensualidad, **saldo prepagado en *Funds*** para lo que cobra Meta por mensaje, y
+  nuestro servidor de webhooks.
+- **La verificación de la empresa por su medio (*PLBV*) está en el Regular**; Premium da soporte
+  prioritario. Meta decide. Su guía pide no abrirla mientras haya una verificación de Meta en curso, y
+  esperar 3 días si la hay: la de TIMU está en revisión desde el 2026-12-02.
+- **Cobra en USD a la tarjeta**, con lo de Meta como saldo prepagado. La razón social y el NIT van en
+  los datos de facturación del Hub **antes del primer cobro**: las facturas no se rehacen. No suma IVA
+  fuera de la Unión Europea.
+- **La firma de los webhooks (HMAC SHA-256) es solo para sus socios**, y no da direcciones de origen
+  fijas: un cliente directo valida con una cabecera propia (`Authorization` básica). **Aceptado por el
+  usuario el 2026-12-03**, como excepción de los [estándares](estandares-calidad.md).
+
+**El saldo (*Funds*)** ([su página](https://docs.360dialog.com/docs/hub/funds)): se lleva por número;
+**a cero se detiene todo lo que sale**, también los avisos de la operación, hasta que se recarga. La
+recarga automática (umbral y monto, con un correo de alerta al bajar del umbral) evita el corte, y cada
+recarga con tarjeta paga un 4 %. Con un pago fallido se puede suspender el envío.
+
+**El celular de TIMU** (2026-12-02): WhatsApp Business 2.26.47.76; el número no está en Meta Business
+Suite ni tiene mensajes de marketing; no usan WhatsApp para Windows; Instagram y Facebook comparten el
+número pero no están enlazados. Cumple las condiciones de arriba. La verificación de la empresa, para
+«TIMU S A S», está en revisión en Meta: al conectar hay que elegir **ese mismo portafolio**, que no se
+cambia después.
 
 ## Google Maps Platform
 

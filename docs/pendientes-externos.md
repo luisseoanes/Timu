@@ -13,9 +13,10 @@ Lo que TIMU tiene que hacer para cada integración (Meta, Wompi, Google, Workspa
 paso a paso en el documento para la cliente, [integraciones para TIMU](integraciones-timu.md); las
 decisiones y lo que falta de nuestro lado, en [integraciones](integraciones.md#decisiones-del-2026-11-16).
 Lo que se corrigió el 2026-12-01 va marcado en los dos: ya no se pide ningún rol en el portafolio de Meta.
-De terceros quedan por confirmar si 360dialog, el proveedor de WhatsApp que TIMU eligió el 2026-12-02, acepta
-números de Colombia y qué incluye su plan (se le pregunta por escrito antes de contratar, P-18 del
-[anexo](auditoria-requisitos/anexo-propuesta.md)) y qué exige Wompi en la cuenta de TIMU (su asesor).
+360dialog, el proveedor de WhatsApp que TIMU eligió el 2026-12-02, respondió por escrito ese día que
+acepta números de Colombia y qué incluye su plan (P-18 del [anexo](auditoria-requisitos/anexo-propuesta.md);
+[integraciones](integraciones.md#360dialog-lo-verificado-el-2026-12-02)). De terceros queda qué exige
+Wompi en la cuenta de TIMU (su asesor).
 
 ## Valores provisionales
 

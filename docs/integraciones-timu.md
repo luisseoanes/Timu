@@ -53,6 +53,8 @@ La plataforma se publicará en timu.com.co, reemplazando la web actual; WhatsApp
 
 ### 3.1 WhatsApp
 
+> **Actualización del 3 de diciembre de 2026** (preparada para TIMU ese día; pendiente de pasar al Word): **TIMU eligió la opción A con 360dialog** (2026-12-02), y 360dialog confirmó por escrito que acepta números de Colombia y que su plan Regular (US$ 59 al mes) incluye lo necesario, también la verificación de la empresa por su medio. Cambia el paso a paso: **no hay aplicación de Meta, ni usuario de sistema, ni acceso al portafolio** (pasos 3 y 4 y «Qué hacemos nosotros»). TIMU abre su cuenta en 360dialog con la razón social y el NIT en los datos de facturación antes del primer cobro, carga saldo prepagado para los mensajes (con recarga automática: a cero se detienen todos los mensajes), conecta el número en una llamada con nosotros eligiendo el portafolio «TIMU S A S» y nos pasa la clave de la API por un medio seguro; nosotros configuramos la dirección que recibe los mensajes y registramos las plantillas por la API de 360dialog. **Corrección de la seguridad**: con 360dialog la plataforma no puede comprobar una firma en cada mensaje, porque solo la da a sus socios; los verifica con una clave secreta que solo conocen 360dialog y la plataforma. El detalle, en [integraciones](integraciones.md#360dialog-lo-verificado-el-2026-12-02).
+>
 > **Corrección del 1 de diciembre de 2026** (dicha a TIMU ese día): **no hace falta darnos acceso al portafolio de Meta** (paso 4): la conexión la hace TIMU, y 360dialog advierte que agregar usuarios ajenos a la empresa puede hacer que lo bloqueen. Tampoco se agrega un medio de pago en Meta si siguen con 360dialog (paso 3). Antes de conectar, el número no puede estar en la bandeja de Meta Business Suite ni tener activos los mensajes de marketing de la aplicación, y WhatsApp para Windows no se admite como dispositivo enlazado. El detalle, en [integraciones](integraciones.md#coexistencia-lo-verificado-el-2026-12-01).
 >
 > **Corrección del 30 de noviembre de 2026:** TIMU eligió la opción A, y falta que confirme 360dialog como socio. Los «US$ 8 al mes» del costo no cuentan las respuestas que envía la plataforma, que Meta cobra desde el 1 de octubre de 2026 después de 1.000 gratis al mes por número: se le dijo a TIMU ese día. El cuerpo del documento se deja como se entregó.
@@ -70,7 +72,7 @@ La plataforma se publicará en timu.com.co, reemplazando la web actual; WhatsApp
 - **Encuestas por WhatsApp** (6.20): la familia responde en el chat y el puntaje queda asociado al servicio y al profesional; una calificación baja crea una tarea para el equipo.
 - **Estados de cada mensaje:** enviado, entregado, leído o fallido, por destinatario, también en las campañas (6.18).
 - **Bajas:** quien escribe «BAJA», «STOP», «NO MÁS» o «DETENER» deja de recibir mensajes automáticos.
-- **Seguridad:** la plataforma comprueba la firma de Meta en cada mensaje que recibe, y los enlaces de un solo uso no quedan visibles en el historial.
+- **Seguridad:** la plataforma comprueba la firma de Meta en cada mensaje que recibe, y los enlaces de un solo uso no quedan visibles en el historial. *(Con 360dialog, una clave secreta en lugar de la firma: ver la actualización del 3 de diciembre.)*
 - De lo que escribe la familia, la plataforma guarda el **texto**. Las fotos, los audios y los documentos quedan anotados (por ejemplo, «[imagen]»), pero hoy se ven en la aplicación, no en la plataforma.
 
 #### Qué número usar: las opciones

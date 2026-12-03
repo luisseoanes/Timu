@@ -85,7 +85,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
 - **Un dato del equipo que la familia ve en el portal se guarda como constancia en la fila**
   (`aplicado_por_nombre`): RLS no le deja leer `usuarios`.
 - **Webhooks públicos validados por token (Meta) o firma HMAC (pasarela)**, nunca por JWT: responden
-  rápido y encolan. `@pasarela.al_aprobar(PREFIJO)` se registra al importar su módulo, que tiene que
+  rápido y encolan. El de 360dialog (unidad 63), por una cabecera secreta: no firma a un cliente
+  directo. `@pasarela.al_aprobar(PREFIJO)` se registra al importar su módulo, que tiene que
   importarse en la API y en el worker.
 - **Celery**: `worker` ejecuta y `beat` programa (`celery_app.py`, zona `America/Bogota`); las tareas
   llevan nombre explícito (`cartera.revisar_mora`).
