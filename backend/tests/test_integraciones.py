@@ -406,6 +406,33 @@ def test_whatsapp_clasifica_los_errores_para_saber_si_reintentar(wa, red, respue
     assert error.value.temporal is temporal
 
 
+@pytest.mark.parametrize(
+    "respuesta",
+    [
+        httpx.Response(
+            400,
+            json={"error": [{"code": 131042, "title": "Business eligibility payment issue"}]},
+        ),
+        httpx.Response(400, text="Could not send message due to lack of payment."),
+    ],
+)
+def test_sin_saldo_en_360dialog_no_se_reintenta(wa, red, respuesta):
+    """A cero, 360dialog detiene todo lo que sale (2026-12-02): no es un fallo pasajero, y se
+    distingue de los demas para avisar a Administracion."""
+    red.responde(respuesta)
+    with pytest.raises(whatsapp.ErrorWhatsApp) as error:
+        wa.enviar_texto("573001112233", "hola")
+    assert error.value.sin_saldo is True
+    assert error.value.temporal is False
+
+
+def test_un_rechazo_cualquiera_no_es_falta_de_saldo(wa, red):
+    red.responde(httpx.Response(400, text="numero invalido"))
+    with pytest.raises(whatsapp.ErrorWhatsApp) as error:
+        wa.enviar_texto("573001112233", "hola")
+    assert error.value.sin_saldo is False
+
+
 # --- Correo -----------------------------------------------------------------------------------
 
 

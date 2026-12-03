@@ -106,6 +106,11 @@ portada y el registro no ofrecen WhatsApp ([pendientes externos](pendientes-exte
   Fuera de la ventana de 24 horas que abre un mensaje de la persona solo salen plantillas
   aprobadas; el texto libre solo dentro de ella. Quien pide no recibir más queda en
   `bajas_comunicaciones`.
+- **Saldo de 360dialog a cero** (unidad 63): el error de pago (el 131042 de Meta o el 400 «lack of
+  payment» de 360dialog, al enviar o en el estado de entrega) marca el mensaje fallido sin
+  reintentos, y el Inicio de Administración dice desde cuándo no sale nada y cuántos mensajes no
+  salieron, hasta que vuelve a salir uno (`whatsapp_sin_saldo()`, `SECURITY DEFINER`: Administración
+  no lee `mensajes`).
 - **Webhook:** `POST /api/v1/webhooks/whatsapp` valida la cabecera `Authorization` (básica, con
   `WHATSAPP_WEBHOOK_SECRETO`, que 360dialog manda tal como se la configuró), responde 200 y encola
   los estados de entrega y los mensajes entrantes, que atiende la conversación comercial. 360dialog

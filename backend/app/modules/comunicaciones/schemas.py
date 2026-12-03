@@ -70,6 +70,9 @@ class ConexionWhatsApp(BaseModel):
 
     conectado: bool
     pruebas: bool
+    # El saldo de 360dialog a cero: desde cuando no sale nada y cuantos mensajes no salieron.
+    sin_saldo_desde: datetime | None
+    sin_enviar: int
 
 
 class EnvioPlantilla(BaseModel):

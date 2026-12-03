@@ -1475,6 +1475,8 @@ export interface ResultadoRegistro {
 export interface ConexionWhatsApp {
   conectado: boolean
   pruebas: boolean
+  sin_saldo_desde: string | null
+  sin_enviar: number
 }
 
 export interface SolicitudVirtualRead {

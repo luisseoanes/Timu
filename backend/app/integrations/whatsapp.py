@@ -27,11 +27,22 @@ _USUARIO_WEBHOOK = "timu"
 
 
 class ErrorWhatsApp(Exception):
-    """`temporal` indica si vale la pena reintentar (red, 429, 5xx)."""
+    """`temporal` indica si vale la pena reintentar (red, 429, 5xx). `sin_saldo`, que 360dialog
+    no envia por falta de pago: a cero detiene todo lo que sale hasta que se recarga."""
 
-    def __init__(self, mensaje: str, *, temporal: bool) -> None:
+    def __init__(self, mensaje: str, *, temporal: bool, sin_saldo: bool = False) -> None:
         super().__init__(mensaje)
         self.temporal = temporal
+        self.sin_saldo = sin_saldo
+
+
+# Las dos senales de pago que documenta 360dialog: el error 131042 de Meta («Business eligibility
+# payment issue») y su propio 400 «Could not send message due to lack of payment».
+CODIGO_PAGO_META = "131042"
+
+
+def es_falta_de_pago(texto: str) -> bool:
+    return CODIGO_PAGO_META in texto or "lack of payment" in texto.lower()
 
 
 def cabecera_del_webhook() -> str:
@@ -92,7 +103,11 @@ class WhatsAppClient:
         if resp.status_code == 429 or resp.status_code >= 500:
             raise ErrorWhatsApp(f"360dialog respondio {resp.status_code}", temporal=True)
         if resp.status_code >= 400:
-            raise ErrorWhatsApp(f"360dialog rechazo la peticion: {resp.text[:500]}", temporal=False)
+            raise ErrorWhatsApp(
+                f"360dialog rechazo la peticion: {resp.text[:500]}",
+                temporal=False,
+                sin_saldo=es_falta_de_pago(resp.text),
+            )
         return resp
 
     def _post(self, payload: dict[str, Any]) -> str:

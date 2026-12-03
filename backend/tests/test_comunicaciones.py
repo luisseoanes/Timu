@@ -16,6 +16,7 @@ from app.integrations.whatsapp import ErrorWhatsApp
 from app.modules.comunicaciones import service
 from app.modules.comunicaciones.models import ConversacionWhatsApp, Mensaje
 from tests import fabricas
+from tests.conftest import login
 
 TEL = "+573001112233"
 
@@ -306,7 +307,12 @@ async def test_con_whatsapp_conectado_la_aprobacion_la_trae_meta(
     )
     assert resp.status_code == 422 and "Meta" in resp.json()["detail"]
     conexion = await client.get("/api/v1/comunicaciones/whatsapp", headers=headers)
-    assert conexion.json() == {"conectado": True, "pruebas": False}
+    assert conexion.json() == {
+        "conectado": True,
+        "pruebas": False,
+        "sin_saldo_desde": None,
+        "sin_enviar": 0,
+    }
 
 
 async def test_variables_deben_coincidir_con_el_cuerpo(client: AsyncClient, headers):
@@ -522,6 +528,72 @@ async def test_el_historial_y_los_contactos_de_la_app_no_se_guardan(db):
     conteo = await db.run_sync(service.procesar_evento_whatsapp, historial)
     assert conteo == {"estados": 0, "entrantes": 0, "copias": 0, "ignorados": 2}
     assert await db.scalar(select(func.count()).select_from(Mensaje)) == 0
+
+
+class SinSaldo:
+    """360dialog con el saldo a cero: todo envio falla con el error de pago."""
+
+    configurado = True
+
+    def enviar_texto(self, *args, **kwargs):
+        raise ErrorWhatsApp("360dialog rechazo la peticion: 131042", temporal=False, sin_saldo=True)
+
+    enviar_plantilla = enviar_texto
+
+
+async def test_sin_saldo_el_mensaje_falla_sin_reintentos_y_avisa_a_administracion(
+    client: AsyncClient, db, headers, monkeypatch
+):
+    """El saldo de 360dialog que se acaba (2026-12-02): el mensaje falla a la primera, sin
+    gastar reintentos, y Administracion lo ve hasta que vuelve a salir uno."""
+    await _plantilla_aprobada(client, headers)
+    mensaje_id = UUID((await _enviar(client, headers)).json()["id"])
+    assert await db.run_sync(service.procesar_envio, mensaje_id, SinSaldo()) == "fallido"
+    mensaje = await db.get(Mensaje, mensaje_id)
+    assert mensaje.intentos == 1
+    assert mensaje.error.startswith(service.SIN_SALDO)
+    # Lo escribe el sistema antes de la peticion, que entra con un perfil del equipo.
+    await db.flush()
+
+    monkeypatch.setattr(service, "WhatsAppClient", lambda: SinSaldo())
+    conexion = (await client.get("/api/v1/comunicaciones/whatsapp", headers=headers)).json()
+    assert conexion["sin_saldo_desde"] is not None
+    assert conexion["sin_enviar"] == 1
+    # Administracion, que es quien recarga, lo ve aunque la base no le deje leer los mensajes.
+    admin = await login(client, "admin@timu.co")
+    conexion = (await client.get("/api/v1/comunicaciones/whatsapp", headers=admin)).json()
+    assert conexion["sin_enviar"] == 1
+
+    # Recargado el saldo, el siguiente sale y el aviso se apaga solo.
+    otro = UUID((await _enviar(client, headers)).json()["id"])
+    await db.run_sync(service.procesar_envio, otro, WhatsAppFalso())
+    await db.flush()
+    conexion = (await client.get("/api/v1/comunicaciones/whatsapp", headers=headers)).json()
+    assert (conexion["sin_saldo_desde"], conexion["sin_enviar"]) == (None, 0)
+
+
+async def test_el_fallo_de_pago_que_llega_en_el_estado_tambien_cuenta(
+    client: AsyncClient, db, headers
+):
+    """Meta tambien puede avisar del pago en el estado de entrega: `failed` con el 131042."""
+    await _plantilla_aprobada(client, headers)
+    mensaje_id = UUID((await _enviar(client, headers)).json()["id"])
+    await db.run_sync(service.procesar_envio, mensaje_id, WhatsAppFalso())
+    await db.run_sync(
+        service.procesar_evento_whatsapp,
+        _evento(
+            statuses=[
+                {
+                    "id": "wamid.1",
+                    "status": "failed",
+                    "timestamp": "1790000000",
+                    "errors": [{"code": 131042, "title": "Business eligibility payment issue"}],
+                }
+            ]
+        ),
+    )
+    mensaje = await db.get(Mensaje, mensaje_id)
+    assert (mensaje.estado, mensaje.error.startswith(service.SIN_SALDO)) == ("fallido", True)
 
 
 @pytest.mark.obligacion("I-06")

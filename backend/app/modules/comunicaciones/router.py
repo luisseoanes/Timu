@@ -83,10 +83,15 @@ async def sincronizar_plantillas(db: DbSession) -> dict[str, int]:
 
 
 @router.get("/whatsapp", response_model=ConexionWhatsApp, dependencies=[ADMIN_COMERCIAL_Y_ATENCION])
-async def conexion_whatsapp() -> ConexionWhatsApp:
-    """Si hay conexion con 360dialog: con ella, la aprobacion de las plantillas la trae Meta."""
+async def conexion_whatsapp(db: DbSession) -> ConexionWhatsApp:
+    """Si hay conexion con 360dialog (con ella, la aprobacion de las plantillas la trae Meta) y si
+    se acabo su saldo: a cero no sale ningun mensaje, tampoco los avisos de la operacion."""
+    desde, sin_enviar = await db.run_sync(service.sin_saldo)
     return ConexionWhatsApp(
-        conectado=service.WhatsAppClient().configurado, pruebas=settings.WHATSAPP_PRUEBAS
+        conectado=service.WhatsAppClient().configurado,
+        pruebas=settings.WHATSAPP_PRUEBAS,
+        sin_saldo_desde=desde,
+        sin_enviar=sin_enviar,
     )
 
 

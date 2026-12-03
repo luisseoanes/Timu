@@ -12,7 +12,7 @@ from typing import Any
 from uuid import UUID
 
 import structlog
-from sqlalchemy import ColumnElement, and_, func, select
+from sqlalchemy import ColumnElement, and_, func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.database import nuevo_id
@@ -22,7 +22,7 @@ from app.core.outbox import publicar
 from app.core.tiempo import ahora, con_zona
 from app.core.validaciones import normalizar_telefono, telefono_whatsapp
 from app.integrations import correo
-from app.integrations.whatsapp import ErrorWhatsApp, WhatsAppClient
+from app.integrations.whatsapp import ErrorWhatsApp, WhatsAppClient, es_falta_de_pago
 from app.modules.comunicaciones.models import (
     BajaComunicaciones,
     ConversacionWhatsApp,
@@ -40,6 +40,11 @@ EVENTO_WEBHOOK = declarar_evento("whatsapp.webhook_recibido")
 MAX_INTENTOS = 5
 VENTANA = timedelta(hours=24)
 # Respuestas que se interpretan como pedido de baja de los envios masivos.
+# El saldo de 360dialog a cero (2026-12-02): el error del mensaje empieza asi, para contar los que
+# no salieron y avisar a Administracion hasta que vuelva a salir uno.
+SIN_SALDO = "Sin saldo en 360dialog"
+VENTANA_SALDO = timedelta(days=30)
+
 PALABRAS_BAJA = {"BAJA", "STOP", "NO MAS", "NO MÁS", "DETENER"}
 
 
@@ -433,7 +438,8 @@ def procesar_envio(db: Session, mensaje_id: UUID, cliente: WhatsAppClient | None
             else:
                 mensaje.id_externo = cliente.enviar_texto(destino, mensaje.contenido or "")
     except (ErrorWhatsApp, correo.ErrorCorreo) as e:
-        mensaje.error = str(e)
+        sin_saldo = isinstance(e, ErrorWhatsApp) and e.sin_saldo
+        mensaje.error = f"{SIN_SALDO}: {e}" if sin_saldo else str(e)
         if e.temporal and mensaje.intentos < MAX_INTENTOS:
             logger.warning("Envio %s fallo (intento %s): %s", mensaje.id, mensaje.intentos, e)
             return "reintentar"
@@ -444,6 +450,17 @@ def procesar_envio(db: Session, mensaje_id: UUID, cliente: WhatsAppClient | None
     mensaje.enviado_en = ahora()
     mensaje.error = None
     return mensaje.estado
+
+
+def sin_saldo(db: Session) -> tuple[datetime | None, int]:
+    """Desde cuando 360dialog no envia por falta de saldo y cuantos mensajes no salieron, contando
+    desde el ultimo que si salio. Sin fallos asi, (None, 0). Lo calcula la funcion
+    `whatsapp_sin_saldo()` de la base (0068): Administracion, que lo ve, no lee `mensajes`."""
+    primero, cuantos = db.execute(
+        text("SELECT primero, cuantos FROM whatsapp_sin_saldo(:prefijo, :desde)"),
+        {"prefijo": SIN_SALDO, "desde": ahora() - VENTANA_SALDO},
+    ).one()
+    return primero, int(cuantos)
 
 
 def pendientes_por_reencolar(db: Session, antiguedad: timedelta) -> list[UUID]:
@@ -518,7 +535,9 @@ def _aplicar_estado(db: Session, st: dict[str, Any]) -> None:
     if nuevo == EstadoMensaje.FALLIDO:
         mensaje.estado = nuevo
         errores = st.get("errors") or [{}]
-        mensaje.error = errores[0].get("title") or errores[0].get("message") or "Fallo en Meta"
+        error = errores[0].get("title") or errores[0].get("message") or "Fallo en Meta"
+        pago = es_falta_de_pago(str(errores[0].get("code", ""))) or es_falta_de_pago(error)
+        mensaje.error = f"{SIN_SALDO}: {error}" if pago else error
         return
     if nuevo == EstadoMensaje.ENTREGADO:
         mensaje.entregado_en = mensaje.entregado_en or momento
