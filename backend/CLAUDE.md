@@ -24,7 +24,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   tarea de Celery dentro de `with sesion_worker() as db:` (nunca `asyncio.run()` en una tarea).
 - **La transacción la cierra `get_db`**: los servicios hacen `flush()`, nunca `commit()`.
 - **Autorización con `requiere`** (`app/api/deps.py`): ningún endpoint queda abierto por omisión; uno
-  público declara `Depends(publico)`. Lo vigila `tests/test_permisos.py` (Sección 11).
+  público declara `Depends(publico)`. Lo vigila `tests/test_permisos.py` (Sección 11). Una ruta
+  nueva entra ahí con sus perfiles en `MATRIZ` (las letras), o en `PUBLICAS_ESPERADAS`.
 - **Enums de dominio en `app/core/enums.py`** (`StrEnum`); la columna es `EnumDb(Clase)`.
 - **Los estados de servicio pasan por `servicios/state_machine.py`** (`aplicar()`): nadie reimplementa
   el grafo ni asigna `servicio.estado` a mano; `aplicar` valida y publica el evento (6.10).
@@ -136,8 +137,9 @@ para dar el mensaje. Una regla nueva entra aquí en una línea y con su detalle 
   Operaciones; `test_todo_perfil_del_equipo_lee_los_catalogos_enteros`). Una escritura que la base
   niega sí falla, con un 500: una ruta nueva se prueba por la API con su perfil, no solo su servicio.
 - **`publico` solo ve las filas de quien declara la petición** (`acotar_publico`, `LLAVES_PUBLICAS`;
-  `usuario` identifica, `autenticado` abre sesión). Lo que necesite ver lo de todos va en una función
-  `SECURITY DEFINER` (`comercial_con_menos_carga()`).
+  `usuario` identifica, `autenticado` abre sesión). Lo que necesite ver lo de todos, o un perfil
+  contar en una tabla que no lee, va en una función `SECURITY DEFINER` que devuelva solo eso
+  (`comercial_con_menos_carga()`, `whatsapp_sin_saldo()`).
 - **Lo que crece se consulta por índice**: toda clave foránea con `index=True`
   (`test_toda_llave_foranea_tiene_indice`); un listado o una tarea nueva entra en
   `test_los_caminos_calientes_no_recorren_tablas_enteras` (`_LISTADOS`; los de la aliada, en
@@ -208,7 +210,10 @@ servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, 
   pruebas se crea con las migraciones, y con la migración puesta la prueba sigue pasando.
 - Dentro de una prueba todo comparte `created_at`: se comparan conjuntos, no órdenes por fecha.
 - Mientras corre la suite con cobertura no se edita `app/`: el informe lee los ficheros al terminar y
-  mide otro código. Las pruebas y la documentación sí se pueden tocar.
+  mide otro código. Tampoco una marca `obligacion` ni una fila de la auditoría ni `.env.example`:
+  `test_requisitos` y `test_base_tecnica` los leen al ejecutarse. El resto de las pruebas, sí.
+- Antes de una petición con un perfil del equipo, `await db.flush()` lo que la prueba cambió con
+  `db`: si no, se escribe en la petición con ese perfil y la base lo niega (`StaleDataError`).
 - Tras `await db.commit()`, o tras una petición de la prueba que falla (4xx), los objetos ORM
   caducan (`MissingGreenlet`): guarda los ids antes.
 - Una fila con estado avanzado se inserta ya en él: el trigger de transiciones solo valida `UPDATE`.

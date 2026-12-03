@@ -87,15 +87,18 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 60 | «Retirado» y «Fallecido», con motivos cerrados | 6.23-05, 8-10 | 4; respuesta 55 |
 | 61 | Cobrar lo que se debe de un contrato cancelado | 6.2-12 | 4 |
 | 62 | La bienvenida con lo que dice TIMU | I-01 | El texto, con TIMU |
-| 63 | El conector de 360dialog: envío, webhook con cabecera secreta, plantillas por su API, copias de la app y el bot que calla, historial, archivos y saldo agotado | I-08, I-10, I-11, I-12, 6.17, 6.19 | 1 |
+| 63 | El conector de 360dialog (hechas 63a a 63d el 2026-12-03; queda 63e, los archivos): envío, webhook con cabecera secreta, plantillas por su API, copias de la app y el bot que calla, historial, archivos y saldo agotado | I-08, I-10, I-11, I-12, 6.17, 6.19 | 1 |
 | 64 | La espera para reactivar, con su calendario de días hábiles | 6.2-06, 6.2-13, 6.23-08 | 17; que TIMU confirme que es una espera (preguntado el 2026-12-03) |
 | 65 | El tope mensual de las campañas (US$ 15, que cambia Administración) | 6.18, 6.19 | 63 |
 
 **El orden** (aprobado por el usuario el 2026-12-03). Hechas la 4 y la 61, que la cancelación
-automática de TIMU necesitaba. **Primero, la 17**, la mora que TIMU confirmó, partida al abrirla si
-hace falta (las reglas y la cancelación; los días de gracia con acceso; la demostración). **Después,
-la 63**: TIMU ya puede conectar el número, y 360dialog cobra desde la activación, así que el conector va
-antes de que lo conecte. **Después, la 59**, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
+automática de TIMU necesitaba, y la 17, la mora que TIMU confirmó (2026-12-03, en tres partes: congelada
+sigue emitiendo; las reglas y la cancelación automática; los días de gracia con acceso). **Ahora, la
+63**: TIMU ya puede conectar el número, y 360dialog cobra desde la activación, así que el conector va
+antes de que lo conecte. Hechas el 2026-12-03 63a a 63d (el envío y el webhook, las plantillas, las
+copias de la app y el saldo); queda 63e, los archivos. **Si TIMU conecta antes de 63e**, las fotos,
+audios y documentos que lleguen mientras tanto quedan en la conversación como «[image]», sin el
+archivo, y 360dialog solo los guarda 7 días. **Después, la 59**, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
 que cuelga de ellas (24, 27, 28, 36 a 38, 43, 44 y 47). Luego la 5, de la 6 a la 9 y la 13, la 18 (que
 depende de la 6 y la 17) y después la 10, la 11, la 22, la 23 y la 35. La 64 solo si TIMU confirma que
 la cobertura espera; la 65, después de la 63. 55 puede ir en cualquier momento y conviene pronto. 58 se
@@ -116,7 +119,7 @@ entrega antes de la validación de staging. Una unidad que resulte grande al abr
 | Respuestas 28 a 40 | TIMU | Validación, 8-04, 8-08, 6.1-03, 6.18-11 y los valores de 47 y 48 |
 | Respuestas 41 a 46 | TIMU | Migración, la nube, la cuenta de GitHub, el objetivo de disponibilidad y las integraciones por decidir |
 | Accesos de Google y Workspace; los textos de las plantillas | TIMU | La salida de los avisos, las claves de 53 y 54 |
-| Que TIMU abra su cuenta de 360dialog, conecte el número y nos pase la clave, cuando el conector esté listo | TIMU | Que la 63 salga con el número real; registrar las plantillas (I-11) |
+| Que TIMU abra su cuenta de 360dialog, conecte el número y nos pase la clave, cuando el conector esté listo (falta 63e y la sección 3.1 de integraciones para TIMU) | TIMU | Que la 63 salga con el número real; registrar las plantillas (I-11) |
 | Llaves y cobro recurrente de Wompi | TIMU y Wompi | 9-05, I-16 y 6.12-01 |
 | Gemini con saldo | TIMU | I-24 y P-04 |
 | La verificación de la empresa en Meta (en revisión desde el 2026-12-02) | Meta | Escribir a más de 250 personas al día: una campaña a las 560 familias |

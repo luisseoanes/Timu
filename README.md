@@ -22,7 +22,7 @@ registro en línea con pago (`/afiliacion`), las encuestas y la verificación de
 | Tareas programadas | Celery + Redis (`worker` ejecuta, `beat` programa) |
 | Adjuntos | S3 compatible (SeaweedFS en desarrollo), siempre con URL firmada |
 | Sesión | Cookies httpOnly: acceso corto y renovación que rota en cada uso |
-| WhatsApp | Cloud API de Meta, hoy directa; se pasa a 360dialog, socio de Meta, con el número actual de TIMU en la app y en la plataforma (elegido por TIMU el 2026-12-02; conector pendiente) |
+| WhatsApp | Cloud API de Meta por 360dialog, socio de Meta, con el número actual de TIMU en la app y en la plataforma (elegido por TIMU el 2026-12-02; conector desde el 2026-12-03, falta mostrar los archivos y que TIMU conecte el número) |
 | Pagos | Wompi (webhooks firmados para la conciliación) |
 | Correo | Google Workspace de TIMU, por SMTP |
 | Rutas | Google OR-Tools + Google Maps Platform |

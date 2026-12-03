@@ -53,6 +53,16 @@ del panel no reinicia la API.
 - **`beat` no tiene despliegue**: el programador va dentro del `worker` (`-B`, con un solo proceso).
   En staging alcanza; con más de una réplica del worker habría que volver a separarlo.
 - **Adjuntos** en el bucket de Railway del proyecto (`STORAGE_*`); `inicializar` comprueba que exista.
+- **WhatsApp por 360dialog** (unidad 63): staging arranca sin él, porque sus variables solo las exige
+  producción. Para probarlo con el entorno de pruebas de 360dialog (una clave que se pide escribiendo
+  `START` a su número, con un solo destinatario y 25 peticiones), en las variables de `api` y de
+  `worker`: `WHATSAPP_API_KEY` (la clave), `WHATSAPP_PRUEBAS=true`, `WHATSAPP_WEBHOOK_SECRETO` (32
+  caracteres o más, al azar) y `WHATSAPP_WEBHOOK_URL=https://api-staging-744d.up.railway.app/api/v1/webhooks/whatsapp`.
+  En el siguiente despliegue, `inicializar` configura el webhook en 360dialog. Las variables de la
+  conexión directa con Meta (`WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`,
+  `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_API_VERSION`, `WHATSAPP_APP_SECRET`) ya no se leen y se pueden
+  borrar. Sin comprobar todavía: que el entorno de pruebas reenvíe la cabecera `Authorization`
+  configurada (su documentación solo muestra la dirección); si no, el webhook lo rechaza con 401.
 
 La configuración de cada servicio vive en Railway, no en el repositorio (decidido con el usuario el
 2026-11-19: Railway retiró `railway.toml`, y la infraestructura como código se deja para cuando se
