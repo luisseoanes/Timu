@@ -43,6 +43,8 @@ const PLANTILLA = {
   variables: ['1'],
   estado_aprobacion: 'aprobada',
   activa: true,
+  ejemplos: ['Ana Ruiz'],
+  motivo_rechazo: null,
 }
 
 const PLAN: PlanRead = { ...PLAN_TIMU, id: 'pl1' }
@@ -739,15 +741,19 @@ describe('plantillas de WhatsApp', () => {
     await user.type(within(modal).getByLabelText('Nombre para el equipo'), 'Promoción de vacunas')
     await user.type(within(modal).getByLabelText('Código en Meta'), 'promo_vacunas')
     await user.selectOptions(within(modal).getByLabelText('Categoría'), 'marketing')
-    await user.type(within(modal).getByLabelText(/^Texto/), 'Hola {{{{1}}, {{{{2}} y otra vez {{{{1}}')
+    await user.type(within(modal).getByLabelText(/^Texto/), 'Hola {{{{2}}, {{{{1}} y otra vez {{{{2}}')
+    // Meta pide un ejemplo de cada variable para revisar el texto: uno por {{n}}, en su orden.
+    await user.type(within(modal).getByLabelText('Ejemplo de {{1}}'), 'Ana Ruiz')
+    await user.type(within(modal).getByLabelText('Ejemplo de {{2}}'), 'Luna')
     await user.click(within(modal).getByRole('button', { name: 'Guardar' }))
     await waitFor(() =>
       expect(enviado).toEqual({
         nombre: 'promo_vacunas',
         titulo: 'Promoción de vacunas',
         categoria: 'marketing',
-        cuerpo: 'Hola {{1}}, {{2}} y otra vez {{1}}',
+        cuerpo: 'Hola {{2}}, {{1}} y otra vez {{2}}',
         variables: ['1', '2'],
+        ejemplos: ['Ana Ruiz', 'Luna'],
       }),
     )
   })
@@ -775,9 +781,18 @@ describe('plantillas de WhatsApp', () => {
     expect(texto).toHaveValue('Hola {{1}}, tu plan vence.')
     await user.clear(texto)
     await user.type(texto, 'Hola {{{{1}}, tu plan vence el {{{{2}}.')
+    // El ejemplo de la versión anterior se conserva; el de la variable nueva se escribe.
+    expect(within(modal).getByLabelText('Ejemplo de {{1}}')).toHaveValue('Ana Ruiz')
+    await user.type(within(modal).getByLabelText('Ejemplo de {{2}}'), '1 de enero')
     await user.click(within(modal).getByRole('button', { name: 'Guardar' }))
     await waitFor(() =>
-      expect(enviado).toMatchObject({ nombre: V1.nombre, titulo: 'Recordatorio de renovación', cuerpo: 'Hola {{1}}, tu plan vence el {{2}}.', variables: ['1', '2'] }),
+      expect(enviado).toMatchObject({
+        nombre: V1.nombre,
+        titulo: 'Recordatorio de renovación',
+        cuerpo: 'Hola {{1}}, tu plan vence el {{2}}.',
+        variables: ['1', '2'],
+        ejemplos: ['Ana Ruiz', '1 de enero'],
+      }),
     )
   })
 
@@ -795,10 +810,54 @@ describe('plantillas de WhatsApp', () => {
     expect(within(modal).getByLabelText('Código en Meta')).toHaveValue('aviso_mora')
     expect(within(modal).getByLabelText('Nombre para el equipo')).toHaveValue('Aviso de mora')
     await user.type(within(modal).getByLabelText(/^Texto/), 'Hola {{{{1}}, tu cuota está en mora.')
+    await user.type(within(modal).getByLabelText('Ejemplo de {{1}}'), 'Ana Ruiz')
     await user.click(within(modal).getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(enviado).toMatchObject({ nombre: 'aviso_mora', titulo: 'Aviso de mora', variables: ['1'] }))
     // Al guardar se cierra y no vuelve a abrirse sola.
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('con WhatsApp conectado la envía a Meta y trae su aprobación al sincronizar', async () => {
+    const V1 = { ...PLANTILLA, id: 'p1', version: 1, titulo: 'Recordatorio de renovación' }
+    const V2 = { ...V1, id: 'p2', version: 2, estado_aprobacion: 'rechazada', activa: false, motivo_rechazo: 'INVALID_FORMAT' }
+    const llamadas: string[] = []
+    server.use(
+      http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json({ conectado: true, pruebas: false })),
+      http.get(`${API}/comunicaciones/plantillas`, () => HttpResponse.json([V2, V1])),
+      http.post(`${API}/comunicaciones/plantillas/p2/meta`, () => {
+        llamadas.push('meta p2')
+        return HttpResponse.json({ ...V2, estado_aprobacion: 'enviada' })
+      }),
+      http.post(`${API}/comunicaciones/plantillas/sincronizar`, () => {
+        llamadas.push('sincronizar')
+        return HttpResponse.json({ actualizadas: 1 })
+      }),
+    )
+    const user = await abrirPestana('Plantillas de WhatsApp')
+    // La aprobación la trae Meta: no hay selector, y el rechazo dice su motivo.
+    expect(await screen.findByText(/INVALID_FORMAT/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Aprobación de recordatorio_renovacion')).not.toBeInTheDocument()
+    // Solo la versión más reciente, rechazada o en borrador, se envía.
+    const enviar = screen.getAllByRole('button', { name: 'Enviar a Meta Recordatorio de renovación' })
+    expect(enviar).toHaveLength(1)
+    await user.click(enviar[0])
+    await user.click(screen.getByRole('button', { name: 'Sincronizar con Meta' }))
+    await waitFor(() => expect(llamadas).toEqual(['meta p2', 'sincronizar']))
+    expect(await screen.findByRole('status')).toHaveTextContent('1 plantilla cambió de estado')
+  })
+
+  it('explica por qué Meta no recibió la plantilla', async () => {
+    const V2 = { ...PLANTILLA, id: 'p2', version: 2, estado_aprobacion: 'borrador', activa: false }
+    server.use(
+      http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json({ conectado: true, pruebas: false })),
+      http.get(`${API}/comunicaciones/plantillas`, () => HttpResponse.json([V2])),
+      http.post(`${API}/comunicaciones/plantillas/p2/meta`, () =>
+        HttpResponse.json({ detail: 'Falta un ejemplo de cada variable' }, { status: 422 }),
+      ),
+    )
+    const user = await abrirPestana('Plantillas de WhatsApp')
+    await user.click(await screen.findByRole('button', { name: 'Enviar a Meta recordatorio_renovacion' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falta un ejemplo de cada variable')
   })
 
   it('explica por qué no se pudo registrar la plantilla', async () => {

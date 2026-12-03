@@ -4,6 +4,7 @@ import { api } from '@/api/client'
 import type {
   BajaRead,
   CampanaRead,
+  ConexionWhatsApp,
   ConfiguracionRead,
   EjecucionRead,
   EncuestaRead,
@@ -225,9 +226,31 @@ export function useCrearSegmento() {
   )
 }
 
+/** Si la plataforma está conectada a 360dialog: con conexión, la aprobación la trae Meta. */
+export function useConexionWhatsApp() {
+  return useQuery({
+    queryKey: ['comunicaciones', 'whatsapp'],
+    queryFn: async () => (await api.get<ConexionWhatsApp>('/comunicaciones/whatsapp')).data,
+  })
+}
+
+export function useEnviarAMeta() {
+  return useMutacion(
+    async (id: string) => (await api.post<PlantillaWhatsAppRead>(`/comunicaciones/plantillas/${id}/meta`)).data,
+    [['comunicaciones', 'plantillas']],
+  )
+}
+
+export function useSincronizarPlantillas() {
+  return useMutacion(
+    async (_: void) => (await api.post<{ actualizadas: number }>('/comunicaciones/plantillas/sincronizar')).data,
+    [['comunicaciones', 'plantillas']],
+  )
+}
+
 export function useCrearPlantillaWhatsApp() {
   return useMutacion(
-    async (datos: { nombre: string; titulo?: string; categoria: string; cuerpo: string; variables: string[] }) =>
+    async (datos: { nombre: string; titulo?: string; categoria: string; cuerpo: string; variables: string[]; ejemplos: string[] }) =>
       (await api.post<PlantillaWhatsAppRead>('/comunicaciones/plantillas', datos)).data,
     [['comunicaciones', 'plantillas']],
   )

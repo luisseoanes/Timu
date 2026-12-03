@@ -135,6 +135,8 @@ export const handlers = [
   http.get(`${API}/catalogos/especies`, () => HttpResponse.json(ESPECIES)),
   http.get(`${API}/catalogos/tipos-servicio`, () => HttpResponse.json(TIPOS_SERVICIO)),
   http.get(`${API}/agenda/franjas`, () => HttpResponse.json([])),
+  // Sin conexión con 360dialog: la aprobación de las plantillas la marca una persona.
+  http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json({ conectado: false, pruebas: false })),
   http.get(`${API}/pendientes`, () => HttpResponse.json([])),
   http.get(`${API}/servicios/:id/pasos`, () => HttpResponse.json([])),
   http.get(`${API}/familias`, () =>

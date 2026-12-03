@@ -7,7 +7,14 @@ import { Modal } from '@/components/Modal'
 import { mensajeError } from '@/lib/errores'
 import type { PlantillaWhatsAppRead } from '@/types'
 
-import { useCrearPlantillaWhatsApp, useEstadoPlantilla, usePlantillasWhatsApp } from './api'
+import {
+  useConexionWhatsApp,
+  useCrearPlantillaWhatsApp,
+  useEnviarAMeta,
+  useEstadoPlantilla,
+  usePlantillasWhatsApp,
+  useSincronizarPlantillas,
+} from './api'
 
 // Los valores son los del backend (core/enums.py): CategoriaPlantilla y EstadoAprobacionPlantilla.
 const CATEGORIAS: Record<string, string> = { utility: 'Servicio', marketing: 'Promoción', authentication: 'Verificación' }
@@ -19,10 +26,21 @@ const APROBACION: Record<string, string> = {
   pausada: 'Pausada',
 }
 
+/** Las variables del texto ({{1}}, {{2}}…), sin repetir y en su orden: así las pide Meta. */
+function variablesDe(cuerpo: string): string[] {
+  const numeros = [...cuerpo.matchAll(/\{\{(\d+)\}\}/g)].map((m) => Number(m[1]))
+  return [...new Set(numeros)].sort((a, b) => a - b).map(String)
+}
+
 export function PlantillasWhatsApp() {
   const plantillas = usePlantillasWhatsApp()
   const crear = useCrearPlantillaWhatsApp()
   const estado = useEstadoPlantilla()
+  // Unidad 63: con WhatsApp conectado a 360dialog, la plantilla se envía a Meta desde aquí y su
+  // aprobación llega sola; sin conexión, la marca una persona.
+  const conectado = useConexionWhatsApp().data?.conectado === true
+  const enviar = useEnviarAMeta()
+  const sincronizar = useSincronizarPlantillas()
   const [nueva, setNueva] = useState(false)
   // El Inicio del administrador pide registrar una plantilla que citan las reglas
   // (`?nueva=<código>&titulo=<nombre>`): la ventana se abre con esos dos campos ya puestos.
@@ -31,6 +49,7 @@ export function PlantillasWhatsApp() {
   // Editar el texto es registrar la versión siguiente: Meta vuelve a revisarla.
   const [editando, setEditando] = useState<PlantillaWhatsAppRead | null>(null)
   const abierta = nueva || pedida !== null || editando !== null
+  const fallo = estado.isError ? estado.error : enviar.isError ? enviar.error : sincronizar.isError ? sincronizar.error : null
 
   function cerrar() {
     crear.reset()
@@ -48,17 +67,32 @@ export function PlantillasWhatsApp() {
     <section className="tarjeta">
       <div className="tarjeta-cabeza">
         <h2>Plantillas de WhatsApp</h2>
-        <button className="btn btn-suave" type="button" onClick={() => setNueva(true)}>
-          <Icono nombre="mas" size={16} /> Nueva plantilla
-        </button>
+        <div className="acciones">
+          {conectado && (
+            <button className="btn btn-plano" type="button" onClick={() => sincronizar.mutate()} disabled={sincronizar.isPending}>
+              Sincronizar con Meta
+            </button>
+          )}
+          <button className="btn btn-suave" type="button" onClick={() => setNueva(true)}>
+            <Icono nombre="mas" size={16} /> Nueva plantilla
+          </button>
+        </div>
       </div>
       <p className="campana-nota campana-intro">
-        Meta aprueba cada plantilla antes de que se pueda usar. Registra aquí el estado que muestra el administrador de WhatsApp:
-        al marcar como aprobada la versión más reciente, pasa a ser la que se envía.
+        {conectado
+          ? 'Meta aprueba cada plantilla antes de que se pueda usar. Envíala a revisión desde aquí: su decisión llega sola cada hora, o al sincronizar, y la versión aprobada más reciente pasa a ser la que se envía.'
+          : 'Meta aprueba cada plantilla antes de que se pueda usar. Registra aquí el estado que muestra el administrador de WhatsApp: al marcar como aprobada la versión más reciente, pasa a ser la que se envía.'}
       </p>
-      {estado.isError && (
+      {sincronizar.isSuccess && (
+        <p className="aviso-ok" role="status">
+          {sincronizar.data.actualizadas === 0
+            ? 'Ninguna plantilla cambió de estado en Meta.'
+            : `${sincronizar.data.actualizadas} ${sincronizar.data.actualizadas === 1 ? 'plantilla cambió' : 'plantillas cambiaron'} de estado.`}
+        </p>
+      )}
+      {fallo && (
         <p className="error" role="alert">
-          {mensajeError(estado.error, 'No fue posible cambiar el estado.')}
+          {mensajeError(fallo, 'No fue posible cambiar el estado.')}
         </p>
       )}
       <Consulta consulta={plantillas} cargando="Cargando…" error="No fue posible cargar las plantillas." vacio="No hay plantillas." estaVacio={(p) => p.length === 0}>
@@ -77,49 +111,72 @@ export function PlantillasWhatsApp() {
                 </tr>
               </thead>
               <tbody>
-                {p.map((pl, i) => (
-                  <tr key={pl.id}>
-                    <td className="principal" data-etiqueta="Plantilla">
-                      {pl.titulo ?? <span className="campana-plantilla">{pl.nombre}</span>}
-                      <div className="bandeja-detalle">
-                        {pl.titulo && <span className="campana-plantilla">{pl.nombre}</span>}
-                        <span>{CATEGORIAS[pl.categoria] ?? pl.categoria}</span>
-                        <span className="numero">versión {pl.version}</span>
-                      </div>
-                    </td>
-                    <td data-etiqueta="Texto">
-                      <span className="plantilla-cuerpo">{pl.cuerpo}</span>
-                    </td>
-                    <td data-etiqueta="Aprobación de Meta">
-                      <select
-                        className="input"
-                        value={pl.estado_aprobacion}
-                        aria-label={`Aprobación de ${pl.nombre}`}
-                        onChange={(e) => estado.mutate({ id: pl.id, estado_aprobacion: e.target.value })}
-                      >
-                        {Object.entries(APROBACION).map(([valor, label]) => (
-                          <option key={valor} value={valor}>{label}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td data-etiqueta="Activa">
-                      <input
-                        type="checkbox"
-                        checked={pl.activa}
-                        aria-label={`${pl.nombre} activa`}
-                        onChange={(e) => estado.mutate({ id: pl.id, estado_aprobacion: pl.estado_aprobacion, activa: e.target.checked })}
-                      />
-                    </td>
-                    <td className="tabla-acciones">
-                      {/* El texto se cambia sobre la versión más reciente (la lista viene de la más nueva a la más vieja). */}
-                      {p.findIndex((otra) => otra.nombre === pl.nombre && otra.idioma === pl.idioma) === i && (
-                        <button className="btn btn-plano btn-accion" type="button" onClick={() => setEditando(pl)} aria-label={`Editar texto de ${pl.titulo ?? pl.nombre}`}>
-                          Editar texto
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {p.map((pl, i) => {
+                  // El texto se cambia, y se envía a Meta, sobre la versión más reciente (la lista
+                  // viene de la más nueva a la más vieja).
+                  const reciente = p.findIndex((otra) => otra.nombre === pl.nombre && otra.idioma === pl.idioma) === i
+                  const nombre = pl.titulo ?? pl.nombre
+                  return (
+                    <tr key={pl.id}>
+                      <td className="principal" data-etiqueta="Plantilla">
+                        {pl.titulo ?? <span className="campana-plantilla">{pl.nombre}</span>}
+                        <div className="bandeja-detalle">
+                          {pl.titulo && <span className="campana-plantilla">{pl.nombre}</span>}
+                          <span>{CATEGORIAS[pl.categoria] ?? pl.categoria}</span>
+                          <span className="numero">versión {pl.version}</span>
+                        </div>
+                      </td>
+                      <td data-etiqueta="Texto">
+                        <span className="plantilla-cuerpo">{pl.cuerpo}</span>
+                      </td>
+                      <td data-etiqueta="Aprobación de Meta">
+                        {conectado ? (
+                          <>
+                            {APROBACION[pl.estado_aprobacion] ?? pl.estado_aprobacion}
+                            {pl.motivo_rechazo && <div className="bandeja-detalle">Motivo de Meta: {pl.motivo_rechazo}</div>}
+                          </>
+                        ) : (
+                          <select
+                            className="input"
+                            value={pl.estado_aprobacion}
+                            aria-label={`Aprobación de ${pl.nombre}`}
+                            onChange={(e) => estado.mutate({ id: pl.id, estado_aprobacion: e.target.value })}
+                          >
+                            {Object.entries(APROBACION).map(([valor, label]) => (
+                              <option key={valor} value={valor}>{label}</option>
+                            ))}
+                          </select>
+                        )}
+                      </td>
+                      <td data-etiqueta="Activa">
+                        <input
+                          type="checkbox"
+                          checked={pl.activa}
+                          aria-label={`${pl.nombre} activa`}
+                          onChange={(e) => estado.mutate({ id: pl.id, estado_aprobacion: pl.estado_aprobacion, activa: e.target.checked })}
+                        />
+                      </td>
+                      <td className="tabla-acciones">
+                        {reciente && conectado && (pl.estado_aprobacion === 'borrador' || pl.estado_aprobacion === 'rechazada') && (
+                          <button
+                            className="btn btn-plano btn-accion"
+                            type="button"
+                            onClick={() => enviar.mutate(pl.id)}
+                            disabled={enviar.isPending}
+                            aria-label={`Enviar a Meta ${nombre}`}
+                          >
+                            Enviar a Meta
+                          </button>
+                        )}
+                        {reciente && (
+                          <button className="btn btn-plano btn-accion" type="button" onClick={() => setEditando(pl)} aria-label={`Editar texto de ${nombre}`}>
+                            Editar texto
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -133,7 +190,7 @@ export function PlantillasWhatsApp() {
         titulo={editando ? `Editar «${editando.titulo ?? editando.nombre}»` : 'Nueva plantilla de WhatsApp'}
         descripcion={
           editando
-            ? `El texto nuevo queda como versión ${editando.version + 1}, en borrador. Hasta que Meta lo apruebe y lo marques como aprobado, se sigue enviando el que está en uso.`
+            ? `El texto nuevo queda como versión ${editando.version + 1}, en borrador. Hasta que Meta lo apruebe${conectado ? '' : ' y lo marques como aprobado'}, se sigue enviando el que está en uso.`
             : undefined
         }
         pie={
@@ -142,54 +199,99 @@ export function PlantillasWhatsApp() {
           </button>
         }
       >
-        <form
-          id="nueva-plantilla-wa"
-          className="formulario"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const fd = new FormData(e.currentTarget)
-            const cuerpo = String(fd.get('cuerpo')).trim()
-            const variables = [...cuerpo.matchAll(/\{\{(\d+)\}\}/g)].map((m) => m[1] ?? '')
-            crear.mutate(
-              {
-                nombre: String(fd.get('nombre')).trim(),
-                titulo: String(fd.get('titulo')).trim() || undefined,
-                categoria: String(fd.get('categoria')),
-                cuerpo,
-                variables: [...new Set(variables)],
-              },
-              { onSuccess: cerrar },
-            )
-          }}
-        >
-          <label className="campo">
-            <span>Nombre para el equipo</span>
-            <input className="input" name="titulo" minLength={3} maxLength={120} placeholder="Aviso de mora" defaultValue={editando?.titulo ?? params.get('titulo') ?? ''} />
-          </label>
-          <label className="campo">
-            <span>Código en Meta</span>
-            {/* Al editar, el código es el de la plantilla: cambiarlo sería otra plantilla. */}
-            <input className="input" name="nombre" required pattern="[a-z0-9_]+" defaultValue={editando?.nombre ?? pedida ?? ''} readOnly={editando !== null} />
-          </label>
-          <label className="campo">
-            <span>Categoría</span>
-            <select className="input" name="categoria" defaultValue={editando?.categoria ?? 'utility'}>
-              {Object.entries(CATEGORIAS).map(([valor, label]) => (
-                <option key={valor} value={valor}>{label}</option>
-              ))}
-            </select>
-          </label>
-          <label className="campo ancho">
-            <span>Texto (variables {'{{1}}'}, {'{{2}}'}…)</span>
-            <textarea className="input" name="cuerpo" rows={4} required defaultValue={editando?.cuerpo ?? ''} />
-          </label>
-          {crear.isError && (
-            <p className="error ancho" role="alert">
-              {mensajeError(crear.error, 'No fue posible guardar la plantilla.')}
-            </p>
-          )}
-        </form>
+        <FormularioPlantilla
+          editando={editando}
+          nombre={pedida}
+          titulo={params.get('titulo')}
+          error={crear.isError ? mensajeError(crear.error, 'No fue posible guardar la plantilla.') : null}
+          onGuardar={(datos) => crear.mutate(datos, { onSuccess: cerrar })}
+        />
       </Modal>
     </section>
+  )
+}
+
+interface DatosPlantilla {
+  nombre: string
+  titulo?: string
+  categoria: string
+  cuerpo: string
+  variables: string[]
+  ejemplos: string[]
+}
+
+/** El formulario vive dentro de la ventana: se monta al abrirla, con el texto y los ejemplos de la
+ * versión que se edita, y pide un ejemplo por cada variable que tenga el texto. */
+function FormularioPlantilla({
+  editando,
+  nombre,
+  titulo,
+  error,
+  onGuardar,
+}: {
+  editando: PlantillaWhatsAppRead | null
+  nombre: string | null
+  titulo: string | null
+  error: string | null
+  onGuardar: (datos: DatosPlantilla) => void
+}) {
+  const [cuerpo, setCuerpo] = useState(editando?.cuerpo ?? '')
+  const variables = variablesDe(cuerpo)
+  // El ejemplo de cada variable de la versión anterior se conserva.
+  const anteriores = new Map((editando?.variables ?? []).map((v, i) => [v, editando?.ejemplos[i] ?? '']))
+
+  return (
+    <form
+      id="nueva-plantilla-wa"
+      className="formulario"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const fd = new FormData(e.currentTarget)
+        onGuardar({
+          nombre: String(fd.get('nombre')).trim(),
+          titulo: String(fd.get('titulo')).trim() || undefined,
+          categoria: String(fd.get('categoria')),
+          cuerpo: cuerpo.trim(),
+          variables,
+          ejemplos: variables.map((v) => String(fd.get(`ejemplo-${v}`)).trim()),
+        })
+      }}
+    >
+      <label className="campo">
+        <span>Nombre para el equipo</span>
+        <input className="input" name="titulo" minLength={3} maxLength={120} placeholder="Aviso de mora" defaultValue={editando?.titulo ?? titulo ?? ''} />
+      </label>
+      <label className="campo">
+        <span>Código en Meta</span>
+        {/* Al editar, el código es el de la plantilla: cambiarlo sería otra plantilla. */}
+        <input className="input" name="nombre" required pattern="[a-z0-9_]+" defaultValue={editando?.nombre ?? nombre ?? ''} readOnly={editando !== null} />
+      </label>
+      <label className="campo">
+        <span>Categoría</span>
+        <select className="input" name="categoria" defaultValue={editando?.categoria ?? 'utility'}>
+          {Object.entries(CATEGORIAS).map(([valor, label]) => (
+            <option key={valor} value={valor}>{label}</option>
+          ))}
+        </select>
+      </label>
+      <label className="campo ancho">
+        <span>Texto (variables {'{{1}}'}, {'{{2}}'}…)</span>
+        <textarea className="input" name="cuerpo" rows={4} required value={cuerpo} onChange={(e) => setCuerpo(e.target.value)} />
+      </label>
+      {variables.map((v) => (
+        <label className="campo" key={v}>
+          <span>{`Ejemplo de {{${v}}}`}</span>
+          <input className="input" name={`ejemplo-${v}`} required maxLength={200} defaultValue={anteriores.get(v) ?? ''} />
+        </label>
+      ))}
+      {variables.length > 0 && (
+        <p className="campana-nota ancho">Meta revisa el texto con un ejemplo de cada variable, como lo leería la familia.</p>
+      )}
+      {error && (
+        <p className="error ancho" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
   )
 }
