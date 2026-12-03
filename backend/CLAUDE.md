@@ -53,7 +53,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
 - **Inyecciones entre dominios** (el de abajo no importa al de arriba; el de arriba le conecta al
   importarse, y sin conectar falla; detalle en [arquitectura](../docs/backend/arquitectura.md)):
   `comunicaciones` no depende de nadie (`app/workers/tasks/comunicaciones.py` le da
-  `conectar_entrantes`); `tareas` ← `servicios` (`conectar_servicios`, para nombrar cada tarea);
+  `conectar_entrantes` y `conectar_copias`, que calla al bot cuando el equipo escribe desde la
+  app); `tareas` ← `servicios` (`conectar_servicios`, para nombrar cada tarea);
   `servicios` ← `preventivos` y `rutas` (`conectar_al_cambiar_estado`, ver
   `docs/flujo-de-la-visita.md`); `cartera` ← `aliadas` y `servicios` (`conectar_al_cancelar`:
   cortan la vigencia de las remisiones por usar y cancelan lo que no ha empezado);

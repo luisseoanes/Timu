@@ -362,7 +362,9 @@ suyos o amplía los que ya están.
     - **Fotos, audios y documentos** se guardan y se ven cuando esté el conector de 360dialog, con
       retención y anonimización.
     - En coexistencia, el bot calla 12 horas en una conversación cuando una persona escribe desde la
-      app: provisional, se acuerda con TIMU.
+      app: provisional, se acuerda con TIMU. **Cambiado con el usuario el 2026-12-03**, al construirlo
+      (unidad 63): la conversación pasa a un asesor, como cuando la persona lo pide, y el bot calla
+      hasta que alguien la libera en el panel; sigue provisional.
     - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): en TIMU contestan Comercial,
       Atención al Afiliado y Administración, y se nombra un «chat comercial»: las colas y cuántos
       números hay son la respuesta 54. Las condiciones de la coexistencia, en

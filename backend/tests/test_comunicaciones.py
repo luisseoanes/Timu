@@ -7,7 +7,7 @@ from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.config import settings
 from app.core.tiempo import ahora, hoy
@@ -15,6 +15,7 @@ from app.integrations import whatsapp
 from app.integrations.whatsapp import ErrorWhatsApp
 from app.modules.comunicaciones import service
 from app.modules.comunicaciones.models import ConversacionWhatsApp, Mensaje
+from tests import fabricas
 
 TEL = "+573001112233"
 
@@ -430,6 +431,97 @@ async def test_el_equipo_no_lee_los_tokens_de_los_enlaces_de_un_solo_uso(
 
 def _evento(**valor) -> dict:
     return {"entry": [{"changes": [{"value": valor}]}]}
+
+
+def _copia(**echo) -> dict:
+    """Lo que el equipo escribe desde la app de WhatsApp (coexistencia): `smb_message_echoes`."""
+    mensaje = {
+        "from": "573000000000",
+        "to": "573001112233",
+        "id": "wamid.copia.1",
+        "timestamp": "1790000000",
+        "type": "text",
+        "text": {"body": "Hola, te escribo desde la app"},
+        **echo,
+    }
+    return {
+        "entry": [
+            {"changes": [{"field": "smb_message_echoes", "value": {"message_echoes": [mensaje]}}]}
+        ]
+    }
+
+
+@pytest.mark.obligacion("I-12", parte="registrar lo que el equipo escribe desde la app")
+async def test_lo_escrito_desde_la_app_queda_en_la_conversacion(db, monkeypatch):
+    """Coexistencia (unidad 63): la copia se guarda como mensaje saliente del equipo, en la
+    conversacion de la familia, una sola vez aunque 360dialog reintente, y no abre la ventana de
+    24 horas (solo la abre la persona)."""
+    familia = await db.run_sync(fabricas.familia, telefono="+573001112233")
+    avisados: list[str] = []
+    monkeypatch.setattr(service, "_al_escribir_desde_la_app", lambda db, tel: avisados.append(tel))
+    conteo = await db.run_sync(service.procesar_evento_whatsapp, _copia())
+    await db.run_sync(service.procesar_evento_whatsapp, _copia())
+    assert conteo["copias"] == 1
+    [copia] = list(await db.scalars(select(Mensaje).where(Mensaje.id_externo == "wamid.copia.1")))
+    assert (copia.direccion, copia.estado, copia.contenido) == (
+        "saliente",
+        "enviado",
+        "Hola, te escribo desde la app",
+    )
+    assert copia.familia_id == familia.id
+    assert copia.destino == "+573001112233"
+    assert avisados == ["+573001112233"]
+    assert not await db.run_sync(service.ventana_abierta, "+573001112233")
+
+
+async def test_el_historial_y_los_contactos_de_la_app_no_se_guardan(db):
+    """Decidido con el usuario el 2026-12-03: el historial que la app envia una vez al conectar se
+    recibe (200) y no se guarda; tampoco la sincronizacion de contactos."""
+    historial = {
+        "entry": [
+            {
+                "changes": [
+                    {
+                        "field": "history",
+                        "value": {
+                            "history": [
+                                {
+                                    "threads": [
+                                        {
+                                            "id": "573001112233",
+                                            "messages": [
+                                                {
+                                                    "from": "573001112233",
+                                                    "id": "wamid.viejo",
+                                                    "timestamp": "1700000000",
+                                                    "type": "text",
+                                                    "text": {"body": "mensaje de hace meses"},
+                                                }
+                                            ],
+                                        }
+                                    ]
+                                }
+                            ],
+                            # Por si algun dia llegan tambien aqui: no son mensajes nuevos.
+                            "messages": [
+                                {
+                                    "from": "573001112233",
+                                    "id": "wamid.viejo2",
+                                    "timestamp": "1700000000",
+                                    "type": "text",
+                                    "text": {"body": "otro viejo"},
+                                }
+                            ],
+                        },
+                    },
+                    {"field": "smb_app_state_sync", "value": {"state_sync": [{"type": "contact"}]}},
+                ]
+            }
+        ]
+    }
+    conteo = await db.run_sync(service.procesar_evento_whatsapp, historial)
+    assert conteo == {"estados": 0, "entrantes": 0, "copias": 0, "ignorados": 2}
+    assert await db.scalar(select(func.count()).select_from(Mensaje)) == 0
 
 
 @pytest.mark.obligacion("I-06")

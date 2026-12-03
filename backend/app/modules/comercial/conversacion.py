@@ -389,6 +389,24 @@ def _asesor(db: Session, conversacion: ConversacionComercial, motivo: str, turno
     turno.decir("Te comunico con un asesor de TIMU; te escribira en breve.")
 
 
+MOTIVO_DESDE_LA_APP = "Una persona del equipo escribio desde la app de WhatsApp"
+
+
+def escribe_una_persona(db: Session, telefono: str) -> None:
+    """Coexistencia (unidad 63): alguien del equipo escribio desde la app. La conversacion pasa a
+    un asesor, como cuando la persona lo pide, para que no contesten el bot y una persona a la vez
+    (provisional, decidido con el usuario el 2026-12-03; se acuerda con TIMU). A la persona no se
+    le dice nada: ya le esta escribiendo alguien."""
+    conversacion = db.scalar(
+        select(ConversacionComercial).where(ConversacionComercial.telefono == telefono)
+    )
+    if conversacion is None:
+        conversacion = ConversacionComercial(telefono=telefono)
+        db.add(conversacion)
+        db.flush()
+    _asesor(db, conversacion, MOTIVO_DESDE_LA_APP, _Turno())
+
+
 def liberar(
     db: Session, conversacion: ConversacionComercial, asesor: str | None = None
 ) -> ConversacionComercial:

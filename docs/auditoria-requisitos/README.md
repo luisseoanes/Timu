@@ -137,7 +137,7 @@ Decidido con el usuario el 2026-11-29, como se extrajo la Sección 6:
 | 12 | 9 | 7 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 13 | 11 | 5 | 0 | 4 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 14 | 13 | 11 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Anexo | 105 | 29 | 0 | 36 | 19 | 5 | 4 | 10 | 2 | 0 |
+| Anexo | 105 | 29 | 0 | 37 | 18 | 5 | 4 | 10 | 2 | 0 |
 
 **Opcionales abiertas**, que no incumplen el documento: de las «Falta», 6.11-04, 6.11-05, 6.11-07 y
 6.11-09 (lo que el bot comercial no pregunta) y 14-02 (la PWA); de las «Parcial», 6.11-08 y 14-12.

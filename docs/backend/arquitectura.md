@@ -101,7 +101,9 @@ Reglas que atraviesan todo el backend:
 - **`comunicaciones` no depende de ningún dominio**: casi todos encolan en él. Quién es la
   familia de un número y quién contesta un mensaje entrante (encuesta, conversación
   comercial) se lo conecta `app/workers/tasks/comunicaciones.py` con
-  `conectar_entrantes`; sin conectar, un entrante falla en lugar de quedar sin respuesta.
+  `conectar_entrantes`; sin conectar, un entrante falla en lugar de quedar sin respuesta. Lo que
+  pasa cuando el equipo escribe desde la app de WhatsApp (coexistencia: la conversación pasa a
+  un asesor y el bot calla) se lo conecta igual, con `conectar_copias`.
 - **La traza de mensajes tapa los tokens de un solo uso.** `MensajeRead` cambia `?token=…` y
   `/encuesta/<token>` por `[oculto]` al responder (lo leía el equipo en Campañas y en la API). Un script
   que necesite uno, como `datos_demo` para activar la cuenta de Ana, lo lee de la base con

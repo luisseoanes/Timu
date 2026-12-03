@@ -175,6 +175,48 @@ async def test_pedir_asesor_con_contexto_y_el_bot_se_calla(
     assert "Conocer el plan" in await chat.escribir("menu")
 
 
+@pytest.mark.obligacion("I-12", parte="el bot calla cuando escribe una persona desde la app")
+async def test_si_el_equipo_escribe_desde_la_app_el_bot_calla(db, comerciales, planes):
+    """Coexistencia (unidad 63): lo que el equipo escribe desde la app de WhatsApp llega como
+    copia, y la conversacion pasa a un asesor, como cuando la persona lo pide, para que no
+    contesten el bot y una persona a la vez (provisional, decidido con el usuario el 2026-12-03;
+    se acuerda con TIMU). A la persona no se le dice nada: ya le esta escribiendo alguien."""
+    chat = Chat(db)
+    await chat.escribir("Hola")
+    copia = {
+        "entry": [
+            {
+                "changes": [
+                    {
+                        "field": "smb_message_echoes",
+                        "value": {
+                            "message_echoes": [
+                                {
+                                    "from": "573000000000",
+                                    "to": NUMERO,
+                                    "id": "wamid.copia.1",
+                                    "timestamp": "1790000000",
+                                    "type": "text",
+                                    "text": {"body": "Hola, soy Laura de TIMU"},
+                                }
+                            ]
+                        },
+                    }
+                ]
+            }
+        ]
+    }
+    antes = await chat._salientes()
+    await db.run_sync(comunicaciones.procesar_evento_whatsapp, copia)
+    conv = await db.scalar(select(ConversacionComercial))
+    assert conv.estado == "con_asesor"
+    tarea = await db.get(Tarea, conv.tarea_id)
+    assert "desde la app" in tarea.descripcion
+    # Solo se registro la copia: el bot no le escribio nada a la persona.
+    assert len(await chat._salientes()) == len(antes) + 1
+    assert await chat.escribir("Gracias, Laura") == ""
+
+
 @pytest.mark.obligacion("6.11-06")
 async def test_ciudad_sin_cobertura_va_a_un_asesor(db, comerciales, planes):
     chat = Chat(db)

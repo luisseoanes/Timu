@@ -36,6 +36,7 @@ def _conversacion_comercial(db: Any, telefono: str, texto: str, familia: UUID | 
 service.conectar_entrantes(
     familias.familia_por_telefono, _calificacion_de_encuesta, _conversacion_comercial
 )
+service.conectar_copias(comercial.escribe_una_persona)
 
 
 @al_ocurrir(service.EVENTO_ENCOLADO)

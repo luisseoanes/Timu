@@ -478,9 +478,21 @@ def _ts(valor: str | None) -> datetime:
 # recibe (sesion, telefono, texto, familia_id) y dice si atendio el mensaje.
 IdentificarFamilia = Callable[[Session, str], UUID | None]
 Respondedor = Callable[[Session, str, str, UUID | None], bool]
+# Coexistencia (unidad 63): que hacer cuando alguien del equipo escribe desde la app de WhatsApp.
+AlEscribirDesdeLaApp = Callable[[Session, str], None]
 
 _identificar_familia: IdentificarFamilia | None = None
 _respondedores: tuple[Respondedor, ...] = ()
+
+
+_al_escribir_desde_la_app: AlEscribirDesdeLaApp | None = None
+
+
+def conectar_copias(manejador: AlEscribirDesdeLaApp) -> None:
+    """Fija que pasa cuando llega la copia de lo que el equipo escribio desde la app: que el bot
+    deje de contestar en esa conversacion (comercial, al importarse los manejadores)."""
+    global _al_escribir_desde_la_app
+    _al_escribir_desde_la_app = manejador
 
 
 def conectar_entrantes(identificar: IdentificarFamilia, *respondedores: Respondedor) -> None:
@@ -572,10 +584,57 @@ def _registrar_entrante(db: Session, msg: dict[str, Any]) -> None:
             logger.exception("Respuesta automatica fallida para %s", telefono)
 
 
+# Lo que la app de WhatsApp manda al conectar el numero (el historial, una sola vez) y la
+# sincronizacion de sus contactos: se recibe y no se guarda (decidido con el usuario el
+# 2026-12-03). Sin esto, el bot contestaria mensajes de hace meses.
+_CAMPOS_IGNORADOS = frozenset({"history", "smb_app_state_sync"})
+
+
+def _registrar_copia(db: Session, echo: dict[str, Any]) -> bool:
+    """Coexistencia (unidad 63): lo que el equipo escribio desde la app llega como copia
+    (`smb_message_echoes`). Se guarda como mensaje saliente, en la conversacion de la familia, y el
+    bot deja de contestar. No abre la ventana de 24 horas: solo la abre la persona."""
+    if not echo.get("to"):
+        # Meta omite el numero si la persona usa un nombre de usuario: solo da su identificador.
+        logger.warning("Copia de la app sin numero de destino: no se registra")
+        return False
+    if db.scalar(select(Mensaje.id).where(Mensaje.id_externo == echo.get("id"))):
+        return False  # 360dialog reintenta: la misma copia no se registra dos veces
+    telefono = _remitente(echo["to"])
+    tipo = str(echo.get("type", "desconocido"))
+    cuerpo = echo.get(tipo)
+    contenido: dict[str, Any] = cuerpo if isinstance(cuerpo, dict) else {}
+    texto = contenido.get("body") or contenido.get("caption")
+    db.add(
+        Mensaje(
+            familia_id=_familia_por_telefono(db, telefono),
+            canal="whatsapp",
+            direccion="saliente",
+            destino=telefono,
+            contenido=texto or f"[{tipo}]",
+            estado=EstadoMensaje.ENVIADO,
+            id_externo=echo.get("id"),
+            enviado_en=_ts(echo.get("timestamp")),
+        )
+    )
+    db.flush()
+    if _al_escribir_desde_la_app is None:
+        raise RuntimeError("comunicaciones sin conectar: falta conectar_copias()")
+    try:
+        with db.begin_nested():
+            _al_escribir_desde_la_app(db, telefono)
+    except Exception:  # noqa: BLE001  la copia queda registrada aunque falle lo demas
+        logger.exception("No se pudo pasar a un asesor la conversacion de %s", telefono)
+    return True
+
+
 def procesar_evento_whatsapp(db: Session, payload: dict[str, Any]) -> dict[str, int]:
-    conteo = {"estados": 0, "entrantes": 0}
+    conteo = {"estados": 0, "entrantes": 0, "copias": 0, "ignorados": 0}
     for entry in payload.get("entry", []):
         for change in entry.get("changes", []):
+            if change.get("field") in _CAMPOS_IGNORADOS:
+                conteo["ignorados"] += 1
+                continue
             valor = change.get("value", {})
             for st in valor.get("statuses", []):
                 _aplicar_estado(db, st)
@@ -583,5 +642,7 @@ def procesar_evento_whatsapp(db: Session, payload: dict[str, Any]) -> dict[str, 
             for msg in valor.get("messages", []):
                 _registrar_entrante(db, msg)
                 conteo["entrantes"] += 1
+            for echo in valor.get("message_echoes", []):
+                conteo["copias"] += _registrar_copia(db, echo)
             db.flush()
     return conteo

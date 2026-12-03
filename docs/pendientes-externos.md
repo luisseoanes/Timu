@@ -32,12 +32,13 @@ corresponde a cada pendiente está en [preguntas para
 TIMU](auditoria-requisitos/preguntas-para-timu.md), y lo de los valores de esta tabla, en la parte 5 de
 esa lista. La respuesta a sus documentos 03 y 04 (enviada el 2026-12-01) sigue con las preguntas 47 a
 58. **Al construir una [unidad del plan](auditoria-requisitos/plan-de-arreglos.md), cada valor
-provisional que se decidió con ella entra en esta tabla con el número de su respuesta** (la política
-del periodo congelado, la lista vigente al renovar, los 30 días de «más adelante», las 12 horas de
-silencio del bot…).
+provisional que se decidió con ella entra en esta tabla con el número de su respuesta** (los días de
+los avisos de mora, la lista vigente al renovar, los 30 días de «más adelante», cuándo calla el
+bot…).
 
 | Pendiente de TIMU | Valor provisional | Dónde vive | Estado |
 | --- | --- | --- | --- |
+| Cuándo contesta el bot y cuándo una persona, con el número en la app y en la plataforma (I-12) | Cuando alguien del equipo escribe desde la app de WhatsApp, la conversación pasa a un asesor, como cuando la persona lo pide: el bot calla hasta que alguien la libera en el panel, y se crea la tarea «pasar a asesor». A la persona no se le dice nada. Decidido con el usuario el 2026-12-03 | `escribe_una_persona` (`comercial/conversacion.py`) | PENDIENTE |
 | Precios de los planes | Colita Feliz $35.500, Mi Amigo Fiel $69.000 y Amigos por Siempre $98.000 al mes por un peludo (los del manual y de la página de cada plan), con su escala por número de peludos y los periodos largos. El documento 03 (II.3) nombra tres listas de precios de servicios (Particulares, Amigo Fiel y Amigos por Siempre), sin valores y sin Colita Feliz. | `backend/scripts/seed.py` (`PLANES_TIMU`); desplegado, el administrador los da de alta | PENDIENTE |
 | Coberturas, topes y frecuencias de cada plan | Las del plegable 2026 donde lo dice: consultas a domicilio al mes, una en Mi Amigo Fiel y dos en Amigos por Siempre; la hospitalización, como atención en clínica aliada, al 40 % en Mi Amigo Fiel y al 80 % en Amigos por Siempre. Lo que no dice (Colita Feliz, vacunas, desparasitación, la consulta en la clínica, controles, orientación virtual y el cupo de la atención en clínica aliada), los cupos de prueba de la siembra (decidido con el usuario el 2026-11-16; la consulta en la clínica, cuatro al año, el 2026-11-18 con `DEU-14`) | `backend/scripts/datos_demo.py` (`BENEFICIOS` y `DEL_PLEGABLE`); desplegado, el administrador los da de alta | PENDIENTE |
 | Términos y condiciones publicables | Ninguno: la plataforma no enlaza un documento de términos que no existe. El catálogo de planes tiene ya el campo para enlazarlo (`terminos_url`, solo https; R3-PUB-02), vacío | — | PENDIENTE |
