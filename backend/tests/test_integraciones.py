@@ -6,8 +6,8 @@ respuesta. La clasificacion temporal/permanente decide si se reintenta un cobro 
 mensaje: equivocarse es cobrar dos veces o perder una notificacion.
 """
 
+import base64
 import hashlib
-import hmac
 import json
 import smtplib
 from datetime import datetime
@@ -224,9 +224,8 @@ def test_el_rechazo_de_wompi_conserva_el_motivo(wompi, red):
 
 @pytest.fixture
 def wa(monkeypatch):
-    monkeypatch.setattr(settings, "WHATSAPP_ACCESS_TOKEN", "token-meta")
-    monkeypatch.setattr(settings, "WHATSAPP_PHONE_NUMBER_ID", "12345")
-    monkeypatch.setattr(settings, "WHATSAPP_API_VERSION", "v21.0")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY", "clave-360")
+    monkeypatch.setattr(settings, "WHATSAPP_PRUEBAS", False)
     return whatsapp.WhatsAppClient()
 
 
@@ -234,25 +233,28 @@ def _wamid(id_: str = "wamid.1") -> httpx.Response:
     return httpx.Response(200, json={"messages": [{"id": id_}]})
 
 
-def test_firma_de_meta(monkeypatch):
-    monkeypatch.setattr(settings, "WHATSAPP_APP_SECRET", "secreto-app")
-    cuerpo = b'{"entry": []}'
-    firma = "sha256=" + hmac.new(b"secreto-app", cuerpo, hashlib.sha256).hexdigest()
-    assert whatsapp.verificar_firma(cuerpo, firma)
-    assert not whatsapp.verificar_firma(cuerpo + b" ", firma)
-    assert not whatsapp.verificar_firma(cuerpo, "sha256=otra")
+@pytest.mark.obligacion("I-08")
+def test_la_cabecera_secreta_del_webhook(monkeypatch):
+    """360dialog no firma los webhooks de un cliente directo: manda la cabecera `Authorization`
+    que le configuramos (aceptado por el usuario el 2026-12-03)."""
+    monkeypatch.setattr(settings, "WHATSAPP_WEBHOOK_SECRETO", "s" * 40)
+    cabecera = whatsapp.cabecera_del_webhook()
+    assert cabecera == "Basic " + base64.b64encode(b"timu:" + b"s" * 40).decode()
+    assert whatsapp.verificar_webhook(cabecera)
+    assert not whatsapp.verificar_webhook(cabecera + "x")
+    assert not whatsapp.verificar_webhook("")
 
 
-def test_sin_secreto_de_meta_solo_se_acepta_fuera_de_produccion(monkeypatch):
-    monkeypatch.setattr(settings, "WHATSAPP_APP_SECRET", "")
-    assert whatsapp.verificar_firma(b"{}", "")
+def test_sin_secreto_del_webhook_solo_se_acepta_fuera_de_produccion(monkeypatch):
+    monkeypatch.setattr(settings, "WHATSAPP_WEBHOOK_SECRETO", "")
+    assert whatsapp.verificar_webhook("")
     monkeypatch.setattr(settings, "ENVIRONMENT", "production")
-    assert not whatsapp.verificar_firma(b"{}", "")
+    assert not whatsapp.verificar_webhook("")
 
 
 @pytest.mark.obligacion("3-07", "14-09")
 def test_sin_credenciales_no_sale_nada(monkeypatch, red):
-    monkeypatch.setattr(settings, "WHATSAPP_ACCESS_TOKEN", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY", "")
     cliente = whatsapp.WhatsAppClient()
     assert not cliente.configurado
     assert cliente.enviar_texto("573001112233", "hola") == "no_configurado"
@@ -260,18 +262,65 @@ def test_sin_credenciales_no_sale_nada(monkeypatch, red):
 
 
 @pytest.mark.obligacion("6.19-01", "6.19-02")
-@pytest.mark.obligacion("C-05", parte="la Cloud API, hoy directa")
+@pytest.mark.obligacion("C-05", parte="la Cloud API por 360dialog")
 def test_enviar_texto(wa, red):
     red.responde(_wamid("wamid.texto"))
     assert wa.enviar_texto("573001112233", "Su servicio va en camino") == "wamid.texto"
-    assert str(red.ultima.url) == "https://graph.facebook.com/v21.0/12345/messages"
-    assert red.ultima.headers["Authorization"] == "Bearer token-meta"
+    assert str(red.ultima.url) == "https://waba-v2.360dialog.io/messages"
+    assert red.ultima.headers["D360-API-KEY"] == "clave-360"
+    assert "Authorization" not in red.ultima.headers
     assert _cuerpo(red.ultima) == {
         "messaging_product": "whatsapp",
         "to": "573001112233",
         "type": "text",
         "text": {"body": "Su servicio va en camino"},
     }
+
+
+def test_en_pruebas_se_envia_al_entorno_de_pruebas_de_360dialog(wa, red, monkeypatch):
+    monkeypatch.setattr(settings, "WHATSAPP_PRUEBAS", True)
+    red.responde(_wamid())
+    whatsapp.WhatsAppClient().enviar_texto("573001112233", "hola")
+    assert str(red.ultima.url) == "https://waba-sandbox.360dialog.io/v1/messages"
+
+
+def test_configurar_el_webhook_con_su_cabecera(wa, red, monkeypatch):
+    """La direccion que recibe los mensajes se configura por la API de 360dialog, con la
+    cabecera secreta que despues valida el webhook."""
+    monkeypatch.setattr(settings, "WHATSAPP_WEBHOOK_SECRETO", "s" * 40)
+    red.responde(httpx.Response(201, json={"url": "https://api.timu.co/api/v1/webhooks/whatsapp"}))
+    wa.configurar_webhook("https://api.timu.co/api/v1/webhooks/whatsapp")
+    assert str(red.ultima.url) == "https://waba-v2.360dialog.io/v1/configs/webhook"
+    assert red.ultima.headers["D360-API-KEY"] == "clave-360"
+    assert _cuerpo(red.ultima) == {
+        "url": "https://api.timu.co/api/v1/webhooks/whatsapp",
+        "headers": {"Authorization": whatsapp.cabecera_del_webhook()},
+    }
+
+
+def test_inicializar_configura_el_webhook_si_hay_clave_y_direccion(wa, red, monkeypatch):
+    """Paso de preparacion en `inicializar`, repetible en cada despliegue. Sin direccion no llama;
+    un fallo pasajero de 360dialog no frena el despliegue, uno de configuracion si."""
+    monkeypatch.setattr(settings, "WHATSAPP_WEBHOOK_URL", "")
+    assert whatsapp.asegurar_webhook() == "sin_configurar"
+    assert red.peticiones == []
+
+    monkeypatch.setattr(
+        settings, "WHATSAPP_WEBHOOK_URL", "https://api.timu.co/api/v1/webhooks/whatsapp"
+    )
+    red.responde(httpx.Response(201, json={}))
+    assert whatsapp.asegurar_webhook() == "configurado"
+    red.responde(httpx.Response(503))
+    assert whatsapp.asegurar_webhook() == "fallo_pasajero"
+    red.responde(httpx.Response(401, json={"error": "Unauthorized"}))
+    with pytest.raises(whatsapp.ErrorWhatsApp):
+        whatsapp.asegurar_webhook()
+
+
+def test_un_webhook_rechazado_por_360dialog_es_un_error(wa, red):
+    red.responde(httpx.Response(400, json={"error": "url must be HTTPS"}))
+    with pytest.raises(whatsapp.ErrorWhatsApp, match="HTTPS"):
+        wa.configurar_webhook("http://api.timu.co/api/v1/webhooks/whatsapp")
 
 
 @pytest.mark.obligacion("6.19-02")

@@ -69,10 +69,9 @@ PRODUCCION_VALIDA = {
     "APP_DB_PASSWORD": "otra-clave-real",
     "REDIS_URL": "redis://redis:6379/0",
     "BACKEND_CORS_ORIGINS": ["https://panel.timu.co"],
-    "WHATSAPP_PHONE_NUMBER_ID": "1",
-    "WHATSAPP_ACCESS_TOKEN": "t",
-    "WHATSAPP_VERIFY_TOKEN": "v",
-    "WHATSAPP_APP_SECRET": "a",
+    "WHATSAPP_API_KEY": "clave-360",
+    "WHATSAPP_WEBHOOK_SECRETO": "w" * 40,
+    "WHATSAPP_WEBHOOK_URL": "https://api.timu.co/api/v1/webhooks/whatsapp",
     "WOMPI_PUBLIC_KEY": "p",
     "WOMPI_PRIVATE_KEY": "k",
     "WOMPI_EVENTS_SECRET": "s",
@@ -109,9 +108,9 @@ def test_produccion_sin_variable_obligatoria_no_arranca():
         {"STORAGE_ACCESS_KEY": "timu-local"},
         {"STORAGE_SECRET_KEY": "timu-local-secreto"},
         {"STORAGE_PUBLIC_ENDPOINT_URL": "http://localhost:9000"},
-        # Obligatoria, pero el valor de desarrollo la cumplia: cualquiera que lea el repo
-        # podia suscribir el webhook de WhatsApp.
-        {"WHATSAPP_VERIFY_TOKEN": "timu-verify"},
+        # El webhook de WhatsApp se valida con esta cabecera: corta, se adivina.
+        {"WHATSAPP_WEBHOOK_SECRETO": "corto"},
+        {"WHATSAPP_WEBHOOK_URL": "http://api.timu.co/api/v1/webhooks/whatsapp"},
         {"SECRET_KEY": "cambiar-en-produccion-solo-para-desarrollo-local"},
     ],
 )

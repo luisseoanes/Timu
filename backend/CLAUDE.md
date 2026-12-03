@@ -84,10 +84,10 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
 - **Los PDF usan `app/core/marca_pdf.py`** (`PdfMarca` y sus piezas) y dicen las cosas en palabras.
 - **Un dato del equipo que la familia ve en el portal se guarda como constancia en la fila**
   (`aplicado_por_nombre`): RLS no le deja leer `usuarios`.
-- **Webhooks públicos validados por token (Meta) o firma HMAC (pasarela)**, nunca por JWT: responden
-  rápido y encolan. El de 360dialog (unidad 63), por una cabecera secreta: no firma a un cliente
-  directo. `@pasarela.al_aprobar(PREFIJO)` se registra al importar su módulo, que tiene que
-  importarse en la API y en el worker.
+- **Webhooks públicos validados por cabecera secreta (WhatsApp por 360dialog, que no firma a un
+  cliente directo) o firma HMAC (pasarela)**, nunca por JWT: responden 200 enseguida y encolan.
+  `@pasarela.al_aprobar(PREFIJO)` se registra al importar su módulo, que tiene que importarse en
+  la API y en el worker.
 - **Celery**: `worker` ejecuta y `beat` programa (`celery_app.py`, zona `America/Bogota`); las tareas
   llevan nombre explícito (`cartera.revisar_mora`).
 - **Configuración** con `Settings` (`pydantic-settings`): `DATABASE_URL` y `DATABASE_URL_PROPIETARIO`

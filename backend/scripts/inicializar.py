@@ -2,8 +2,9 @@
 docker compose antes de arrancar api, worker y beat.
 
 Aplica las migraciones, da LOGIN al rol de la aplicacion, carga los catalogos, crea el
-usuario administrador y el bucket de adjuntos en el almacenamiento S3. Cada paso es
-idempotente, asi que repetir `docker compose up` no duplica nada. Solo para desarrollo: en
+usuario administrador, el bucket de adjuntos en el almacenamiento S3 y, con su clave, el
+webhook de WhatsApp en 360dialog. Cada paso es idempotente, asi que repetir `docker compose up`
+no duplica nada. Solo para desarrollo: en
 produccion las migraciones son un paso del despliegue y el bucket lo aprovisiona quien
 administra la cuenta.
 
@@ -19,6 +20,7 @@ from alembic.config import Config
 from app.core.config import settings
 from app.core.database import habilitar_rol_aplicacion
 from app.integrations.storage import asegurar_bucket
+from app.integrations.whatsapp import asegurar_webhook
 from scripts import cargar_catalogos, seed
 
 
@@ -39,6 +41,7 @@ def main() -> None:
     asyncio.run(seed.main())
     print("Bucket de adjuntos")
     asegurar_bucket()
+    print(f"Webhook de WhatsApp en 360dialog: {asegurar_webhook()}")
     print("Inicializacion terminada")
 
 

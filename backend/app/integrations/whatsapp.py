@@ -1,6 +1,12 @@
-"""6.19 Cliente de Meta Cloud API (WhatsApp) con plantillas aprobadas."""
+"""6.19 Cliente de la Cloud API de WhatsApp por 360dialog, con plantillas aprobadas.
 
-import hashlib
+TIMU eligio 360dialog el 2026-12-02 (la coexistencia pide un socio de Meta). La API es la de
+Meta con otra direccion y otra cabecera: `D360-API-KEY`, la clave que TIMU genera en su Hub. A un
+cliente directo 360dialog no le firma los webhooks: manda la cabecera `Authorization` que le
+configuramos (aceptado por el usuario el 2026-12-03, excepcion de docs/estandares-calidad.md).
+"""
+
+import base64
 import hmac
 from typing import Any
 
@@ -11,6 +17,14 @@ from app.core.config import settings
 
 logger = structlog.get_logger(__name__)
 
+PRODUCCION = "https://waba-v2.360dialog.io"
+PRUEBAS = "https://waba-sandbox.360dialog.io"
+# En el entorno de pruebas los mensajes van por /v1/messages; en produccion, por /messages.
+_RUTA_MENSAJES = {PRODUCCION: "/messages", PRUEBAS: "/v1/messages"}
+RUTA_WEBHOOK = "/v1/configs/webhook"
+# El usuario de la autenticacion basica del webhook: lo que se guarda en secreto es la clave.
+_USUARIO_WEBHOOK = "timu"
+
 
 class ErrorWhatsApp(Exception):
     """`temporal` indica si vale la pena reintentar (red, 429, 5xx)."""
@@ -20,45 +34,71 @@ class ErrorWhatsApp(Exception):
         self.temporal = temporal
 
 
-def verificar_firma(raw_body: bytes, firma: str) -> bool:
-    """Valida X-Hub-Signature-256 con el secreto de la app. Sin secreto, solo en local."""
-    if not settings.WHATSAPP_APP_SECRET:
+def cabecera_del_webhook() -> str:
+    """La cabecera `Authorization` que 360dialog manda en cada webhook (autenticacion basica)."""
+    credencial = f"{_USUARIO_WEBHOOK}:{settings.WHATSAPP_WEBHOOK_SECRETO}".encode()
+    return "Basic " + base64.b64encode(credencial).decode()
+
+
+def verificar_webhook(autorizacion: str) -> bool:
+    """Compara en tiempo constante la cabecera recibida. Sin secreto, solo en local."""
+    if not settings.WHATSAPP_WEBHOOK_SECRETO:
         return settings.ENVIRONMENT in ("local", "test")
-    esperado = (
-        "sha256="
-        + hmac.new(settings.WHATSAPP_APP_SECRET.encode(), raw_body, hashlib.sha256).hexdigest()
-    )
-    return hmac.compare_digest(esperado, firma)
+    return hmac.compare_digest(autorizacion.encode(), cabecera_del_webhook().encode())
+
+
+def asegurar_webhook() -> str:
+    """Paso de `inicializar`: configura el webhook en 360dialog si hay clave y direccion.
+    Repetible. Un fallo pasajero (red, 5xx) no frena el despliegue, y se avisa en el registro;
+    uno de configuracion (clave o direccion rechazadas) si, para que alguien lo vea."""
+    cliente = WhatsAppClient()
+    if not (cliente.configurado and settings.WHATSAPP_WEBHOOK_URL):
+        return "sin_configurar"
+    try:
+        cliente.configurar_webhook(settings.WHATSAPP_WEBHOOK_URL)
+    except ErrorWhatsApp as e:
+        if not e.temporal:
+            raise
+        logger.error("No se pudo configurar el webhook de WhatsApp: %s", e)
+        return "fallo_pasajero"
+    return "configurado"
 
 
 class WhatsAppClient:
     def __init__(self, timeout: float = 15.0) -> None:
-        self._base = (
-            f"https://graph.facebook.com/{settings.WHATSAPP_API_VERSION}/"
-            f"{settings.WHATSAPP_PHONE_NUMBER_ID}"
-        )
+        self._raiz = PRUEBAS if settings.WHATSAPP_PRUEBAS else PRODUCCION
         self._timeout = timeout
 
     @property
     def configurado(self) -> bool:
-        return bool(settings.WHATSAPP_ACCESS_TOKEN and settings.WHATSAPP_PHONE_NUMBER_ID)
+        return bool(settings.WHATSAPP_API_KEY)
+
+    def _llamar(self, ruta: str, payload: dict[str, Any]) -> httpx.Response:
+        headers = {"D360-API-KEY": settings.WHATSAPP_API_KEY}
+        try:
+            with httpx.Client(timeout=self._timeout) as client:
+                resp = client.post(f"{self._raiz}{ruta}", json=payload, headers=headers)
+        except httpx.TransportError as e:
+            raise ErrorWhatsApp(f"Error de red: {e}", temporal=True) from e
+        if resp.status_code == 429 or resp.status_code >= 500:
+            raise ErrorWhatsApp(f"360dialog respondio {resp.status_code}", temporal=True)
+        if resp.status_code >= 400:
+            raise ErrorWhatsApp(f"360dialog rechazo la peticion: {resp.text[:500]}", temporal=False)
+        return resp
 
     def _post(self, payload: dict[str, Any]) -> str:
         """Devuelve el id del mensaje en Meta (wamid)."""
         if not self.configurado:
             logger.warning("WhatsApp sin credenciales; mensaje no enviado a %s", payload["to"])
             return "no_configurado"
-        headers = {"Authorization": f"Bearer {settings.WHATSAPP_ACCESS_TOKEN}"}
-        try:
-            with httpx.Client(timeout=self._timeout) as client:
-                resp = client.post(f"{self._base}/messages", json=payload, headers=headers)
-        except httpx.TransportError as e:
-            raise ErrorWhatsApp(f"Error de red: {e}", temporal=True) from e
-        if resp.status_code == 429 or resp.status_code >= 500:
-            raise ErrorWhatsApp(f"Meta respondio {resp.status_code}", temporal=True)
-        if resp.status_code >= 400:
-            raise ErrorWhatsApp(f"Meta rechazo el mensaje: {resp.text[:500]}", temporal=False)
+        resp = self._llamar(_RUTA_MENSAJES[self._raiz], payload)
         return str(resp.json()["messages"][0]["id"])
+
+    def configurar_webhook(self, url: str) -> None:
+        """Dice a 360dialog a donde mandar los mensajes y con que cabecera. Repetible."""
+        self._llamar(
+            RUTA_WEBHOOK, {"url": url, "headers": {"Authorization": cabecera_del_webhook()}}
+        )
 
     def enviar_texto(self, telefono: str, texto: str) -> str:
         return self._post(

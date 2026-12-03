@@ -17,7 +17,6 @@ _POSTGRES_PASSWORD_LOCAL = "timu"  # noqa: S105
 _APP_DB_PASSWORD_LOCAL = "timu_app"  # noqa: S105
 _STORAGE_ACCESS_KEY_LOCAL = "timu-local"
 _STORAGE_SECRET_KEY_LOCAL = "timu-local-secreto"  # noqa: S105
-_WHATSAPP_VERIFY_TOKEN_LOCAL = "timu-verify"  # noqa: S105
 
 # Seccion 11 Variables sin las que el servicio no arranca, por ambiente desplegado.
 OBLIGATORIAS: dict[str, tuple[str, ...]] = {
@@ -27,10 +26,9 @@ OBLIGATORIAS: dict[str, tuple[str, ...]] = {
         "POSTGRES_PASSWORD",
         "APP_DB_PASSWORD",
         "REDIS_URL",
-        "WHATSAPP_PHONE_NUMBER_ID",
-        "WHATSAPP_ACCESS_TOKEN",
-        "WHATSAPP_VERIFY_TOKEN",
-        "WHATSAPP_APP_SECRET",
+        "WHATSAPP_API_KEY",
+        "WHATSAPP_WEBHOOK_SECRETO",
+        "WHATSAPP_WEBHOOK_URL",
         "WOMPI_PUBLIC_KEY",
         "WOMPI_PRIVATE_KEY",
         "WOMPI_EVENTS_SECRET",
@@ -91,12 +89,14 @@ class Settings(BaseSettings):
     RATE_LIMIT_LOGIN_POR_MINUTO: int = 10
     MAX_TAMANO_CARGA_MB: int = 10
 
-    WHATSAPP_PHONE_NUMBER_ID: str = ""
-    WHATSAPP_ACCESS_TOKEN: str = ""
-    WHATSAPP_VERIFY_TOKEN: str = _WHATSAPP_VERIFY_TOKEN_LOCAL
-    WHATSAPP_API_VERSION: str = "v21.0"
-    # Secreto de la app de Meta: firma X-Hub-Signature-256 de los webhooks.
-    WHATSAPP_APP_SECRET: str = ""
+    # 6.19 WhatsApp por 360dialog (app/integrations/whatsapp.py). La clave la genera TIMU en su
+    # Hub; sin ella no sale nada. WHATSAPP_PRUEBAS usa su entorno de pruebas (un solo destinatario
+    # y 25 mensajes). El secreto va en la cabecera con que 360dialog llama al webhook, que se
+    # configura en `inicializar` con WHATSAPP_WEBHOOK_URL (la direccion publica de la API).
+    WHATSAPP_API_KEY: str = ""
+    WHATSAPP_PRUEBAS: bool = False
+    WHATSAPP_WEBHOOK_SECRETO: str = ""
+    WHATSAPP_WEBHOOK_URL: str = ""
 
     # Solo hay una pasarela implementada (app/integrations/payments.py). Otro valor no arranca
     # en lugar de quedarse cobrando por Wompi creyendo que es otra.
@@ -218,8 +218,10 @@ class Settings(BaseSettings):
             errores.append(
                 "STORAGE_ACCESS_KEY y STORAGE_SECRET_KEY no pueden ser las de desarrollo"
             )
-        if self.WHATSAPP_VERIFY_TOKEN == _WHATSAPP_VERIFY_TOKEN_LOCAL:
-            errores.append("WHATSAPP_VERIFY_TOKEN no puede ser el valor de desarrollo")
+        if self.WHATSAPP_WEBHOOK_SECRETO and len(self.WHATSAPP_WEBHOOK_SECRETO) < 32:
+            errores.append("WHATSAPP_WEBHOOK_SECRETO debe tener 32 caracteres o mas")
+        if self.WHATSAPP_WEBHOOK_URL and not self.WHATSAPP_WEBHOOK_URL.startswith("https://"):
+            errores.append("WHATSAPP_WEBHOOK_URL debe ser HTTPS (360dialog no acepta otra)")
         if self.STORAGE_PUBLIC_ENDPOINT_URL and "localhost" in self.STORAGE_PUBLIC_ENDPOINT_URL:
             errores.append("STORAGE_PUBLIC_ENDPOINT_URL no admite localhost")
         if any("localhost" in o or o == "*" for o in self.BACKEND_CORS_ORIGINS):

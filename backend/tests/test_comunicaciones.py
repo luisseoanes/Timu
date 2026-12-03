@@ -1,7 +1,5 @@
 """6.19 Mensajeria por WhatsApp."""
 
-import hashlib
-import hmac
 import json
 from datetime import timedelta
 from pathlib import Path
@@ -13,6 +11,7 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.tiempo import ahora, hoy
+from app.integrations import whatsapp
 from app.integrations.whatsapp import ErrorWhatsApp
 from app.modules.comunicaciones import service
 from app.modules.comunicaciones.models import ConversacionWhatsApp, Mensaje
@@ -346,24 +345,26 @@ async def test_entrante_se_asocia_a_la_familia_una_sola_vez(client: AsyncClient,
     assert str(entrantes[0].familia_id) == familia.json()["id"]
 
 
-def _firmar(cuerpo: bytes, secreto: str) -> str:
-    return "sha256=" + hmac.new(secreto.encode(), cuerpo, hashlib.sha256).hexdigest()
-
-
 @pytest.mark.obligacion("4-08", "I-08")
-async def test_webhook_valida_firma_de_meta(client: AsyncClient, monkeypatch, tareas):
-    monkeypatch.setattr(settings, "WHATSAPP_APP_SECRET", "secreto-app")
+async def test_webhook_valida_la_cabecera_secreta_de_360dialog(
+    client: AsyncClient, monkeypatch, tareas
+):
+    """Lo que 360dialog manda se valida con la cabecera secreta que le configuramos, y se responde
+    200 enseguida (360dialog da 5 segundos y solo cuenta un 200 como entregado)."""
+    monkeypatch.setattr(settings, "WHATSAPP_WEBHOOK_SECRETO", "s" * 40)
     cuerpo = json.dumps(_evento(statuses=[])).encode()
     malo = await client.post(
-        "/api/v1/webhooks/whatsapp", content=cuerpo, headers={"x-hub-signature-256": "sha256=0"}
+        "/api/v1/webhooks/whatsapp", content=cuerpo, headers={"Authorization": "Basic otra"}
     )
     assert malo.status_code == 401
+    sin_cabecera = await client.post("/api/v1/webhooks/whatsapp", content=cuerpo)
+    assert sin_cabecera.status_code == 401
     bueno = await client.post(
         "/api/v1/webhooks/whatsapp",
         content=cuerpo,
-        headers={"x-hub-signature-256": _firmar(cuerpo, "secreto-app")},
+        headers={"Authorization": whatsapp.cabecera_del_webhook()},
     )
-    assert bueno.status_code == 202
+    assert bueno.status_code == 200
     assert await tareas.de("comunicaciones.procesar_evento_whatsapp") == [(_evento(statuses=[]),)]
 
 
