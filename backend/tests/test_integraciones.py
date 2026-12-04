@@ -18,6 +18,7 @@ import httpx
 import pytest
 
 from app.core.config import settings
+from app.core.enums import LineaWhatsApp
 from app.integrations import correo, geocodificacion, mapas, payments, whatsapp
 
 pytestmark = pytest.mark.unit
@@ -224,9 +225,10 @@ def test_el_rechazo_de_wompi_conserva_el_motivo(wompi, red):
 
 @pytest.fixture
 def wa(monkeypatch):
-    monkeypatch.setattr(settings, "WHATSAPP_API_KEY", "clave-360")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "clave-360")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
     monkeypatch.setattr(settings, "WHATSAPP_PRUEBAS", False)
-    return whatsapp.WhatsAppClient()
+    return whatsapp.WhatsAppClient(LineaWhatsApp.ATENCION)
 
 
 def _wamid(id_: str = "wamid.1") -> httpx.Response:
@@ -254,8 +256,9 @@ def test_sin_secreto_del_webhook_solo_se_acepta_fuera_de_produccion(monkeypatch)
 
 @pytest.mark.obligacion("3-07", "14-09")
 def test_sin_credenciales_no_sale_nada(monkeypatch, red):
-    monkeypatch.setattr(settings, "WHATSAPP_API_KEY", "")
-    cliente = whatsapp.WhatsAppClient()
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    cliente = whatsapp.WhatsAppClient(LineaWhatsApp.ATENCION)
     assert not cliente.configurado
     assert cliente.enviar_texto("573001112233", "hola") == "no_configurado"
     assert red.peticiones == []
@@ -280,7 +283,7 @@ def test_enviar_texto(wa, red):
 def test_en_pruebas_se_envia_al_entorno_de_pruebas_de_360dialog(wa, red, monkeypatch):
     monkeypatch.setattr(settings, "WHATSAPP_PRUEBAS", True)
     red.responde(_wamid())
-    whatsapp.WhatsAppClient().enviar_texto("573001112233", "hola")
+    whatsapp.WhatsAppClient(LineaWhatsApp.ATENCION).enviar_texto("573001112233", "hola")
     assert str(red.ultima.url) == "https://waba-sandbox.360dialog.io/v1/messages"
 
 
@@ -309,12 +312,55 @@ def test_inicializar_configura_el_webhook_si_hay_clave_y_direccion(wa, red, monk
         settings, "WHATSAPP_WEBHOOK_URL", "https://api.timu.co/api/v1/webhooks/whatsapp"
     )
     red.responde(httpx.Response(201, json={}))
-    assert whatsapp.asegurar_webhook() == "configurado"
+    assert whatsapp.asegurar_webhook() == "configurado: atencion"
     red.responde(httpx.Response(503))
     assert whatsapp.asegurar_webhook() == "fallo_pasajero"
     red.responde(httpx.Response(401, json={"error": "Unauthorized"}))
     with pytest.raises(whatsapp.ErrorWhatsApp):
         whatsapp.asegurar_webhook()
+
+
+@pytest.mark.obligacion("6.19-01")
+def test_cada_numero_de_timu_usa_su_clave(monkeypatch, red):
+    """TIMU tiene dos numeros (respuesta 54, 2026-12-04), y en 360dialog la clave es por numero."""
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "clave-atencion")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "clave-comercial")
+    monkeypatch.setattr(settings, "WHATSAPP_PRUEBAS", False)
+    for linea, clave in (("atencion", "clave-atencion"), ("comercial", "clave-comercial")):
+        red.responde(_wamid())
+        whatsapp.WhatsAppClient(LineaWhatsApp(linea)).enviar_texto("573001112233", "hola")
+        assert red.ultima.headers["D360-API-KEY"] == clave
+
+
+def test_las_plantillas_salen_por_atencion_o_por_el_unico_numero_conectado(monkeypatch):
+    """Decidido con el usuario el 2026-12-04: las plantillas se registran y salen por Atencion
+    al Afiliado; si solo esta conectado el de Comercial, por ese."""
+    claves = {"WHATSAPP_API_KEY_ATENCION": "", "WHATSAPP_API_KEY_COMERCIAL": ""}
+    casos = [({}, "atencion"), ({"WHATSAPP_API_KEY_COMERCIAL": "c"}, "comercial")]
+    casos.append(
+        ({"WHATSAPP_API_KEY_ATENCION": "a", "WHATSAPP_API_KEY_COMERCIAL": "c"}, "atencion")
+    )
+    for cambio, esperada in casos:
+        for nombre, valor in {**claves, **cambio}.items():
+            monkeypatch.setattr(settings, nombre, valor)
+        assert whatsapp.linea_de_avisos() == esperada
+
+
+def test_inicializar_configura_un_webhook_por_numero(monkeypatch, red):
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "clave-atencion")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "clave-comercial")
+    monkeypatch.setattr(settings, "WHATSAPP_PRUEBAS", False)
+    monkeypatch.setattr(
+        settings, "WHATSAPP_WEBHOOK_URL", "https://api.timu.co/api/v1/webhooks/whatsapp"
+    )
+    red.responde(httpx.Response(201, json={}))
+    red.responde(httpx.Response(201, json={}))
+    assert whatsapp.asegurar_webhook() == "configurado: atencion, comercial"
+    configurados = {(p.headers["D360-API-KEY"], _cuerpo(p)["url"]) for p in red.peticiones}
+    assert configurados == {
+        ("clave-atencion", "https://api.timu.co/api/v1/webhooks/whatsapp/atencion"),
+        ("clave-comercial", "https://api.timu.co/api/v1/webhooks/whatsapp/comercial"),
+    }
 
 
 def test_un_webhook_rechazado_por_360dialog_es_un_error(wa, red):

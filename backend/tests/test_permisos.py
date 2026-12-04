@@ -69,7 +69,7 @@ PUBLICAS_ESPERADAS = {
     "GET /api/v1/institucional",
     "GET /api/v1/aliadas/publicas",
     "POST /api/v1/comercial/contacto",  # el formulario de la portada
-    "POST /api/v1/webhooks/whatsapp",  # autorizada por la cabecera secreta de 360dialog
+    "POST /api/v1/webhooks/whatsapp/{linea}",  # autorizada por la cabecera secreta de 360dialog
     "POST /api/v1/webhooks/pagos",  # autorizada por firma de la pasarela
     "GET /api/v1/verificacion/carnets/{codigo}",  # 6.15 la valida un tercero
     "GET /api/v1/encuestas/respuesta/{token}",  # 6.20 autorizada por el token

@@ -21,6 +21,7 @@ from app.core.enums import (
     CategoriaPlantilla,
     DireccionMensaje,
     EstadoAprobacionPlantilla,
+    LineaWhatsApp,
 )
 
 
@@ -43,6 +44,8 @@ class Mensaje(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "mensajes"
     __checks__ = {
         "intentos_no_negativos": "intentos >= 0",
+        # Todo WhatsApp sale o llega por uno de los dos numeros de TIMU; un correo, por ninguno.
+        "linea_solo_whatsapp": "(canal = 'whatsapp') = (linea IS NOT NULL)",
     }
     __columna_familia__ = "familia_id"
     # El buscador de Mensajes (texto libre en el mensaje o el numero, y fechas): sin estos
@@ -65,6 +68,8 @@ class Mensaje(Base, UUIDMixin, TimestampMixin):
 
     familia_id: Mapped[UUID | None] = mapped_column(ForeignKey("familias.id"), index=True)
     canal: Mapped[str] = mapped_column(EnumDb(CanalComunicacion), default="whatsapp", index=True)
+    # El numero de TIMU por el que sale o llega (unidad 63f); en un correo, ninguno.
+    linea: Mapped[str | None] = mapped_column(EnumDb(LineaWhatsApp))
     direccion: Mapped[str] = mapped_column(EnumDb(DireccionMensaje), default="saliente")
     destino: Mapped[str | None] = mapped_column(String(255), index=True)
     plantilla: Mapped[str | None] = mapped_column(String(120))
@@ -121,15 +126,18 @@ class PlantillaWhatsApp(Base, UUIDMixin, TimestampMixin):
 
 
 class ConversacionWhatsApp(Base, UUIDMixin, TimestampMixin):
-    """6.19 Ultimo mensaje entrante por numero: define la ventana de 24 horas."""
+    """6.19 Ultimo mensaje entrante de una persona a cada numero de TIMU: define la ventana de 24
+    horas, que Meta abre por numero de empresa (unidad 63f)."""
 
     __tablename__ = "conversaciones_whatsapp"
     __checks__ = {
         "telefono_formato": "telefono ~ '^\\+[1-9][0-9]{7,14}$'",
     }
+    __unicos__ = {"telefono_linea": (["telefono", "linea"], None)}
     __columna_familia__ = "familia_id"
 
-    telefono: Mapped[str] = mapped_column(String(32), unique=True)
+    telefono: Mapped[str] = mapped_column(String(32))
+    linea: Mapped[str] = mapped_column(EnumDb(LineaWhatsApp))
     familia_id: Mapped[UUID | None] = mapped_column(ForeignKey("familias.id"), index=True)
     ultimo_entrante_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 

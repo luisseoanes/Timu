@@ -557,7 +557,9 @@ async def test_respuesta_virtual_va_por_texto_si_la_ventana_esta_abierta(
     client, db, equipo, mascota_id
 ):
     await _respuesta_aprobada(client, equipo)
-    db.add(ConversacionWhatsApp(telefono="+573001112233", ultimo_entrante_en=ahora()))
+    db.add(
+        ConversacionWhatsApp(telefono="+573001112233", linea="atencion", ultimo_entrante_en=ahora())
+    )
     await db.commit()
     solicitud = (
         await client.post(
@@ -575,6 +577,7 @@ async def test_respuesta_virtual_va_por_texto_si_la_ventana_esta_abierta(
     )
     mensaje = await db.scalar(select(Mensaje).where(Mensaje.destino == "+573001112233"))
     assert mensaje.plantilla is None and "observa a Kira" in mensaje.contenido
+    assert mensaje.linea == "atencion", "sale por el numero al que escribio la familia"
 
 
 @pytest.mark.obligacion("6.17-01")

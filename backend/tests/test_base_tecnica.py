@@ -69,7 +69,7 @@ PRODUCCION_VALIDA = {
     "APP_DB_PASSWORD": "otra-clave-real",
     "REDIS_URL": "redis://redis:6379/0",
     "BACKEND_CORS_ORIGINS": ["https://panel.timu.co"],
-    "WHATSAPP_API_KEY": "clave-360",
+    "WHATSAPP_API_KEY_ATENCION": "clave-360",
     "WHATSAPP_WEBHOOK_SECRETO": "w" * 40,
     "WHATSAPP_WEBHOOK_URL": "https://api.timu.co/api/v1/webhooks/whatsapp",
     "WOMPI_PUBLIC_KEY": "p",
@@ -87,6 +87,14 @@ PRODUCCION_VALIDA = {
 
 def test_produccion_completa_arranca():
     assert Settings(_env_file=None, **PRODUCCION_VALIDA).es_desplegado
+
+
+def test_produccion_sin_ningun_numero_de_whatsapp_no_arranca():
+    """Basta con uno de los dos numeros de TIMU (respuesta 54); sin ninguno no sale nada."""
+    sin_numeros = {**PRODUCCION_VALIDA, "WHATSAPP_API_KEY_ATENCION": ""}
+    with pytest.raises(ConfiguracionInvalida, match="WHATSAPP_API_KEY_ATENCION"):
+        Settings(_env_file=None, **sin_numeros)
+    assert Settings(_env_file=None, **{**sin_numeros, "WHATSAPP_API_KEY_COMERCIAL": "c"})
 
 
 def test_produccion_sin_variable_obligatoria_no_arranca():

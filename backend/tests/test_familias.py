@@ -617,7 +617,11 @@ async def _familia_con_rastro(db) -> tuple[Familia, Usuario]:
     )
     db.add(
         Mensaje(
-            familia_id=familia.id, canal="whatsapp", destino=familia.telefono, contenido="Hola Ana"
+            familia_id=familia.id,
+            canal="whatsapp",
+            linea="comercial",
+            destino=familia.telefono,
+            contenido="Hola Ana",
         )
     )
     db.add(

@@ -56,9 +56,11 @@ del panel no reinicia la API.
 - **WhatsApp por 360dialog** (unidad 63): staging arranca sin él, porque sus variables solo las exige
   producción. Para probarlo con el entorno de pruebas de 360dialog (una clave que se pide escribiendo
   `START` a su número, con un solo destinatario y 25 peticiones), en las variables de `api` y de
-  `worker`: `WHATSAPP_API_KEY` (la clave), `WHATSAPP_PRUEBAS=true`, `WHATSAPP_WEBHOOK_SECRETO` (32
+  `worker`: `WHATSAPP_API_KEY_ATENCION` o `WHATSAPP_API_KEY_COMERCIAL` (la clave, en el número que
+  se quiera probar), `WHATSAPP_PRUEBAS=true`, `WHATSAPP_WEBHOOK_SECRETO` (32
   caracteres o más, al azar) y `WHATSAPP_WEBHOOK_URL=https://api-staging-744d.up.railway.app/api/v1/webhooks/whatsapp`.
-  En el siguiente despliegue, `inicializar` configura el webhook en 360dialog. Las variables de la
+  En el siguiente despliegue, `inicializar` configura en 360dialog esa dirección más `/atencion` o
+  `/comercial`. Las variables de la
   conexión directa con Meta (`WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`,
   `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_API_VERSION`, `WHATSAPP_APP_SECRET`) ya no se leen y se pueden
   borrar. **Comprobado el 2026-12-04**: el entorno de pruebas acepta la cabecera `Authorization` al
@@ -68,10 +70,11 @@ del panel no reinicia la API.
   El entorno de pruebas cuenta toda petición de envío, también las rechazadas (solo admite un
   destinatario), y sus 25 se gastarían solas. Se prueba en local, en un proyecto aparte sin la
   siembra (`docker compose -p timu-verificacion up --build -d`), con un túnel HTTPS hacia la API
-  (`cloudflared tunnel --url http://localhost:<TIMU_API_PORT>`) y `WHATSAPP_API_KEY`,
+  (`cloudflared tunnel --url http://localhost:<TIMU_API_PORT>`) y la clave del número
+  (`WHATSAPP_API_KEY_COMERCIAL` para probar el bot),
   `WHATSAPP_PRUEBAS=true`, `WHATSAPP_WEBHOOK_SECRETO` y `WHATSAPP_WEBHOOK_URL` (la del túnel más
   `/api/v1/webhooks/whatsapp`) en un compose aparte para `api`, `worker` e `inicializar`. Mientras
-  la clave esté en `backend/.env`, `pytest` se lanza con `WHATSAPP_API_KEY=` delante: la suite lee
+  la clave esté en `backend/.env`, `pytest` se lanza con esa variable vacía delante: la suite lee
   ese fichero.
 
 La configuración de cada servicio vive en Railway, no en el repositorio (decidido con el usuario el

@@ -89,7 +89,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 60 | «Retirado» y «Fallecido» (de la mascota o del titular), con motivos cerrados | 6.23-05, 8-10 | 4; qué pasa al fallecer el titular (pregunta 62) |
 | 61 | Cobrar lo que se debe de un contrato cancelado | 6.2-12 | 4 |
 | 62 | La bienvenida con lo que dice TIMU | I-01 | El texto, con TIMU |
-| 63 | El conector de 360dialog (hechas 63a a 63d el 2026-12-03; quedan 63e, los archivos, y 63f, los dos números de TIMU con su clave y su cola cada uno, respuesta 54): envío, webhook con cabecera secreta, plantillas por su API, copias de la app y el bot que calla, historial, archivos y saldo agotado | I-08, I-10, I-11, I-12, 6.17, 6.19 | 1 |
+| 63 | El conector de 360dialog (hechas 63a a 63d el 2026-12-03; quedan 63e, los archivos, y 63f, los dos números de TIMU con su clave y su cola cada uno, respuesta 54: hecha la 63f-1 el 2026-12-04, el backend; faltan 63f-2, el saldo y la conexión por número en el Inicio, y 63f-3, el teléfono de urgencias): envío, webhook con cabecera secreta, plantillas por su API, copias de la app y el bot que calla, historial, archivos y saldo agotado | I-08, I-10, I-11, I-12, 6.17, 6.19 | 1 |
 | 64 | Sin cobertura (confirmado por TIMU el 2026-12-04): 64a, congelada sin orientación ni remisiones, sin recordatorios de preventivos, y los textos que dicen lo contrario; 64b, la espera de 24 horas hábiles para reactivar, con la fecha desde la que vuelve la cobertura y el calendario de días hábiles | 6.2-06, 6.2-13, 6.23-08 | 17 |
 | 65 | El tope mensual de las campañas (US$ 15, que cambia Administración) | 6.18, 6.19 | 63 |
 | 66 | Comercial aprueba cada afiliación antes de activarla (respuesta 52): qué queda entre el pago y la aprobación, desde cuándo hay cobertura, qué ve la familia y el rechazo con su devolución | 6.12-01 | 1 |
@@ -102,7 +102,9 @@ automática de TIMU necesitaba, y la 17, la mora que TIMU confirmó (2026-12-03,
 sigue emitiendo; las reglas y la cancelación automática; los días de gracia con acceso). **Ahora, la
 63**: TIMU ya puede conectar el número, y 360dialog cobra desde la activación, así que el conector va
 antes de que lo conecte. Hechas el 2026-12-03 63a a 63d (el envío y el webhook, las plantillas, las
-copias de la app y el saldo); quedan 63e, los archivos, y 63f, los dos números. **Si TIMU conecta antes de 63e**, las fotos,
+copias de la app y el saldo); quedan 63e, los archivos, y 63f, los dos números (hecha la 63f-1, el
+backend, el 2026-12-04; antes que la 63e, aprobado ese día, porque descargar un archivo necesita la
+clave de su número). **Si TIMU conecta antes de 63e**, las fotos,
 audios y documentos que lleguen mientras tanto quedan en la conversación como «[image]», sin el
 archivo, y 360dialog solo los guarda 7 días. **Después, la 66 y la 64** (aprobado el 2026-12-04): hoy
 staging le dice a la familia que su afiliación quedó activa sin que nadie la revise, y a la congelada

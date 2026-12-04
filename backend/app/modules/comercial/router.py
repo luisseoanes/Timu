@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field
 from sqlalchemy import func, or_, select
 
 from app.api.deps import DbSession, publico, requiere
-from app.core.enums import Rol
+from app.core.enums import LineaWhatsApp, Rol
 from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.validaciones import TelefonoCO
 from app.modules.auth.models import Usuario
@@ -298,7 +298,9 @@ async def responder_como_asesor(
         raise NoEncontrado("Conversacion no encontrada")
     conv.asesor_id = conv.asesor_id or usuario.id
     mensaje = await db.run_sync(
-        lambda s: comunicaciones.encolar_texto(s, telefono=conv.telefono, texto=data.texto)
+        lambda s: comunicaciones.encolar_texto(
+            s, telefono=conv.telefono, texto=data.texto, linea=LineaWhatsApp.COMERCIAL
+        )
     )
     return {"mensaje_id": str(mensaje.id)}
 

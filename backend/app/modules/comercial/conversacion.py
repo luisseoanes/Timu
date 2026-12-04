@@ -21,6 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.enums import LineaWhatsApp
 from app.core.errores import NoEncontrado, ReglaNegocio
 from app.modules.cartera.periodos import formato_cop
 from app.modules.catalogos import service as catalogos
@@ -191,7 +192,11 @@ def procesar_entrante(db: Session, telefono: str, texto: str, familia_id: Any = 
     for mensaje in turno.mensajes:
         try:
             comunicaciones.encolar_texto(
-                db, telefono=telefono, texto=mensaje, familia_id=familia_id
+                db,
+                telefono=telefono,
+                texto=mensaje,
+                familia_id=familia_id,
+                linea=LineaWhatsApp.COMERCIAL,
             )
         except (ReglaNegocio, ValueError) as e:
             logger.error("Respuesta comercial sin enviar: %s", e)

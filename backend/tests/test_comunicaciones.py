@@ -10,6 +10,8 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 
 from app.core.config import settings
+from app.core.enums import LineaWhatsApp
+from app.core.errores import ReglaNegocio
 from app.core.tiempo import ahora, hoy
 from app.integrations import whatsapp
 from app.integrations.whatsapp import ErrorWhatsApp
@@ -199,7 +201,7 @@ async def test_enviar_a_meta_crea_la_primera_version_y_edita_las_siguientes(
     """Meta guarda un texto por nombre e idioma: la primera version se crea y cada version nueva
     edita esa misma plantilla, que vuelve a revision."""
     meta = MetaFalso()
-    monkeypatch.setattr(service, "WhatsAppClient", lambda: meta)
+    monkeypatch.setattr(service, "WhatsAppClient", lambda *_: meta)
     v1 = await _borrador(client, headers)
     enviada = await client.post(
         f"/api/v1/comunicaciones/plantillas/{v1['id']}/meta", headers=headers
@@ -234,7 +236,7 @@ async def test_sin_el_ejemplo_de_cada_variable_no_se_envia_a_meta(
     client: AsyncClient, headers, monkeypatch
 ):
     """Meta pide un ejemplo por variable para revisar el texto."""
-    monkeypatch.setattr(service, "WhatsAppClient", lambda: MetaFalso())
+    monkeypatch.setattr(service, "WhatsAppClient", lambda *_: MetaFalso())
     borrador = await _borrador(client, headers, ejemplos=())
     resp = await client.post(
         f"/api/v1/comunicaciones/plantillas/{borrador['id']}/meta", headers=headers
@@ -249,7 +251,7 @@ async def test_sincronizar_trae_de_meta_la_aprobacion_el_rechazo_y_la_pausa(
     """Lo que Meta decide llega solo: aprobada pasa a enviarse, rechazada guarda el motivo, y una
     pausada por su calidad deja de enviarse (antes la plataforma no se enteraba)."""
     meta = MetaFalso()
-    monkeypatch.setattr(service, "WhatsAppClient", lambda: meta)
+    monkeypatch.setattr(service, "WhatsAppClient", lambda *_: meta)
     v1 = await _borrador(client, headers)
     await client.post(f"/api/v1/comunicaciones/plantillas/{v1['id']}/meta", headers=headers)
 
@@ -300,7 +302,8 @@ async def test_sincronizar_trae_de_meta_la_aprobacion_el_rechazo_y_la_pausa(
 async def test_con_whatsapp_conectado_la_aprobacion_la_trae_meta(
     client: AsyncClient, headers, monkeypatch
 ):
-    monkeypatch.setattr(service, "WhatsAppClient", lambda: MetaFalso())
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "clave-360")
+    monkeypatch.setattr(service, "WhatsAppClient", lambda *_: MetaFalso())
     borrador = await _borrador(client, headers)
     resp = await client.patch(
         f"/api/v1/comunicaciones/plantillas/{borrador['id']}/estado",
@@ -419,7 +422,7 @@ async def test_fallo_permanente_no_reintenta(client: AsyncClient, db, headers):
 
 async def _dos_textos(db, telefono=TEL) -> tuple[UUID, UUID]:
     """Dos textos al mismo numero, como un turno del bot: el orden es el de su creacion."""
-    db.add(ConversacionWhatsApp(telefono=telefono, ultimo_entrante_en=ahora()))
+    db.add(ConversacionWhatsApp(telefono=telefono, linea="comercial", ultimo_entrante_en=ahora()))
     await db.flush()
     primero = await db.run_sync(service.encolar_texto, telefono=telefono, texto="uno")
     segundo = await db.run_sync(service.encolar_texto, telefono=telefono, texto="dos")
@@ -447,7 +450,7 @@ async def test_al_salir_un_mensaje_la_tarea_despacha_el_siguiente(
     from app.workers.tasks import comunicaciones as tareas_comunicaciones
 
     primero, segundo = await _dos_textos(db)
-    monkeypatch.setattr(service, "WhatsAppClient", WhatsAppFalso)
+    monkeypatch.setattr(service, "WhatsAppClient", lambda *_: WhatsAppFalso())
     assert await en_worker(tareas_comunicaciones.enviar_mensaje, str(primero)) == "enviado"
     assert (service.TAREA_ENVIO, (str(segundo),)) in tareas.enviadas
 
@@ -575,6 +578,107 @@ async def test_lo_escrito_desde_la_app_queda_en_la_conversacion(db, monkeypatch)
     assert not await db.run_sync(service.ventana_abierta, "+573001112233")
 
 
+async def test_lo_escrito_desde_la_app_de_atencion_no_calla_al_bot_comercial(db, monkeypatch):
+    """El bot solo atiende el numero de Comercial: una copia del de Atencion se registra, en su
+    linea, y no pasa a un asesor la conversacion comercial de esa persona."""
+    avisados: list[str] = []
+    monkeypatch.setattr(service, "_al_escribir_desde_la_app", lambda db, tel: avisados.append(tel))
+    await db.run_sync(service.procesar_evento_whatsapp, _copia(), LineaWhatsApp.ATENCION)
+    copia = await db.scalar(select(Mensaje).where(Mensaje.id_externo == "wamid.copia.1"))
+    assert copia.linea == "atencion"
+    assert avisados == []
+
+
+# --- Los dos numeros de TIMU (respuesta 54, unidad 63f) ----------------------------------------
+
+
+def _entrante(texto: str, n: int = 1) -> dict:
+    return _evento(
+        messages=[
+            {"from": "573001112233", "id": f"wamid.l{n}", "type": "text", "text": {"body": texto}}
+        ]
+    )
+
+
+@pytest.mark.obligacion("6.11-01")
+async def test_cada_numero_tiene_su_webhook_y_el_bot_solo_atiende_el_de_comercial(
+    client: AsyncClient, db, monkeypatch, en_worker
+):
+    """Decidido con el usuario el 2026-12-04: mientras no exista el menu del afiliado (unidad 36),
+    lo que llega al numero de Atencion se registra y el equipo lo contesta desde la app; el bot
+    comercial solo contesta en el de Comercial (problema 13: a un afiliado le daba los planes)."""
+    from app.workers.tasks import outbox as tarea_outbox
+
+    monkeypatch.setattr(settings, "WHATSAPP_WEBHOOK_SECRETO", "s" * 40)
+    cabecera = {"Authorization": whatsapp.cabecera_del_webhook()}
+    for n, linea in enumerate(("atencion", "comercial")):
+        resp = await client.post(
+            f"/api/v1/webhooks/whatsapp/{linea}",
+            content=json.dumps(_entrante("Hola", n)).encode(),
+            headers=cabecera,
+        )
+        assert resp.status_code == 200
+    otra = await client.post("/api/v1/webhooks/whatsapp/otra", content=b"{}", headers=cabecera)
+    assert otra.status_code == 422
+    await db.commit()
+    await en_worker(tarea_outbox.drenar_en_orden)
+
+    mensajes = (await db.scalars(select(Mensaje).order_by(Mensaje.id))).all()
+    assert [(m.direccion, m.linea) for m in mensajes] == [
+        ("entrante", "atencion"),
+        ("entrante", "comercial"),
+        ("saliente", "comercial"),
+    ]
+    assert mensajes[2].contenido.startswith("Hola, soy el asistente de TIMU")
+
+
+async def test_la_ventana_de_24_horas_es_de_cada_numero(db):
+    """Meta abre la ventana por numero de empresa: escribir a Comercial no deja contestar por
+    Atencion con texto libre. Sin decir el numero, el texto sale por el que la persona escribio."""
+    await db.run_sync(service.procesar_evento_whatsapp, _entrante("hola"), LineaWhatsApp.COMERCIAL)
+    assert await db.run_sync(service.ventana_abierta, TEL, LineaWhatsApp.COMERCIAL)
+    assert not await db.run_sync(service.ventana_abierta, TEL, LineaWhatsApp.ATENCION)
+    with pytest.raises(ReglaNegocio, match="24 horas"):
+        await db.run_sync(
+            lambda s: service.encolar_texto(s, telefono=TEL, texto="x", linea="atencion")
+        )
+    texto = await db.run_sync(lambda s: service.encolar_texto(s, telefono=TEL, texto="Ya vamos"))
+    assert texto.linea == "comercial"
+    # Despues escribe a Atencion: el texto sin numero sale por el ultimo que uso.
+    await db.run_sync(
+        service.procesar_evento_whatsapp, _entrante("otra", 2), LineaWhatsApp.ATENCION
+    )
+    texto = await db.run_sync(lambda s: service.encolar_texto(s, telefono=TEL, texto="Listo"))
+    assert texto.linea == "atencion"
+
+
+async def test_las_plantillas_salen_por_la_linea_de_avisos(
+    client: AsyncClient, db, headers, monkeypatch
+):
+    await _plantilla_aprobada(client, headers)
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "c")
+    solo_comercial = UUID((await _enviar(client, headers)).json()["id"])
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "a")
+    con_los_dos = UUID((await _enviar(client, headers)).json()["id"])
+    assert (await db.get(Mensaje, solo_comercial)).linea == "comercial"
+    assert (await db.get(Mensaje, con_los_dos)).linea == "atencion"
+
+
+async def test_cada_mensaje_sale_por_el_cliente_de_su_numero(db, monkeypatch):
+    usados: list[str] = []
+
+    def cliente(linea):
+        usados.append(linea)
+        return WhatsAppFalso()
+
+    monkeypatch.setattr(service, "WhatsAppClient", cliente)
+    await db.run_sync(service.procesar_evento_whatsapp, _entrante("hola"), LineaWhatsApp.ATENCION)
+    texto = await db.run_sync(lambda s: service.encolar_texto(s, telefono=TEL, texto="Hola"))
+    assert await db.run_sync(service.procesar_envio, texto.id) == "enviado"
+    assert usados == ["atencion"]
+
+
 async def test_el_historial_y_los_contactos_de_la_app_no_se_guardan(db):
     """Decidido con el usuario el 2026-12-03: el historial que la app envia una vez al conectar se
     recibe (200) y no se guarda; tampoco la sincronizacion de contactos."""
@@ -650,7 +754,7 @@ async def test_sin_saldo_el_mensaje_falla_sin_reintentos_y_avisa_a_administracio
     # Lo escribe el sistema antes de la peticion, que entra con un perfil del equipo.
     await db.flush()
 
-    monkeypatch.setattr(service, "WhatsAppClient", lambda: SinSaldo())
+    monkeypatch.setattr(service, "WhatsAppClient", lambda *_: SinSaldo())
     conexion = (await client.get("/api/v1/comunicaciones/whatsapp", headers=headers)).json()
     assert conexion["sin_saldo_desde"] is not None
     assert conexion["sin_enviar"] == 1
@@ -770,13 +874,15 @@ async def test_webhook_valida_la_cabecera_secreta_de_360dialog(
     monkeypatch.setattr(settings, "WHATSAPP_WEBHOOK_SECRETO", "s" * 40)
     cuerpo = json.dumps(_evento(statuses=[])).encode()
     malo = await client.post(
-        "/api/v1/webhooks/whatsapp", content=cuerpo, headers={"Authorization": "Basic otra"}
+        "/api/v1/webhooks/whatsapp/comercial",
+        content=cuerpo,
+        headers={"Authorization": "Basic otra"},
     )
     assert malo.status_code == 401
-    sin_cabecera = await client.post("/api/v1/webhooks/whatsapp", content=cuerpo)
+    sin_cabecera = await client.post("/api/v1/webhooks/whatsapp/comercial", content=cuerpo)
     assert sin_cabecera.status_code == 401
     bueno = await client.post(
-        "/api/v1/webhooks/whatsapp",
+        "/api/v1/webhooks/whatsapp/comercial",
         content=cuerpo,
         headers={"Authorization": whatsapp.cabecera_del_webhook()},
     )
@@ -800,7 +906,7 @@ async def test_los_webhooks_se_procesan_uno_tras_otro_en_el_orden_en_que_llegan(
             messages=[{"from": "573001112233", "id": f"wamid.o{n}", "text": {"body": texto}}]
         )
         resp = await client.post(
-            "/api/v1/webhooks/whatsapp",
+            "/api/v1/webhooks/whatsapp/comercial",
             content=json.dumps(cuerpo).encode(),
             headers={"Authorization": whatsapp.cabecera_del_webhook()},
         )
@@ -838,7 +944,11 @@ async def test_texto_libre_solo_dentro_de_la_ventana(client: AsyncClient, db, he
 
 
 async def test_ventana_vencida(db):
-    db.add(ConversacionWhatsApp(telefono=TEL, ultimo_entrante_en=ahora() - timedelta(hours=25)))
+    db.add(
+        ConversacionWhatsApp(
+            telefono=TEL, linea="comercial", ultimo_entrante_en=ahora() - timedelta(hours=25)
+        )
+    )
     await db.flush()
     assert not await db.run_sync(service.ventana_abierta, TEL)
 
@@ -942,24 +1052,28 @@ async def test_buscar_mensajes_por_texto_numero_y_fecha(client: AsyncClient, db,
         [
             Mensaje(
                 canal="whatsapp",
+                linea="comercial",
                 direccion="entrante",
                 destino="+573001112233",
                 contenido="Hola, ¿la vacuna de Max?",
             ),
             Mensaje(
                 canal="whatsapp",
+                linea="comercial",
                 direccion="saliente",
                 destino="+573001112233",
                 contenido="Sí, el jueves",
             ),
             Mensaje(
                 canal="whatsapp",
+                linea="comercial",
                 direccion="saliente",
                 destino="+573209998877",
                 contenido="Tu cuota vence pronto",
             ),
             Mensaje(
                 canal="whatsapp",
+                linea="comercial",
                 direccion="saliente",
                 destino="+573209998877",
                 contenido="Recordatorio viejo",

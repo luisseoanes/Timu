@@ -276,6 +276,7 @@ async def test_resultados_y_exportacion(client, db, base, headers):
     db.add(
         Mensaje(
             canal="whatsapp",
+            linea="atencion",
             direccion="entrante",
             destino=mensajes[0].destino,
             contenido="Quiero agendar",

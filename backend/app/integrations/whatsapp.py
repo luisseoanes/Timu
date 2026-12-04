@@ -14,6 +14,7 @@ import httpx
 import structlog
 
 from app.core.config import settings
+from app.core.enums import LineaWhatsApp
 
 logger = structlog.get_logger(__name__)
 
@@ -58,31 +59,55 @@ def verificar_webhook(autorizacion: str) -> bool:
     return hmac.compare_digest(autorizacion.encode(), cabecera_del_webhook().encode())
 
 
+def _clave(linea: str) -> str:
+    if linea == LineaWhatsApp.COMERCIAL:
+        return settings.WHATSAPP_API_KEY_COMERCIAL
+    return settings.WHATSAPP_API_KEY_ATENCION
+
+
+def lineas_conectadas() -> list[LineaWhatsApp]:
+    """Los numeros de TIMU que tienen su clave puesta, en orden fijo."""
+    return [linea for linea in LineaWhatsApp if _clave(linea)]
+
+
+def linea_de_avisos() -> LineaWhatsApp:
+    """Por donde salen las plantillas (decidido con el usuario el 2026-12-04): Atencion al
+    Afiliado, o el de Comercial si es el unico conectado. Sin ninguno, Atencion: no sale nada."""
+    conectadas = lineas_conectadas()
+    return conectadas[0] if conectadas else LineaWhatsApp.ATENCION
+
+
 def asegurar_webhook() -> str:
-    """Paso de `inicializar`: configura el webhook en 360dialog si hay clave y direccion.
-    Repetible. Un fallo pasajero (red, 5xx) no frena el despliegue, y se avisa en el registro;
-    uno de configuracion (clave o direccion rechazadas) si, para que alguien lo vea."""
-    cliente = WhatsAppClient()
-    if not (cliente.configurado and settings.WHATSAPP_WEBHOOK_URL):
+    """Paso de `inicializar`: configura en 360dialog el webhook de cada numero que tiene clave,
+    en la direccion de la API mas `/<linea>`, si hay direccion. Repetible. Un fallo pasajero (red,
+    5xx) no frena el despliegue, y se avisa en el registro; uno de configuracion (clave o
+    direccion rechazadas) si, para que alguien lo vea."""
+    conectadas = lineas_conectadas()
+    if not (conectadas and settings.WHATSAPP_WEBHOOK_URL):
         return "sin_configurar"
+    base = settings.WHATSAPP_WEBHOOK_URL.rstrip("/")
     try:
-        cliente.configurar_webhook(settings.WHATSAPP_WEBHOOK_URL)
+        for linea in conectadas:
+            WhatsAppClient(linea).configurar_webhook(f"{base}/{linea}")
     except ErrorWhatsApp as e:
         if not e.temporal:
             raise
         logger.error("No se pudo configurar el webhook de WhatsApp: %s", e)
         return "fallo_pasajero"
-    return "configurado"
+    return "configurado: " + ", ".join(conectadas)
 
 
 class WhatsAppClient:
-    def __init__(self, timeout: float = 15.0) -> None:
+    """El cliente de un numero de TIMU (`linea`): cada uno tiene su clave en 360dialog."""
+
+    def __init__(self, linea: str, timeout: float = 15.0) -> None:
+        self.linea = LineaWhatsApp(linea)
         self._raiz = PRUEBAS if settings.WHATSAPP_PRUEBAS else PRODUCCION
         self._timeout = timeout
 
     @property
     def configurado(self) -> bool:
-        return bool(settings.WHATSAPP_API_KEY)
+        return bool(_clave(self.linea))
 
     def _llamar(
         self,
@@ -92,7 +117,7 @@ class WhatsAppClient:
         metodo: str = "POST",
         params: dict[str, Any] | None = None,
     ) -> httpx.Response:
-        headers = {"D360-API-KEY": settings.WHATSAPP_API_KEY}
+        headers = {"D360-API-KEY": _clave(self.linea)}
         try:
             with httpx.Client(timeout=self._timeout) as client:
                 resp = client.request(

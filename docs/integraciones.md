@@ -92,10 +92,21 @@ comercial de Wompi (`6.2`).
 
 Desde el 2026-12-03 (unidad 63) por 360dialog, el socio de Meta que TIMU eligió: la misma Cloud API,
 en `waba-v2.360dialog.io` y con la cabecera `D360-API-KEY` (`app/integrations/whatsapp.py`).
-Variables: `WHATSAPP_API_KEY` (la clave que TIMU genera en su Hub), `WHATSAPP_PRUEBAS` (su entorno de
-pruebas, `waba-sandbox.360dialog.io`), `WHATSAPP_WEBHOOK_SECRETO` y `WHATSAPP_WEBHOOK_URL`. Con clave
-y dirección, `inicializar` configura el webhook en 360dialog en cada despliegue
-(`asegurar_webhook`). Aparte, el WhatsApp al que escribe quien visita la
+Variables: `WHATSAPP_API_KEY_ATENCION` y `WHATSAPP_API_KEY_COMERCIAL` (la clave de cada número, que TIMU
+genera en su Hub; con una sola, ese número lo lleva todo), `WHATSAPP_PRUEBAS` (su entorno de pruebas,
+`waba-sandbox.360dialog.io`), `WHATSAPP_WEBHOOK_SECRETO` y `WHATSAPP_WEBHOOK_URL`. A cada número con
+clave, `inicializar` le configura en 360dialog esa dirección más `/atencion` o `/comercial`
+(`asegurar_webhook`), en cada despliegue.
+
+**Los dos números** (unidad 63f, 2026-12-04; decidido con el usuario ese día): cada mensaje guarda el
+número por el que sale o llega (`mensajes.linea`), y la ventana de 24 horas se lleva por persona y
+número, porque Meta la abre por número de empresa. El bot comercial solo contesta en el de Comercial;
+lo que llega al de Atención se registra y el equipo lo contesta desde la app hasta que exista el menú
+del afiliado (unidad 36), salvo la calificación de una encuesta. Las plantillas se registran, se
+sincronizan y salen por el de Atención, o por el de Comercial si es el único conectado
+(`linea_de_avisos`): cada número es una cuenta de Meta, con sus propias plantillas. Un texto libre sale
+por el número al que la persona escribió por última vez, y la copia de lo escrito desde la app de
+Atención no calla al bot. Aparte, el WhatsApp al que escribe quien visita la
 portada o se afilia y tiene una duda (la portada, el registro en línea y su pago rechazado) no es una
 variable de entorno desde `R3-PUB-04`: lo escribe Administración → Datos de TIMU, y lo lógico es que
 sea el número que TIMU elija en la sección 3.1 del documento de integraciones. En local, `datos_demo`
@@ -237,8 +248,8 @@ recarga con tarjeta paga un 4 %. Con un pago fallido se puede suspender el enví
 **Por número** (verificado en su documentación el 2026-12-04: [precios](https://docs.360dialog.com/docs/get-started/pricing)
 y [clave](https://docs.360dialog.com/docs/hub/api-key)): cada canal de WhatsApp necesita su suscripción, y
 la clave de la API se genera por número. **TIMU tiene dos números** (respuesta 54, 2026-12-04: Atención al
-Afiliado, y Comercial y urgencias): conectar los dos son dos mensualidades, dos claves y dos saldos. Hoy
-el conector lleva uno (`WHATSAPP_API_KEY`); los dos son la unidad 63f.
+Afiliado, y Comercial y urgencias): conectar los dos son dos mensualidades, dos claves y dos saldos. El
+conector lleva los dos desde la unidad 63f (arriba).
 
 **El celular de TIMU** (2026-12-02): WhatsApp Business 2.26.47.76; el número no está en Meta Business
 Suite ni tiene mensajes de marketing; no usan WhatsApp para Windows; Instagram y Facebook comparten el

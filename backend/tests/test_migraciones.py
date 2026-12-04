@@ -740,3 +740,60 @@ def test_0066_pone_la_mora_de_timu_sin_pisar_lo_editado(base_en_0065):
     }
     command.downgrade(cfg, "0065")
     assert leer() == antes
+
+
+# --- 0069: los dos numeros de WhatsApp de TIMU --------------------------------------------------
+
+
+@pytest.fixture
+def base_en_0068():
+    yield from _base_en("0068")
+
+
+def test_0069_da_su_numero_a_los_mensajes_y_las_conversaciones_que_ya_hay(base_en_0068):
+    """Antes habia un solo numero, el del bot: los mensajes y las conversaciones que ya existen
+    pasan al de Comercial, salvo las plantillas, que desde la 63f salen por Atencion. El correo no
+    tiene numero. El downgrade deja una conversacion por telefono, la mas reciente."""
+    cfg, engine = base_en_0068
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO mensajes (canal, direccion, estado, destino, contenido, plantilla,"
+                " variables, intentos, masivo) VALUES"
+                " ('whatsapp', 'entrante', 'recibido', '+573001112233', 'hola', NULL, '[]', 0,"
+                " false), ('whatsapp', 'saliente', 'enviado', '+573001112233', 'aviso',"
+                " 'aviso_mora', '[]', 1, false), ('email', 'saliente', 'enviado', 'ana@x.co',"
+                " 'correo', NULL, '[]', 1, false)"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO conversaciones_whatsapp (telefono, ultimo_entrante_en) VALUES"
+                " ('+573001112233', now())"
+            )
+        )
+
+    def leer():
+        with engine.connect() as conn:
+            return (
+                conn.execute(
+                    text("SELECT contenido, linea::text FROM mensajes ORDER BY contenido")
+                ).all(),
+                conn.execute(text("SELECT linea::text FROM conversaciones_whatsapp")).all(),
+            )
+
+    command.upgrade(cfg, "0069")
+    mensajes, conversaciones = leer()
+    assert mensajes == [("aviso", "atencion"), ("correo", None), ("hola", "comercial")]
+    assert conversaciones == [("comercial",)]
+    with engine.begin() as conn:
+        # Con dos numeros, la misma persona puede tener una conversacion en cada uno.
+        conn.execute(
+            text(
+                "INSERT INTO conversaciones_whatsapp (telefono, linea, ultimo_entrante_en) VALUES"
+                " ('+573001112233', 'atencion', now() + interval '1 hour')"
+            )
+        )
+    command.downgrade(cfg, "0068")
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM conversaciones_whatsapp")).scalar() == 1

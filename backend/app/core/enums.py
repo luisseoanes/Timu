@@ -136,6 +136,14 @@ class CanalComunicacion(StrEnum):
     EMAIL = "email"
 
 
+class LineaWhatsApp(StrEnum):
+    """Los dos numeros de WhatsApp de TIMU (respuesta 54, 2026-12-04): cada uno es un canal de
+    360dialog con su clave, su cuenta de Meta y su ventana de 24 horas."""
+
+    ATENCION = "atencion"  # Atencion al Afiliado: las plantillas salen por aqui
+    COMERCIAL = "comercial"  # Comercial y urgencias: aqui atiende el bot comercial
+
+
 class DireccionMensaje(StrEnum):
     ENTRANTE = "entrante"
     SALIENTE = "saliente"

@@ -369,7 +369,7 @@ async def test_los_listados_ordenan_un_enum_por_su_texto(db: AsyncSession):
     from app.schemas.common import aplicar_orden
 
     for estado in ("leido", "fallido", "encolado"):
-        db.add(Mensaje(canal="whatsapp", destino="573000000000", estado=estado))
+        db.add(Mensaje(canal="whatsapp", linea="comercial", destino="573000000000", estado=estado))
     await db.flush()
     stmt = aplicar_orden(
         select(Mensaje.estado), ["estado"], {"estado": Mensaje.estado}, "estado", Mensaje.id

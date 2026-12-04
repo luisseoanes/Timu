@@ -16,13 +16,19 @@ from sqlalchemy import ColumnElement, and_, func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.database import nuevo_id
+from app.core.enums import LineaWhatsApp
 from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.eventos import EventoDominio, declarar_evento
 from app.core.outbox import publicar
 from app.core.tiempo import ahora, con_zona
 from app.core.validaciones import normalizar_telefono, telefono_whatsapp
 from app.integrations import correo
-from app.integrations.whatsapp import ErrorWhatsApp, WhatsAppClient, es_falta_de_pago
+from app.integrations.whatsapp import (
+    ErrorWhatsApp,
+    WhatsAppClient,
+    es_falta_de_pago,
+    linea_de_avisos,
+)
 from app.modules.comunicaciones.models import (
     BajaComunicaciones,
     ConversacionWhatsApp,
@@ -157,7 +163,7 @@ def cambiar_estado_a_mano(
 ) -> PlantillaWhatsApp:
     """Lo que marca el equipo. Con WhatsApp conectado, que Meta la aprobo lo trae la
     sincronizacion: marcarla a mano haria intentar envios que Meta rechaza."""
-    if estado == "aprobada" and WhatsAppClient().configurado:
+    if estado == "aprobada" and WhatsAppClient(linea_de_avisos()).configurado:
         raise ReglaNegocio(
             "Con WhatsApp conectado, la aprobacion la trae Meta: usa «Sincronizar con Meta»"
         )
@@ -206,7 +212,8 @@ def enviar_a_meta(db: Session, plantilla_id: UUID) -> PlantillaWhatsApp:
         raise ReglaNegocio("Solo se envia a revision un borrador o una version rechazada")
     if not _es_la_mas_reciente(db, plantilla):
         raise ReglaNegocio("Solo se envia la version mas reciente: Meta guarda un texto")
-    cliente = WhatsAppClient()
+    # Las plantillas se registran y salen por un solo numero (decidido el 2026-12-04).
+    cliente = WhatsAppClient(linea_de_avisos())
     if not cliente.configurado:
         raise ReglaNegocio("WhatsApp no esta conectado: no hay a donde enviarla")
     if len(plantilla.ejemplos) != len(plantilla.variables):
@@ -235,7 +242,7 @@ def sincronizar_plantillas(db: Session) -> int:
     """Trae de Meta el estado de cada plantilla y lo aplica a la ultima version enviada (no a un
     borrador posterior). Aprobada pasa a enviarse; pausada o rechazada deja de hacerlo.
     Devuelve cuantas cambiaron."""
-    cliente = WhatsAppClient()
+    cliente = WhatsAppClient(linea_de_avisos())
     if not cliente.configurado:
         return 0
     actualizadas = 0
@@ -297,13 +304,21 @@ def quitar_baja(db: Session, destino: str) -> None:
     db.flush()
 
 
-def ventana_abierta(db: Session, telefono: str) -> bool:
-    ultimo = db.scalar(
-        select(ConversacionWhatsApp.ultimo_entrante_en).where(
-            ConversacionWhatsApp.telefono == telefono
-        )
+def _linea_abierta(db: Session, telefono: str, linea: str | None = None) -> str | None:
+    """El numero de TIMU con la ventana de 24 horas abierta para esta persona: Meta la abre por
+    numero de empresa (unidad 63f). Sin decir cual, el ultimo al que escribio."""
+    consulta = select(ConversacionWhatsApp.linea).where(
+        ConversacionWhatsApp.telefono == telefono,
+        ConversacionWhatsApp.ultimo_entrante_en > ahora() - VENTANA,
     )
-    return ultimo is not None and ahora() - con_zona(ultimo) < VENTANA
+    if linea is not None:
+        consulta = consulta.where(ConversacionWhatsApp.linea == linea)
+    return db.scalar(consulta.order_by(ConversacionWhatsApp.ultimo_entrante_en.desc()).limit(1))
+
+
+def ventana_abierta(db: Session, telefono: str, linea: str | None = None) -> bool:
+    """Si se le puede escribir texto libre a la persona: por `linea`, o por cualquier numero."""
+    return _linea_abierta(db, telefono, linea) is not None
 
 
 # --- Encolado (6.19) ---------------------------------------------------------------------
@@ -347,6 +362,7 @@ def encolar_plantilla(
         familia_id=familia_id,
         canal="whatsapp",
         destino=telefono,
+        linea=linea_de_avisos(),
         plantilla=plantilla,
         variables=variables,
         contenido=render(vigente.cuerpo, variables),
@@ -361,15 +377,25 @@ def encolar_plantilla(
 
 
 def encolar_texto(
-    db: Session, *, telefono: str, texto: str, familia_id: UUID | None = None
+    db: Session,
+    *,
+    telefono: str,
+    texto: str,
+    familia_id: UUID | None = None,
+    linea: str | None = None,
 ) -> Mensaje:
+    """Texto libre, por el numero `linea` o, sin decirlo, por el ultimo al que la persona
+    escribio: solo dentro de su ventana de 24 horas en ese numero."""
     telefono = normalizar_telefono(telefono)
-    if not ventana_abierta(db, telefono):
+    abierta = _linea_abierta(db, telefono, linea)
+    if abierta is None:
         raise ReglaNegocio(
             "Fuera de la ventana de 24 horas desde el ultimo mensaje de la persona "
             "solo se pueden enviar plantillas aprobadas"
         )
-    mensaje = Mensaje(familia_id=familia_id, canal="whatsapp", destino=telefono, contenido=texto)
+    mensaje = Mensaje(
+        familia_id=familia_id, canal="whatsapp", linea=abierta, destino=telefono, contenido=texto
+    )
     _encolar(db, mensaje)
     db.flush()
     return mensaje
@@ -438,7 +464,8 @@ def procesar_envio(db: Session, mensaje_id: UUID, cliente: WhatsAppClient | None
             resultado = correo.enviar(mensaje.destino, mensaje.asunto or "", mensaje.contenido)
             mensaje.id_externo = None if resultado == "enviado" else resultado
         else:
-            cliente = cliente or WhatsAppClient()
+            assert mensaje.linea
+            cliente = cliente or WhatsAppClient(mensaje.linea)
             assert mensaje.destino
             destino = telefono_whatsapp(mensaje.destino)
             if mensaje.plantilla:
@@ -465,6 +492,7 @@ def procesar_envio(db: Session, mensaje_id: UUID, cliente: WhatsAppClient | None
 def _en_cola(mensaje: Mensaje) -> Any:
     return select(Mensaje.id).where(
         Mensaje.canal == "whatsapp",
+        Mensaje.linea == mensaje.linea,
         Mensaje.destino == mensaje.destino,
         Mensaje.estado == EstadoMensaje.ENCOLADO,
     )
@@ -526,9 +554,10 @@ def _ts(valor: str | None) -> datetime:
 # Casi todos los dominios encolan aqui, asi que comunicaciones no puede depender de ninguno.
 # Quien compone el proceso le conecta como identificar a la familia de un numero y la cadena
 # de respondedores (`conectar_entrantes`, en app/workers/tasks/comunicaciones.py): cada uno
-# recibe (sesion, telefono, texto, familia_id) y dice si atendio el mensaje.
+# recibe (sesion, telefono, texto, familia_id, linea) y dice si atendio el mensaje; `linea` es el
+# numero de TIMU al que llego (el bot comercial solo atiende el de Comercial).
 IdentificarFamilia = Callable[[Session, str], UUID | None]
-Respondedor = Callable[[Session, str, str, UUID | None], bool]
+Respondedor = Callable[[Session, str, str, UUID | None, str], bool]
 # Coexistencia (unidad 63): que hacer cuando alguien del equipo escribe desde la app de WhatsApp.
 AlEscribirDesdeLaApp = Callable[[Session, str], None]
 
@@ -593,7 +622,7 @@ def _remitente(numero: str) -> str:
         return "+" + numero.lstrip("+")
 
 
-def _registrar_entrante(db: Session, msg: dict[str, Any]) -> None:
+def _registrar_entrante(db: Session, msg: dict[str, Any], linea: str) -> None:
     telefono = _remitente(msg["from"])
     if db.scalar(select(Mensaje.id).where(Mensaje.id_externo == msg.get("id"))):
         return  # Meta reintenta webhooks: el mismo mensaje no se registra dos veces
@@ -603,6 +632,7 @@ def _registrar_entrante(db: Session, msg: dict[str, Any]) -> None:
         Mensaje(
             familia_id=familia_id,
             canal="whatsapp",
+            linea=linea,
             direccion="entrante",
             destino=telefono,
             contenido=texto or f"[{msg.get('type', 'desconocido')}]",
@@ -612,12 +642,14 @@ def _registrar_entrante(db: Session, msg: dict[str, Any]) -> None:
     )
     momento = _ts(msg.get("timestamp"))
     conversacion = db.scalar(
-        select(ConversacionWhatsApp).where(ConversacionWhatsApp.telefono == telefono)
+        select(ConversacionWhatsApp).where(
+            ConversacionWhatsApp.telefono == telefono, ConversacionWhatsApp.linea == linea
+        )
     )
     if conversacion is None:
         db.add(
             ConversacionWhatsApp(
-                telefono=telefono, familia_id=familia_id, ultimo_entrante_en=momento
+                telefono=telefono, linea=linea, familia_id=familia_id, ultimo_entrante_en=momento
             )
         )
     else:
@@ -631,7 +663,7 @@ def _registrar_entrante(db: Session, msg: dict[str, Any]) -> None:
         try:
             for responder in _respondedores:
                 with db.begin_nested():
-                    if responder(db, telefono, texto, familia_id):
+                    if responder(db, telefono, texto, familia_id, linea):
                         break
         except Exception:  # noqa: BLE001
             logger.exception("Respuesta automatica fallida para %s", telefono)
@@ -643,7 +675,7 @@ def _registrar_entrante(db: Session, msg: dict[str, Any]) -> None:
 _CAMPOS_IGNORADOS = frozenset({"history", "smb_app_state_sync"})
 
 
-def _registrar_copia(db: Session, echo: dict[str, Any]) -> bool:
+def _registrar_copia(db: Session, echo: dict[str, Any], linea: str) -> bool:
     """Coexistencia (unidad 63): lo que el equipo escribio desde la app llega como copia
     (`smb_message_echoes`). Se guarda como mensaje saliente, en la conversacion de la familia, y el
     bot deja de contestar. No abre la ventana de 24 horas: solo la abre la persona."""
@@ -662,6 +694,7 @@ def _registrar_copia(db: Session, echo: dict[str, Any]) -> bool:
         Mensaje(
             familia_id=_familia_por_telefono(db, telefono),
             canal="whatsapp",
+            linea=linea,
             direccion="saliente",
             destino=telefono,
             contenido=texto or f"[{tipo}]",
@@ -671,6 +704,8 @@ def _registrar_copia(db: Session, echo: dict[str, Any]) -> bool:
         )
     )
     db.flush()
+    if linea != LineaWhatsApp.COMERCIAL:
+        return True  # el bot solo atiende el numero de Comercial: no hay a quien callar
     if _al_escribir_desde_la_app is None:
         raise RuntimeError("comunicaciones sin conectar: falta conectar_copias()")
     try:
@@ -681,7 +716,11 @@ def _registrar_copia(db: Session, echo: dict[str, Any]) -> bool:
     return True
 
 
-def procesar_evento_whatsapp(db: Session, payload: dict[str, Any]) -> dict[str, int]:
+def procesar_evento_whatsapp(
+    db: Session, payload: dict[str, Any], linea: str = LineaWhatsApp.COMERCIAL
+) -> dict[str, int]:
+    """Lo que 360dialog manda al webhook de un numero de TIMU (`linea`). Por omision, el de
+    Comercial, el del bot: asi lo usan la siembra y las pruebas de la conversacion."""
     conteo = {"estados": 0, "entrantes": 0, "copias": 0, "ignorados": 0}
     for entry in payload.get("entry", []):
         for change in entry.get("changes", []):
@@ -693,9 +732,9 @@ def procesar_evento_whatsapp(db: Session, payload: dict[str, Any]) -> dict[str, 
                 _aplicar_estado(db, st)
                 conteo["estados"] += 1
             for msg in valor.get("messages", []):
-                _registrar_entrante(db, msg)
+                _registrar_entrante(db, msg, linea)
                 conteo["entrantes"] += 1
             for echo in valor.get("message_echoes", []):
-                conteo["copias"] += _registrar_copia(db, echo)
+                conteo["copias"] += _registrar_copia(db, echo, linea)
             db.flush()
     return conteo

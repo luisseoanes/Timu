@@ -26,7 +26,6 @@ OBLIGATORIAS: dict[str, tuple[str, ...]] = {
         "POSTGRES_PASSWORD",
         "APP_DB_PASSWORD",
         "REDIS_URL",
-        "WHATSAPP_API_KEY",
         "WHATSAPP_WEBHOOK_SECRETO",
         "WHATSAPP_WEBHOOK_URL",
         "WOMPI_PUBLIC_KEY",
@@ -89,11 +88,14 @@ class Settings(BaseSettings):
     RATE_LIMIT_LOGIN_POR_MINUTO: int = 10
     MAX_TAMANO_CARGA_MB: int = 10
 
-    # 6.19 WhatsApp por 360dialog (app/integrations/whatsapp.py). La clave la genera TIMU en su
-    # Hub; sin ella no sale nada. WHATSAPP_PRUEBAS usa su entorno de pruebas (un solo destinatario
-    # y 25 mensajes). El secreto va en la cabecera con que 360dialog llama al webhook, que se
-    # configura en `inicializar` con WHATSAPP_WEBHOOK_URL (la direccion publica de la API).
-    WHATSAPP_API_KEY: str = ""
+    # 6.19 WhatsApp por 360dialog (app/integrations/whatsapp.py). TIMU tiene dos numeros
+    # (respuesta 54), y cada uno lleva su clave, que TIMU genera en su Hub: el de Atencion al
+    # Afiliado y el de Comercial. Con uno solo, ese lo lleva todo; sin ninguno no sale nada.
+    # WHATSAPP_PRUEBAS usa su entorno de pruebas (un solo destinatario y 25 mensajes). El secreto
+    # va en la cabecera con que 360dialog llama al webhook, que `inicializar` configura en cada
+    # numero con WHATSAPP_WEBHOOK_URL (la direccion publica de la API) mas `/<linea>`.
+    WHATSAPP_API_KEY_ATENCION: str = ""
+    WHATSAPP_API_KEY_COMERCIAL: str = ""
     WHATSAPP_PRUEBAS: bool = False
     WHATSAPP_WEBHOOK_SECRETO: str = ""
     WHATSAPP_WEBHOOK_URL: str = ""
@@ -217,6 +219,13 @@ class Settings(BaseSettings):
         ):
             errores.append(
                 "STORAGE_ACCESS_KEY y STORAGE_SECRET_KEY no pueden ser las de desarrollo"
+            )
+        if self.ENVIRONMENT == "production" and not (
+            self.WHATSAPP_API_KEY_ATENCION or self.WHATSAPP_API_KEY_COMERCIAL
+        ):
+            errores.append(
+                "Falta la clave de al menos un numero de WhatsApp: WHATSAPP_API_KEY_ATENCION o "
+                "WHATSAPP_API_KEY_COMERCIAL"
             )
         if self.WHATSAPP_WEBHOOK_SECRETO and len(self.WHATSAPP_WEBHOOK_SECRETO) < 32:
             errores.append("WHATSAPP_WEBHOOK_SECRETO debe tener 32 caracteres o mas")

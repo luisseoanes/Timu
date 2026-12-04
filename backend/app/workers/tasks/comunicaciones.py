@@ -8,6 +8,7 @@ from uuid import UUID
 import structlog
 
 from app.core.database import sesion_worker
+from app.core.enums import LineaWhatsApp
 from app.core.eventos import EventoDominio, al_ocurrir
 from app.modules.comercial import conversacion as comercial
 from app.modules.comunicaciones import service
@@ -22,13 +23,20 @@ logger = structlog.get_logger(__name__)
 _ESPERAS = (30, 120, 480, 1920)
 
 
-def _calificacion_de_encuesta(db: Any, telefono: str, texto: str, _: UUID | None) -> bool:
-    """6.20 Un "1" a "5" en respuesta a una encuesta reciente es su calificacion."""
+def _calificacion_de_encuesta(db: Any, telefono: str, texto: str, _: UUID | None, __: str) -> bool:
+    """6.20 Un "1" a "5" en respuesta a una encuesta reciente es su calificacion, llegue al
+    numero que llegue."""
     return encuestas.respuesta_whatsapp(db, telefono, texto) is not None
 
 
-def _conversacion_comercial(db: Any, telefono: str, texto: str, familia: UUID | None) -> bool:
-    """6.11 Todo lo demas lo atiende la conversacion comercial (o el asesor)."""
+def _conversacion_comercial(
+    db: Any, telefono: str, texto: str, familia: UUID | None, linea: str
+) -> bool:
+    """6.11 Todo lo demas que llega al numero de Comercial lo atiende la conversacion comercial
+    (o el asesor). Lo que llega al de Atencion lo contesta el equipo desde la app hasta que
+    exista el menu del afiliado (unidad 36; decidido con el usuario el 2026-12-04)."""
+    if linea != LineaWhatsApp.COMERCIAL:
+        return False
     comercial.procesar_entrante(db, telefono, texto, familia)
     return True
 
@@ -48,7 +56,9 @@ def _al_encolar(evento: EventoDominio) -> None:
 def _al_recibir_webhook(evento: EventoDominio) -> None:
     """Corre en `outbox.drenar_en_orden`, de uno en uno: cada webhook en su transaccion."""
     with sesion_worker() as db:
-        service.procesar_evento_whatsapp(db, evento.datos["payload"])
+        # Uno encolado antes de la 63f no trae numero: entonces solo habia el del bot.
+        linea = evento.datos.get("linea", LineaWhatsApp.COMERCIAL)
+        service.procesar_evento_whatsapp(db, evento.datos["payload"], linea)
 
 
 @celery_app.task(name=service.TAREA_ENVIO, bind=True, max_retries=len(_ESPERAS))
