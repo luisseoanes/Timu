@@ -163,17 +163,23 @@ documentos. **El 2026-12-04 respondió de la 41 a la 46 y de la 52 a la 58** (la
 pendientes de su lado), y las dos dudas de la 48 que se le preguntaron el 2026-12-03. Las demás siguen
 sin respuesta.
 
-**Preguntas 59 a 65** (preparadas el 2026-12-04 con la respuesta a lo anterior; se marcan enviadas
-cuando el usuario lo informe):
+**Preguntas 59 a 65**, **enviadas el 2026-12-04** con la respuesta a lo anterior (el texto final, en
+`entregas-timu/mensajes/`):
 
 - **59.** Las 24 horas hábiles de la 48: ¿se cuentan solo en días hábiles (un pago del viernes a las 3
   p. m. reactiva el lunes a las 3 p. m.) o en horario laboral (unos tres días)?
 - **60.** Con el plan congelado, ¿la familia recibe los recordatorios de vacunas y desparasitaciones?
-- **61.** Los dos números: ¿conectan los dos a la plataforma, desde cuál salen los avisos a las
-  familias, y revisaron los dos celulares?
+  Se les propuso que no, o mantenerlos con un aviso de que el plan está congelado y una invitación a
+  reactivarlo.
+- **61.** Los dos números: ¿conectan los dos o solo uno (pueden empezar con uno y sumar el otro; se
+  les recomendó empezar con Atención al Afiliado), desde cuál salen los avisos a las familias, y
+  revisaron los dos celulares?
 - **62.** Si fallece el titular, ¿qué pasa con el contrato y con los peludos?
-- **63.** En Copacabana, Girardota y Barbosa, ¿hay visitas a domicilio o todo es por reembolso?
+- **63.** La 53 dice que en Copacabana, Girardota y Barbosa la atención «podrá» ser por reembolso: ¿allí
+  no hay visitas a domicilio y todo es por reembolso, o el reembolso es para algunos casos, y quién lo
+  decide?
 - **64.** Si la plataforma se cae de noche o en festivo, ¿en qué horario necesitan que alguien responda?
+  (Se les dijo: «asumiendo que nosotros continuemos brindando soporte a la plataforma».)
 - **65.** ¿Qué es un sector de ruta (6.7-03)? Nunca se preguntó.
 
 | N.º | De qué depende |

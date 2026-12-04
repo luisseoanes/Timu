@@ -347,3 +347,19 @@ integraciones, el correo de notificaciones y el portafolio.
 - Ninguna fila que cumple deja de cumplir: cambian evidencias, y el recuento no.
 - A TIMU se le responde con la corrección del costo de 360dialog, la respuesta del dominio, lo de la
   disponibilidad y del alcance, y las **preguntas 59 a 65**, en la [lista](preguntas-para-timu.md).
+
+**Enviado a TIMU el 2026-12-04** (por WhatsApp; el texto final, en `entregas-timu/mensajes/`): que se
+ajusta la reactivación y la orientación con el plan congelado; la corrección del costo (US$ 59 por
+número, US$ 118 con los dos), que la plataforma se prepara para los dos números y que pueden empezar
+con uno y sumar el otro, con lo que gana y pierde cada uno y la recomendación de empezar con Atención
+al Afiliado; que todavía no abran la cuenta, y que se les enviarán los pasos para hacer la conexión;
+que la afiliación en línea quedará pendiente hasta que Comercial la apruebe; lo anotado de cada
+respuesta, con lo que hoy existe y lo que está por construir; que la parte III entra completa, con
+cada proceso aprobado por escrito antes de construirlo y el orden que proponemos, después del
+documento de requerimientos; las copias diarias y que volver en 2 o 3 horas a cualquier hora exige
+que alguien responda a esa hora, «asumiendo que nosotros continuemos brindando soporte a la
+plataforma»; que conservan `timu.com.co` si siguen pagando su renovación, con tres cuidados (no
+cancelar el dominio con el alojamiento, no tocar los registros del correo y guardar la política de
+tratamiento de datos que enlaza la web actual); las preguntas 59 a 65 (en la 60, también la opción de
+mantener los recordatorios con un aviso de plan congelado), y el recordatorio de la 44, la 58, el
+inventario de formularios y una muestra de lo que exportan de Notarius y de Excel.
