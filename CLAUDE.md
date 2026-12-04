@@ -12,8 +12,10 @@ construir es el [documento de requerimientos](docs/documento-requerimientos-func
 literal del PDF de TIMU, que no se edita; la
 [propuesta](docs/propuesta-timu-puntos-15-19.md) le responde. **Lo que TIMU responde a nuestras
 preguntas también es fuente de verdad** (decidido con el usuario el 2026-12-02): precisa o cambia lo que
-pide el documento y manda sobre lo provisional y lo decidido sin ella. Lo que propone como mejora (la
-parte III de su documento 03) no es alcance aprobado hasta acordarlo.
+pide el documento y manda sobre lo provisional y lo decidido sin ella, y **una respuesta nueva manda sobre
+una anterior** que diga otra cosa (2026-12-04). La parte III de su documento 03 es alcance aprobado desde
+su respuesta 57 (2026-12-04), y cada proceso se acuerda antes de construirlo
+([alcance adicional](docs/alcance-adicional.md)).
 
 - **Cómo se citan.** Un requisito (`6.10`) o una sección por número (`Sección 8`): el documento de
   requerimientos (la propuesta repite los `6.x` en su tabla B y los números 15 a 19 porque responde a
@@ -44,6 +46,9 @@ parte III de su documento 03) no es alcance aprobado hasta acordarlo.
 - **Lo que se le dice a TIMU se comprueba antes**: un documento, una respuesta o una promesa a la
   cliente no afirma nada de la plataforma sin su `fichero:línea` o su prueba, y lo que aún no existe
   se dice como pendiente (problema de diseño 16 de la auditoría).
+- **Una respuesta de TIMU no solo se anota: se revisa contra lo hecho, lo que está en construcción y lo
+  planeado**, y se propone qué cambia, se ajusta o se elimina para quedar alineado con ella
+  (2026-12-04).
 - **Una respuesta de TIMU se anota en cuatro sitios**, y no solo en [lo que
   respondió](docs/auditoria-requisitos/respuestas-de-timu.md): su obligación, el valor en pendientes
   externos (que sigue pendiente hasta que TIMU lo dé por oficial), la decisión de su problema de diseño,

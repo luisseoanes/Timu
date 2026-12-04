@@ -17,7 +17,9 @@ respondió TIMU](respuestas-de-timu.md). Aceptado por el usuario y aplicado el 2
 la 18 y la parte de cartera de la 22 hasta que TIMU confirme la mora; adelantar la 4; usar ya los datos
 de 9, 29 y 31; y la unidad 59, los perfiles, antes de 10, 11, 22, 23 y 35. **Las respuestas 47 a 51 y la de
 360dialog** (2026-12-02) reanudan la 17, la 18, la 22 y la 59, cambian el contenido de la 17 y la 59 y
-añaden la 63, la 64 y la 65; el orden de abajo es el aprobado por el usuario el 2026-12-03. Lo que
+añaden la 63, la 64 y la 65. **Las respuestas del 2026-12-04** (41 a 46, 52 a 58 y las dos dudas de la 48)
+confirman la 64 y la parten, añaden la 63f, la 66, la 67, la 68 y la 69, y cambian el contenido de la 10,
+la 11, la 18, la 45, la 55 a la 57 y la 60; el orden de abajo es el aprobado por el usuario ese día. Lo que
 TIMU pide y no está en el documento de requerimientos se hace sin costo y entra aquí cuando se acuerde
 qué incluye ([alcance adicional](../alcance-adicional.md)).
 
@@ -34,15 +36,15 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 7 | Las dos autorizaciones por tipo y la fecha que no ocupa cupo | 6.5-02, 6.5-11, 6.6-09 | 6 |
 | 8 | La solicitud en el panel y el portal | 6.5-03 | 6 |
 | 9 | La confirmación, y los estados con las palabras del documento | 6.10-05, 6.5-13, 6.10-01, 6.10-04, 6.10-06 | 6 |
-| 10 | El registro de gestiones: modelo, API y evento | 6.2-20, 6.10-02, 6.10-10, 6.10-11 | 1, 59 |
-| 11 | Las gestiones en la ficha, cartera, servicio y preventivos | 6.8-12, 6.8-13, 6.2-20 | 10 |
+| 10 | El registro de gestiones: modelo, API y evento; lo autorizado sin hacer, con los cuatro estados de TIMU (No contactado, En espera de usuario, Gestionado y Pendiente; respuesta 57) | 6.2-20, 6.10-02, 6.10-10, 6.10-11 | 1, 59 |
+| 11 | Las gestiones en la ficha, cartera, servicio y preventivos, con los estados de lo autorizado | 6.8-12, 6.8-13, 6.2-20 | 10 |
 | 12 | «Ahora no» en un preventivo | 6.8-14 | 1 |
 | 13 | Una sola respuesta de cobertura, con el cupo y la carencia | 6.5-06, 6.5-07, 6.22-08 | 1 |
 | 14 | El plan en preventivos y en la orientación | 6.8-01, 6.17-01 | 13 |
 | 15 | La aliada: el porcentaje del plan y la solicitud con su negación | 6.22-01, 6.22-02, 6.22-10 | 6, 13 |
 | 16 | La remisión que se lee, y el código a la familia | 6.22-11 | 15 |
 | 17 | La mora de TIMU: en mora del día 1 al 5 con acceso a todo, congelada el día 6 sin dejar de emitir, cancelada sola el día 30, las reglas sembradas, los avisos y la demostración | 6.23-02, 6.23-04, 6.2-05, 6.2-06, 6.2-14 | 4 |
-| 18 | Suspender lo agendado al congelar, y la visita que cae en la espera | 6.23-08, 6.2-05 | 6, 17 |
+| 18 | Suspender lo agendado al congelar (de entrada, todo: respuesta del 2026-12-04), y la visita que cae en la espera | 6.23-08, 6.2-05 | 6, 17, 64 |
 | 19 | La lista de precios con vigencia | 6.4-04 | 1 |
 | 20 | La renovación con su regla y su registro | 6.4-03, 6.4-04, 6.4-06, 8-11 | 19 |
 | 21 | Quien no renueva y el retiro por regla | 6.4, 6.3-04 | 19 |
@@ -69,7 +71,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 42 | El kardex | 6.14-12 | 39 |
 | 43 | La línea de tiempo: contrato y servicio | 6.3-07, 6.4-07, 6.5-14, 6.2-20 | 10, 20 |
 | 44 | La línea de tiempo: pendiente y remisión; el visor de auditoría | 6.6-08, 6.22-11, 4-05, 11-07 | 43 |
-| 45 | El dashboard comercial y por plan | 8-02, 8-03, 8-05, 8-06, 8-07 | 20 |
+| 45 | El dashboard comercial y por plan; el origen del interesado con Instagram, Facebook y la web (respuesta 46) | 8-02, 8-03, 8-05, 8-06, 8-07 | 20 |
 | 46 | El dashboard de servicios y experiencia | 8-14, 8-19, 8-20 | 6 |
 | 47 | Los segmentos y los interesados | 6.16-08, 6.16-13 a 6.16-15, 6.18-04 | 27 |
 | 48 | Las encuestas: profesional, preguntas y exportación | 6.20-08, 6.20-10, 6.20-12, 6.20-13, 6.20-15 | 1 |
@@ -79,29 +81,35 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 52 | Los días bloqueados y el pago manual de un registro | 6.5, 6.12 | 1 |
 | 53 | La Routes API y los topes de Maps en Administración | I-20 a I-22, P-01 a P-03 | 26 |
 | 54 | El mapa de las rutas | 6.7-10, I-26 | 53 |
-| 55 | El respaldo de la base y de los archivos en staging | 11-04, 11-05, 11-17 | — |
-| 56 | Las alertas de caída y Sentry en staging | 4-03 | — |
-| 57 | Producción preparada: lista de seguridad, reversa y traspaso | 11-08, 11-12 | — |
+| 55 | El respaldo de la base y de los archivos en staging, para perder como máximo un día (respuesta 45) | 11-04, 11-05, 11-17 | — |
+| 56 | Las alertas de caída y Sentry en staging, para volver en 2 a 3 horas (respuesta 45) | 4-03 | — |
+| 57 | Producción preparada en Google Cloud (respuesta 42): lista de seguridad, reversa y traspaso | 11-08, 11-12 | — |
 | 58 | «Estado de la plataforma» para TIMU y su guarda | 3-08, 3-10, 4-10, 8-21, 11-01 a 11-03, 13-07, 13-09 | 1 |
 | 59 | Los perfiles con la organización real de TIMU: Administración con la cartera, Atención al Afiliado, el auxiliar veterinario y varios perfiles por persona | 12-07, 12-09 | 1 |
-| 60 | «Retirado» y «Fallecido», con motivos cerrados | 6.23-05, 8-10 | 4; respuesta 55 |
+| 60 | «Retirado» y «Fallecido» (de la mascota o del titular), con motivos cerrados | 6.23-05, 8-10 | 4; qué pasa al fallecer el titular (pregunta 62) |
 | 61 | Cobrar lo que se debe de un contrato cancelado | 6.2-12 | 4 |
 | 62 | La bienvenida con lo que dice TIMU | I-01 | El texto, con TIMU |
-| 63 | El conector de 360dialog (hechas 63a a 63d el 2026-12-03; queda 63e, los archivos): envío, webhook con cabecera secreta, plantillas por su API, copias de la app y el bot que calla, historial, archivos y saldo agotado | I-08, I-10, I-11, I-12, 6.17, 6.19 | 1 |
-| 64 | La espera para reactivar, con su calendario de días hábiles | 6.2-06, 6.2-13, 6.23-08 | 17; que TIMU confirme que es una espera (preguntado el 2026-12-03) |
+| 63 | El conector de 360dialog (hechas 63a a 63d el 2026-12-03; quedan 63e, los archivos, y 63f, los dos números de TIMU con su clave y su cola cada uno, respuesta 54): envío, webhook con cabecera secreta, plantillas por su API, copias de la app y el bot que calla, historial, archivos y saldo agotado | I-08, I-10, I-11, I-12, 6.17, 6.19 | 1 |
+| 64 | Sin cobertura (confirmado por TIMU el 2026-12-04): 64a, congelada sin orientación ni remisiones, sin recordatorios de preventivos, y los textos que dicen lo contrario; 64b, la espera de 24 horas hábiles para reactivar, con la fecha desde la que vuelve la cobertura y el calendario de días hábiles | 6.2-06, 6.2-13, 6.23-08 | 17 |
 | 65 | El tope mensual de las campañas (US$ 15, que cambia Administración) | 6.18, 6.19 | 63 |
+| 66 | Comercial aprueba cada afiliación antes de activarla (respuesta 52): qué queda entre el pago y la aprobación, desde cuándo hay cobertura, qué ve la familia y el rechazo con su devolución | 6.12-01 | 1 |
+| 67 | El calendario (respuesta 46, A y C): cada persona del equipo se suscribe a su agenda, y la familia recibe la invitación con la confirmación de su cita | 9-04, M-01 | 9 |
+| 68 | Los formularios de anuncios de Facebook e Instagram, que entran al embudo con su origen (respuesta 46, C) | 9-08, 8-05 | 45; la app de Meta y el acceso a la página de TIMU |
+| 69 | La conexión estándar para otras herramientas: claves para terceros y avisos salientes (respuesta 46, A) | 9-09, 9-10 | 1 |
 
 **El orden** (aprobado por el usuario el 2026-12-03). Hechas la 4 y la 61, que la cancelación
 automática de TIMU necesitaba, y la 17, la mora que TIMU confirmó (2026-12-03, en tres partes: congelada
 sigue emitiendo; las reglas y la cancelación automática; los días de gracia con acceso). **Ahora, la
 63**: TIMU ya puede conectar el número, y 360dialog cobra desde la activación, así que el conector va
 antes de que lo conecte. Hechas el 2026-12-03 63a a 63d (el envío y el webhook, las plantillas, las
-copias de la app y el saldo); queda 63e, los archivos. **Si TIMU conecta antes de 63e**, las fotos,
+copias de la app y el saldo); quedan 63e, los archivos, y 63f, los dos números. **Si TIMU conecta antes de 63e**, las fotos,
 audios y documentos que lleguen mientras tanto quedan en la conversación como «[image]», sin el
-archivo, y 360dialog solo los guarda 7 días. **Después, la 59**, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
+archivo, y 360dialog solo los guarda 7 días. **Después, la 66 y la 64** (aprobado el 2026-12-04): hoy
+staging le dice a la familia que su afiliación quedó activa sin que nadie la revise, y a la congelada
+que puede hablar con un veterinario. **Después, la 59**, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
 que cuelga de ellas (24, 27, 28, 36 a 38, 43, 44 y 47). Luego la 5, de la 6 a la 9 y la 13, la 18 (que
-depende de la 6 y la 17) y después la 10, la 11, la 22, la 23 y la 35. La 64 solo si TIMU confirma que
-la cobertura espera; la 65, después de la 63. 55 puede ir en cualquier momento y conviene pronto. 58 se
+depende de la 6, la 17 y la 64) y después la 10, la 11, la 22, la 23 y la 35. La 65, después de la 63;
+la 67 después de la 9, y la 68 y la 69 después de lo que pide el documento. 55 puede ir en cualquier momento y conviene pronto. 58 se
 entrega antes de la validación de staging. Una unidad que resulte grande al abrirla se parte, y lo dice.
 
 ## Lo que espera a TIMU o a un tercero
@@ -109,17 +117,16 @@ entrega antes de la validación de staging. Una unidad que resulte grande al abr
 | Qué | De quién | Qué bloquea |
 | --- | --- | --- |
 | Respuestas 2 y 4 (el recordatorio antes de vencer y las tareas de cobro) y los días de los avisos de mora | TIMU | Los valores de 17, 22, 23 y 24; no impide construirlas |
-| La 48: si la cobertura vuelve al confirmar el pago o tras 24 horas hábiles; y si la orientación sigue con el plan congelado (preguntadas el 2026-12-03) | TIMU | 64, y el valor inicial de 18 |
+| Preguntas 59 a 65 (preparadas el 2026-12-04): cómo se cuentan las 24 horas hábiles, los recordatorios congelada, los dos números, el titular que fallece, el reembolso en tres municipios, el horario de respuesta ante una caída y qué es un sector | TIMU | Los valores de 64, 63f, 60 y 56; 6.7-03 |
 | Respuestas 6 y 7 (renovación), 8 y 9 (plan grupal, retiro) | TIMU | Los valores de 20 y 21; 6.3 sigue «Por decidir» por la 8 |
-| Respuestas 10 y 55 («Retirado») | TIMU | 60 |
-| Respuestas 52 y 57 | TIMU | El [alcance adicional](../alcance-adicional.md): qué incluye y en qué orden |
+| Qué incluye cada proceso del [alcance adicional](../alcance-adicional.md) (toda la parte III entra, respuesta 57) | TIMU | Sus unidades |
 | Qué es un sector de ruta | Sin preguntar | 6.7-03, sin unidad |
 | Respuestas 11 a 18 (cupos, carencia, aliadas) | TIMU | Los valores de 13, 15 y 16; la 14 decide si la clínica pide desde su espacio |
 | Respuestas 19 a 24, 25 a 27 | TIMU | Los valores de 12, 31, 33, 36, 37 y 42; 6.5-09, 6.7-03, 6.8-05, 6.11-14 y 6.11-15 no tienen unidad hasta ellas |
 | Respuestas 28 a 40 | TIMU | Validación, 8-04, 8-08, 6.1-03, 6.18-11 y los valores de 47 y 48 |
-| Respuestas 41 a 46 | TIMU | Migración, la nube, la cuenta de GitHub, el objetivo de disponibilidad y las integraciones por decidir |
+| Respuesta 44 (si los datos pueden ir a Estados Unidos), las exportaciones de Notarius y Excel, el inventario de formularios, la cuenta de GitHub y el acceso a Google Cloud (respuestas 41 a 46) | TIMU | La región de producción, la migración, el traspaso (57) |
 | Accesos de Google y Workspace; los textos de las plantillas | TIMU | La salida de los avisos, las claves de 53 y 54 |
-| Que TIMU abra su cuenta de 360dialog, conecte el número y nos pase la clave, cuando el conector esté listo (falta 63e y la sección 3.1 de integraciones para TIMU) | TIMU | Que la 63 salga con el número real; registrar las plantillas (I-11) |
+| Que TIMU abra su cuenta de 360dialog, conecte sus números y nos pase las claves, cuando el conector esté listo (faltan 63e, 63f y la sección 3.1 de integraciones para TIMU) | TIMU | Que la 63 salga con los números reales; registrar las plantillas (I-11) |
 | Llaves y cobro recurrente de Wompi | TIMU y Wompi | 9-05, I-16 y 6.12-01 |
 | Gemini con saldo | TIMU | I-24 y P-04 |
 | La verificación de la empresa en Meta (en revisión desde el 2026-12-02) | Meta | Escribir a más de 250 personas al día: una campaña a las 560 familias |

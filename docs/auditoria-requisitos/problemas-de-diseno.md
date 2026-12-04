@@ -61,6 +61,19 @@ suyos o amplía los que ya están.
      paga (lo particular es AD-02 del [alcance adicional](../alcance-adicional.md), sin acordar). Si la
      orientación virtual sigue con el plan congelado se le preguntó el 2026-12-03: es el valor inicial
      de lo que se suspende (unidad 18).
+   - **Respuestas de TIMU del 2026-12-04** ([lo que respondió](respuestas-de-timu.md#lo-que-respondió-el-2026-12-04)):
+     **la espera es obligatoria**: la cobertura vuelve 24 horas hábiles después de confirmado el pago
+     (unidad 64). **Congelado no hay ningún servicio del plan, tampoco la orientación virtual**, y una
+     remisión ya emitida deja de servir. **Decidido con el usuario el 2026-12-04**: es el valor inicial
+     de lo que se suspende, que sigue eligiendo Administración (6.23-08 pide «según las reglas
+     configuradas»); la 64 se parte en 64a (congelada sin orientación ni remisiones, y los textos que
+     dicen lo contrario) y 64b (la espera, con la fecha desde la que vuelve la cobertura y el calendario
+     de días hábiles); las 24 horas se cuentan, provisional hasta la pregunta 59, solo en días hábiles
+     (un pago del viernes a las 3 p. m. vuelve el lunes a las 3 p. m.), desde que se aprueba o se
+     registra el pago, y solo para quien estaba congelado; y la familia congelada deja de recibir los
+     recordatorios de preventivos (provisional hasta la 60). La 18 depende ahora también de la 64. Y
+     «Fallecido» puede ser **de la mascota o del afiliado** (55): qué pasa con el contrato cuando muere
+     el titular se le pregunta (62), y Cancelado y Retirado se distinguen como se suponía (unidad 60).
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
    formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó, después de
@@ -93,6 +106,12 @@ suyos o amplía los que ya están.
      estados (No contactado, En espera de usuario, Gestionado, Pendiente). Se le propuso llevarlos como
      resultado de la gestión, aparte de si el servicio se hizo. Y la confirmación ya tiene contenido:
      fecha, rango horario, servicio, profesional y observaciones.
+   - **Respuesta de TIMU del 2026-12-04** (57): toda la parte III del documento 03 entra, también su
+     apartado 10, que conserva esos cuatro estados. **Cambiado con el usuario el 2026-12-04**: el
+     seguimiento de lo autorizado sin hacer usa los cuatro estados de TIMU (No contactado, En espera
+     de usuario, Gestionado y Pendiente), y «Realizado» (6.10-06) sigue siendo el estado del servicio,
+     porque «Gestionado» no dice que se hizo. «Contactado» y «Sin respuesta» quedan como resultado de
+     cada gestión. Cambia el contenido de las unidades 10 y 11.
 3. **Lo que la familia ya dio no siempre llega a su ficha.** El bot comercial pregunta la ciudad y
    los peludos y no los pasa al registro; Comercial no convierte un interesado en familia; la
    afiliación no pregunta lo preventivo y el calendario no sabe qué recibió ya la mascota; y
@@ -387,6 +406,17 @@ suyos o amplía los que ya están.
       (problema 16).
       El celular de TIMU cumple las condiciones de la coexistencia (2026-12-02). El conector es la
       unidad 63.
+    - **Respuesta de TIMU del 2026-12-04** (54, [lo que respondió](respuestas-de-timu.md#lo-que-respondió-el-2026-12-04)):
+      **TIMU tiene dos números**: uno de Atención al Afiliado y otro de Comercial, que también atiende
+      las urgencias. En 360dialog la clave es por número y la suscripción por canal: con los dos, dos
+      mensualidades de US$ 59 y dos saldos (verificado en su documentación el 2026-12-04), cuando el
+      2026-12-03 se le dijo que el plan de US$ 59 alcanzaba. **Decidido con el usuario el 2026-12-04**:
+      una 63f, antes de que TIMU conecte, con varios números, cada uno con su clave y su cola
+      (provisional hasta la pregunta 61: el de Comercial lleva el bot comercial y las urgencias, y el de
+      Atención el menú del afiliado y los avisos); el teléfono de urgencias del portal pasa a un campo
+      propio, porque hoy muestra el primero de Datos de TIMU; y a TIMU se le corrige el costo y se le
+      pregunta si conecta los dos, desde cuál salen los avisos y si revisó los dos celulares. Las colas
+      de la bandeja siguen a los dos números.
 14. **Solo queda registrado lo que se aprueba.** La solicitud no existe por sí misma: lo que pasa
     la validación nace ya aprobado, y lo que no la pasa no deja nada. Pasa al agendar un servicio
     (6.5-03, también en el problema 2) y con las clínicas aliadas, donde además la solicitud va al
@@ -432,6 +462,17 @@ suyos o amplía los que ya están.
       acotado, secretos, rol de base), plan de reversa y rotación de claves. Nada de una nube concreta
       hasta la respuesta 42.
     - La salida a producción sigue en la Sección D de lo que falta en el código.
+    - **Respuestas de TIMU del 2026-12-04** (42 a 45, [lo que respondió](respuestas-de-timu.md#lo-que-respondió-el-2026-12-04)):
+      producción va en **Google Cloud**, en una cuenta de TIMU con su correo corporativo y bajo su
+      organización; la cuenta de GitHub la abre TIMU con ese correo y el código se entrega y se
+      mantiene en el repositorio de la empresa; si los datos pueden ir a Estados Unidos lo dirá su
+      asesor jurídico (44, pendiente: decide la región); y la plataforma tiene que funcionar **24/7**,
+      con una interrupción de **2 a 3 horas como máximo** y la pérdida de **un día de datos como
+      máximo**. **Decidido con el usuario el 2026-12-04**: las unidades 55 a 57 se preparan para Google
+      Cloud y con ese objetivo (el respaldo diario alcanza si incluye los archivos); y a TIMU se le dice
+      que recuperar en 2 a 3 horas a cualquier hora exige que alguien responda a esa hora, qué se
+      recupera solo y en cuánto, y se le pregunta el horario de respuesta humana (pregunta 64). El repositorio
+      sigue público.
 16. **Lo que se le dice a TIMU no se comprueba contra el código.** La propuesta, el documento de
     integraciones y algunos textos de la propia plataforma prometen lo que no hace. La tabla B da
     por cumplidos los 23 requisitos de la Sección 6, y ninguno cumple entero; cuatro de sus
@@ -504,3 +545,10 @@ M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-13, P-15, P-18, R-01, 12
 - **P-18** (añadida el 2026-12-02, cuando TIMU eligió 360dialog y dejó de ser Externo): la pregunta por
   escrito a 360dialog, antes de que TIMU contrate.
 - **12-07 y 12-09** (añadidas el 2026-12-03, Parcial por las respuestas 50 y 51): la unidad 59.
+- **Respuestas de TIMU del 2026-12-04** ([lo que respondió](respuestas-de-timu.md#lo-que-respondió-el-2026-12-04)):
+  la 46 decide el calendario (A y C: unidad 67, también para M-01), las hojas de cálculo (A: 11-13,
+  11-14 y la migración), los formularios (A), las redes (A y C: el origen en la unidad 45 y los
+  formularios de anuncios en la 68) y las demás herramientas (C y A, y B solo si hace falta: la
+  conexión estándar es la 69); la portada y el dominio siguen por definir. La 41 y la 56 dicen de dónde
+  sale cada dato que se migra (10-02, 10-04 y 10-06 ya no esperan la 41: esperan las exportaciones de
+  TIMU). Y la 52 añade a 6.12-01 la aprobación de Comercial antes de activar (unidad 66).

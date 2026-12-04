@@ -53,6 +53,8 @@ La plataforma se publicará en timu.com.co, reemplazando la web actual; WhatsApp
 
 ### 3.1 WhatsApp
 
+> **Actualización del 4 de diciembre de 2026** (pendiente de pasar al Word): **TIMU tiene dos números de WhatsApp**, uno de Atención al Afiliado y otro de Comercial, que también atiende urgencias. En 360dialog cada número es un canal con su propia clave y su propia mensualidad (US$ 59 cada uno), y su propio saldo. La plataforma se adapta para llevar los dos; cuáles se conectan lo decide TIMU.
+>
 > **Actualización del 3 de diciembre de 2026** (preparada para TIMU ese día; pendiente de pasar al Word): **TIMU eligió la opción A con 360dialog** (2026-12-02), y 360dialog confirmó por escrito que acepta números de Colombia y que su plan Regular (US$ 59 al mes) incluye lo necesario, también la verificación de la empresa por su medio. Cambia el paso a paso: **no hay aplicación de Meta, ni usuario de sistema, ni acceso al portafolio** (pasos 3 y 4 y «Qué hacemos nosotros»). TIMU abre su cuenta en 360dialog con la razón social y el NIT en los datos de facturación antes del primer cobro, carga saldo prepagado para los mensajes (con recarga automática: a cero se detienen todos los mensajes), conecta el número en una llamada con nosotros eligiendo el portafolio «TIMU S A S» y nos pasa la clave de la API por un medio seguro; nosotros configuramos la dirección que recibe los mensajes y registramos las plantillas por la API de 360dialog. **Corrección de la seguridad**: con 360dialog la plataforma no puede comprobar una firma en cada mensaje, porque solo la da a sus socios; los verifica con una clave secreta que solo conocen 360dialog y la plataforma. El detalle, en [integraciones](integraciones.md#360dialog-lo-verificado-el-2026-12-02).
 >
 > **Corrección del 1 de diciembre de 2026** (dicha a TIMU ese día): **no hace falta darnos acceso al portafolio de Meta** (paso 4): la conexión la hace TIMU, y 360dialog advierte que agregar usuarios ajenos a la empresa puede hacer que lo bloqueen. Tampoco se agrega un medio de pago en Meta si siguen con 360dialog (paso 3). Antes de conectar, el número no puede estar en la bandeja de Meta Business Suite ni tener activos los mensajes de marketing de la aplicación, y WhatsApp para Windows no se admite como dispositivo enlazado. El detalle, en [integraciones](integraciones.md#coexistencia-lo-verificado-el-2026-12-01).
@@ -347,6 +349,8 @@ Cada parada abre la navegación del celular, como hoy.
 
 ### 4.2 Calendario
 
+> **Decidido: opciones A y C juntas** (respuesta de TIMU del 4 de diciembre de 2026). Cada integrante del equipo se suscribe a su agenda desde su calendario, y las familias reciben la invitación con la confirmación de su cita. Sin sincronización con las cuentas de Google Calendar (opción B). Está por construir.
+
 Sección 9: «Google Calendar u otros calendarios»; y el 6.5 pide «generar confirmaciones». La propuesta lo incluye en la implementación; falta decidir cómo.
 
 #### Opción A: Calendario al que el equipo se suscribe
@@ -394,6 +398,8 @@ A la familia le llega su cita como evento de calendario, junto con la confirmaci
 > **Nuestra recomendación:** **Opciones A y C juntas**: cubren «Google Calendar u otros calendarios» y las confirmaciones, sin dar a la plataforma acceso a las cuentas personales. Pasaríamos a la opción B solo si el equipo trabaja su agenda en Google Calendar y necesita ver allí los cambios del día al instante.
 
 ### 4.3 La portada pública en timu.com.co
+
+> **Pendiente de definir por TIMU** (respuesta del 4 de diciembre de 2026).
 
 Sección 9: «página web»; el 6.12 pide conectar formulario, pago, afiliación y contrato; y el 6.11, que lo que se ofrece respete la ciudad y la disponibilidad de cada plan. Como la plataforma reemplazará la web actual en timu.com.co, la plataforma tiene que traer su propia portada pública: lo que ve quien entra a timu.com.co sin ser familia ni equipo.
 
@@ -446,6 +452,8 @@ El dominio cambia ya, y quien entra a timu.com.co ve el ingreso a la plataforma.
 
 ### 4.4 Hojas de cálculo
 
+> **Decidido: opción A, exportar e importar Excel o CSV** (respuesta de TIMU del 4 de diciembre de 2026). Sin sincronización con Google Sheets.
+
 Sección 9: «hojas de cálculo»; el 6.20 pide exportar las encuestas a Excel; la sección 10, migrar la información actual; y la 11, poder exportar los datos.
 
 #### Opción A: Exportar e importar archivos (Excel o CSV)
@@ -477,6 +485,8 @@ Cada listado (familias, cartera, encuestas…) se descarga en Excel, y la inform
 > **Nuestra recomendación:** **Opción A.** Usaríamos la B solo para un reporte concreto que el equipo necesite en vivo y que no tenga datos personales.
 
 ### 4.5 Formularios
+
+> **Decidido: opción A, los formularios de la plataforma** (respuesta de TIMU del 4 de diciembre de 2026). Falta que TIMU nos entregue el inventario de los formularios que usa hoy, también los de Google Forms.
 
 El 6.1 lo marca como requerimiento crítico: lo que la familia llena en un formulario tiene que entrar solo a su perfil. El 6.9 pide la autorización de preventivos por formulario, y el 6.12, la afiliación desde el formulario. La plataforma ya tiene sus propios formularios (registro en línea con pago, afiliación asistida, autorización de preventivos desde el portal, encuestas y alta de peludos), y todos llenan el perfil solos.
 
@@ -510,6 +520,8 @@ Las respuestas de los formularios actuales entran a la plataforma.
 > **Nuestra recomendación:** **Opción A.** Para planearla necesitamos el inventario de los formularios que TIMU usa hoy.
 
 ### 4.6 Redes sociales
+
+> **Decidido: opciones A y C** (respuesta de TIMU del 4 de diciembre de 2026): el origen de cada interesado (WhatsApp, Instagram, Facebook, página web, referidos u otro) y los formularios de anuncios de Facebook e Instagram. Por ahora sin los mensajes directos (opción B). Está por construir.
 
 Sección 9: «redes sociales, cuando técnicamente sea posible»; el 6.11 habla de atender a quien llega «por WhatsApp u otros canales»; y el dashboard de la sección 8 pide la fuente de cada interesado.
 
@@ -553,6 +565,8 @@ Si TIMU pauta con formularios de anuncios, cada contacto entra solo al embudo co
 > **Nuestra recomendación:** **Opción A siempre.** Además, la B si una parte importante de los interesados escribe hoy por Instagram o Facebook, o la C si TIMU pauta con formularios de anuncios. Para decidirlo necesitamos saber de dónde llegan hoy los interesados.
 
 ### 4.7 Otras herramientas y APIs externas
+
+> **Decidido: C y A, y B solo cuando sea necesario** (respuesta de TIMU del 4 de diciembre de 2026). La conexión estándar está por construir.
 
 Sección 9: «APIs externas» y «otras herramientas actualmente utilizadas por TIMU»; el 6.2 menciona la plataforma externa que hoy genera las tareas de cobro; y la sección 10, la migración. El primer paso es un **inventario** de lo que TIMU usa hoy: esa plataforma de tareas de cobro, las hojas de cálculo, los formularios, la contabilidad, la facturación electrónica y cualquier otra.
 
@@ -612,7 +626,7 @@ Lo que la plataforma ya hace (por ejemplo, las tareas de cobro del 6.2) se deja 
 
 **Para decidir**
 
-- Calendario (4.2), portada pública y cuándo se cambia el dominio (4.3), hojas de cálculo (4.4), formularios (4.5), redes sociales (4.6) y otras herramientas (4.7).
+- Portada pública y cuándo se cambia el dominio (4.3). Las demás las decidió TIMU el 4 de diciembre de 2026.
 
 **Para entregarnos**
 

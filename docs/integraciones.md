@@ -219,6 +219,12 @@ TIMU eligió 360dialog ese día. En su documentación ([clave](https://docs.360d
 recarga automática (umbral y monto, con un correo de alerta al bajar del umbral) evita el corte, y cada
 recarga con tarjeta paga un 4 %. Con un pago fallido se puede suspender el envío.
 
+**Por número** (verificado en su documentación el 2026-12-04: [precios](https://docs.360dialog.com/docs/get-started/pricing)
+y [clave](https://docs.360dialog.com/docs/hub/api-key)): cada canal de WhatsApp necesita su suscripción, y
+la clave de la API se genera por número. **TIMU tiene dos números** (respuesta 54, 2026-12-04: Atención al
+Afiliado, y Comercial y urgencias): conectar los dos son dos mensualidades, dos claves y dos saldos. Hoy
+el conector lleva uno (`WHATSAPP_API_KEY`); los dos son la unidad 63f.
+
 **El celular de TIMU** (2026-12-02): WhatsApp Business 2.26.47.76; el número no está en Meta Business
 Suite ni tiene mensajes de marketing; no usan WhatsApp para Windows; Instagram y Facebook comparten el
 número pero no están enlazados. Cumple las condiciones de arriba. La verificación de la empresa, para

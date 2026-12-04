@@ -61,7 +61,10 @@ responden; del inventario de herramientas que pide la 6, sí.
 ## Lo que choca con lo que hay o con lo que se decidió
 
 Por gravedad. **Los puntos 1 a 4 los respondió TIMU el 2026-12-02** (respuestas 47 a 51, abajo); el 7, en
-parte. Los demás siguen sin resolver: hay que confirmarlos con TIMU o decidirlos.
+parte. **El 2026-12-04**, la espera del punto 2 (es obligatoria), el 5 (los municipios: la lista de hoy,
+y el reembolso en tres de ellos), el 6 (se conservan sus cuatro estados, por la 57) y el 7 (Cancelado,
+Retirado y Fallecido): [abajo](#lo-que-respondió-el-2026-12-04). Los
+demás siguen sin resolver: hay que confirmarlos con TIMU o decidirlos.
 
 1. **La mora es otra.** Hoy: «en mora» el día 5, «congelada» el 30 y **nunca se cancela sola** (reglas
    `cartera_en_mora` y `cartera_congelada`, `backend/app/modules/reglas/datos.py`; la acción solo
@@ -189,8 +192,8 @@ Las preguntas nuevas siguen la numeración de la lista, **de la 47 a la 58**:
 | 57 | El orden de lo nuevo | — |
 | 58 | Los documentos 01 y 02 | — |
 
-**Respondidas el 2026-12-02: de la 47 a la 51** (abajo). Siguen sin respuesta de la 52 a la 58 y, de la
-lista anterior, de la 41 a la 46 (el mensaje que las anunciaba decía «de 41 a 51»).
+**Respondidas el 2026-12-02: de la 47 a la 51** (abajo). **El 2026-12-04, de la 41 a la 46 y de la 52 a
+la 58** ([abajo](#lo-que-respondió-el-2026-12-04)); la 44 y la 58 quedan pendientes de TIMU.
 
 **Verificado en fuentes oficiales el 2026-12-01** (los enlaces, en el documento enviado):
 
@@ -265,14 +268,14 @@ verdad: donde choca con lo que hay o con lo decidido, cambia lo que hay.
 | N.º | Qué dice | Qué cambia |
 | ---: | --- | --- |
 | 47 | Vale para todos los planes: mensual, trimestral, semestral y anual. Cinco días calendario de gracia después del corte, **con acceso a todos los servicios del plan**; sin pago, se congela al empezar el día 6; a los 30 días calendario sin pago, **la plataforma cancela sola**, sin intervención de Administración | En mora del día 1 al 5 sin bloquear nada, congelada el día 6 y cancelada el 30 por regla, por `cartera.cancelar` (unidad 17). 6.23-02 y 6.23-04 pasan a Parcial. Los días de los avisos de mora no los da: siguen provisionales, y los de 15 y 25 caerían ya congelada |
-| 48 | Confirmado el pago, la cobertura vuelve «dentro de las siguientes 24 horas hábiles», sea cual sea la mora; sábado, domingo y festivos no son hábiles. Si hay una visita en ese periodo, la familia espera y la reprograma, o la pide como particular y la paga | Sin tramos de 1, 3 o 5 días. **Admite dos lecturas**: un plazo máximo (reactivar al confirmar el pago, como hoy, ya lo cumple) o una espera obligatoria (con calendario de festivos). Se le pregunta el 2026-12-03, y la espera (unidad 64) no se construye antes. La visita en la espera, en la 18; lo particular es AD-02 |
+| 48 | Confirmado el pago, la cobertura vuelve «dentro de las siguientes 24 horas hábiles», sea cual sea la mora; sábado, domingo y festivos no son hábiles. Si hay una visita en ese periodo, la familia espera y la reprograma, o la pide como particular y la paga | Sin tramos de 1, 3 o 5 días. **Admite dos lecturas**: un plazo máximo (reactivar al confirmar el pago, como hoy, ya lo cumple) o una espera obligatoria (con calendario de festivos). Se le pregunta el 2026-12-03, y la espera (unidad 64) no se construye antes. La visita en la espera, en la 18; lo particular es AD-02. **Respondido el 2026-12-04: es una espera obligatoria** ([abajo](#lo-que-respondió-el-2026-12-04)) |
 | 49 | No hay intereses. Congelado se siguen generando y venciendo las cuotas, y para ponerse al día se pagan todas las vencidas | Congelada sigue emitiendo (unidad 17), lo que arregla 6.2-06. Se descarta casi toda la decisión del problema de diseño 5 |
 | 50 | En ruta hay dos perfiles: el auxiliar veterinario (técnico) aplica vacunas y desparasitantes y toma muestras; el médico hace las consultas y también lo del auxiliar. Lo aplicado lo registra en el carné quien lo hizo | Un perfil de auxiliar que sale a la ruta, completa la aplicación y la toma de muestras y no firma consultas (unidad 59). El carné ya guarda quién completó el paso. 12-07 pasa a Parcial |
 | 51 | Tres personas llevan lo administrativo y la coordinación operativa: las tres hacen las funciones generales de Administración, y cada una lleva además lo suyo. Una, Comercial. Otra, Atención al Afiliado (con apoyo de una tercera), la contabilidad en la plataforma contable de TIMU, las cuentas de cobro y los pagos que llegan por WhatsApp, y los directorios y listas de precios. La tercera, el tablero mensual, el inventario, las deudas de servicios veterinarios y su cobro por WhatsApp, los estados de los afiliados y el registro de retirados y fallecidos, y la información de los pagos a IPS y proveedores. Gerencia hace las transferencias y los pagos | Perfiles que siguen esas funciones (Administración con la cartera y el cobro; Atención al Afiliado; Comercial; Gerencia) y **varios perfiles por persona**, que hoy no se puede: un usuario tiene uno, y la base filtra por él (unidad 59). 12-09 pasa a Parcial. Las tareas de mora y congelamiento van a Administración (22 y 23) |
 
 **Lo que no responden**: qué se hace con lo que paga quien ya está cancelado (el documento 03 dice que
 quien vuelve entra como nuevo, con la tarifa vigente); los días de los avisos de mora; si la orientación
-virtual sigue con el plan congelado; si una remisión ya emitida sigue sirviendo congelada; y si quien
+virtual sigue con el plan congelado (respondido el 2026-12-04: no); si una remisión ya emitida sigue sirviendo congelada (2026-12-04: no hay ningún servicio del plan); y si quien
 está en los días de gracia puede agregar un peludo.
 
 **Decidido con el usuario el 2026-12-03**: los veredictos de arriba (6.23-02, 6.23-04, 12-07 y 12-09 a
@@ -287,3 +290,60 @@ automática a los 30 días, las cuotas que siguen generándose congelado, el per
 reparto de funciones), que es trabajo pendiente (unidades 17 y 59), y las dos preguntas: si la cobertura
 vuelve al confirmar el pago o espera siempre 24 horas hábiles (48), y si la orientación virtual sigue con
 el plan congelado. Y el recordatorio de las preguntas 41 a 46 y 52 a 58.
+
+## Lo que respondió el 2026-12-04
+
+Dos cosas, por WhatsApp a la persona del equipo; literales, y el PDF con su transcripción comprobada contra
+él, en `entregas-timu/recibidos/` (fuera de git):
+
+- **Las dos preguntas del 2026-12-03**, en un mensaje.
+- **Las respuestas 41 a 46 y 52 a 58**, un documento de seis páginas («Respuestas TIMU – Cuestionario de
+  integración»), con un mensaje que pregunta si al retirar la web actual conservan el dominio.
+
+Son fuente de verdad: donde chocan con lo que hay o con lo decidido, cambia lo que hay. Lo que nombra
+cuentas o números de TIMU se cita aquí por su función.
+
+### Las dos preguntas del 2026-12-03
+
+| Pregunta | Qué dice | Qué cambia |
+| --- | --- | --- |
+| La 48: ¿la cobertura vuelve al confirmar el pago o espera siempre 24 horas hábiles? | «La reactivación de la cobertura debe realizarse 24 horas hábiles después de que se confirme la recepción del pago». Hoy Notarius reactiva al registrar el pago; la idea es establecer esa espera | **Es una espera obligatoria**: la unidad 64 entra en el plan, y la fila de la espera no se cierra sin código. 6.2-06 sigue Parcial: hoy la cobertura vuelve al instante (`aplicar_pago` → `reevaluar_estado`, `cartera/service.py`). Faltan la fecha desde la que vuelve la cobertura, que la miren la elegibilidad, la orientación, las remisiones y el portal, el calendario de días hábiles con festivos (B2 del [alcance adicional](../alcance-adicional.md)), y cambiar lo que promete reactivar al pagar, empezando por las condiciones del contrato |
+| ¿La orientación virtual sigue con el plan congelado? | Congelado o suspendido, la familia no puede acceder a **ninguno** de los servicios de TIMU por su plan, incluida la orientación virtual; si necesita algo, paga o lo pide como particular | Cambia lo hecho: el portal le dice a la congelada «Sí puedes hablar con un veterinario» (`_aviso_pausa`, `portal/service.py`) y la orientación se admite con el contrato congelado (`clinica.solicitar_virtual` solo exige uno vigente); una remisión ya emitida sirve congelada hasta que vence. Es el valor inicial de lo que se suspende (unidad 18), que sigue eligiendo Administración (6.23-08). 6.23-08 sigue Parcial |
+
+### Las respuestas 41 a 46 y 52 a 58
+
+| N.º | Qué dice | Qué cambia |
+| ---: | --- | --- |
+| 41 | Dónde está cada dato hoy: Notarius (familias, mascotas, historia clínica, planes, fechas y estado de los pagos), Excel (vacunas y desparasitaciones, inventarios, controles, pagos pendientes y a IPS), Google Calendar (solo las citas, sin si se hicieron), los adjuntos clínicos, Google Forms y la plataforma contable (ingresos y gastos). Qué se migra se define revisando cada una | La migración (Sección 10) ya sabe de dónde sale cada dato; espera las exportaciones de TIMU. 10-02, 10-04 y 10-06 dejan de esperar la 41 |
+| 42 | Producción en **Google Cloud**, en la cuenta de TIMU con su correo corporativo y bajo su organización; TIMU es titular y controla la infraestructura | Producción se prepara para Google Cloud (unidad 57, problema 15). Los registros del dominio (P-19) ya tienen nube. Falta su acceso, y la región espera la 44 |
+| 43 | La cuenta de GitHub la abre TIMU con su correo corporativo; el código se entrega y se mantiene en el repositorio de la empresa, no solo en la cuenta del desarrollador | El traspaso (11-12, 3-14, 11-15, C-09) espera a que exista la cuenta. El repositorio sigue público |
+| 44 | Lo decidirá su asesor jurídico (datos personales en Estados Unidos y transferencia internacional) | Sigue pendiente; decide la región de Google Cloud |
+| 45 | **24/7**; una interrupción de **2 a 3 horas como máximo**; perder **un día de datos como máximo**. Recomienda copias frecuentes | El objetivo de 4-03 y 11-09 (unidades 55 a 57). El respaldo diario alcanza si incluye los archivos. Recuperar en 2 a 3 horas a cualquier hora exige que alguien responda: se le pregunta el horario de respuesta humana (pregunta 64) |
+| 46 | El mapa, A (Google Maps en el panel, ya elegido el 2026-11-21). El calendario, **A y C** (suscripción del equipo a su agenda e invitación a la familia con la confirmación; no B). Hojas de cálculo, **A** (importar y exportar Excel o CSV; no Sheets). Formularios, **A** (los de la plataforma; TIMU entrega el inventario de los suyos). Redes, **A y C** (el origen de cada interesado por WhatsApp, Instagram, Facebook, web, referidos u otro, y los formularios de anuncios de Facebook e Instagram; no los mensajes directos). Otras herramientas, **C y A, y B solo si hace falta**. La portada y el dominio, pendientes de definir | Unidades nuevas: 67 (calendario, A y C), 68 (formularios de anuncios) y 69 (la conexión estándar: claves para terceros y avisos salientes). El origen con las redes, en la 45 (8-05): hoy el interesado no admite Instagram, Facebook ni la web. Las hojas de cálculo ya estaban (11-13, 11-14 y la migración) |
+| 52 | Cada afiliación nueva la revisa y la aprueba **Comercial** antes de activarla; Coordinación no la revisa | Cambia lo hecho: el registro en línea activa la afiliación sola y le dice a la familia que quedó activa (`registro.completar` y `service._completar`, `afiliaciones/`). 6.12 pide la creación automática, pero manda la respuesta. Unidad 66; 6.12-01 sigue Parcial. AD-10 sale del alcance adicional |
+| 53 | Bogotá, Medellín, Envigado, Itagüí, Sabaneta, Bello, La Estrella, Caldas, Copacabana, Girardota y Barbosa; en las tres últimas la atención «podrá» ser por reembolso | Es la lista de hoy: el valor pasa a oficial. El reembolso es AD-01, sin construir; qué se atiende en esas tres se le pregunta (pregunta 63) |
+| 54 | **Dos números de WhatsApp**: uno de Atención al Afiliado y otro de Comercial, que también atiende urgencias | El conector (63a a 63d) admite uno; con 360dialog cada número lleva su clave y su mensualidad (US$ 59 cada uno). Unidad 63f; se le corrige el costo (problema 16). El teléfono de urgencias del portal hoy es el primero de Datos de TIMU, el de Atención: pasa a un campo propio (problema 13) |
+| 55 | Cancelado, el plan cancelado; Retirado, quien decide retirarse; **Fallecido, de la mascota o del afiliado**. Al cancelar o retirar, la historia de vacunas y desparasitaciones se conserva y los recordatorios se suspenden; la historia queda para consulta interna | Lo hecho lo cumple (6.23-07, unidad 4). La unidad 60 se desbloquea, con un caso nuevo: el titular que fallece (pregunta 62) |
+| 56 | Se reemplazan Notarius (se migran afiliados, mascotas, historia, planes y pagos), Excel (vacunas, desparasitaciones, inventarios y controles), Google Forms y Google Calendar. La plataforma contable sigue para las facturas, y **la plataforma TIMU gestionará los ingresos y egresos operativos**. Lo histórico se evalúa para migrarlo | Confirma AD-04 (inventario) y la migración. Lo de los ingresos y egresos es AD-11, nuevo. La contabilidad y la facturación siguen fuera |
+| 57 | **Toda la parte III es prioritaria**: el alcance completo, sin excluir nada; el equipo propone el orden técnico | Toda la parte III pasa a alcance aprobado, sin costo; el orden lo proponemos nosotros, y cada proceso se acuerda por escrito antes de construirlo, después del documento de requerimientos. Su apartado 10 (los cuatro estados de lo autorizado) cambia lo decidido en el problema 2 |
+| 58 | Pendiente: no saben si recibieron los documentos 01 y 02 | Nada |
+
+**La pregunta del mensaje**: si retiran la web actual, ¿conservan `timu.com.co`? Con él tienen las
+integraciones, el correo de notificaciones y el portafolio.
+
+**Decidido con el usuario el 2026-12-04**, todo lo propuesto:
+
+- Las unidades nuevas y los cambios de contenido del [plan](plan-de-arreglos.md): 63f (dos números),
+  64 en dos partes (64a, congelada sin orientación ni remisiones y los textos; 64b, la espera con su
+  calendario), 66 (la aprobación de Comercial), 67 (calendario), 68 (formularios de anuncios), 69 (la
+  conexión estándar) y AD-11; y cambian 10 y 11 (los estados de la parte III.10), 18 (suspender todo y
+  la visita en la espera), 45 (las redes en el origen), 55 a 57 (Google Cloud y la disponibilidad) y 60
+  (el titular que fallece). El orden: 63e, 63f, 66, 64 y después la 59 y lo que seguía.
+- Dos valores provisionales: las 24 horas hábiles se cuentan solo en días hábiles (un pago del viernes
+  a las 3 p. m. vuelve el lunes a las 3 p. m.), y la familia congelada deja de recibir los
+  recordatorios de preventivos.
+- Sumar un peludo a un contrato vigente no es una afiliación nueva: no espera la aprobación de Comercial
+  (provisional).
+- Ninguna fila que cumple deja de cumplir: cambian evidencias, y el recuento no.
+- A TIMU se le responde con la corrección del costo de 360dialog, la respuesta del dominio, lo de la
+  disponibilidad y del alcance, y las **preguntas 59 a 65**, en la [lista](preguntas-para-timu.md).

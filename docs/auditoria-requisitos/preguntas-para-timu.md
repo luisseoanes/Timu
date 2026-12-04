@@ -159,7 +159,22 @@ Lo que ha llegado está en [lo que respondió TIMU](respuestas-de-timu.md): los 
 (2026-11-30) responden en parte 1, 3, 4, 5, 9, 10, 19, 20, 21, 24, 26, 27, 29, 31, 35, 36, 41 y 46, y
 abren doce preguntas nuevas, de la 47 a la 58, **enviadas el 2026-12-01** (TIMU respondió de la 47 a la 51 el
 2026-12-02, y con ellas lo de la mora de la 1, la 3 y la 5, y la 29) con la respuesta a esos
-documentos. Falta preguntar qué es un sector de ruta (6.7-03). Las demás siguen sin respuesta.
+documentos. **El 2026-12-04 respondió de la 41 a la 46 y de la 52 a la 58** (la 44 y la 58 siguen
+pendientes de su lado), y las dos dudas de la 48 que se le preguntaron el 2026-12-03. Las demás siguen
+sin respuesta.
+
+**Preguntas 59 a 65** (preparadas el 2026-12-04 con la respuesta a lo anterior; se marcan enviadas
+cuando el usuario lo informe):
+
+- **59.** Las 24 horas hábiles de la 48: ¿se cuentan solo en días hábiles (un pago del viernes a las 3
+  p. m. reactiva el lunes a las 3 p. m.) o en horario laboral (unos tres días)?
+- **60.** Con el plan congelado, ¿la familia recibe los recordatorios de vacunas y desparasitaciones?
+- **61.** Los dos números: ¿conectan los dos a la plataforma, desde cuál salen los avisos a las
+  familias, y revisaron los dos celulares?
+- **62.** Si fallece el titular, ¿qué pasa con el contrato y con los peludos?
+- **63.** En Copacabana, Girardota y Barbosa, ¿hay visitas a domicilio o todo es por reembolso?
+- **64.** Si la plataforma se cae de noche o en festivo, ¿en qué horario necesitan que alguien responda?
+- **65.** ¿Qué es un sector de ruta (6.7-03)? Nunca se preguntó.
 
 | N.º | De qué depende |
 | ---: | --- |
@@ -221,3 +236,10 @@ documentos. Falta preguntar qué es un sector de ruta (6.7-03). Las demás sigue
 | 56 | 9-10, 10 |
 | 57 | [Alcance adicional](../alcance-adicional.md) |
 | 58 | Los documentos 01 y 02 |
+| 59 | 6.2-06, 6.23-08 |
+| 60 | 6.8, 6.23-08 |
+| 61 | 6.19, 6.11-02 |
+| 62 | 6.23-05 |
+| 63 | 6.11-12, AD-01 |
+| 64 | 4-03, 11-09 |
+| 65 | 6.7-03 |

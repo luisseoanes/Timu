@@ -119,7 +119,7 @@ Equivalente), sin contar las opcionales.
 
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| M-01 | Integraciones incluidas en el precio: WhatsApp, pasarela de pago y calendario | Propuesta | Parcial | WhatsApp y la pasarela están construidas (9-01 y 9-05). **El calendario no**: está por decidir y no hay nada hecho (9-04). |
+| M-01 | Integraciones incluidas en el precio: WhatsApp, pasarela de pago y calendario | Propuesta | Parcial | WhatsApp y la pasarela están construidas (9-01 y 9-05). **El calendario no**: está por decidir y no hay nada hecho (9-04). **TIMU decidió el 2026-12-04** las opciones A y C del calendario: unidad 67. |
 | M-02 | Migración de información incluida en el precio | Propuesta | Falta | No hay nada construido, y el plan no se le ha dado a TIMU (Sección 10). |
 | M-03 | Capacitación incluida en el precio | Propuesta | Falta | No hay sesiones (E-01), manual por perfil (E-02) ni videos (E-03), y el acompañamiento (E-04) espera a producción (decidido con el usuario el 2026-11-30). |
 
@@ -195,5 +195,5 @@ De [lo que falta en el código](../pendiente-en-el-codigo.md), con la fecha en q
 | P-15 | 2026-12-01: avisar cuando la plataforma esté adaptada a Gemini, y probar antes que siga funcionando sin saldo | Propuesta | Falta | P-04. |
 | P-16 | 2026-12-01: «vamos a construir la pantalla para guardar la tarjeta» | Propuesta | Falta | 9-05. |
 | P-17 | 2026-12-01: corregir que quien cancela siga saliendo en la lista de preventivos del equipo | Propuesta | Cumple | Hecho el 2026-12-02 (unidad 4, 6.23-07): la bandeja deja fuera a quien cancela o se da de baja, y al peludo retirado, sin cancelar sus preventivos (`test_la_bandeja_deja_fuera_a_quien_se_va_y_al_peludo_retirado`, `backend/tests/test_preventivos.py`). |
-| P-18 | 2026-12-01: preguntarle por escrito al proveedor de WhatsApp, antes de contratar, si acepta números de Colombia y qué incluye su plan | Propuesta | Cumple | Preguntado por correo a 360dialog el 2026-12-02 y respondido ese día: acepta números de Colombia en coexistencia, y el plan Regular incluye lo necesario y la verificación de la empresa por su medio ([integraciones](../integraciones.md#360dialog-lo-verificado-el-2026-12-02)). A TIMU se le contó el 2026-12-03. |
-| P-19 | 2026-12-01: los registros del dominio y la fecha, «cuando esté el servidor definitivo» | Propuesta | Externo | Espera la nube (respuesta 42). |
+| P-18 | 2026-12-01: preguntarle por escrito al proveedor de WhatsApp, antes de contratar, si acepta números de Colombia y qué incluye su plan | Propuesta | Cumple | Preguntado por correo a 360dialog el 2026-12-02 y respondido ese día: acepta números de Colombia en coexistencia, y el plan Regular incluye lo necesario y la verificación de la empresa por su medio ([integraciones](../integraciones.md#360dialog-lo-verificado-el-2026-12-02)). A TIMU se le contó el 2026-12-03. **El 2026-12-04 TIMU dijo que tiene dos números** (respuesta 54): en 360dialog la clave es por número y la suscripción por canal, así que con los dos son dos mensualidades; el 2026-12-03 se le dijo que el plan de US$ 59 alcanzaba, y se le corrige. |
+| P-19 | 2026-12-01: los registros del dominio y la fecha, «cuando esté el servidor definitivo» | Propuesta | Externo | Espera la nube (respuesta 42). La nube la eligió TIMU el 2026-12-04: Google Cloud (respuesta 42). |

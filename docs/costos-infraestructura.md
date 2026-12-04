@@ -10,7 +10,8 @@ hay que confirmarlos en la calculadora de cada nube.
 > 2026 después de 1.000 gratis al mes por número (en Colombia, US$ 0,0008 cada uno). La TRM del 28 al
 > 30 de noviembre fue de $ 3.498,46 (datos.gov.co), frente a los $ 3.230 de la estimación. Y 360dialog,
 > si TIMU lo confirma, suma US$ 59 al mes, un 4 % por recargar con tarjeta y un 7 % en las campañas que
-> no salgan por la Marketing Messages API.
+> no salgan por la Marketing Messages API. **Nota del 4 de diciembre**: los US$ 59 son por número, y
+> TIMU tiene dos (respuesta 54); con los dos conectados son US$ 118 al mes.
 
 ## Base de cálculo
 
