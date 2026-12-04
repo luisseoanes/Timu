@@ -1,4 +1,8 @@
 fastapi==0.162.0
+# Fijado: fastapi 0.162 trae su telemetria (fastapi/telemetry/_asgi.py) y solo pide
+# opentelemetry-api>=1.44. La 1.46.0 (2026-12-04) cambio la firma de _logs.get_logger y cada
+# peticion daba 500 (TypeError). Sin fijarla, cada build instalaria la ultima que haya ese dia.
+opentelemetry-api==1.45.2
 # Fijado: fastapi solo pide starlette>=0.46 y la 0.41 que traia antes tenia CVE publicadas
 # (pip-audit). Sin fijarla, cada build instalaria la ultima que haya ese dia.
 starlette==1.10.0
