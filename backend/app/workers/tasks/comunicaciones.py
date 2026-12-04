@@ -11,6 +11,7 @@ from app.core.database import sesion_worker
 from app.core.eventos import EventoDominio, al_ocurrir
 from app.modules.comercial import conversacion as comercial
 from app.modules.comunicaciones import service
+from app.modules.comunicaciones.models import EstadoMensaje
 from app.modules.encuestas import service as encuestas
 from app.modules.familias import service as familias
 from app.workers.celery_app import celery_app
@@ -56,6 +57,12 @@ def enviar_mensaje(self: Any, mensaje_id: str) -> str:
     if estado == "reintentar":
         espera = _ESPERAS[min(self.request.retries, len(_ESPERAS) - 1)]
         raise self.retry(countdown=espera)
+    if estado in (EstadoMensaje.ENVIADO, EstadoMensaje.FALLIDO):
+        # Envio en serie por numero: el siguiente sale ahora, despues del commit de este.
+        with sesion_worker() as db:
+            siguiente = service.siguiente_en_cola(db, UUID(mensaje_id))
+        if siguiente is not None:
+            celery_app.send_task(service.TAREA_ENVIO, args=[str(siguiente)])
     return estado
 
 

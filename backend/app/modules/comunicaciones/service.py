@@ -38,6 +38,8 @@ EVENTO_ENCOLADO = declarar_evento("mensaje.encolado")
 # Lo publica el webhook al validar la firma; el payload se procesa en el worker.
 EVENTO_WEBHOOK = declarar_evento("whatsapp.webhook_recibido")
 MAX_INTENTOS = 5
+# Lo que devuelve un WhatsApp que espera a que salga el anterior al mismo numero (envio en serie).
+EN_ESPERA = "en_espera"
 VENTANA = timedelta(hours=24)
 # Respuestas que se interpretan como pedido de baja de los envios masivos.
 # El saldo de 360dialog a cero (2026-12-02): el error del mensaje empieza asi, para contar los que
@@ -424,6 +426,9 @@ def procesar_envio(db: Session, mensaje_id: UUID, cliente: WhatsAppClient | None
     mensaje = db.get(Mensaje, mensaje_id, with_for_update=True)
     if mensaje is None or mensaje.estado != EstadoMensaje.ENCOLADO:
         return mensaje.estado if mensaje else "inexistente"
+    if mensaje.canal == "whatsapp" and _anterior_en_cola(db, mensaje) is not None:
+        # Envio en serie: lo despacha el anterior cuando sale o falla (`siguiente_en_cola`).
+        return EN_ESPERA
     mensaje.intentos += 1
     try:
         if mensaje.canal == "email":
@@ -453,6 +458,30 @@ def procesar_envio(db: Session, mensaje_id: UUID, cliente: WhatsAppClient | None
     mensaje.enviado_en = ahora()
     mensaje.error = None
     return mensaje.estado
+
+
+def _en_cola(mensaje: Mensaje) -> Any:
+    return select(Mensaje.id).where(
+        Mensaje.canal == "whatsapp",
+        Mensaje.destino == mensaje.destino,
+        Mensaje.estado == EstadoMensaje.ENCOLADO,
+    )
+
+
+def _anterior_en_cola(db: Session, mensaje: Mensaje) -> UUID | None:
+    """El WhatsApp anterior (por id, UUIDv7: orden de creacion) al mismo numero que sigue sin
+    salir. Cada mensaje sale en su propia tarea, y sin esto dos de un mismo turno del bot podian
+    llegar al reves (visto en el entorno de pruebas de 360dialog el 2026-12-04)."""
+    return db.scalar(_en_cola(mensaje).where(Mensaje.id < mensaje.id).limit(1))
+
+
+def siguiente_en_cola(db: Session, mensaje_id: UUID) -> UUID | None:
+    """El WhatsApp que esperaba a este, al mismo numero: el worker lo despacha cuando este sale o
+    falla. Si no lo encuentra (el siguiente aun no existia), su propia tarea ya no espera."""
+    mensaje = db.get(Mensaje, mensaje_id)
+    if mensaje is None or mensaje.canal != "whatsapp":
+        return None
+    return db.scalar(_en_cola(mensaje).where(Mensaje.id > mensaje.id).order_by(Mensaje.id).limit(1))
 
 
 def sin_saldo(db: Session) -> tuple[datetime | None, int]:

@@ -33,6 +33,8 @@ class WhatsAppFalso:
         return f"wamid.{len(self.enviados)}"
 
     def enviar_texto(self, telefono, texto):
+        if self.fallos:
+            raise self.fallos.pop(0)
         self.enviados.append(("texto", telefono, texto))
         return f"wamid.{len(self.enviados)}"
 
@@ -410,6 +412,67 @@ async def test_fallo_permanente_no_reintenta(client: AsyncClient, db, headers):
     mensaje_id = UUID((await _enviar(client, headers)).json()["id"])
     wa = WhatsAppFalso([ErrorWhatsApp("numero invalido", temporal=False)])
     assert await db.run_sync(service.procesar_envio, mensaje_id, wa) == "fallido"
+
+
+# --- 6.19 Envio en serie por numero ---------------------------------------------------------
+
+
+async def _dos_textos(db, telefono=TEL) -> tuple[UUID, UUID]:
+    """Dos textos al mismo numero, como un turno del bot: el orden es el de su creacion."""
+    db.add(ConversacionWhatsApp(telefono=telefono, ultimo_entrante_en=ahora()))
+    await db.flush()
+    primero = await db.run_sync(service.encolar_texto, telefono=telefono, texto="uno")
+    segundo = await db.run_sync(service.encolar_texto, telefono=telefono, texto="dos")
+    return primero.id, segundo.id
+
+
+@pytest.mark.obligacion("6.11-01")
+async def test_dos_mensajes_al_mismo_numero_salen_en_orden(db):
+    """Cada mensaje sale en su propia tarea: el segundo de un turno del bot llego antes que el
+    primero en el entorno de pruebas de 360dialog (2026-12-04)."""
+    primero, segundo = await _dos_textos(db)
+    wa = WhatsAppFalso()
+    assert await db.run_sync(service.procesar_envio, segundo, wa) == service.EN_ESPERA
+    assert wa.enviados == []
+    assert (await db.get(Mensaje, segundo)).intentos == 0
+    assert await db.run_sync(service.procesar_envio, primero, wa) == "enviado"
+    assert await db.run_sync(service.siguiente_en_cola, primero) == segundo
+    assert await db.run_sync(service.procesar_envio, segundo, wa) == "enviado"
+    assert [texto for _, _, texto in wa.enviados] == ["uno", "dos"]
+
+
+async def test_al_salir_un_mensaje_la_tarea_despacha_el_siguiente(
+    db, en_worker, tareas, monkeypatch
+):
+    from app.workers.tasks import comunicaciones as tareas_comunicaciones
+
+    primero, segundo = await _dos_textos(db)
+    monkeypatch.setattr(service, "WhatsAppClient", WhatsAppFalso)
+    assert await en_worker(tareas_comunicaciones.enviar_mensaje, str(primero)) == "enviado"
+    assert (service.TAREA_ENVIO, (str(segundo),)) in tareas.enviadas
+
+
+async def test_uno_que_falla_del_todo_deja_salir_al_siguiente(db):
+    primero, segundo = await _dos_textos(db)
+    temporal = WhatsAppFalso([ErrorWhatsApp("360dialog respondio 503", temporal=True)])
+    assert await db.run_sync(service.procesar_envio, primero, temporal) == "reintentar"
+    # Mientras el primero espera su reintento, el segundo no se adelanta.
+    assert await db.run_sync(service.procesar_envio, segundo, WhatsAppFalso()) == service.EN_ESPERA
+    permanente = WhatsAppFalso([ErrorWhatsApp("numero invalido", temporal=False)])
+    assert await db.run_sync(service.procesar_envio, primero, permanente) == "fallido"
+    assert await db.run_sync(service.siguiente_en_cola, primero) == segundo
+    assert await db.run_sync(service.procesar_envio, segundo, WhatsAppFalso()) == "enviado"
+
+
+async def test_otro_numero_no_espera(db):
+    await _dos_textos(db)
+    _, otro = await _dos_textos(db, "+573009998877")
+    # El "dos" de otro numero espera solo a su "uno", no a los del primero.
+    assert await db.run_sync(service.procesar_envio, otro, WhatsAppFalso()) == service.EN_ESPERA
+    primero_otro = await db.scalar(
+        select(Mensaje.id).where(Mensaje.destino == "+573009998877", Mensaje.contenido == "uno")
+    )
+    assert await db.run_sync(service.procesar_envio, primero_otro, WhatsAppFalso()) == "enviado"
 
 
 @pytest.mark.obligacion("6.1-12")
