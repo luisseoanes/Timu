@@ -6,6 +6,8 @@ export type Rol = 'admin' | 'gerencia' | 'comercial' | 'atencion_cliente' | 'ope
 
 export type EstadoAfiliacion = 'prospecto' | 'activa' | 'en_mora' | 'congelada' | 'cancelada'
 
+export type LineaWhatsApp = 'atencion' | 'comercial'
+
 export type EstadoServicio = 'solicitado' | 'agendado' | 'en_ruta' | 'en_atencion' | 'completado' | 'pendiente_autorizacion' | 'reprogramado' | 'cancelado'
 
 export type TipoDocumento = 'CC' | 'CE' | 'TI' | 'PA' | 'PPT' | 'NIT'
@@ -1475,6 +1477,13 @@ export interface ResultadoRegistro {
 export interface ConexionWhatsApp {
   conectado: boolean
   pruebas: boolean
+  linea_de_avisos: LineaWhatsApp
+  lineas: LineaConexion[]
+}
+
+export interface LineaConexion {
+  linea: LineaWhatsApp
+  conectado: boolean
   sin_saldo_desde: string | null
   sin_enviar: number
 }

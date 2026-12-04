@@ -115,6 +115,19 @@ export const TIPOS_SERVICIO: TipoServicioRead[] = [
 const API = '*/api/v1'
 const vacia = { items: [], total: 0, limit: 50, offset: 0 }
 
+
+/** La conexión con 360dialog por número de TIMU (unidad 63f). Sin cambios, ninguno conectado y
+ * los dos con saldo. */
+export function conexionWhatsApp(cambios: { atencion?: object; comercial?: object; conectado?: boolean; linea_de_avisos?: string } = {}) {
+  const numero = (linea: 'atencion' | 'comercial') => ({ linea, conectado: false, sin_saldo_desde: null, sin_enviar: 0, ...cambios[linea] })
+  return {
+    conectado: cambios.conectado ?? false,
+    pruebas: false,
+    linea_de_avisos: cambios.linea_de_avisos ?? 'atencion',
+    lineas: [numero('atencion'), numero('comercial')],
+  }
+}
+
 export const handlers = [
   http.get(`${API}/auth/me`, () => HttpResponse.json(USUARIO_ADMIN)),
   http.post(`${API}/auth/login`, () => HttpResponse.json({ usuario: USUARIO_ADMIN })),
@@ -136,7 +149,7 @@ export const handlers = [
   http.get(`${API}/catalogos/tipos-servicio`, () => HttpResponse.json(TIPOS_SERVICIO)),
   http.get(`${API}/agenda/franjas`, () => HttpResponse.json([])),
   // Sin conexión con 360dialog: la aprobación de las plantillas la marca una persona.
-  http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json({ conectado: false, pruebas: false, sin_saldo_desde: null, sin_enviar: 0 })),
+  http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json(conexionWhatsApp())),
   http.get(`${API}/pendientes`, () => HttpResponse.json([])),
   http.get(`${API}/servicios/:id/pasos`, () => HttpResponse.json([])),
   http.get(`${API}/familias`, () =>

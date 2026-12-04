@@ -9,9 +9,9 @@ from sqlalchemy import or_, select
 
 from app.api.deps import DbSession, requiere
 from app.core.config import settings
-from app.core.enums import Rol
+from app.core.enums import LineaWhatsApp, Rol
 from app.core.tiempo import ZONA_NEGOCIO
-from app.integrations.whatsapp import lineas_conectadas
+from app.integrations.whatsapp import linea_de_avisos, lineas_conectadas
 from app.modules.comunicaciones import service
 from app.modules.comunicaciones.models import BajaComunicaciones, Mensaje, PlantillaWhatsApp
 from app.modules.comunicaciones.schemas import (
@@ -20,6 +20,7 @@ from app.modules.comunicaciones.schemas import (
     ConexionWhatsApp,
     EnvioPlantilla,
     EnvioTexto,
+    LineaConexion,
     MensajeRead,
     PlantillaCreate,
     PlantillaEstado,
@@ -87,12 +88,23 @@ async def sincronizar_plantillas(db: DbSession) -> dict[str, int]:
 async def conexion_whatsapp(db: DbSession) -> ConexionWhatsApp:
     """Si hay conexion con 360dialog (con ella, la aprobacion de las plantillas la trae Meta) y si
     se acabo su saldo: a cero no sale ningun mensaje, tampoco los avisos de la operacion."""
-    desde, sin_enviar = await db.run_sync(service.sin_saldo)
+    conectadas = lineas_conectadas()
+    lineas = []
+    for linea in LineaWhatsApp:
+        desde, sin_enviar = await db.run_sync(service.sin_saldo, linea)
+        lineas.append(
+            LineaConexion(
+                linea=linea,
+                conectado=linea in conectadas,
+                sin_saldo_desde=desde,
+                sin_enviar=sin_enviar,
+            )
+        )
     return ConexionWhatsApp(
-        conectado=bool(lineas_conectadas()),
+        conectado=bool(conectadas),
         pruebas=settings.WHATSAPP_PRUEBAS,
-        sin_saldo_desde=desde,
-        sin_enviar=sin_enviar,
+        linea_de_avisos=linea_de_avisos(),
+        lineas=lineas,
     )
 
 

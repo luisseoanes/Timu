@@ -514,13 +514,17 @@ def siguiente_en_cola(db: Session, mensaje_id: UUID) -> UUID | None:
     return db.scalar(_en_cola(mensaje).where(Mensaje.id > mensaje.id).order_by(Mensaje.id).limit(1))
 
 
-def sin_saldo(db: Session) -> tuple[datetime | None, int]:
-    """Desde cuando 360dialog no envia por falta de saldo y cuantos mensajes no salieron, contando
-    desde el ultimo que si salio. Sin fallos asi, (None, 0). Lo calcula la funcion
-    `whatsapp_sin_saldo()` de la base (0068): Administracion, que lo ve, no lee `mensajes`."""
+def sin_saldo(db: Session, linea: str) -> tuple[datetime | None, int]:
+    """Desde cuando 360dialog no envia por falta de saldo en el numero `linea` (cada uno tiene el
+    suyo) y cuantos mensajes no salieron, contando desde el ultimo que si salio por ese numero.
+    Sin fallos asi, (None, 0). Lo calcula la funcion `whatsapp_sin_saldo()` de la base (0070):
+    Administracion, que lo ve, no lee `mensajes`."""
     primero, cuantos = db.execute(
-        text("SELECT primero, cuantos FROM whatsapp_sin_saldo(:prefijo, :desde)"),
-        {"prefijo": SIN_SALDO, "desde": ahora() - VENTANA_SALDO},
+        text(
+            "SELECT primero, cuantos FROM whatsapp_sin_saldo(:prefijo, :desde,"
+            " CAST(:linea AS linea_whats_app))"
+        ),
+        {"prefijo": SIN_SALDO, "desde": ahora() - VENTANA_SALDO, "linea": str(linea)},
     ).one()
     return primero, int(cuantos)
 

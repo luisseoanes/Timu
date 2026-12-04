@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DashboardPage } from './DashboardPage'
 import type { Evolucion, Indicadores, MesEvolucion } from './api'
-import { sesionDe, USUARIO_ADMIN } from '@/test/handlers'
+import { conexionWhatsApp, sesionDe, USUARIO_ADMIN } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import { hoyISO } from '@/lib/formato'
@@ -408,17 +408,27 @@ describe('Inicio del administrador', () => {
     expect(document.querySelectorAll('.inicio-config .btn-suave')).toHaveLength(5)
   })
 
-  it('avisa cuando se acabó el saldo de WhatsApp, que no se arregla dentro de la plataforma', async () => {
+  it('avisa del número de WhatsApp que se quedó sin saldo, que no se arregla dentro de la plataforma', async () => {
     server.use(
       http.get(`${API}/reglas/plantillas-faltantes`, () => HttpResponse.json([])),
       http.get(`${API}/institucional`, () => HttpResponse.json(DATOS_COMPLETOS)),
       http.get(`${API}/auth/usuarios/recuentos`, () => HttpResponse.json({ equipo: 6, aliadas: 1, familias: 2, inactivos: 0 })),
       http.get(`${API}/comunicaciones/whatsapp`, () =>
-        HttpResponse.json({ conectado: true, pruebas: false, sin_saldo_desde: '2026-12-03T14:00:00Z', sin_enviar: 12 }),
+        HttpResponse.json(
+          conexionWhatsApp({
+            conectado: true,
+            atencion: { conectado: true, sin_saldo_desde: '2026-12-03T14:00:00Z', sin_enviar: 12 },
+            comercial: { conectado: true },
+          }),
+        ),
       ),
     )
     renderizar(<DashboardPage />)
-    expect(await screen.findByText('Se acabó el saldo de WhatsApp: 12 mensajes no salieron')).toBeInTheDocument()
+    // Cada número tiene su saldo en 360dialog (unidad 63f): solo avisa del que se quedó sin él.
+    expect(
+      await screen.findByText('Se acabó el saldo del WhatsApp de Atención al Afiliado: 12 mensajes no salieron'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/saldo del WhatsApp de Comercial/)).not.toBeInTheDocument()
     expect(screen.getByText(/se recarga en la cuenta de 360dialog/)).toBeInTheDocument()
     // Se resuelve fuera de la plataforma: no lleva un botón que no lleve a ningún sitio.
     expect(document.querySelectorAll('.inicio-config .btn-suave')).toHaveLength(0)

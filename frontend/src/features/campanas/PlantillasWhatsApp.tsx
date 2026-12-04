@@ -5,6 +5,7 @@ import { Consulta } from '@/components/Consulta'
 import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
 import { mensajeError } from '@/lib/errores'
+import { NOMBRE_LINEA } from '@/lib/whatsapp'
 import type { PlantillaWhatsAppRead } from '@/types'
 
 import {
@@ -38,7 +39,8 @@ export function PlantillasWhatsApp() {
   const estado = useEstadoPlantilla()
   // Unidad 63: con WhatsApp conectado a 360dialog, la plantilla se envía a Meta desde aquí y su
   // aprobación llega sola; sin conexión, la marca una persona.
-  const conectado = useConexionWhatsApp().data?.conectado === true
+  const conexion = useConexionWhatsApp().data
+  const conectado = conexion?.conectado === true
   const enviar = useEnviarAMeta()
   const sincronizar = useSincronizarPlantillas()
   const [nueva, setNueva] = useState(false)
@@ -79,8 +81,8 @@ export function PlantillasWhatsApp() {
         </div>
       </div>
       <p className="campana-nota campana-intro">
-        {conectado
-          ? 'Meta aprueba cada plantilla antes de que se pueda usar. Envíala a revisión desde aquí: su decisión llega sola cada hora, o al sincronizar, y la versión aprobada más reciente pasa a ser la que se envía.'
+        {conectado && conexion
+          ? `Meta aprueba cada plantilla antes de que se pueda usar. Envíala a revisión desde aquí: su decisión llega sola cada hora, o al sincronizar, y la versión aprobada más reciente pasa a ser la que se envía. Cada número de TIMU es una cuenta de Meta distinta: las plantillas se registran y salen por el WhatsApp de ${NOMBRE_LINEA[conexion.linea_de_avisos]}.`
           : 'Meta aprueba cada plantilla antes de que se pueda usar. Registra aquí el estado que muestra el administrador de WhatsApp: al marcar como aprobada la versión más reciente, pasa a ser la que se envía.'}
       </p>
       {sincronizar.isSuccess && (

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Consulta } from '@/components/Consulta'
 import { Icono } from '@/components/Icono'
 import { fechaHora } from '@/lib/formato'
+import { NOMBRE_LINEA } from '@/lib/whatsapp'
 import type { DatosTimuRead, PlantillaFaltante } from '@/types'
 
 import { useLoQueFalta } from './api'
@@ -54,14 +55,16 @@ export function InicioAdmin() {
             // La que falta del todo se registra (la ventana sale con su código y su nombre); la que
             // ya está espera a que Meta la apruebe.
             const pendientes: Pendiente[] = []
-            // A cero, 360dialog detiene todo lo que sale, también los avisos de la operación
-            // (unidad 63). Se recarga en su cuenta, no aquí: va primero y sin botón.
-            if (whatsapp.sin_saldo_desde) {
+            // A cero, 360dialog detiene todo lo que sale por ese número, también los avisos de la
+            // operación (unidad 63); cada número tiene su saldo (63f). Se recarga en su cuenta, no
+            // aquí: va primero y sin botón.
+            for (const numero of whatsapp.lineas) {
+              if (!numero.sin_saldo_desde) continue
               pendientes.push({
-                clave: 'saldo-whatsapp',
+                clave: `saldo-whatsapp-${numero.linea}`,
                 bloquea: true,
-                titulo: `Se acabó el saldo de WhatsApp: ${whatsapp.sin_enviar === 1 ? '1 mensaje no salió' : `${whatsapp.sin_enviar} mensajes no salieron`}`,
-                detalle: `Desde el ${fechaHora(whatsapp.sin_saldo_desde)} no sale ningún mensaje, tampoco los avisos. El saldo se recarga en la cuenta de 360dialog (Funds); conviene dejar activa la recarga automática.`,
+                titulo: `Se acabó el saldo del WhatsApp de ${NOMBRE_LINEA[numero.linea]}: ${numero.sin_enviar === 1 ? '1 mensaje no salió' : `${numero.sin_enviar} mensajes no salieron`}`,
+                detalle: `Desde el ${fechaHora(numero.sin_saldo_desde)} no sale ningún mensaje por ese número, tampoco los avisos. El saldo se recarga en la cuenta de 360dialog (Funds) de ese número; conviene dejar activa la recarga automática.`,
               })
             }
             pendientes.push(...plantillas.map((p): Pendiente => ({

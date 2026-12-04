@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
+from app.core.enums import LineaWhatsApp
 from app.core.validaciones import TelefonoCO
 
 EstadoAprobacion = Literal["borrador", "enviada", "aprobada", "rechazada", "pausada"]
@@ -65,14 +66,24 @@ class PlantillaRead(BaseModel):
     motivo_rechazo: str | None
 
 
+class LineaConexion(BaseModel):
+    """Un numero de TIMU (unidad 63f): si tiene su clave y si se acabo su saldo en 360dialog."""
+
+    linea: LineaWhatsApp
+    conectado: bool
+    # El saldo de ese numero a cero: desde cuando no sale nada y cuantos mensajes no salieron.
+    sin_saldo_desde: datetime | None
+    sin_enviar: int
+
+
 class ConexionWhatsApp(BaseModel):
-    """Si la plataforma esta conectada a 360dialog: con conexion, Meta trae la aprobacion."""
+    """Si la plataforma esta conectada a 360dialog (con conexion, Meta trae la aprobacion), por
+    que numero salen las plantillas y como esta cada numero."""
 
     conectado: bool
     pruebas: bool
-    # El saldo de 360dialog a cero: desde cuando no sale nada y cuantos mensajes no salieron.
-    sin_saldo_desde: datetime | None
-    sin_enviar: int
+    linea_de_avisos: LineaWhatsApp
+    lineas: list[LineaConexion]
 
 
 class EnvioPlantilla(BaseModel):

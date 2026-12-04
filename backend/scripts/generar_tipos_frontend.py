@@ -23,6 +23,7 @@ DESTINO = Path(__file__).resolve().parents[2] / "frontend" / "src" / "types" / "
 ESQUEMAS = [
     "Rol",
     "EstadoAfiliacion",
+    "LineaWhatsApp",
     "EstadoServicio",
     "TipoDocumento",
     "CategoriaDocumento",
@@ -173,6 +174,7 @@ ESQUEMAS = [
     "RegistroRead",
     "ResultadoRegistro",
     "ConexionWhatsApp",
+    "LineaConexion",
 ]
 # Nombres de schema repetidos entre modulos: se exponen con un nombre propio.
 ALIAS = {

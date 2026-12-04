@@ -10,7 +10,7 @@ import { EncuestasPage } from './EncuestasPage'
 import { MensajesPage } from './MensajesPage'
 import { PlantillasWhatsApp } from './PlantillasWhatsApp'
 import { resumenFiltros } from './segmento'
-import { PLAN as PLAN_TIMU, USUARIO_ADMIN } from '@/test/handlers'
+import { conexionWhatsApp, PLAN as PLAN_TIMU, USUARIO_ADMIN } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { CampanaRead, MensajeRead, PlanRead } from '@/types'
@@ -822,7 +822,9 @@ describe('plantillas de WhatsApp', () => {
     const V2 = { ...V1, id: 'p2', version: 2, estado_aprobacion: 'rechazada', activa: false, motivo_rechazo: 'INVALID_FORMAT' }
     const llamadas: string[] = []
     server.use(
-      http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json({ conectado: true, pruebas: false })),
+      http.get(`${API}/comunicaciones/whatsapp`, () =>
+        HttpResponse.json(conexionWhatsApp({ conectado: true, atencion: { conectado: true } })),
+      ),
       http.get(`${API}/comunicaciones/plantillas`, () => HttpResponse.json([V2, V1])),
       http.post(`${API}/comunicaciones/plantillas/p2/meta`, () => {
         llamadas.push('meta p2')
@@ -834,6 +836,8 @@ describe('plantillas de WhatsApp', () => {
       }),
     )
     const user = await abrirPestana('Plantillas de WhatsApp')
+    // Cada número es una cuenta de Meta: las plantillas se registran en la del que las envía.
+    expect(await screen.findByText(/se registran y salen por el WhatsApp de Atención al Afiliado/)).toBeInTheDocument()
     // La aprobación la trae Meta: no hay selector, y el rechazo dice su motivo.
     expect(await screen.findByText(/INVALID_FORMAT/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Aprobación de recordatorio_renovacion')).not.toBeInTheDocument()
@@ -849,7 +853,9 @@ describe('plantillas de WhatsApp', () => {
   it('explica por qué Meta no recibió la plantilla', async () => {
     const V2 = { ...PLANTILLA, id: 'p2', version: 2, estado_aprobacion: 'borrador', activa: false }
     server.use(
-      http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json({ conectado: true, pruebas: false })),
+      http.get(`${API}/comunicaciones/whatsapp`, () =>
+        HttpResponse.json(conexionWhatsApp({ conectado: true, atencion: { conectado: true } })),
+      ),
       http.get(`${API}/comunicaciones/plantillas`, () => HttpResponse.json([V2])),
       http.post(`${API}/comunicaciones/plantillas/p2/meta`, () =>
         HttpResponse.json({ detail: 'Falta un ejemplo de cada variable' }, { status: 422 }),

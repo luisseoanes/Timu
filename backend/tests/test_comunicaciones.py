@@ -312,11 +312,15 @@ async def test_con_whatsapp_conectado_la_aprobacion_la_trae_meta(
     )
     assert resp.status_code == 422 and "Meta" in resp.json()["detail"]
     conexion = await client.get("/api/v1/comunicaciones/whatsapp", headers=headers)
+    sin_problemas = {"sin_saldo_desde": None, "sin_enviar": 0}
     assert conexion.json() == {
         "conectado": True,
         "pruebas": False,
-        "sin_saldo_desde": None,
-        "sin_enviar": 0,
+        "linea_de_avisos": "atencion",
+        "lineas": [
+            {"linea": "atencion", "conectado": True, **sin_problemas},
+            {"linea": "comercial", "conectado": False, **sin_problemas},
+        ],
     }
 
 
@@ -755,20 +759,59 @@ async def test_sin_saldo_el_mensaje_falla_sin_reintentos_y_avisa_a_administracio
     await db.flush()
 
     monkeypatch.setattr(service, "WhatsAppClient", lambda *_: SinSaldo())
-    conexion = (await client.get("/api/v1/comunicaciones/whatsapp", headers=headers)).json()
-    assert conexion["sin_saldo_desde"] is not None
-    assert conexion["sin_enviar"] == 1
+    atencion = await _saldo(client, headers, "atencion")
+    assert atencion["sin_saldo_desde"] is not None
+    assert atencion["sin_enviar"] == 1
     # Administracion, que es quien recarga, lo ve aunque la base no le deje leer los mensajes.
     admin = await login(client, "admin@timu.co")
-    conexion = (await client.get("/api/v1/comunicaciones/whatsapp", headers=admin)).json()
-    assert conexion["sin_enviar"] == 1
+    assert (await _saldo(client, admin, "atencion"))["sin_enviar"] == 1
 
     # Recargado el saldo, el siguiente sale y el aviso se apaga solo.
     otro = UUID((await _enviar(client, headers)).json()["id"])
     await db.run_sync(service.procesar_envio, otro, WhatsAppFalso())
     await db.flush()
+    atencion = await _saldo(client, headers, "atencion")
+    assert (atencion["sin_saldo_desde"], atencion["sin_enviar"]) == (None, 0)
+
+
+async def _saldo(client: AsyncClient, headers, linea: str) -> dict:
     conexion = (await client.get("/api/v1/comunicaciones/whatsapp", headers=headers)).json()
-    assert (conexion["sin_saldo_desde"], conexion["sin_enviar"]) == (None, 0)
+    return next(n for n in conexion["lineas"] if n["linea"] == linea)
+
+
+async def test_el_saldo_se_lleva_por_numero(client: AsyncClient, db, headers):
+    """Cada numero de TIMU tiene su saldo en 360dialog (unidad 63f): que salga un mensaje por el
+    de Comercial no dice que se recargo el de Atencion."""
+    await _plantilla_aprobada(client, headers)
+    aviso = UUID((await _enviar(client, headers)).json()["id"])
+    assert await db.run_sync(service.procesar_envio, aviso, SinSaldo()) == "fallido"
+    await db.run_sync(service.procesar_evento_whatsapp, _entrante("hola"), LineaWhatsApp.COMERCIAL)
+    texto = await db.run_sync(
+        lambda s: service.encolar_texto(s, telefono=TEL, texto="Hola", linea="comercial")
+    )
+    respuestas = await db.scalars(select(Mensaje.id).where(Mensaje.direccion == "saliente"))
+    for mensaje_id in respuestas.all():
+        if mensaje_id != aviso:
+            await db.run_sync(service.procesar_envio, mensaje_id, WhatsAppFalso())
+    assert (await db.get(Mensaje, texto.id)).estado == "enviado"
+    await db.flush()
+
+    assert (await _saldo(client, headers, "atencion"))["sin_enviar"] == 1
+    assert (await _saldo(client, headers, "comercial"))["sin_enviar"] == 0
+
+
+async def test_la_conexion_dice_que_numeros_estan_conectados(
+    client: AsyncClient, headers, monkeypatch
+):
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "c")
+    conexion = (await client.get("/api/v1/comunicaciones/whatsapp", headers=headers)).json()
+    assert conexion["conectado"] is True
+    assert conexion["linea_de_avisos"] == "comercial"
+    assert {n["linea"]: n["conectado"] for n in conexion["lineas"]} == {
+        "atencion": False,
+        "comercial": True,
+    }
 
 
 async def test_el_fallo_de_pago_que_llega_en_el_estado_tambien_cuenta(
