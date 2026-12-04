@@ -158,9 +158,9 @@ _PASOS: list[tuple[str, str]] = [
     (
         "mensajes",
         """
-        INSERT INTO mensajes (familia_id, canal, direccion, destino, contenido, estado,
+        INSERT INTO mensajes (familia_id, canal, linea, direccion, destino, contenido, estado,
             variables, intentos, masivo, enviado_en)
-        SELECT f.id, 'whatsapp', 'saliente', f.telefono, 'Recordatorio ' || k,
+        SELECT f.id, 'whatsapp', 'atencion', 'saliente', f.telefono, 'Recordatorio ' || k,
             CASE WHEN k % 3 = 0 THEN 'leido'::estado_mensaje ELSE 'entregado' END,
             '[]', 1, k % 5 = 0, now() - (k || ' days')::interval
         FROM familias f CROSS JOIN LATERAL generate_series(1, 40) AS k
