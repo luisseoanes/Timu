@@ -61,8 +61,18 @@ del panel no reinicia la API.
   En el siguiente despliegue, `inicializar` configura el webhook en 360dialog. Las variables de la
   conexión directa con Meta (`WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`,
   `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_API_VERSION`, `WHATSAPP_APP_SECRET`) ya no se leen y se pueden
-  borrar. Sin comprobar todavía: que el entorno de pruebas reenvíe la cabecera `Authorization`
-  configurada (su documentación solo muestra la dirección); si no, el webhook lo rechaza con 401.
+  borrar. **Comprobado el 2026-12-04**: el entorno de pruebas acepta la cabecera `Authorization` al
+  configurar el webhook y la reenvía en cada llamada.
+  **Pero no conviene probarlo en staging**: `datos_demo` deja aprobadas las plantillas de los avisos,
+  y con la clave puesta los procesos diarios intentarían enviarlas a las familias de la siembra.
+  El entorno de pruebas cuenta toda petición de envío, también las rechazadas (solo admite un
+  destinatario), y sus 25 se gastarían solas. Se prueba en local, en un proyecto aparte sin la
+  siembra (`docker compose -p timu-verificacion up --build -d`), con un túnel HTTPS hacia la API
+  (`cloudflared tunnel --url http://localhost:<TIMU_API_PORT>`) y `WHATSAPP_API_KEY`,
+  `WHATSAPP_PRUEBAS=true`, `WHATSAPP_WEBHOOK_SECRETO` y `WHATSAPP_WEBHOOK_URL` (la del túnel más
+  `/api/v1/webhooks/whatsapp`) en un compose aparte para `api`, `worker` e `inicializar`. Mientras
+  la clave esté en `backend/.env`, `pytest` se lanza con `WHATSAPP_API_KEY=` delante: la suite lee
+  ese fichero.
 
 La configuración de cada servicio vive en Railway, no en el repositorio (decidido con el usuario el
 2026-11-19: Railway retiró `railway.toml`, y la infraestructura como código se deja para cuando se

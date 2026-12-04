@@ -185,6 +185,19 @@ TIMU eligió 360dialog ese día. En su documentación ([clave](https://docs.360d
 - **Entorno de pruebas** (`waba-sandbox.360dialog.io`): una clave gratuita que se pide escribiendo
   `START` por WhatsApp a su número, con un solo destinatario (quien la pidió), 25 mensajes en total, solo
   sus tres plantillas y sin archivos. Sirve para probar el conector antes de que TIMU contrate, y poco más.
+  Si al pedirla WhatsApp pide compartir el contacto, hay que aceptarlo: si no, la clave queda atada a
+  un identificador de usuario y hay que enviar con `recipient`, que el conector no usa.
+
+**Probado con el entorno de pruebas el 2026-12-04** (en local, con un túnel; cómo, en [despliegue
+de staging](despliegue-staging.md)), 10 de sus 25 peticiones: `inicializar` configura el webhook con la
+cabecera, y 360dialog la reenvía; sin ella, 401; el mensaje entrante se registra y el bot contesta;
+acepta el número con `+`; vuelven los estados enviado, entregado y leído; el paso a un asesor, su
+respuesta desde el panel y el bot callado después. **Aparecieron tres fallos, arreglados ese día**: el
+texto libre (bot y asesor) salía a los 45 minutos, con el barrido, porque no publicaba su envío; los
+mensajes de un mismo turno del bot podían llegar al revés (ahora salen en serie por número); y los
+webhooks se procesaban a la vez, así que un estado pisaba a otro (ahora van de uno en uno, en orden).
+Lo que el entorno de pruebas no cubre: nuestras plantillas, los archivos (63e), las copias de la app y
+el historial, el saldo agotado y los dos números.
 - **Planes**: Regular, 49 EUR o 59 USD al mes, con la API completa y soporte humano 24/7 (primera
   respuesta en menos de 4 horas). Premium, 99 EUR o 119 USD, añade entre otras cosas «verificación de la
   empresa desde 48 h». La guía de esa verificación (*PLBV*) solo pide un canal con suscripción activa, sin
