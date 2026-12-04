@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import pytest
 from celery.exceptions import Retry
+from sqlalchemy import func, select
 
 from app.workers import celery_app as modulo_celery
 from app.workers.celery_app import celery_app
@@ -59,6 +60,7 @@ def test_la_agenda_preventiva_se_envia_de_dia():
         (comunicaciones.reencolar_pendientes, {"reencolados": 0}),
         (comunicaciones.sincronizar_plantillas, {"actualizadas": 0}),
         (outbox.drenar, {"despachados": 0, "fallidos": 0}),
+        (outbox.drenar_en_orden, {"despachados": 0, "fallidos": 0}),
     ],
     ids=lambda v: getattr(v, "name", None) or "",
 )
@@ -202,6 +204,13 @@ async def test_la_evaluacion_de_un_prompt_busca_la_version_y_la_evalua(en_worker
     assert evaluadas == [version]
 
 
-async def test_un_webhook_de_whatsapp_sin_mensajes_no_hace_nada(en_worker):
-    resumen = await en_worker(comunicaciones.procesar_evento_whatsapp, {"entry": []})
-    assert isinstance(resumen, dict) and not any(resumen.values())
+async def test_un_webhook_de_whatsapp_sin_mensajes_no_hace_nada(db, en_worker):
+    from app.core.eventos import EventoDominio
+    from app.core.outbox import publicar
+    from app.modules.comunicaciones import service as comunicaciones_service
+    from app.modules.comunicaciones.models import Mensaje
+
+    publicar(db, EventoDominio(comunicaciones_service.EVENTO_WEBHOOK, {"payload": {"entry": []}}))
+    await db.flush()
+    assert await en_worker(outbox.drenar_en_orden) == {"despachados": 1, "fallidos": 0}
+    assert await db.scalar(select(func.count()).select_from(Mensaje)) == 0

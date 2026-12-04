@@ -7,7 +7,7 @@ usa el fixture `tareas`, en vez de una copia.
 """
 
 from app.core.database import sesion_worker
-from app.core.outbox import procesar_pendientes
+from app.core.outbox import procesar_en_orden, procesar_pendientes
 from app.workers.celery_app import celery_app
 
 
@@ -16,3 +16,10 @@ def drenar() -> dict[str, int]:
     """Despacha un lote de eventos pendientes y confirma el resultado."""
     with sesion_worker() as db:
         return procesar_pendientes(db)
+
+
+@celery_app.task(name="outbox.drenar_en_orden")
+def drenar_en_orden() -> dict[str, int]:
+    """Despacha de uno en uno, y en su orden, los eventos declarados `en_orden`."""
+    with sesion_worker() as db:
+        return procesar_en_orden(db)

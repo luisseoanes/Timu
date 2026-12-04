@@ -15,6 +15,7 @@ _DE_PRUEBA = {
     "prueba.b",
     "prueba.bien",
     "prueba.concurrente",
+    "prueba.en_orden",
     "prueba.falla",
     "prueba.intermitente",
     "prueba.lote",
@@ -26,6 +27,7 @@ _DE_PRUEBA = {
 @pytest.fixture(autouse=True)
 def _eventos_de_prueba(monkeypatch):
     monkeypatch.setattr(eventos, "_DECLARADOS", eventos._DECLARADOS | _DE_PRUEBA)
+    monkeypatch.setattr(eventos, "_EN_ORDEN", eventos._EN_ORDEN | {"prueba.en_orden"})
 
 
 async def test_publicar_deja_el_evento_en_la_misma_transaccion(db: AsyncSession):
@@ -335,6 +337,107 @@ def test_dos_workers_no_se_pisan_gracias_a_skip_locked(registrar, monkeypatch):
         with Session(engine) as limpiar:
             limpiar.query(EventoSaliente).filter(
                 EventoSaliente.nombre == "prueba.concurrente"
+            ).delete()
+            limpiar.commit()
+        engine.dispose()
+
+
+# --- Drenado en orden (outbox.drenar_en_orden) ----------------------------------------------
+# Lo que no puede procesarse en paralelo ni desordenado: los webhooks de WhatsApp, que en el
+# entorno de pruebas de 360dialog (2026-12-04) se procesaron a la vez y uno piso al otro.
+
+
+async def test_el_drenado_general_no_toca_los_eventos_en_orden(db: AsyncSession, registrar):
+    vistos: list[str] = []
+    registrar("prueba.en_orden", lambda e: vistos.append(e.nombre))
+    registrar("prueba.a", lambda e: vistos.append(e.nombre))
+    en_orden = await _evento(db, "prueba.en_orden")
+    await _evento(db, "prueba.a")
+
+    assert await db.run_sync(procesar_pendientes) == {"despachados": 1, "fallidos": 0}
+    assert vistos == ["prueba.a"]
+    assert en_orden.procesado_en is None
+
+
+async def test_los_eventos_en_orden_se_procesan_uno_tras_otro(db: AsyncSession, registrar):
+    from app.core.outbox import procesar_en_orden
+
+    vistos: list[int] = []
+    registrar("prueba.en_orden", lambda e: vistos.append(e.datos["n"]))
+    filas = [await _evento(db, "prueba.en_orden", n=n) for n in (1, 2, 3)]
+
+    assert await db.run_sync(procesar_en_orden) == {"despachados": 3, "fallidos": 0}
+    assert vistos == [1, 2, 3]
+    assert all(f.procesado_en is not None for f in filas)
+    assert await db.run_sync(procesar_en_orden) == {"despachados": 0, "fallidos": 0}
+
+
+async def test_si_uno_en_orden_falla_los_siguientes_esperan(db: AsyncSession, registrar):
+    """El que falla se reintenta antes que los que vienen detras; solo se salta cuando se
+    abandona, para que uno roto no detenga para siempre a los demas."""
+    from app.core.outbox import MAX_INTENTOS, procesar_en_orden
+
+    vistos: list[int] = []
+    fallos = {1: 1, 2: MAX_INTENTOS}
+
+    def manejador(e):
+        n = e.datos["n"]
+        if fallos.get(n):
+            fallos[n] -= 1
+            raise RuntimeError(f"fallo {n}")
+        vistos.append(n)
+
+    registrar("prueba.en_orden", manejador)
+    uno, dos, tres = [await _evento(db, "prueba.en_orden", n=n) for n in (1, 2, 3)]
+
+    assert await db.run_sync(procesar_en_orden) == {"despachados": 0, "fallidos": 1}
+    assert vistos == [] and dos.procesado_en is None and tres.procesado_en is None
+    for _ in range(MAX_INTENTOS):
+        await db.run_sync(procesar_en_orden)
+    assert vistos == [1, 3]
+    assert dos.procesado_en is None and dos.intentos == MAX_INTENTOS
+    assert tres.procesado_en is not None
+
+
+@pytest.mark.integration
+def test_dos_drenados_en_orden_no_corren_a_la_vez(registrar, monkeypatch):
+    """Con filas confirmadas de verdad: mientras otra conexion tiene el candado, la tarea
+    `outbox.drenar_en_orden` no procesa nada, en lugar de adelantarse a la otra."""
+    from contextlib import contextmanager
+
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.orm import Session
+
+    from app.core.outbox import CANDADO_EN_ORDEN
+    from app.workers.tasks import outbox as tarea
+    from tests.conftest import URL_SYNC
+
+    vistos: list[str] = []
+    registrar("prueba.en_orden", lambda e: vistos.append(e.datos["n"]))
+    engine = create_engine(URL_SYNC)
+    try:
+        with Session(engine) as preparar:
+            preparar.add(EventoSaliente(nombre="prueba.en_orden", datos={"n": "a"}))
+            preparar.commit()
+
+        @contextmanager
+        def sesion_real():
+            with Session(engine) as s:
+                yield s
+                s.commit()
+
+        monkeypatch.setattr(tarea, "sesion_worker", sesion_real)
+        with Session(engine) as otro_worker:
+            otro_worker.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": CANDADO_EN_ORDEN})
+            assert tarea.drenar_en_orden() == {"despachados": 0, "fallidos": 0}
+            assert vistos == []
+            otro_worker.rollback()
+        assert tarea.drenar_en_orden() == {"despachados": 1, "fallidos": 0}
+        assert vistos == ["a"]
+    finally:
+        with Session(engine) as limpiar:
+            limpiar.query(EventoSaliente).filter(
+                EventoSaliente.nombre == "prueba.en_orden"
             ).delete()
             limpiar.commit()
         engine.dispose()

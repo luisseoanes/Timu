@@ -13,16 +13,19 @@ from datetime import UTC, datetime
 from typing import Any
 
 import structlog
-from sqlalchemy import DateTime, Integer, String, Text, select
+from sqlalchemy import DateTime, Integer, String, Text, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.core.database import Base, JSONTipo, TimestampMixin, UUIDMixin
-from app.core.eventos import EventoDominio, manejadores
+from app.core.eventos import EventoDominio, eventos_en_orden, manejadores
 
 logger = structlog.get_logger(__name__)
 
 LOTE = 100
 MAX_INTENTOS = 5
+# Candado de PostgreSQL del drenado en orden: dos a la vez se adelantarian uno al otro. Es de
+# transaccion (`pg_try_advisory_xact_lock`), lo unico que admite PgBouncer en modo transaccion.
+CANDADO_EN_ORDEN = 0x74696D75  # "timu"
 
 
 class EventoSaliente(Base, UUIDMixin, TimestampMixin):
@@ -64,14 +67,17 @@ def procesar_pendientes(db: Session, lote: int = LOTE) -> dict[str, int]:
     No confirma: lo hace quien abre la sesion (`sesion_worker` en la tarea).
     """
     despachados = fallidos = 0
-    pendientes = db.scalars(
+    consulta = (
         select(EventoSaliente)
         .where(EventoSaliente.procesado_en.is_(None))
         .where(EventoSaliente.intentos < MAX_INTENTOS)
         .order_by(EventoSaliente.created_at)
         .limit(lote)
         .with_for_update(skip_locked=True)
-    ).all()
+    )
+    if en_orden := eventos_en_orden():
+        consulta = consulta.where(EventoSaliente.nombre.not_in(en_orden))
+    pendientes = db.scalars(consulta).all()
 
     for fila in pendientes:
         evento = EventoDominio(nombre=fila.nombre, datos=fila.datos)
@@ -92,5 +98,48 @@ def procesar_pendientes(db: Session, lote: int = LOTE) -> dict[str, int]:
                 )
             else:
                 logger.warning("outbox.fallo", evento=fila.nombre, error=str(exc))
+    db.flush()
+    return {"despachados": despachados, "fallidos": fallidos}
+
+
+def procesar_en_orden(db: Session, lote: int = LOTE) -> dict[str, int]:
+    """Despacha los eventos declarados `en_orden` de uno en uno y en el orden en que se
+    publicaron. Solo corre uno a la vez: si otro tiene el candado, no hace nada (el siguiente
+    drenado lo retoma). Si un manejador falla, los que vienen detras esperan a su reintento;
+    solo pasan cuando se abandona, para que uno roto no detenga a los demas para siempre.
+
+    No confirma: lo hace quien abre la sesion (`sesion_worker` en la tarea), y con eso suelta
+    el candado."""
+    despachados = fallidos = 0
+    nombres = eventos_en_orden()
+    if not nombres or not db.scalar(select(func.pg_try_advisory_xact_lock(CANDADO_EN_ORDEN))):
+        return {"despachados": 0, "fallidos": 0}
+    pendientes = db.scalars(
+        select(EventoSaliente)
+        .where(EventoSaliente.procesado_en.is_(None))
+        .where(EventoSaliente.intentos < MAX_INTENTOS)
+        .where(EventoSaliente.nombre.in_(nombres))
+        .order_by(EventoSaliente.created_at, EventoSaliente.id)
+        .limit(lote)
+    ).all()
+
+    for fila in pendientes:
+        evento = EventoDominio(nombre=fila.nombre, datos=fila.datos)
+        try:
+            for manejador in manejadores(fila.nombre):
+                manejador(evento)
+        except Exception as exc:  # noqa: BLE001  se reintenta hasta MAX_INTENTOS
+            fila.intentos += 1
+            fila.ultimo_error = str(exc)[:2000]
+            fallidos += 1
+            if fila.intentos < MAX_INTENTOS:
+                logger.warning("outbox.fallo", evento=fila.nombre, error=str(exc))
+                break  # los siguientes esperan a que este se reintente
+            logger.error(
+                "outbox.abandonado", evento=fila.nombre, evento_id=str(fila.id), error=str(exc)
+            )
+            continue
+        fila.procesado_en = datetime.now(UTC)
+        despachados += 1
     db.flush()
     return {"despachados": despachados, "fallidos": fallidos}

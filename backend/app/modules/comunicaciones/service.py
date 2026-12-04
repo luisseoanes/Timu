@@ -35,8 +35,10 @@ logger = structlog.get_logger(__name__)
 
 TAREA_ENVIO = "comunicaciones.enviar_mensaje"
 EVENTO_ENCOLADO = declarar_evento("mensaje.encolado")
-# Lo publica el webhook al validar la firma; el payload se procesa en el worker.
-EVENTO_WEBHOOK = declarar_evento("whatsapp.webhook_recibido")
+# Lo publica el webhook al validar la cabecera; el payload se procesa en el worker, de uno en uno
+# y en el orden en que llegan: a la vez, un estado pisaba a otro y dos mensajes seguidos de una
+# persona podian llegar al bot al reves (entorno de pruebas de 360dialog, 2026-12-04).
+EVENTO_WEBHOOK = declarar_evento("whatsapp.webhook_recibido", en_orden=True)
 MAX_INTENTOS = 5
 # Lo que devuelve un WhatsApp que espera a que salga el anterior al mismo numero (envio en serie).
 EN_ESPERA = "en_espera"
@@ -559,7 +561,7 @@ def _familia_por_telefono(db: Session, telefono: str) -> UUID | None:
 
 
 def _aplicar_estado(db: Session, st: dict[str, Any]) -> None:
-    mensaje = db.scalar(select(Mensaje).where(Mensaje.id_externo == st.get("id")))
+    mensaje = db.scalar(select(Mensaje).where(Mensaje.id_externo == st.get("id")).with_for_update())
     nuevo = _ESTADOS_META.get(st.get("status", ""))
     if mensaje is None or nuevo is None:
         return

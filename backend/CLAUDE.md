@@ -42,7 +42,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
 - **Ningún `tarea.delay()` dentro de una transacción**: se publica con `app.core.outbox.publicar()`,
   el manejador va en `app/workers/tasks/<dominio>.py` con `@al_ocurrir`, y el nombre se declara con
   `declarar_evento` en el dominio que publica. Un evento que agota `MAX_INTENTOS` queda como
-  `outbox.abandonado`.
+  `outbox.abandonado`. Lo que no admite procesarse a la vez ni desordenado (el webhook de
+  WhatsApp) se declara `en_orden=True`: lo despacha `outbox.drenar_en_orden`, de uno en uno.
 - **Una plantilla de WhatsApp que envía el código se declara** con `declarar_plantilla(código, título,
   uso)` (`app/core/plantillas.py`) en el dominio que la envía, nunca escrita a mano en
   `encolar_plantilla`: así el Inicio del administrador dice cuáles faltan y qué deja de salir.

@@ -434,7 +434,7 @@ def equipo() -> Equipo:
 # Una persona escribe por WhatsApp, el bot la atiende y pide un asesor (6.11/04): la ficha de
 # un interesado enseña su conversación (R2-PAN-09). Cada mensaje recorre el mismo camino que uno
 # de Meta en el worker (`procesar_evento_whatsapp`), en orden y en su propia transacción: por el
-# webhook esperaría al drenado del outbox, de minuto en minuto, y podría responderse desordenado.
+# webhook esperaría al drenado en orden del outbox, de minuto en minuto, mensaje tras mensaje.
 NUMERO_CONVERSACION = "573004445588"
 # Las plantillas de WhatsApp que envia la plataforma, con texto provisional y dadas por aprobadas
 # (decidido con el usuario el 2026-11-20): asi salen en la demo los avisos de mora, los

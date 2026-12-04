@@ -113,7 +113,9 @@ portada y el registro no ofrecen WhatsApp ([pendientes externos](pendientes-exte
   no lee `mensajes`).
 - **Webhook:** `POST /api/v1/webhooks/whatsapp` valida la cabecera `Authorization` (básica, con
   `WHATSAPP_WEBHOOK_SECRETO`, que 360dialog manda tal como se la configuró), responde 200 y encola
-  los estados de entrega y los mensajes entrantes, que atiende la conversación comercial. 360dialog
+  los estados de entrega y los mensajes entrantes, que atiende la conversación comercial. Se
+  procesan de uno en uno y en el orden en que llegan (`outbox.drenar_en_orden`, cada minuto), y
+  los mensajes a un mismo número salen en serie, en el orden en que se crearon. 360dialog
   no firma a un cliente directo (`X-Hub-Signature-256` es de sus socios).
 
 **Plantillas que el sistema envía.** Cada una tiene que estar aprobada en Meta con el mismo

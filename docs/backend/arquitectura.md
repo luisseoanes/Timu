@@ -86,6 +86,13 @@ Reglas que atraviesan todo el backend:
   nombre se declara en el dominio que lo publica (`EVENTO_X = declarar_evento("x.ocurrido")`)
   y se usa la constante; `EventoDominio` y `al_ocurrir` rechazan uno sin declarar. Un evento
   que agota `MAX_INTENTOS` se registra como `outbox.abandonado` (error, llega a Sentry).
+  **Lo que no puede procesarse a la vez ni desordenado** se declara
+  `declarar_evento(..., en_orden=True)`: `outbox.drenar` no lo toca y lo despacha
+  `outbox.drenar_en_orden`, de uno en uno, en el orden de publicación y con un candado de
+  PostgreSQL para que no corran dos; su manejador hace el trabajo ahí mismo, en su propia
+  transacción, y si falla los siguientes esperan a su reintento. Hoy, solo el webhook de
+  WhatsApp: en paralelo, un estado de entrega pisaba a otro y dos mensajes seguidos de una
+  persona podían llegarle al bot al revés (entorno de pruebas de 360dialog, 2026-12-04).
 - **Ningún dominio orquesta lo que no es suyo.** `familias` es la ficha (titular, mascotas,
   ubicación) y no importa ningún dominio de negocio. La baja de la familia, el alta y la baja
   de mascotas y la anonimización cruzan la ficha con el contrato: las orquesta

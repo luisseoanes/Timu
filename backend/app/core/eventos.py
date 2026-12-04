@@ -26,17 +26,29 @@ class EventoNoDeclarado(LookupError):
 
 # Nombres que algun dominio publica. Se llenan al importar el modulo que los declara.
 _DECLARADOS: set[str] = set()
+# Los que se procesan de uno en uno y en el orden en que se publicaron (`outbox.procesar_en_orden`).
+_EN_ORDEN: set[str] = set()
 
 
-def declarar_evento(nombre: str) -> str:
+def declarar_evento(nombre: str, *, en_orden: bool = False) -> str:
     """Declara un evento que el dominio publica y devuelve su nombre para usarlo como
-    constante: `EVENTO_UBICACION = declarar_evento("familia.ubicacion_cambiada")`."""
+    constante: `EVENTO_UBICACION = declarar_evento("familia.ubicacion_cambiada")`.
+
+    `en_orden`: sus manejadores corren de uno en uno y en el orden de publicacion, en el
+    drenado propio de `outbox.drenar_en_orden`, no en el general. Para lo que pierde sentido
+    procesado a la vez o al reves, como los webhooks de WhatsApp."""
     _DECLARADOS.add(nombre)
+    if en_orden:
+        _EN_ORDEN.add(nombre)
     return nombre
 
 
 def eventos_declarados() -> frozenset[str]:
     return frozenset(_DECLARADOS)
+
+
+def eventos_en_orden() -> frozenset[str]:
+    return frozenset(_EN_ORDEN)
 
 
 def _exigir_declarado(nombre: str) -> None:

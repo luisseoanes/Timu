@@ -781,7 +781,42 @@ async def test_webhook_valida_la_cabecera_secreta_de_360dialog(
         headers={"Authorization": whatsapp.cabecera_del_webhook()},
     )
     assert bueno.status_code == 200
-    assert await tareas.de("comunicaciones.procesar_evento_whatsapp") == [(_evento(statuses=[]),)]
+    # Lo procesa el drenado en orden, no una tarea suelta (ver la prueba siguiente).
+    await tareas.drenar()
+    assert tareas.enviadas == []
+
+
+async def test_los_webhooks_se_procesan_uno_tras_otro_en_el_orden_en_que_llegan(
+    client: AsyncClient, db, monkeypatch, en_worker
+):
+    """Cada webhook se procesaba en su propia tarea, a la vez que los demas: en el entorno de
+    pruebas de 360dialog (2026-12-04) un estado «entregado» piso a un «leido», y dos mensajes
+    seguidos de una persona podian llegar al bot al reves. Aqui, «Hola» y «2» en dos webhooks."""
+    from app.workers.tasks import outbox as tarea_outbox
+
+    monkeypatch.setattr(settings, "WHATSAPP_WEBHOOK_SECRETO", "s" * 40)
+    for n, texto in enumerate(("Hola", "2")):
+        cuerpo = _evento(
+            messages=[{"from": "573001112233", "id": f"wamid.o{n}", "text": {"body": texto}}]
+        )
+        resp = await client.post(
+            "/api/v1/webhooks/whatsapp",
+            content=json.dumps(cuerpo).encode(),
+            headers={"Authorization": whatsapp.cabecera_del_webhook()},
+        )
+        assert resp.status_code == 200
+    await db.commit()
+
+    assert await en_worker(tarea_outbox.drenar_en_orden) == {"despachados": 2, "fallidos": 0}
+    respuestas = (
+        await db.scalars(
+            select(Mensaje.contenido).where(Mensaje.direccion == "saliente").order_by(Mensaje.id)
+        )
+    ).all()
+    # El menu por el «Hola»; despues, por el «2», las ciudades y el menu corto.
+    assert respuestas[0].startswith("Hola, soy el asistente de TIMU")
+    assert respuestas[1].startswith("Atendemos en:")
+    assert len(respuestas) == 3
 
 
 # --- 6.19 Ventana de 24 horas y bajas ----------------------------------------------------

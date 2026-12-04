@@ -20,7 +20,6 @@ logger = structlog.get_logger(__name__)
 
 # Espera creciente entre intentos: 30 s, 2 min, 8 min, 32 min.
 _ESPERAS = (30, 120, 480, 1920)
-TAREA_WEBHOOK = "comunicaciones.procesar_evento_whatsapp"
 
 
 def _calificacion_de_encuesta(db: Any, telefono: str, texto: str, _: UUID | None) -> bool:
@@ -47,7 +46,9 @@ def _al_encolar(evento: EventoDominio) -> None:
 
 @al_ocurrir(service.EVENTO_WEBHOOK)
 def _al_recibir_webhook(evento: EventoDominio) -> None:
-    celery_app.send_task(TAREA_WEBHOOK, args=[evento.datos["payload"]])
+    """Corre en `outbox.drenar_en_orden`, de uno en uno: cada webhook en su transaccion."""
+    with sesion_worker() as db:
+        service.procesar_evento_whatsapp(db, evento.datos["payload"])
 
 
 @celery_app.task(name=service.TAREA_ENVIO, bind=True, max_retries=len(_ESPERAS))
@@ -64,12 +65,6 @@ def enviar_mensaje(self: Any, mensaje_id: str) -> str:
         if siguiente is not None:
             celery_app.send_task(service.TAREA_ENVIO, args=[str(siguiente)])
     return estado
-
-
-@celery_app.task(name=TAREA_WEBHOOK)
-def procesar_evento_whatsapp(payload: dict[str, Any]) -> dict[str, int]:
-    with sesion_worker() as db:
-        return service.procesar_evento_whatsapp(db, payload)
 
 
 @celery_app.task(name="comunicaciones.sincronizar_plantillas")

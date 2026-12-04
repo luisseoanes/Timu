@@ -57,6 +57,11 @@ celery_app.conf.update(
             "task": "outbox.drenar",
             "schedule": 60.0,
         },
+        # Los webhooks de WhatsApp, de uno en uno y en el orden en que llegan.
+        "outbox-drenar-en-orden": {
+            "task": "outbox.drenar_en_orden",
+            "schedule": 60.0,
+        },
         # 6.1 Registro en linea pagado sin formulario: recordatorio a las 24 h, tarea a las 48.
         "recordar-registros": {
             "task": "afiliaciones.recordar_registros",
