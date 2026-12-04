@@ -93,7 +93,7 @@ pytest tests/test_alcance.py::test_una_familia_solo_se_ve_a_si_misma --no-cov   
                                     # Sin --no-cov, una parte de la suite sale con 1 aunque pase: el umbral mide toda la app
 ruff format . && ruff check . && mypy app
 python scripts/generar_tipos_frontend.py   # regenera frontend/src/types/api.ts desde el OpenAPI; no se edita a mano.
-                                           # Solo exporta los schemas de su lista ESQUEMAS: uno nuevo se añade ahí
+                                           # Solo exporta los schemas de su lista ESQUEMAS: uno nuevo, o un enum que use uno exportado, se añade ahí
 
 # Frontend
 cd frontend && npm install
@@ -188,29 +188,10 @@ guarda.** Las tres que más se tropiezan:
 
 Ninguna prueba existe sin que el CI la ejecute en cada empuje a `main`, y ningún cambio se da por
 terminado si la deja fuera, saltada o en rojo. Lo vigilan guardas que forman parte de las propias
-suites, y ninguna se desactiva:
-
-| Guarda | Qué hace fallar |
-| --- | --- |
-| `backend/tests/conftest.py` | Una prueba saltada o `xfail` (`pytest_sessionfinish`); una `unit` que usa la base o una con las dos marcas (`pytest_collection_modifyitems`); y, con `test_persistencia.py`, una suite conectada con un rol que salta las protecciones de la base (superusuario o `BYPASSRLS`): las pruebas usan `timu_app`, como la aplicación (`esquema`). |
-| `backend/tests/test_persistencia.py` y `test_migraciones.py` | Que el modelo y la base dejen de decir lo mismo. Cada regla de «Persistencia» de `backend/CLAUDE.md` nombra su prueba (UUIDv7, enums y `CHECK`, conjuntos cerrados, claves foráneas a catálogos, grafos de estados, triggers de auditoría e inmutabilidad, `DELETE`, RLS y la matriz de `permisos_db.py`, caminos calientes de listados y del beat). Además: un valor por defecto de servidor que el modelo no declara, una migración que no se revierte, una llave de `publico` que ninguna política usa, un `restaurar.sh` que crea el rol distinto de las migraciones y un ciclo de llaves foráneas sin `use_alter` (`test_los_modelos_se_ordenan_sin_ciclos`). |
-| `backend/tests/test_suite.py` | Una prueba del backend fuera de `tests/test_*.py`. |
-| `backend/tests/test_requisitos.py` | Una fila de la [auditoría](docs/auditoria-requisitos/README.md) que cumple sin una prueba con su ID (o sin su documento, si es Propuesta) y sin estar en `SIN_ATAR`, que solo encoge; un recuento desfasado; una fila abierta que no está en ningún problema ni en la tanda 17; un ID citado que no existe; una marca (`@pytest.mark.obligacion("6.10-05")`, o `obligacion('6.10-05')` en el panel) que no se puede leer, con un ID que no existe o entera en una fila que no cumple (lleva `parte`); y una prueba que una fila que cumple nombra y ya no existe (punto 5 del método). |
-| `backend/tests/test_base_tecnica.py` | Un ajuste de `Settings` que no está en `backend/.env.example`, salvo los `*_OVERRIDE` (`test_cada_ajuste_de_la_configuracion_esta_en_el_env_de_ejemplo`). |
-| `backend/tests/test_arquitectura.py` | Una capa que importa de otra superior, un dominio que usa el router de otro, una dependencia entre dominios que cierra un ciclo nuevo, una entrada de `CICLOS_CONOCIDOS` que ya no hace falta o un import de `app` dentro de una función. |
-| `backend/tests/test_permisos.py` | Que la guarda de permisos deje de ver rutas que publica el OpenAPI (`test_la_guarda_recorre_todas_las_rutas_de_la_api`: pasó al subir a FastAPI 0.162, cuando `app.routes` dejó de listarlas). |
-| Job **Vulnerabilidades conocidas** de `ci.yml` | Una dependencia de la API, el worker o el panel con una vulnerabilidad publicada; en las herramientas de npm, una alta o crítica fuera de `EXCEPCIONES_POR_PAQUETE` de `.github/scripts/auditar-npm.mjs` (con motivo y fecha, solo sin versión corregida), o una excepción que ya no hace falta. |
-| `frontend/src/test/tokens.test.ts` | Un color escrito a mano en `frontend/src` fuera de `styles/tokens.css` (`#hex`, `rgb()`, `oklch()` o un nombre, también en `style={{}}` y en atributos SVG), un `var(--…)` sin definir, un `z-index` fuera de la escala `--capa-*`, o un radio o el espaciado de una etiqueta escritos a mano en lugar de `--r-…` y `--tracking-etiqueta`. |
-| `frontend/e2e-stack/responsive.spec.ts` | Una ruta que a 375, 768, 900 o 1280 px desborda en horizontal, tiene un fallo de WCAG 2.2 A o AA según axe-core (contraste, nombre con el texto visible, enlaces solo por color, tamaño de los objetivos, teclado…) o salta un nivel de encabezado; o una pantalla de `App.tsx` que el recorrido no abre. Mide cada pestaña (`pestanas: true`), cada sección de un índice por su dirección (`secciones`) y cada ficha que la pantalla abre desde la URL (`fichas`, con un registro de `datos_demo`); ante un 429 espera a `Retry-After` y vuelve a cargar, y si persiste falla en vez de medir una pantalla de error. Sin lista de excepciones: un fallo se arregla. |
-| `frontend/e2e/publicas.spec.ts` | La encuesta, la verificación del carnet o el registro en línea que, con la API interceptada, desbordan o tienen un fallo de WCAG 2.2 A o AA a 375 o 1280 px. |
-| `frontend/e2e-stack/recorridos.spec.ts` (ficha de familia) | Barras o línea pintadas sobre una ventana abierta, un control que se estira junto a un campo con ayuda, el pie de una ventana recortado o más de una acción verde llena por pestaña. |
-| `frontend/src/test/arquitectura.test.ts` y `no-restricted-imports` de ESLint | Un import a un fichero interno de otro dominio del panel (por alias o por ruta relativa), un `index.ts` que reexporta algo ajeno, la base o `auth`/`catalogos` dependiendo de un dominio, un espacio de entrada importado fuera de `App.tsx` o un ciclo entre dominios. |
-| `frontend/src/test/suite.test.ts` | Una prueba del panel fuera de los patrones de Vitest (`src/**/*.{test,spec}.ts(x)`) o de Playwright (`e2e/`, `e2e-stack/`), o desactivada con `.only`, `.skip`, `.todo` o `.fixme`. |
-| `frontend/src/test/setup.ts` | Una petición que ninguna prueba simuló con MSW: la prueba falla en lugar de seguir en verde con un error de red que nadie miró (los catálogos comunes van en `src/test/handlers.ts`). Al terminar cada prueba deja salir y responder lo que estaba en vuelo antes de restaurar los handlers; si no, se lo cobraba a la siguiente. |
-| `forbidOnly` de `frontend/playwright.config.ts` y `playwright.stack.config.ts` | Un `.only` en e2e cuando corre en CI. |
-| Umbrales de cobertura | Que la cobertura baje del mínimo (abajo). |
-| Umbrales `count>0` de `infra/carga/recorrido.js` | Una prueba de carga que no llegó a hacer peticiones: sin muestras, k6 da por cumplido cualquier umbral de tiempos. |
-| `MINIMOS` de `backend/scripts/operacion_demo.py` | Una siembra de la operación por debajo de sus mínimos (rutas, visitas, encuestas respondidas, remisiones atendidas…): `Cliente.post` solo avisa de un error y sigue, y sin esto un cambio en la API podría vaciar la operación sin que nadie lo viera. |
+suites, y **ninguna se desactiva**: qué hace fallar cada una (`conftest.py`, `test_persistencia`,
+`test_requisitos`, `test_arquitectura`, `tokens.test.ts`, el barrido de `responsive.spec.ts`…) está en
+[las guardas del CI](docs/estandares-calidad.md#las-guardas-del-ci). Cuando una falla, se lee allí qué
+vigila antes de tocar nada.
 
 Reglas que mantienen esto vivo:
 
@@ -228,8 +209,8 @@ Reglas que mantienen esto vivo:
 - **Una prueba que no puede pasar se arregla o se borra**, con la razón en el cuerpo del commit. No se
   salta, no se marca `xfail` y no se comenta.
 - **Un tipo de prueba nuevo llega cableado al CI en el mismo cambio** (un runner, una carpeta fuera de
-  los patrones, un proyecto de Playwright o un servicio que necesiten), con `ci.yml`, su guarda y esta
-  tabla actualizados. Si no, esas pruebas no las corre nadie.
+  los patrones, un proyecto de Playwright o un servicio que necesiten), con `ci.yml`, su guarda y la
+  [tabla de las guardas](docs/estandares-calidad.md#las-guardas-del-ci) actualizados. Si no, esas pruebas no las corre nadie.
 - **Todo cambio de comportamiento llega con sus pruebas**, y toda corrección con la prueba que habría
   detectado el fallo, que falla sin el arreglo.
 - **Antes de empujar se corre en local lo que el cambio toca**: no hay pull requests, y el CI llega

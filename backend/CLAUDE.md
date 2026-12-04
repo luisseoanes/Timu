@@ -152,6 +152,8 @@ para dar el mensaje. Una regla nueva entra aquí en una línea y con su detalle 
 - **Toda clave primaria es UUIDv7** (`UUIDMixin`, `nuevo_id()`, `DEFAULT uuidv7()` y
   `ck_<tabla>_id_uuidv7`). Guarda: `test_toda_tabla_tiene_id_uuidv7_generado_y_exigido_por_la_base`. Lo
   imposible de adivinar (tokens, referencias de pago) usa `uuid4` o `secrets`.
+- **El `default=` de una columna llega en el flush**: un objeto recién creado tiene `None` en ese campo;
+  no se compara antes de guardarlo, o se le da el valor a mano (`_encolar`).
 
 ## Migraciones
 
@@ -218,6 +220,9 @@ servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, 
 - Tras `await db.commit()`, o tras una petición de la prueba que falla (4xx), los objetos ORM
   caducan (`MissingGreenlet`): guarda los ids antes.
 - Una fila con estado avanzado se inserta ya en él: el trigger de transiciones solo valida `UPDATE`.
+- **La suite lee `backend/.env`**: con una clave real puesta (WhatsApp, Wompi…), `pytest` se lanza con
+  esa variable vacía delante (`WHATSAPP_API_KEY_COMERCIAL= pytest`); si no, fallan pruebas y alguna
+  llama al tercero de verdad.
 - `mypy` del CI cubre solo `app/`: los scripts de datos se comprueban a mano
   (`mypy scripts/datos_demo.py scripts/operacion_demo.py`).
 - `POST /auth/restablecer` abre la sesión de quien activa: un script lo llama sin cookies.

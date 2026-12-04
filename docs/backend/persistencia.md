@@ -180,6 +180,11 @@ El plan completo y su avance están en [`docs/registros/plan-persistencia.md`](.
   comprueban con una conexión de `timu_app` o en `pg_db_role_setting`: tras
   `SET ROLE timu_app`, `SHOW statement_timeout` da 0, porque los ajustes del rol solo se
   cargan al iniciar sesión.
+- **El `default=` de una columna llega en el flush, no al crear el objeto.** `Mensaje(...)` sin
+  `estado` tiene `None` en `estado` hasta guardarse, aunque la columna diga `default=ENCOLADO`. El
+  2026-12-04 eso dejó sin publicar el envío de todo texto libre por WhatsApp (`_encolar` preguntaba si
+  estaba encolado y veía `None`): salía a los 45 minutos, con el barrido. Lo que se compara antes del
+  flush se fija a mano, como `_encolar` hace con el `id` y el `estado`.
 - **Toda clave primaria es UUIDv7** (RFC 9562), con tres capas: `UUIDMixin` lo genera en
   Python (`nuevo_id()`, de `uuid-utils`, porque Python 3.12 no trae `uuid7`), la columna
   tiene `DEFAULT uuidv7()` para quien inserte por SQL, y `ck_<tabla>_id_uuidv7` rechaza
