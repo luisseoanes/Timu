@@ -307,6 +307,9 @@ def ventana_abierta(db: Session, telefono: str) -> bool:
 
 def _encolar(db: Session, mensaje: Mensaje) -> Mensaje:
     mensaje.id = mensaje.id or nuevo_id()  # el default de la columna solo se aplica en el flush
+    # Lo mismo con el estado: sin esto, un texto libre (que no lo fija) no publicaba su envio y
+    # salia a los 45 minutos, con el barrido de `reencolar_pendientes`.
+    mensaje.estado = mensaje.estado or EstadoMensaje.ENCOLADO
     db.add(mensaje)
     if mensaje.estado == EstadoMensaje.ENCOLADO:
         # El envio sale cuando la transaccion se confirma (outbox), nunca antes.

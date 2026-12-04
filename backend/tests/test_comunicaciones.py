@@ -348,6 +348,38 @@ async def test_envio_se_encola_despues_del_commit(client: AsyncClient, headers, 
     assert await tareas.de(service.TAREA_ENVIO) == [(resp.json()["id"],)]
 
 
+async def test_un_texto_libre_sale_sin_esperar_al_barrido(client: AsyncClient, db, headers, tareas):
+    """El texto se creaba sin estado (el valor por defecto llega al guardarlo) y `_encolar` no
+    publicaba su envio: salia a los 45 minutos, con `reencolar_pendientes`. Visto en el entorno
+    de pruebas de 360dialog el 2026-12-04."""
+    await db.run_sync(
+        service.procesar_evento_whatsapp,
+        _evento(messages=[{"from": "573001112233", "id": "w1", "text": {"body": "hola"}}]),
+    )
+    await db.commit()
+    tareas.enviadas.clear()  # la respuesta del bot a ese "hola" la mira la prueba siguiente
+    resp = await client.post(
+        "/api/v1/comunicaciones/mensajes/texto",
+        json={"telefono": TEL, "texto": "Ya vamos en camino"},
+        headers=headers,
+    )
+    assert resp.status_code == 202, resp.text
+    assert (resp.json()["id"],) in await tareas.de(service.TAREA_ENVIO)
+
+
+@pytest.mark.obligacion("6.11-01")
+async def test_la_respuesta_del_bot_sale_sin_esperar_al_barrido(db, tareas):
+    evento = _evento(
+        messages=[
+            {"from": "573001112233", "id": "wamid.b", "type": "text", "text": {"body": "Hola"}}
+        ]
+    )
+    await db.run_sync(service.procesar_evento_whatsapp, evento)
+    respuestas = (await db.scalars(select(Mensaje).where(Mensaje.direccion == "saliente"))).all()
+    assert respuestas, "el bot no respondio"
+    assert await tareas.de(service.TAREA_ENVIO) == [(str(m.id),) for m in respuestas]
+
+
 async def test_procesar_envio_exitoso(client: AsyncClient, db, headers):
     await _plantilla_aprobada(client, headers)
     mensaje_id = UUID((await _enviar(client, headers)).json()["id"])
