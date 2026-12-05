@@ -105,6 +105,41 @@ afterEach(() => {
 })
 
 describe('inicio del portal', () => {
+  it('con la afiliación por aprobar dice que está en revisión, sin plan, agenda ni orientación', obligacion('6.12-01', 'la aprobación de Comercial antes de activar'), async () => {
+    // Respuesta 52 de TIMU (unidad 66): sin contrato todavía, el plan daba «No pudimos cargar tu plan».
+    server.use(
+      http.get(`${API}/portal/mi-familia`, () =>
+        HttpResponse.json({ ...FAMILIA_CON_BAJA, estado: 'prospecto', por_aprobar_desde: '2026-12-05T14:00:00Z' }),
+      ),
+      http.get(`${API}/portal/plan`, () => HttpResponse.json({ detail: 'La familia no tiene un plan vigente' }, { status: 404 })),
+    )
+    renderizar(<PortalInicio />)
+    expect(await screen.findByRole('heading', { name: 'Tu afiliación está en revisión' })).toBeInTheDocument()
+    expect(screen.getByText(/Comercial revisa tu afiliación/)).toBeInTheDocument()
+    expect(screen.queryByText('No pudimos cargar tu plan.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /hablar con un veterinario/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /agendar/i })).not.toBeInTheDocument()
+    // Sin plan, sus peludos no están «al día» de nada.
+    expect(await screen.findByRole('link', { name: /luna/i })).not.toHaveTextContent('Al día')
+  })
+
+  it('con la afiliación rechazada dice por qué', async () => {
+    server.use(
+      http.get(`${API}/portal/mi-familia`, () =>
+        HttpResponse.json({
+          ...FAMILIA_CON_BAJA,
+          estado: 'cancelada',
+          dada_de_baja_en: '2026-12-05T15:00:00Z',
+          motivo_baja: 'Afiliación rechazada: La dirección queda fuera de cobertura',
+        }),
+      ),
+      http.get(`${API}/portal/plan`, () => HttpResponse.json({ detail: 'La familia no tiene un plan vigente' }, { status: 404 })),
+    )
+    renderizar(<PortalInicio />)
+    expect(await screen.findByRole('heading', { name: 'Tu afiliación no fue aprobada' })).toBeInTheDocument()
+    expect(screen.getByText(/La dirección queda fuera de cobertura/)).toBeInTheDocument()
+  })
+
   it('al día no avisa nada vencido ni pinta acción verde sin nada que pagar', async () => {
     server.use(
       http.get(`${API}/portal/plan`, () => HttpResponse.json(PLAN)),

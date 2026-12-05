@@ -957,6 +957,13 @@
     grid-template-areas: "hola hola" "linea plan" "linea peludos" "linea .";
     grid-template-rows: auto auto auto 1fr;
   }
+  /* La afiliación en línea por aprobar o rechazada (unidad 66): sin plan ni línea, el aviso y los
+     peludos van en la columna de lectura, debajo del saludo. */
+  .portal-inicio[data-sin-plan] {
+    grid-template-columns: minmax(0, 640px);
+    grid-template-areas: "hola" "plan" "peludos";
+    grid-template-rows: auto;
+  }
 }
 
 /* Los peludos: cada uno abre su ficha y dice lo que tiene vencido. */

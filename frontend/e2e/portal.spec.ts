@@ -82,3 +82,23 @@ test.describe('portal de la familia', () => {
     await expect(linea.getByText(/Cuota 1/)).toBeHidden()
   })
 })
+
+// Unidad 66 (respuesta 52 de TIMU): con la afiliación en línea por aprobar no hay plan ni línea, y el
+// aviso iba a la columna del lado, con un hueco a la izquierda (visto en las capturas del 2026-12-05).
+test.describe('a 1440 px, con la afiliación por aprobar', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('el aviso ocupa la columna de lectura, debajo del saludo', async ({ page }) => {
+    await comoFamilia(page)
+    await page.route('**/api/v1/portal/mi-familia', (ruta) =>
+      ruta.fulfill({ json: { ...FAMILIA, estado: 'prospecto', por_aprobar_desde: '2026-12-05T14:00:00Z' } }),
+    )
+    await page.route('**/api/v1/portal/plan', (ruta) => ruta.fulfill({ status: 404, json: { detail: 'Sin plan' } }))
+    await page.goto('/portal')
+    const aviso = page.getByRole('heading', { name: 'Tu afiliación está en revisión' })
+    await expect(aviso).toBeVisible()
+    const hola = (await page.getByRole('heading', { name: /Hola/ }).boundingBox())!
+    const caja = (await aviso.boundingBox())!
+    expect(Math.abs(caja.x - hola.x)).toBeLessThan(2)
+  })
+})
