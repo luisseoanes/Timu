@@ -91,14 +91,14 @@ function Formulario({ token, registro }: { token: string; registro: RegistroRead
   const [fotos, setFotos] = useState<Map<number, File>>(new Map())
   const [final, setFinal] = useState<{ mensaje: string; fotosFallaron?: boolean } | null>(null)
 
-  async function terminar(nombres: Map<number, string>) {
+  async function terminar(nombres: Map<number, string>, mensaje: string) {
     olvidarToken()
     const porNombre = new Map<string, File>()
     fotos.forEach((foto, posicion) => porNombre.set((nombres.get(posicion) ?? '').toLowerCase(), foto))
     try {
       await subirFotos(porNombre)
     } catch {
-      setFinal({ mensaje: 'Tu afiliación quedó activa.', fotosFallaron: true })
+      setFinal({ mensaje, fotosFallaron: true })
       return
     }
     window.location.assign('/portal')
@@ -140,8 +140,10 @@ function Formulario({ token, registro }: { token: string; registro: RegistroRead
       },
       {
         onSuccess: (r) => {
-          if (r.estado === 'completada') {
-            void terminar(new Map(peludos.map((p) => [p.posicion, p.nombre])))
+          // Respuesta 52 de TIMU (unidad 66): la afiliación queda por aprobar con el portal ya
+          // abierto, que dice que está en revisión; las fotos se suben igual.
+          if (r.estado === 'completada' || r.estado === 'por_aprobar') {
+            void terminar(new Map(peludos.map((p) => [p.posicion, p.nombre])), r.mensaje)
           } else {
             olvidarToken()
             setFinal({ mensaje: r.mensaje })
@@ -153,7 +155,7 @@ function Formulario({ token, registro }: { token: string; registro: RegistroRead
 
   if (final) {
     return (
-      <PaginaRegistro titulo={final.fotosFallaron ? 'Te damos la bienvenida a la manada TIMU' : 'Recibimos tus datos'} registro={registro}>
+      <PaginaRegistro titulo="Recibimos tus datos" registro={registro}>
         <p className="aviso-ok" role="status">
           <Icono nombre="check" size={16} /> {final.mensaje}
         </p>
@@ -414,7 +416,7 @@ function Formulario({ token, registro }: { token: string; registro: RegistroRead
           </p>
         )}
         <button className="btn btn-primario btn-bloque btn-grande" type="submit" disabled={enviando}>
-          {enviando ? 'Activando tu afiliación…' : 'Activar mi afiliación'}
+          {enviando ? 'Enviando tus datos…' : 'Enviar mis datos'}
         </button>
       </form>
     </PaginaRegistro>

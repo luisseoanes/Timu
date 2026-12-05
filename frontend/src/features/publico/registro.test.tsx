@@ -473,7 +473,7 @@ describe('Formulario posterior al pago', () => {
     // El botón propio dice el archivo elegido y pasa a «Cambiar foto».
     expect(screen.getByText('luna.jpg')).toBeInTheDocument()
     expect(screen.getAllByText('Cambiar foto')).toHaveLength(1)
-    await user.click(screen.getByRole('button', { name: 'Activar mi afiliación' }))
+    await user.click(screen.getByRole('button', { name: 'Enviar mis datos' }))
 
     await waitFor(() => expect(asignar).toHaveBeenCalledWith('/portal'))
     expect(fotos).toEqual(['m1'])
@@ -498,6 +498,53 @@ describe('Formulario posterior al pago', () => {
     expect(window.sessionStorage.getItem('timu-registro')).toBeNull()
   })
 
+  it('queda por aprobar: sube las fotos y abre el portal, que dice que está en revisión', obligacion('6.12-01', 'la aprobación de Comercial antes de activar'), async () => {
+    // Respuesta 52 de TIMU (unidad 66): Comercial aprueba la afiliación antes de activarla; el
+    // botón ya no promete activarla.
+    consulta()
+    const fotos: string[] = []
+    server.use(
+      http.post(`${REGISTRO}/completar`, () =>
+        HttpResponse.json({ estado: 'por_aprobar', mensaje: 'Recibimos tu pago y tus datos. Comercial revisa tu afiliación.' }),
+      ),
+      http.get(`${API}/portal/mi-familia`, () => HttpResponse.json({ mascotas: [{ id: 'm1', nombre: 'Lunita' }] })),
+      http.put(`${API}/portal/mascotas/:id/foto`, ({ params }) => {
+        fotos.push(String(params.id))
+        return HttpResponse.json({})
+      }),
+    )
+    const user = userEvent.setup()
+    abrir()
+    await screen.findByLabelText('Nombre completo')
+    await llenar(user)
+    const [fotoLuna] = screen.getAllByLabelText('Foto (opcional)')
+    await user.upload(fotoLuna!, new File(['foto'], 'luna.jpg', { type: 'image/jpeg' }))
+    expect(screen.queryByRole('button', { name: /activar/i })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Enviar mis datos' }))
+    await waitFor(() => expect(asignar).toHaveBeenCalledWith('/portal'))
+    expect(fotos).toEqual(['m1'])
+  })
+
+  it('por aprobar, si las fotos fallan dice lo que dijo el backend, no que quedó activa', async () => {
+    consulta()
+    server.use(
+      http.post(`${REGISTRO}/completar`, () =>
+        HttpResponse.json({ estado: 'por_aprobar', mensaje: 'Comercial revisa tu afiliación.' }),
+      ),
+      http.get(`${API}/portal/mi-familia`, () => HttpResponse.json({ detail: 'caído' }, { status: 500 })),
+    )
+    const user = userEvent.setup()
+    abrir()
+    await screen.findByLabelText('Nombre completo')
+    await llenar(user)
+    const [fotoLuna] = screen.getAllByLabelText('Foto (opcional)')
+    await user.upload(fotoLuna!, new File(['foto'], 'luna.jpg', { type: 'image/jpeg' }))
+    await user.click(screen.getByRole('button', { name: 'Enviar mis datos' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Comercial revisa tu afiliación.')
+    expect(screen.queryByText(/quedó activa/)).not.toBeInTheDocument()
+    expect(asignar).not.toHaveBeenCalled()
+  })
+
   it('si el equipo debe revisarlo, lo dice y no abre el portal', async () => {
     consulta()
     server.use(
@@ -509,7 +556,7 @@ describe('Formulario posterior al pago', () => {
     abrir()
     await screen.findByLabelText('Nombre completo')
     await llenar(user)
-    await user.click(screen.getByRole('button', { name: 'Activar mi afiliación' }))
+    await user.click(screen.getByRole('button', { name: 'Enviar mis datos' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Nuestro equipo revisa tu afiliacion')
     expect(asignar).not.toHaveBeenCalled()
   })
@@ -520,7 +567,7 @@ describe('Formulario posterior al pago', () => {
     abrir()
     await screen.findByLabelText('Nombre completo')
     await llenar(user, 'otra-clave-9')
-    await user.click(screen.getByRole('button', { name: 'Activar mi afiliación' }))
+    await user.click(screen.getByRole('button', { name: 'Enviar mis datos' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Las contraseñas no coinciden')
   })
 
