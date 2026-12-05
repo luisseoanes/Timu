@@ -173,7 +173,9 @@ export function tituloDe(registro: RegistroRead): string {
   if (registro.estado === 'pendiente_pago') return 'Tu pago no se aprobó'
   if (registro.estado === 'cancelada') return 'Este registro se cerró'
   if (registro.estado === 'completada') return 'Tu afiliación ya está activa'
-  return 'Estamos revisando tu afiliación'
+  // Unidad 66: Comercial aprueba cada afiliación en línea antes de activarla.
+  if (registro.estado === 'rechazada') return 'Tu afiliación no fue aprobada'
+  return 'Tu afiliación está en revisión'
 }
 
 /** El pago sigue en la pasarela: ni confirmado ni rechazado. */

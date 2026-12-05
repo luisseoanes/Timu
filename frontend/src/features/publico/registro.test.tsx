@@ -405,6 +405,37 @@ describe('Regreso de la pasarela', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Se cerró porque no recibimos el pago'))
     expect(screen.queryByText(/Recibimos tu pago/)).not.toBeInTheDocument()
   })
+
+  it('por aprobar dice que está en revisión, sin prometer un WhatsApp', obligacion('6.12-01', 'la aprobación de Comercial antes de activar'), async () => {
+    window.sessionStorage.setItem('timu-registro', TOKEN)
+    consulta({ ...REGISTRO_PAGADO, estado: 'por_aprobar' })
+    abrir()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tu afiliación está en revisión' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Recibimos tu pago y tus datos. Nuestro equipo revisa tu afiliación y, al aprobarla, queda activa en tu portal.',
+    )
+    expect(screen.queryByText(/te escribe pronto/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a tu portal' })).toHaveAttribute('href', '/login')
+  })
+
+  it('con los datos por revisar no ofrece un portal que aún no existe', async () => {
+    window.sessionStorage.setItem('timu-registro', TOKEN)
+    consulta({ ...REGISTRO_PAGADO, estado: 'error' })
+    abrir()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tu afiliación está en revisión' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Recibimos tu pago. Nuestro equipo tiene que revisar tus datos')
+    expect(screen.queryByRole('link', { name: /portal|ingreso/ })).not.toBeInTheDocument()
+  })
+
+  it('rechazada dice que no se aprobó, sin decir que se está revisando', obligacion('6.12-01', 'la aprobación de Comercial antes de activar'), async () => {
+    window.sessionStorage.setItem('timu-registro', TOKEN)
+    consulta({ ...REGISTRO_PAGADO, estado: 'rechazada' })
+    abrir()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tu afiliación no fue aprobada' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Nuestro equipo revisó tu afiliación y no la aprobó.')
+    expect(screen.queryByText(/revisando|te escribe pronto/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /portal|ingreso/ })).not.toBeInTheDocument()
+  })
 })
 
 describe('Formulario posterior al pago', () => {

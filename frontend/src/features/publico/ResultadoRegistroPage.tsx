@@ -173,10 +173,40 @@ export function EstadoRegistro({
       </>
     )
   }
+  // Unidad 66: lo dice como el portal (`sinActivar.ts`), sin prometer un WhatsApp que depende de una
+  // plantilla. El motivo del rechazo puede nombrar a la familia: esta página es pública y no lo muestra.
+  if (registro.estado === 'rechazada') {
+    return (
+      <>
+        <p className="registro-nota" role="status">
+          Nuestro equipo revisó tu afiliación y no la aprobó.
+        </p>
+        <Contacto texto="Si tienes dudas, escríbenos por WhatsApp" />
+      </>
+    )
+  }
+  if (registro.estado === 'por_aprobar') {
+    return (
+      <>
+        <p className="aviso-ok" role="status">
+          <Icono nombre="check" size={16} /> Recibimos tu pago y tus datos. Nuestro equipo revisa tu afiliación y, al
+          aprobarla, queda activa en tu portal.
+        </p>
+        <Link to="/login" className="btn btn-primario btn-bloque btn-grande">
+          Ir a tu portal
+        </Link>
+      </>
+    )
+  }
+  // `error`: el pago llegó, pero los datos no cuadran con la ficha y el equipo tiene una tarea para
+  // revisarlos. Aún no hay portal.
   return (
-    <p className="aviso-ok" role="status">
-      <Icono nombre="check" size={16} /> Recibimos tu pago. Nuestro equipo revisa tu afiliación y te escribe pronto por
-      WhatsApp.
-    </p>
+    <>
+      <p className="aviso-ok" role="status">
+        <Icono nombre="check" size={16} /> Recibimos tu pago. Nuestro equipo tiene que revisar tus datos para terminar tu
+        afiliación.
+      </p>
+      <Contacto texto="Si tienes dudas, escríbenos por WhatsApp" />
+    </>
   )
 }
