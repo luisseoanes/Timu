@@ -126,7 +126,7 @@ entrega antes de la validación de staging. Una unidad que resulte grande al abr
 | --- | --- | --- |
 | Respuestas 2 y 4 (el recordatorio antes de vencer y las tareas de cobro) y los días de los avisos de mora | TIMU | Los valores de 17, 22, 23 y 24; no impide construirlas |
 | Pregunta 64 (enviada el 2026-12-04; TIMU respondió las demás de la 59 a la 65 ese día): el horario de respuesta ante una caída | TIMU | El valor de 56 |
-| Preguntas 66 a 70 (preparadas el 2026-12-05, sin enviar): si el sábado es hábil, dónde quedan las urgencias con un solo número, qué celular se revisó, «las mismas políticas» del familiar que retoma el plan, y la zona céntrica de Copacabana y cómo se atiende sin domicilio | TIMU | Los valores de 64b, 63f-3, 60 y 70 |
+| Pregunta 66 (preparada el 2026-12-05, sin enviar): «las mismas políticas» del familiar que retoma el plan del titular que falleció | TIMU | El valor de 60 |
 | Respuestas 6 y 7 (renovación), 8 y 9 (plan grupal, retiro) | TIMU | Los valores de 20 y 21; 6.3 sigue «Por decidir» por la 8 |
 | Qué incluye cada proceso del [alcance adicional](../alcance-adicional.md) (toda la parte III entra, respuesta 57) | TIMU | Sus unidades |
 | Respuestas 11 a 18 (cupos, carencia, aliadas) | TIMU | Los valores de 13, 15 y 16; la 14 decide si la clínica pide desde su espacio |

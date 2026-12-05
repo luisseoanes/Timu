@@ -75,12 +75,12 @@ suyos o amplía los que ya están.
      «Fallecido» puede ser **de la mascota o del afiliado** (55): qué pasa con el contrato cuando muere
      el titular se le pregunta (62), y Cancelado y Retirado se distinguen como se suponía (unidad 60).
    - **Respuestas de TIMU del 2026-12-04, 59 a 62** ([lo que respondió](respuestas-de-timu.md#las-respuestas-59-a-65-recibidas-el-2026-12-04)):
-     las 24 horas hábiles se cuentan en días hábiles (59: lo provisional; si el sábado es hábil, la
-     pregunta 66). **La congelada sí recibe los recordatorios** (60), aunque no puede programar: se
+     las 24 horas hábiles se cuentan en días hábiles (59: lo provisional; el sábado no lo es, como dijo
+     la 48). **La congelada sí recibe los recordatorios** (60), aunque no puede programar: se
      descarta cortarlos, que no se había construido, y la 64a se queda sin esa parte. Y **si fallece el
      titular el plan se cancela**, y un familiar puede retomarlo dentro de 30 días calendario con un
      contrato nuevo (62). **Decidido con el usuario el 2026-12-05** (unidad 60, provisional hasta la
-     69): la cancelación lleva el motivo «fallecimiento del titular», y el familiar lo retoma en la
+     66): la cancelación lleva el motivo «fallecimiento del titular», y el familiar lo retoma en la
      misma familia, con titular y contrato nuevos, conservando los peludos, su historia, el plan y el
      precio, sin carencia y con la aprobación de Comercial (66); lo que se debía queda en el contrato
      cancelado.
@@ -374,7 +374,7 @@ suyos o amplía los que ya están.
       2026-12-05**: unidad 70, después de la 64. Un modo de atención por municipio que edita
       Administración (a domicilio, solo programada en la zona céntrica, o sin domicilio); la respuesta
       de cobertura niega el domicilio donde no hay personal, Copacabana avisa a quien agenda (la zona
-      céntrica la juzga él, hasta la pregunta 70), y el registro y el portal lo dicen de frente. El
+      céntrica la juzga él; no se le pregunta a TIMU), y el registro y el portal lo dicen de frente. El
       reembolso sigue siendo AD-01.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
@@ -450,7 +450,7 @@ suyos o amplía los que ya están.
       una familia; lo de una familia lo atiende el equipo desde la app hasta el menú del afiliado (unidad
       36), y ese menú es el que invita a la congelada a ponerse al día (60). El bot responde por el número
       por el que llegó el mensaje, y la copia de la app lo calla en ese número. Las urgencias siguen en
-      el de Comercial hasta la pregunta 67; si el celular revisado es el de Atención, la 68. **Y los
+      el de Comercial (la 54); de qué celular son las revisiones lo pide el documento de los pasos. **Y los
       archivos (63e)**: imagen, audio, video y PDF de hasta 16 MB, comprobados por sus bytes; los ve el
       equipo que ve la conversación, no el portal; siguen a su mensaje y se borran al anonimizar la
       familia, y los de un interesado que no se afilia, 6 meses después del último mensaje de su
