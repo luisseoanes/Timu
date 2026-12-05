@@ -493,7 +493,15 @@ def agenda_diaria(db: Session, dia: date | None = None) -> dict[str, int]:
             Mascota.activa.is_(True),
             Familia.dada_de_baja_en.is_(None),
         )
-        .order_by(EventoPreventivo.fecha_programada)
+        # A igual fecha, en el orden de los peludos de la familia: solo por fecha, dos peludos con
+        # un preventivo el mismo dia salian en cualquier orden, y el mensaje decia unas veces
+        # «Luna y Toby» y otras «Toby y Luna» (lo vio el CI del 2026-12-05).
+        .order_by(
+            EventoPreventivo.fecha_programada,
+            Mascota.created_at,
+            Mascota.id,
+            EventoPreventivo.id,
+        )
     ).all()
     por_familia: dict[UUID, tuple[Familia, list[tuple[EventoPreventivo, Mascota, str]]]] = {}
     for evento, mascota, familia in filas:
