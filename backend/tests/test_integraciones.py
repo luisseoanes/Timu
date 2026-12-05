@@ -693,6 +693,16 @@ def test_un_archivo_que_360dialog_rechaza_no_se_reintenta(wa, red):
     with pytest.raises(whatsapp.ErrorWhatsApp) as e:
         wa.descargar_archivo("m1", limite=100)
     assert not e.value.temporal
+    # Lo que ve el equipo en el mensaje: en palabras, no la respuesta de 360dialog.
+    assert e.value.para_mostrar == "360dialog no entregó el archivo"
+
+
+def test_sin_clave_del_numero_no_se_pide_el_archivo(monkeypatch, red):
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    with pytest.raises(whatsapp.ErrorWhatsApp) as e:
+        whatsapp.WhatsAppClient(LineaWhatsApp.COMERCIAL).descargar_archivo("m1", limite=100)
+    assert e.value.para_mostrar == "el número no está conectado a 360dialog"
+    assert red.peticiones == []
 
 
 def test_un_archivo_que_pasa_del_limite_no_se_guarda(wa, red):
@@ -702,11 +712,13 @@ def test_un_archivo_que_pasa_del_limite_no_se_guarda(wa, red):
         wa.descargar_archivo("m1", limite=100)
     assert len(red.peticiones) == 1
     red.responde(
-        httpx.Response(200, json={"url": _LOOKASIDE}), httpx.Response(200, content=b"x" * 101)
+        httpx.Response(200, json={"url": _LOOKASIDE}),
+        httpx.Response(200, content=b"x" * (2 * 1024 * 1024 + 1)),
     )
     with pytest.raises(whatsapp.ErrorWhatsApp, match="supera") as e:
-        wa.descargar_archivo("m1", limite=100)
+        wa.descargar_archivo("m1", limite=2 * 1024 * 1024)
     assert not e.value.temporal
+    assert e.value.para_mostrar == "pasa de 2 MB"
 
 
 def test_descargar_un_archivo_con_la_red_caida_se_reintenta(wa, red):

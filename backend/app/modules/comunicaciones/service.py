@@ -670,7 +670,8 @@ def guardar_archivo(db: Session, mensaje_id: UUID, media_id: str, tipo: str) -> 
     except ErrorWhatsApp as e:
         if e.temporal:
             return "reintentar"
-        archivo_sin_guardar(db, mensaje_id, str(e))
+        logger.warning("Archivo de WhatsApp sin guardar", mensaje_id=str(mensaje_id), error=str(e))
+        archivo_sin_guardar(db, mensaje_id, e.para_mostrar or "360dialog no entregó el archivo")
         return "descartado"
     tipo_real = archivos.tipo_de_medio(contenido, tipo)
     if tipo_real is None:

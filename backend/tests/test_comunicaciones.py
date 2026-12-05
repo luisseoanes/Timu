@@ -865,9 +865,12 @@ async def test_un_rechazo_de_360dialog_no_se_reintenta_y_un_fallo_de_red_si(
     monkeypatch.setattr(service, "WhatsAppClient", rechazo)
     estado = await db.run_sync(service.guardar_archivo, UUID(mensaje_id), media_id, tipo)
     assert estado == "descartado"
+    # En palabras para el equipo, no el texto interno del error (visto en las capturas del
+    # 2026-12-05: «El numero no tiene clave de 360dialog»).
+    mensaje = await db.get(Mensaje, UUID(mensaje_id))
+    assert mensaje.error == "El archivo no se guardó: 360dialog no entregó el archivo"
     caida = ArchivosFalsos(error=ErrorWhatsApp("Error de red", temporal=True))
     monkeypatch.setattr(service, "WhatsAppClient", caida)
-    mensaje = await db.get(Mensaje, UUID(mensaje_id))
     mensaje.error = None
     estado = await db.run_sync(service.guardar_archivo, UUID(mensaje_id), media_id, tipo)
     assert estado == "reintentar"

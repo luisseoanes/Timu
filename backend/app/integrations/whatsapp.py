@@ -30,12 +30,21 @@ _USUARIO_WEBHOOK = "timu"
 
 class ErrorWhatsApp(Exception):
     """`temporal` indica si vale la pena reintentar (red, 429, 5xx). `sin_saldo`, que 360dialog
-    no envia por falta de pago: a cero detiene todo lo que sale hasta que se recarga."""
+    no envia por falta de pago: a cero detiene todo lo que sale hasta que se recarga.
+    `para_mostrar`, lo que ve el equipo, en palabras (el mensaje es tecnico y va al registro)."""
 
-    def __init__(self, mensaje: str, *, temporal: bool, sin_saldo: bool = False) -> None:
+    def __init__(
+        self,
+        mensaje: str,
+        *,
+        temporal: bool,
+        sin_saldo: bool = False,
+        para_mostrar: str | None = None,
+    ) -> None:
         super().__init__(mensaje)
         self.temporal = temporal
         self.sin_saldo = sin_saldo
+        self.para_mostrar = para_mostrar
 
 
 # Las dos senales de pago que documenta 360dialog: el error 131042 de Meta («Business eligibility
@@ -205,11 +214,25 @@ class WhatsAppClient:
         Meta (lookaside.fbsbx.com), que se pide a 360dialog cambiando ese dominio por el suyo y
         con la clave del numero; vale 5 minutos, asi que se descarga enseguida. Un rechazo no es
         temporal: 360dialog bloquea el numero una hora tras cinco fallos en una hora."""
+        no_entregado = "360dialog no entregó el archivo"
+        demasiado = f"pasa de {limite // (1024 * 1024)} MB"
         if not self.configurado:
-            raise ErrorWhatsApp("El numero no tiene clave de 360dialog", temporal=False)
-        datos = self._llamar(f"/{media_id}", metodo="GET").json()
+            raise ErrorWhatsApp(
+                "El numero no tiene clave de 360dialog",
+                temporal=False,
+                para_mostrar="el número no está conectado a 360dialog",
+            )
+        try:
+            datos = self._llamar(f"/{media_id}", metodo="GET").json()
+        except ErrorWhatsApp as e:
+            e.para_mostrar = None if e.temporal else no_entregado
+            raise
         if int(datos.get("file_size") or 0) > limite:
-            raise ErrorWhatsApp(f"El archivo supera el maximo de {limite} bytes", temporal=False)
+            raise ErrorWhatsApp(
+                f"El archivo supera el maximo de {limite} bytes",
+                temporal=False,
+                para_mostrar=demasiado,
+            )
         meta = urlsplit(str(datos["url"]))
         raiz = urlsplit(self._raiz)
         url = urlunsplit((raiz.scheme, raiz.netloc, meta.path, meta.query, ""))
@@ -223,14 +246,18 @@ class WhatsAppClient:
                     raise ErrorWhatsApp(f"360dialog respondio {resp.status_code}", temporal=True)
                 if resp.status_code >= 400:
                     raise ErrorWhatsApp(
-                        f"360dialog rechazo la descarga ({resp.status_code})", temporal=False
+                        f"360dialog rechazo la descarga ({resp.status_code})",
+                        temporal=False,
+                        para_mostrar=no_entregado,
                     )
                 contenido = bytearray()
                 for trozo in resp.iter_bytes():
                     contenido.extend(trozo)
                     if len(contenido) > limite:
                         raise ErrorWhatsApp(
-                            f"El archivo supera el maximo de {limite} bytes", temporal=False
+                            f"El archivo supera el maximo de {limite} bytes",
+                            temporal=False,
+                            para_mostrar=demasiado,
                         )
         except httpx.TransportError as e:
             raise ErrorWhatsApp(f"Error de red: {e}", temporal=True) from e
