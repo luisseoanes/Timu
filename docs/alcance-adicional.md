@@ -49,7 +49,7 @@ Conviene hacerlas una vez y antes: varias cosas del documento de requerimientos 
 | Base | Qué es | Quién más la necesita |
 | --- | --- | --- |
 | B1 | **Precio por servicio y por plan** | El valor en la confirmación de una cita (6.5-13) y el valor de un pendiente (6.6-03) |
-| B2 | **Calendario de días hábiles con los festivos de Colombia** | La espera al reactivar (6.2-06, 6.23-08), confirmada por TIMU el 2026-12-04: va con la unidad 64b |
+| B2 | **Calendario de días hábiles con los festivos de Colombia** | La espera al reactivar (6.2-06, 6.23-08), confirmada por TIMU el 2026-12-04. **Hecho el 2026-12-05** (unidad 64b): `app/core/calendario.py` calcula los festivos de cualquier año con la Ley 51 de 1983 y la Ley 2578 de 2026 (la Virgen de Chiquinquirá, desde 2026); solo se toca si cambia la ley |
 | B3 | **Los perfiles de la organización real** | 12-07 y 12-09, y todo lo que asigna trabajo |
 | B4 | **Documentos y soportes de un trámite** | Los adjuntos de hoy son de la historia clínica y de la familia |
 | B5 | **Pagos que no son de una cuota** (efectivo en ruta, abonos, saldos) | Hoy un pago se aplica a cuotas de un contrato (`aplicar_pago`, `cartera/service.py`) |
