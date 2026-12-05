@@ -36,6 +36,7 @@ PLANTILLAS = {
     "activar_cuenta": 2,
     "recuperar_clave": 2,
     "completar_afiliacion": 2,
+    "afiliacion_rechazada": 2,
 }
 
 

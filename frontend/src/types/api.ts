@@ -72,6 +72,7 @@ export interface FamiliaRead {
   origen: string
   dada_de_baja_en: string | null
   motivo_baja: string | null
+  por_aprobar_desde?: string | null
   usuario_portal_id: string | null
   mascotas?: MascotaRead[]
   contactos?: ContactoRead[]
@@ -1474,7 +1475,7 @@ export interface RegistroRead {
 }
 
 export interface ResultadoRegistro {
-  estado: 'completada' | 'revision'
+  estado: 'completada' | 'por_aprobar' | 'revision'
   mensaje: string
 }
 
@@ -1531,6 +1532,8 @@ export interface SolicitudAfiliacionRead {
   aceptacion: Record<string, unknown>
   completada_en: string | null
   error: string | null
+  decidida_en?: string | null
+  rechazo_motivo?: string | null
   created_at: string
 }
 

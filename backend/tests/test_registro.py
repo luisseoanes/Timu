@@ -26,7 +26,7 @@ from app.modules.preventivos.models import EventoPreventivo
 from app.modules.tareas.models import Tarea
 from scripts import seed
 from tests import fabricas
-from tests.conftest import login
+from tests.conftest import crear_usuario, login
 from tests.test_cartera import _evento
 
 pytestmark = pytest.mark.integration
@@ -227,15 +227,72 @@ async def test_el_pago_deja_el_registro_pagado_y_envia_el_enlace(client: AsyncCl
     assert otra.json()["estado"] == "pagada"
 
 
-@pytest.mark.obligacion("6.12-02", "6.12-03", "6.12-04", "6.12-05", "6.12-07", "9-02", "I-28")
-async def test_el_formulario_crea_la_familia_la_afiliacion_y_abre_la_sesion(
-    client: AsyncClient, db, timu, almacenamiento
+async def _comercial(client, db) -> dict[str, str]:
+    await crear_usuario(db, "ventas@timu.co", Rol.COMERCIAL)
+    return await login(client, "ventas@timu.co")
+
+
+async def _por_aprobar(db) -> SolicitudAfiliacion:
+    return await db.scalar(
+        select(SolicitudAfiliacion).where(SolicitudAfiliacion.estado == "por_aprobar")
+    )
+
+
+async def _aprobar(client, db) -> None:
+    """Respuesta 52 de TIMU: Comercial aprueba la afiliacion antes de activarla."""
+    solicitud_id = (await _por_aprobar(db)).id
+    h = await _comercial(client, db)
+    resp = await client.post(f"/api/v1/afiliaciones/{solicitud_id}/aprobacion", headers=h)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["estado"] == "completada"
+
+
+@pytest.mark.obligacion("6.12-01", parte="la aprobación de Comercial antes de activar")
+async def test_el_formulario_deja_la_afiliacion_por_aprobar_con_el_portal_abierto(
+    client: AsyncClient, db, timu
 ):
+    """Respuesta 52 de TIMU (2026-12-04): cada afiliacion nueva la revisa y la aprueba
+    Comercial antes de activarla. Decidido con el usuario el 2026-12-05: la ficha y el portal se
+    crean (6.12 pide el perfil automatico), pero el contrato, la cuota, el calendario preventivo y
+    la bienvenida esperan a la aprobacion, y Comercial recibe una tarea."""
     datos = await _iniciar_y_pagar(client, db, timu)
     resp = await client.post(f"{API}/completar", json=_formulario(datos["token"]))
     assert resp.status_code == 200, resp.text
-    assert resp.json()["estado"] == "completada"
-    assert "timu_sesion" in resp.cookies or settings.COOKIE_NAME in resp.cookies
+    assert resp.json()["estado"] == "por_aprobar"
+    assert "Comercial" in resp.json()["mensaje"]
+    assert settings.COOKIE_NAME in resp.cookies
+
+    familia = await db.scalar(select(Familia).where(Familia.documento == "52111222"))
+    assert familia.estado == "prospecto" and familia.por_aprobar_desde is not None
+    assert await db.scalar(select(Contrato).where(Contrato.familia_id == familia.id)) is None
+    plantillas = set(
+        await db.scalars(select(Mensaje.plantilla).where(Mensaje.familia_id == familia.id))
+    )
+    assert "bienvenida" not in plantillas
+    tarea = await db.scalar(select(Tarea).where(Tarea.titulo.startswith("Aprobar la afiliación")))
+    assert (tarea.area, tarea.prioridad, tarea.familia_id) == ("comercial", "alta", familia.id)
+    # El portal ve que la afiliacion esta en revision.
+    mia = await client.get("/api/v1/portal/mi-familia")
+    assert mia.json()["por_aprobar_desde"] is not None
+    # El formulario no se repite.
+    otra_vez = await client.post(f"{API}/completar", json=_formulario(datos["token"]))
+    assert otra_vez.json()["estado"] == "por_aprobar"
+
+
+@pytest.mark.obligacion("6.12-02", "6.12-03", "6.12-04", "6.12-05", "6.12-07", "9-02", "I-28")
+async def test_al_aprobarla_comercial_se_crea_la_afiliacion_desde_ese_dia(
+    client: AsyncClient, db, timu, almacenamiento, monkeypatch
+):
+    """La cobertura, el periodo pagado y la renovacion cuentan desde la aprobacion (decidido con
+    el usuario el 2026-12-05): la familia no pierde los dias que tarda la revision."""
+    from app.modules.afiliaciones import service as afiliaciones
+
+    datos = await _iniciar_y_pagar(client, db, timu)
+    resp = await client.post(f"{API}/completar", json=_formulario(datos["token"]))
+    assert resp.json()["estado"] == "por_aprobar", resp.text
+    dia_de_la_aprobacion = hoy() + timedelta(days=2)
+    monkeypatch.setattr(afiliaciones, "hoy", lambda: dia_de_la_aprobacion)
+    await _aprobar(client, db)
 
     familia = await db.scalar(select(Familia).where(Familia.documento == "52111222"))
     await db.refresh(familia, ["mascotas"])
@@ -244,6 +301,9 @@ async def test_el_formulario_crea_la_familia_la_afiliacion_y_abre_la_sesion(
         "El Poblado",
         "Torre 2 apto 501",
     )
+    assert familia.por_aprobar_desde is None
+    tarea = await db.scalar(select(Tarea).where(Tarea.titulo.startswith("Aprobar la afiliación")))
+    assert tarea.estado == "cerrada"
     # El nombre se corrige en el formulario; la especie no se cambia.
     assert sorted((m.nombre, m.especie) for m in familia.mascotas) == [
         ("Lunita", "felino"),
@@ -257,6 +317,7 @@ async def test_el_formulario_crea_la_familia_la_afiliacion_y_abre_la_sesion(
     assert contactos == 1
     contrato = await db.scalar(select(Contrato).where(Contrato.familia_id == familia.id))
     assert contrato.valor_periodo == Decimal("91500.00")
+    assert contrato.fecha_inicio == dia_de_la_aprobacion
     cuota = await db.scalar(select(Cuota).where(Cuota.contrato_id == contrato.id))
     assert cuota.estado == "pagada"
     assert len(contrato.evidencia_aceptacion["sha256_documento"]) == 64
@@ -291,6 +352,108 @@ async def test_el_formulario_crea_la_familia_la_afiliacion_y_abre_la_sesion(
     assert await db.scalar(select(func.count()).select_from(Contrato)) == 1
 
 
+@pytest.mark.obligacion("6.12-01", parte="la aprobación de Comercial antes de activar")
+async def test_si_comercial_la_rechaza_dice_por_que_y_pide_devolver_el_pago(
+    client: AsyncClient, db, timu
+):
+    """Decidido con el usuario el 2026-12-05: el rechazo lleva un motivo, la ficha no se activa,
+    sale el aviso a la familia si su plantilla esta aprobada en Meta, y cartera recibe una tarea
+    para devolver el pago, que la plataforma no devuelve sola."""
+    datos = await _iniciar_y_pagar(client, db, timu)
+    await client.post(f"{API}/completar", json=_formulario(datos["token"]))
+    solicitud = await _por_aprobar(db)
+    solicitud_id, pago_id = solicitud.id, solicitud.pago_id
+    h = await _comercial(client, db)
+    url = f"/api/v1/afiliaciones/{solicitud_id}/rechazo"
+    assert (await client.post(url, json={"motivo": " "}, headers=h)).status_code == 422
+    motivo = "La dirección queda fuera de la zona de cobertura"
+    resp = await client.post(url, json={"motivo": motivo}, headers=h)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["estado"] == "rechazada"
+
+    await db.refresh(solicitud)
+    assert solicitud.rechazo_motivo == motivo and solicitud.decidida_en is not None
+    familia = await db.get(Familia, solicitud.familia_id)
+    await db.refresh(familia)
+    assert familia.por_aprobar_desde is None and familia.dada_de_baja_en is not None
+    assert familia.motivo_baja == f"Afiliación rechazada: {motivo}"
+    assert await db.scalar(select(Contrato).where(Contrato.familia_id == familia.id)) is None
+    aviso = await db.scalar(select(Mensaje).where(Mensaje.plantilla == "afiliacion_rechazada"))
+    assert aviso.destino == "+573001234567" and motivo in aviso.variables
+    devolver = await db.scalar(select(Tarea).where(Tarea.titulo.startswith("Devolver el pago")))
+    assert (devolver.area, devolver.prioridad, devolver.familia_id) == (
+        "cartera",
+        "alta",
+        familia.id,
+    )
+    assert "$91.500" in devolver.descripcion and datos["referencia"] in devolver.descripcion
+    aprobar = await db.scalar(select(Tarea).where(Tarea.titulo.startswith("Aprobar la afiliación")))
+    assert aprobar.estado == "cerrada"
+    # Ya decidida, no se aprueba ni se rechaza otra vez.
+    otra = await client.post(f"/api/v1/afiliaciones/{solicitud_id}/aprobacion", headers=h)
+    assert otra.status_code == 422
+    assert pago_id is not None
+
+
+@pytest.mark.obligacion("6.12-01", parte="la aprobación de Comercial antes de activar")
+async def test_quien_devuelve_el_pago_lo_registra_y_cierra_su_tarea(client: AsyncClient, db, timu):
+    datos = await _iniciar_y_pagar(client, db, timu)
+    await client.post(f"{API}/completar", json=_formulario(datos["token"]))
+    solicitud = await _por_aprobar(db)
+    solicitud_id, pago_id = solicitud.id, solicitud.pago_id
+    h = await _comercial(client, db)
+    await client.post(
+        f"/api/v1/afiliaciones/{solicitud_id}/rechazo", json={"motivo": "Datos falsos"}, headers=h
+    )
+    await crear_usuario(db, "cartera@timu.co", Rol.ATENCION_CLIENTE)
+    atencion = await login(client, "cartera@timu.co")
+    familia_id = (await db.get(SolicitudAfiliacion, solicitud_id)).familia_id
+    por_devolver = f"/api/v1/cartera/familias/{familia_id}/pagos-por-devolver"
+    [pendiente] = (await client.get(por_devolver, headers=atencion)).json()
+    assert pendiente["id"] == str(pago_id)
+    url = f"/api/v1/cartera/pagos/{pago_id}/devolucion"
+    resp = await client.post(url, json={"nota": "Transferencia Bancolombia 123"}, headers=atencion)
+    assert resp.status_code == 200, resp.text
+    pago = await db.get(Pago, pago_id)
+    await db.refresh(pago)
+    assert pago.estado == "reversado" and "Transferencia Bancolombia 123" in pago.notas
+    devolver = await db.scalar(select(Tarea).where(Tarea.titulo.startswith("Devolver el pago")))
+    assert devolver.estado == "cerrada"
+    otra = await client.post(url, json={"nota": "otra vez"}, headers=atencion)
+    assert otra.status_code == 422
+    assert (await client.get(por_devolver, headers=atencion)).json() == []
+
+
+async def test_el_motivo_del_rechazo_se_borra_al_anonimizar_la_familia(
+    client: AsyncClient, db, timu, headers
+):
+    """Ley 1581: el motivo puede nombrar a la familia (migracion 0073)."""
+    datos = await _iniciar_y_pagar(client, db, timu)
+    await client.post(f"{API}/completar", json=_formulario(datos["token"]))
+    solicitud = await _por_aprobar(db)
+    solicitud_id, familia_id = solicitud.id, solicitud.familia_id
+    h = await _comercial(client, db)
+    motivo = "Ana Ruiz Gomez ya tiene una deuda con TIMU"
+    await client.post(
+        f"/api/v1/afiliaciones/{solicitud_id}/rechazo", json={"motivo": motivo}, headers=h
+    )
+    resp = await client.post(f"/api/v1/familias/{familia_id}/anonimizar", headers=headers)
+    assert resp.status_code == 200, resp.text
+    solicitud = await db.get(SolicitudAfiliacion, solicitud_id)
+    await db.refresh(solicitud)
+    assert solicitud.rechazo_motivo == "[anonimizado]"
+
+
+async def test_solo_comercial_aprueba_una_afiliacion(client: AsyncClient, db, timu):
+    datos = await _iniciar_y_pagar(client, db, timu)
+    await client.post(f"{API}/completar", json=_formulario(datos["token"]))
+    solicitud_id = (await _por_aprobar(db)).id
+    await crear_usuario(db, "cartera@timu.co", Rol.ATENCION_CLIENTE)
+    atencion = await login(client, "cartera@timu.co")
+    resp = await client.post(f"/api/v1/afiliaciones/{solicitud_id}/aprobacion", headers=atencion)
+    assert resp.status_code == 403
+
+
 async def test_el_registro_mueve_el_embudo_comercial(client: AsyncClient, db, timu, almacenamiento):
     datos = await _iniciar_y_pagar(client, db, timu)
     # Quien pago y no completa el formulario ya esta en el embudo, con su contacto.
@@ -302,7 +465,10 @@ async def test_el_registro_mueve_el_embudo_comercial(client: AsyncClient, db, ti
     )
     assert interesado.familia_id is None
     resp = await client.post(f"{API}/completar", json=_formulario(datos["token"]))
-    assert resp.json()["estado"] == "completada"
+    assert resp.json()["estado"] == "por_aprobar"
+    await db.refresh(interesado)
+    assert interesado.etapa == "en_afiliacion", "hasta que Comercial la apruebe"
+    await _aprobar(client, db)
     await db.refresh(interesado)
     assert interesado.etapa == "afiliado" and interesado.familia_id is not None
     assert await db.scalar(select(func.count()).select_from(Interesado)) == 1
@@ -357,7 +523,7 @@ async def test_un_documento_existente_completa_su_ficha(client: AsyncClient, db,
     await db.commit()
     datos = await _iniciar_y_pagar(client, db, timu)
     resp = await client.post(f"{API}/completar", json=_formulario(datos["token"], documento))
-    assert resp.json()["estado"] == "completada", resp.text
+    assert resp.json()["estado"] == "por_aprobar", resp.text
     familias = list(await db.scalars(select(Familia).where(Familia.documento == documento)))
     assert len(familias) == 1
     await db.refresh(familias[0])
@@ -369,15 +535,20 @@ async def test_una_mascota_de_la_ficha_fuera_del_registro_va_a_revision(
     client: AsyncClient, db, timu
 ):
     """La tarifa depende de cuantos peludos hay: una mascota activa de la ficha que no se
-    eligio en el registro no queda fuera sin que el equipo lo decida."""
+    eligio en el registro no queda fuera sin que el equipo lo decida. Lo ve Comercial al
+    aprobarla (unidad 66): la solicitud queda en error con su tarea."""
     existente = await db.run_sync(fabricas.familia, ciudad="Medellín")
     documento = existente.documento
     await db.commit()
     datos = await _iniciar_y_pagar(client, db, timu)
     resp = await client.post(f"{API}/completar", json=_formulario(datos["token"], documento))
-    assert resp.json()["estado"] == "revision"
+    assert resp.json()["estado"] == "por_aprobar"
+    solicitud_id = (await _por_aprobar(db)).id
+    h = await _comercial(client, db)
+    resp = await client.post(f"/api/v1/afiliaciones/{solicitud_id}/aprobacion", headers=h)
+    assert resp.json()["estado"] == "error"
     assert await db.scalar(select(func.count()).select_from(Contrato)) == 0
-    tarea = await db.scalar(select(Tarea).where(Tarea.origen == "afiliacion"))
+    tarea = await db.scalar(select(Tarea).where(Tarea.clave.startswith("afiliacion_error:")))
     assert "Elige el plan de: Mascota0" in tarea.descripcion
 
 

@@ -77,7 +77,10 @@ TRANSICIONES: dict[tuple[str, str], Grafo] = {
     ("solicitudes_afiliacion", "estado"): {
         "pendiente_pago": {"pagada", "completada", "cancelada", "error"},
         # Registro en linea: el formulario la completa, o queda para el equipo.
-        "pagada": {"completada", "error"},
+        "pagada": {"completada", "error", "por_aprobar"},
+        # Respuesta 52 de TIMU (unidad 66): Comercial la aprueba o la rechaza; si al aprobarla no
+        # se puede crear (el plan o el valor cambiaron), queda en error para el equipo.
+        "por_aprobar": {"completada", "rechazada", "error"},
         # Un pago que se aprueba despues de marcar el error completa la afiliacion.
         "error": {"completada"},
     },

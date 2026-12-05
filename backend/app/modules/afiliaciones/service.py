@@ -39,6 +39,7 @@ from app.modules.planes import service as planes
 from app.modules.planes.models import Plan
 from app.modules.preventivos import service as preventivos
 from app.modules.tareas import service as tareas
+from app.modules.tareas.models import Tarea
 
 logger = structlog.get_logger(__name__)
 
@@ -270,6 +271,117 @@ def completar_o_dejar_tarea(db: Session, solicitud: SolicitudAfiliacion, pago: P
         logger.error("Afiliacion %s no completada: %s", solicitud.id, e.mensaje)
         db.flush()
         return False
+
+
+# --- La aprobacion de Comercial (respuesta 52 de TIMU, unidad 66) ------------------------------
+
+PLANTILLA_RECHAZO = declarar_plantilla(
+    "afiliacion_rechazada",
+    "Afiliación rechazada",
+    "el aviso a quien se registró en línea de que Comercial no aprobó su afiliación, con el motivo",
+)
+
+
+def a_aprobacion(db: Session, solicitud: SolicitudAfiliacion, familia: Familia) -> None:
+    """Registro en linea con el formulario lleno: espera a que Comercial lo apruebe (decidido con
+    el usuario el 2026-12-05). La ficha y el portal ya existen; el contrato, la cuota, el
+    calendario preventivo y la bienvenida se crean al aprobar."""
+    solicitud.estado = EstadoSolicitud.POR_APROBAR
+    familia.por_aprobar_desde = ahora()
+    tareas.crear(
+        db,
+        titulo=f"Aprobar la afiliación de {familia.titular_nombre}",
+        descripcion=(
+            f"Registro en línea pagado (referencia {solicitud.referencia_pago}, "
+            f"{formato_cop(solicitud.valor_inicial)}). Revisa la ficha y apruébala o recházala."
+        ),
+        area="comercial",
+        prioridad="alta",
+        vence_en_dias=1,
+        familia_id=familia.id,
+        origen="afiliacion",
+        clave=f"aprobar_afiliacion:{solicitud.id}",
+    )
+    db.flush()
+
+
+def _por_decidir(solicitud: SolicitudAfiliacion) -> None:
+    if solicitud.estado != EstadoSolicitud.POR_APROBAR:
+        raise ReglaNegocio("La afiliacion no esta por aprobar")
+
+
+def _cerrar_tarea(db: Session, clave: str, resolucion: str) -> None:
+    tarea = db.scalar(select(Tarea).where(Tarea.clave == clave))
+    if tarea is not None and tarea.estado != "cerrada":
+        tareas.cerrar(db, tarea, resolucion)
+
+
+def aprobar(db: Session, solicitud: SolicitudAfiliacion, usuario_id: UUID) -> SolicitudAfiliacion:
+    """Comercial aprueba: se crea la afiliacion, con su cobertura desde hoy (decidido con el
+    usuario el 2026-12-05: la familia no pierde los dias de la revision). Si ya no se puede (el
+    plan o el valor cambiaron), queda en error con su tarea, como un pago que no completa."""
+    _por_decidir(solicitud)
+    pago = db.get(Pago, solicitud.pago_id) if solicitud.pago_id else None
+    if pago is None:
+        raise ReglaNegocio("La afiliacion no tiene su pago")
+    solicitud.decidida_en = ahora()
+    solicitud.decidida_por_id = usuario_id
+    _cerrar_tarea(db, f"aprobar_afiliacion:{solicitud.id}", "Afiliación aprobada")
+    if completar_o_dejar_tarea(db, solicitud, pago):
+        assert solicitud.familia_id is not None  # el registro llega aqui con su ficha
+        familias.obtener(db, solicitud.familia_id).por_aprobar_desde = None
+    db.flush()
+    return solicitud
+
+
+def rechazar(
+    db: Session, solicitud: SolicitudAfiliacion, motivo: str, usuario_id: UUID
+) -> SolicitudAfiliacion:
+    """Comercial rechaza, con su motivo (decidido con el usuario el 2026-12-05): la ficha se da
+    de baja sin activarse, sale el aviso a la familia si su plantilla esta aprobada en Meta, y
+    cartera recibe la tarea de devolver el pago, que la plataforma no devuelve sola."""
+    _por_decidir(solicitud)
+    motivo = motivo.strip()
+    if not motivo:
+        raise ReglaNegocio("Escribe el motivo del rechazo")
+    assert solicitud.familia_id is not None  # el registro llega aqui con su ficha
+    familia = familias.obtener(db, solicitud.familia_id)
+    solicitud.estado = EstadoSolicitud.RECHAZADA
+    solicitud.rechazo_motivo = motivo
+    solicitud.decidida_en = ahora()
+    solicitud.decidida_por_id = usuario_id
+    familia.por_aprobar_desde = None
+    familias.dar_de_baja(db, familia, f"Afiliación rechazada: {motivo}"[:255])
+    _cerrar_tarea(db, f"aprobar_afiliacion:{solicitud.id}", f"Afiliación rechazada: {motivo}")
+    pago = db.get(Pago, solicitud.pago_id) if solicitud.pago_id else None
+    if pago is not None:
+        tareas.crear(
+            db,
+            titulo=f"Devolver el pago de la afiliación rechazada de {familia.titular_nombre}",
+            descripcion=(
+                f"{formato_cop(pago.valor)}, referencia {pago.referencia_externa}. Motivo del "
+                f"rechazo: {motivo}. Al devolverlo, regístralo en la ficha de la familia."
+            ),
+            area="cartera",
+            prioridad="alta",
+            vence_en_dias=2,
+            familia_id=familia.id,
+            origen="afiliacion",
+            clave=f"devolucion_pago:{pago.id}",
+        )
+    telefono = solicitud.contacto_telefono or familia.telefono
+    try:
+        comunicaciones.encolar_plantilla(
+            db,
+            telefono=telefono,
+            plantilla=PLANTILLA_RECHAZO,
+            variables=[familia.titular_nombre, motivo],
+            familia_id=familia.id,
+        )
+    except ReglaNegocio as e:
+        logger.error("Aviso de rechazo sin enviar a %s: %s", familia.id, e)
+    db.flush()
+    return solicitud
 
 
 def _completar(db: Session, solicitud: SolicitudAfiliacion, pago: Pago) -> None:

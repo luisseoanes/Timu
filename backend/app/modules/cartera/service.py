@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import nuevo_id
-from app.core.enums import MESES_PERIODICIDAD, EstadoAfiliacion, Periodicidad
+from app.core.enums import MESES_PERIODICIDAD, EstadoAfiliacion, EstadoPago, Periodicidad
 from app.core.errores import Conflicto, NoEncontrado, ReglaNegocio
 from app.core.eventos import EventoDominio, declarar_evento
 from app.core.outbox import publicar
@@ -46,6 +46,7 @@ from app.modules.planes.models import Plan
 from app.modules.reglas import service as reglas
 from app.modules.reglas.contextos import CarteraAlerta, CarteraEstado, CarteraRenovacion
 from app.modules.tareas import service as tareas
+from app.modules.tareas.models import Tarea
 
 logger = structlog.get_logger(__name__)
 
@@ -901,3 +902,38 @@ familias.conectar_orden(
     .correlate(Familia)
     .scalar_subquery(),
 )
+
+
+# --- Devolucion de un pago sin afiliacion (unidad 66) ------------------------------------------
+
+
+def pagos_por_devolver(db: Session, familia_id: UUID) -> list[Pago]:
+    """Lo que pago la familia y no quedo en un contrato (una afiliacion rechazada): aprobado y sin
+    contrato. Lo devuelve una persona por fuera de la plataforma."""
+    return list(
+        db.scalars(
+            select(Pago)
+            .where(
+                Pago.familia_id == familia_id,
+                Pago.estado == EstadoPago.APROBADO,
+                Pago.contrato_id.is_(None),
+            )
+            .order_by(Pago.id)
+        )
+    )
+
+
+def registrar_devolucion(db: Session, pago: Pago, nota: str, usuario_id: UUID) -> Pago:
+    """Quien devolvio el pago lo registra: queda reversado, con su nota, y se cierra su tarea.
+    Solo un pago aprobado que no quedo en un contrato: el de un contrato se gestiona en cartera."""
+    if pago.estado != EstadoPago.APROBADO or pago.contrato_id is not None:
+        raise ReglaNegocio("Solo se devuelve un pago aprobado que no quedo en un contrato")
+    pago.estado = EstadoPago.REVERSADO
+    marca = f"Devuelto el {hoy():%d/%m/%Y}: {nota.strip()}"
+    pago.notas = f"{pago.notas}. {marca}" if pago.notas else marca
+    pago.registrado_por_id = pago.registrado_por_id or usuario_id
+    tarea = db.scalar(select(Tarea).where(Tarea.clave == f"devolucion_pago:{pago.id}"))
+    if tarea is not None and tarea.estado != "cerrada":
+        tareas.cerrar(db, tarea, marca)
+    db.flush()
+    return pago

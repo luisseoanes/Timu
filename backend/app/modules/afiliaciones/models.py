@@ -16,9 +16,12 @@ class EstadoSolicitud(StrEnum):
     PENDIENTE_PAGO = "pendiente_pago"
     # Registro en linea: el pago llego y falta el formulario con los datos de la familia.
     PAGADA = "pagada"
+    # Respuesta 52 de TIMU (unidad 66): con el formulario lleno, espera a que Comercial la apruebe.
+    POR_APROBAR = "por_aprobar"
     COMPLETADA = "completada"
     CANCELADA = "cancelada"
     ERROR = "error"
+    RECHAZADA = "rechazada"
 
 
 class SolicitudAfiliacion(Base, UUIDMixin, TimestampMixin, Auditable):
@@ -40,6 +43,11 @@ class SolicitudAfiliacion(Base, UUIDMixin, TimestampMixin, Auditable):
         ),
         # Como texto: el valor nuevo del enum no se puede usar en la transaccion que lo crea.
         "pagada_con_fecha": "estado::text <> 'pagada' OR pagada_en IS NOT NULL",
+        # Unidad 66: un rechazo dice por que, y quien decide queda con su fecha.
+        "rechazada_con_motivo": (
+            "estado::text <> 'rechazada' OR (rechazo_motivo IS NOT NULL"
+            " AND btrim(rechazo_motivo) <> '' AND decidida_en IS NOT NULL)"
+        ),
         "contacto_telefono_formato": (
             "contacto_telefono IS NULL OR contacto_telefono ~ '^\\+[1-9][0-9]{7,14}$'"
         ),
@@ -74,6 +82,10 @@ class SolicitudAfiliacion(Base, UUIDMixin, TimestampMixin, Auditable):
     aceptacion: Mapped[dict[str, Any]] = mapped_column(JSONTipo, default=dict)
     completada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error: Mapped[str | None] = mapped_column(Text)
+    # Unidad 66 (respuesta 52): quien de Comercial la aprobo o la rechazo, cuando y por que.
+    decidida_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decidida_por_id: Mapped[UUID | None] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    rechazo_motivo: Mapped[str | None] = mapped_column(Text)
     # Ley 1581: el contacto de un registro que nunca se pago se borra a los seis meses
     # (anonimizar_registros_abandonados() de la base).
     anonimizada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

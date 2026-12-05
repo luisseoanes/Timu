@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
 from app.api.deps import DbSession, requiere
@@ -13,7 +13,7 @@ from app.core.enums import Rol
 from app.core.errores import NoEncontrado
 from app.modules.auth.models import Usuario
 from app.modules.cartera import contratos, pasarela, service
-from app.modules.cartera.models import EventoPasarela, MedioPagoRecurrente
+from app.modules.cartera.models import EventoPasarela, MedioPagoRecurrente, Pago
 from app.modules.cartera.schemas import (
     Cancelacion,
     ContratoCreate,
@@ -174,6 +174,31 @@ async def registrar_pago(db: DbSession, data: PagoManual, usuario: Atencion) -> 
         notas=data.notas,
         usuario_id=usuario.id,
     )
+
+
+class Devolucion(BaseModel):
+    nota: str = Field(min_length=1, max_length=300, pattern=r"\S")
+
+
+@router.get(
+    "/familias/{familia_id}/pagos-por-devolver",
+    response_model=list[PagoRead],
+    dependencies=[ATENCION],
+)
+async def pagos_por_devolver(db: DbSession, familia_id: UUID) -> Any:
+    """Unidad 66: lo que pago la familia y no quedo en un contrato (una afiliacion rechazada)."""
+    return await db.run_sync(service.pagos_por_devolver, familia_id)
+
+
+@router.post("/pagos/{pago_id}/devolucion", response_model=PagoRead)
+async def registrar_devolucion(
+    db: DbSession, pago_id: UUID, data: Devolucion, usuario: Atencion
+) -> Any:
+    """Unidad 66: quien devolvio el pago de una afiliacion rechazada lo registra."""
+    pago = await db.get(Pago, pago_id)
+    if pago is None:
+        raise NoEncontrado("Pago no encontrado")
+    return await db.run_sync(service.registrar_devolucion, pago, data.nota, usuario.id)
 
 
 @router.post(

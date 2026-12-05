@@ -116,6 +116,8 @@ class SolicitudRead(BaseModel):
     aceptacion: dict[str, Any]
     completada_en: datetime | None
     error: str | None
+    decidida_en: datetime | None = None
+    rechazo_motivo: str | None = None
     created_at: datetime
 
 
@@ -187,6 +189,27 @@ async def pago_manual(
         comprobante=data.comprobante,
         usuario_id=usuario.id,
     )
+
+
+class RechazoAfiliacion(BaseModel):
+    motivo: str = Field(min_length=1, max_length=500, pattern=r"\S")
+
+
+@router.post("/{solicitud_id}/aprobacion", response_model=SolicitudRead)
+async def aprobar(db: DbSession, usuario: Comercial, solicitud_id: UUID) -> SolicitudAfiliacion:
+    """Respuesta 52 de TIMU (unidad 66): Comercial aprueba un registro en linea y se activa la
+    afiliacion, con su cobertura desde hoy."""
+    solicitud = await db.run_sync(service.obtener, solicitud_id)
+    return await db.run_sync(service.aprobar, solicitud, usuario.id)
+
+
+@router.post("/{solicitud_id}/rechazo", response_model=SolicitudRead)
+async def rechazar(
+    db: DbSession, usuario: Comercial, solicitud_id: UUID, data: RechazoAfiliacion
+) -> SolicitudAfiliacion:
+    """Unidad 66: Comercial rechaza con su motivo; cartera recibe la tarea de devolver el pago."""
+    solicitud = await db.run_sync(service.obtener, solicitud_id)
+    return await db.run_sync(service.rechazar, solicitud, data.motivo, usuario.id)
 
 
 # --- Ciclo de vida de la familia afiliada (ciclo.py) ------------------------------------------
@@ -365,7 +388,7 @@ class FormularioRegistro(Token):
 
 
 class ResultadoRegistro(BaseModel):
-    estado: Literal["completada", "revision"]
+    estado: Literal["completada", "por_aprobar", "revision"]
     mensaje: str
 
 
@@ -517,7 +540,11 @@ async def completar_registro(
             peludos=[registro.DatosPeludo(**p.model_dump()) for p in data.peludos],
         )
     )
-    if resultado.estado == "completada" and resultado.clave_nueva and resultado.familia:
+    if (
+        resultado.estado in ("completada", "por_aprobar")
+        and resultado.clave_nueva
+        and resultado.familia
+    ):
         usuario = await db.get(Usuario, resultado.familia.usuario_portal_id)
         assert usuario is not None
         access, refresh = await db.run_sync(

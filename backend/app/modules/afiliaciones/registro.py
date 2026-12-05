@@ -280,9 +280,18 @@ class DatosPeludo:
     esterilizada: bool | None = None
 
 
+# Lo que lee la familia al terminar el formulario (unidad 66): no promete un aviso por WhatsApp,
+# que depende de una plantilla aprobada en Meta.
+POR_APROBAR = (
+    "Recibimos tu pago y tus datos. Comercial revisa tu afiliación y, al aprobarla, queda activa "
+    "en tu portal."
+)
+
+
 @dataclass
 class Resultado:
-    """`completada`: la afiliacion quedo activa. `revision`: el pago esta recibido y el
+    """`por_aprobar`: la ficha y el portal existen, y la afiliacion espera a que Comercial la
+    apruebe (respuesta 52). `completada`: ya esta activa. `revision`: el pago esta recibido y el
     equipo resuelve (ya habia un contrato vigente, el precio cambio...)."""
 
     estado: str
@@ -304,6 +313,8 @@ def completar(
     firma de un webhook, y la afiliacion toca tablas que `publico` no escribe."""
     if solicitud.estado == EstadoSolicitud.COMPLETADA:
         return Resultado("completada", "Tu afiliacion ya esta activa: ingresa al portal")
+    if solicitud.estado == EstadoSolicitud.POR_APROBAR:
+        return Resultado("por_aprobar", POR_APROBAR)
     if solicitud.estado != EstadoSolicitud.PAGADA:
         raise ReglaNegocio("Aun no recibimos la confirmacion de tu pago")
     por_posicion = {p.posicion: p for p in peludos}
@@ -375,13 +386,9 @@ def completar(
         solicitud.created_at,
     )
     db.flush()
-    if not service.completar_o_dejar_tarea(db, solicitud, pago):
-        return Resultado(
-            "revision",
-            "Recibimos tu pago y tus datos; un asesor te contactara para terminar la afiliacion",
-            familia,
-        )
-    return Resultado("completada", "Tu afiliacion quedo activa", familia, clave_nueva)
+    # Respuesta 52 de TIMU (unidad 66): Comercial la aprueba antes de activarla.
+    service.a_aprobacion(db, solicitud, familia)
+    return Resultado("por_aprobar", POR_APROBAR, familia, clave_nueva)
 
 
 def _a_revision(
@@ -499,7 +506,12 @@ def _ya_afiliado(db: Session, solicitud: SolicitudAfiliacion) -> bool:
         .where(
             SolicitudAfiliacion.id != solicitud.id,
             SolicitudAfiliacion.estado.in_(
-                [EstadoSolicitud.PAGADA, EstadoSolicitud.COMPLETADA, EstadoSolicitud.ERROR]
+                [
+                    EstadoSolicitud.PAGADA,
+                    EstadoSolicitud.POR_APROBAR,
+                    EstadoSolicitud.COMPLETADA,
+                    EstadoSolicitud.ERROR,
+                ]
             ),
             or_(
                 SolicitudAfiliacion.contacto_telefono == solicitud.contacto_telefono,

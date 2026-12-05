@@ -68,6 +68,9 @@ class Familia(Base, UUIDMixin, TimestampMixin, Auditable):
     notas: Mapped[str | None] = mapped_column(Text)
     dada_de_baja_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     motivo_baja: Mapped[str | None] = mapped_column(String(255))
+    # Unidad 66 (respuesta 52 de TIMU): su registro en linea espera la aprobacion de Comercial.
+    # Lo leen el portal (la afiliacion en revision) y la ficha del panel (aprobarla).
+    por_aprobar_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Habeas data (Ley 1581): los datos personales se sustituyen con la funcion
     # anonimizar_familia() de la base. Las filas se conservan; nada se borra.
     anonimizada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
