@@ -3,7 +3,8 @@ Documento para la cliente (TIMU), lenguaje poco técnico. Es la versión en Mark
 «TIMU - Integraciones» que se entregaron para la reunión del 2026-11-17, con el mismo contenido.
 Si TIMU decide algo, se actualiza aquí y se vuelve a generar el Word a partir de este texto. La
 sección 3.1, reescrita el 2026-12-05 con los pasos de 360dialog, tiene su propio Word
-(entregas-timu/documentos/2026-12-05-TIMU-conectar-whatsapp.docx, generado de este texto). La
+(entregas-timu/documentos/2026-12-05-TIMU-conectar-whatsapp.docx): la sección es el texto final
+de ese Word, con los cambios del usuario. La
 parte técnica (variables, código, estado de validación) está en docs/integraciones.md.
 -->
 
@@ -23,7 +24,7 @@ Todas las cuentas quedan a nombre de TIMU: si algún día cambia de proveedor de
 
 | Integración | Para qué | Estado | Siguiente paso |
 | --- | --- | --- | --- |
-| WhatsApp | Avisos, recordatorios, encuestas, bot comercial y campañas | **Decidida** (360dialog, con el número de Atención al Afiliado; ver 3.1) | TIMU: abrir la cuenta de 360dialog y conectar el número en una llamada con nosotros |
+| WhatsApp | Avisos, recordatorios, encuestas, bot comercial y campañas | **Decidida** (360dialog, con el número de Atención al Afiliado; ver 3.1) | TIMU: abrir la cuenta de 360dialog y conectar el número (pasos enviados el 5 de diciembre) |
 | Pagos con Wompi | Afiliación en línea, pagos del portal y cobro automático de cuotas | **Decidida** | TIMU: llaves de pruebas y pedir el cobro recurrente |
 | Correo con Google Workspace | Enlaces de acceso y reportes por correo | **Decidida** | TIMU: cuenta de envío y registros del dominio |
 | Google Maps (direcciones y rutas) | Ubicar direcciones y ordenar las rutas | **Decidida** | TIMU: cuenta de Google Cloud |
@@ -55,70 +56,70 @@ La plataforma se publicará en timu.com.co, reemplazando la web actual; WhatsApp
 
 ### 3.1 WhatsApp
 
-> **Reescrita el 5 de diciembre de 2026**, cuando la plataforma quedó lista para 360dialog. Sustituye a la versión del 17 de noviembre y a sus actualizaciones del 22 de noviembre al 4 de diciembre: TIMU eligió el número actual en la aplicación y en la plataforma (coexistencia) con 360dialog (2 de diciembre), y empieza con un solo número, el de Atención al Afiliado, que lleva también las ventas (respuesta 61, 4 de diciembre). El detalle técnico, en [integraciones](integraciones.md#whatsapp-business-la-cloud-api-por-360dialog).
+> **Reescrita el 5 de diciembre de 2026**, cuando la plataforma quedó lista para 360dialog, y **programada para enviarse a TIMU ese día a las 6:00** como documento aparte (informado por el usuario; el texto final, que él revisó, en `entregas-timu/documentos/2026-12-05-TIMU-conectar-whatsapp.docx`): esta sección es ese texto. Sustituye a la versión del 17 de noviembre y a sus actualizaciones del 22 de noviembre al 4 de diciembre: TIMU eligió el número actual en la aplicación y en la plataforma (coexistencia) con 360dialog (2 de diciembre), y empieza con un solo número, el de Atención al Afiliado, que lleva también las ventas (respuesta 61, 4 de diciembre). El detalle técnico (las variables de cada clave, el webhook de cada número), en [integraciones](integraciones.md#whatsapp-business-la-cloud-api-por-360dialog).
 
-**Para qué sirve.** WhatsApp es el canal principal de TIMU con las familias (requisito 6.19), y la plataforma lo usa en casi todos sus procesos: recordatorios, avisos de la ruta, encuestas, el bot comercial y las campañas (requisitos 6.11, 6.17, 6.18, 6.20 y 6.21).
+WhatsApp es el canal principal de TIMU con las familias (requisito 6.19), y la plataforma lo usa en casi todos sus procesos, recordatorios, avisos de la ruta, encuestas, el bot comercial y las campañas (requisitos 6.11, 6.17, 6.18, 6.20 y 6.21).
 
-**Lo decidido.** El número de Atención al Afiliado sigue en la aplicación WhatsApp Business del celular y, a la vez, se conecta a la plataforma por medio de 360dialog, el socio de Meta que TIMU eligió. El número de Comercial sigue solo en la aplicación, como hoy, hasta que TIMU decida conectarlo; la plataforma ya está preparada para los dos.
+El número de Atención al Afiliado sigue en la aplicación WhatsApp Business del celular y, a la vez, se conecta a la plataforma por medio de 360dialog, el socio de Meta que TIMU eligió. El número de Comercial sigue solo en la aplicación, como hoy, hasta que TIMU decida conectarlo, la plataforma ya está preparada para los dos.
 
 #### Lo que la plataforma hace con WhatsApp
 
-- **Avisos automáticos** con los mensajes aprobados por Meta (plantillas): acceso al portal, bienvenida, cartera, preventivos, ruta del día, encuestas, orientación virtual y campañas (lista al final de esta sección). Salen por el número de Atención al Afiliado.
-- **Respeta la regla de Meta de las 24 horas:** fuera de ellas solo salen plantillas aprobadas; dentro, el equipo puede escribir libremente.
-- **Bot comercial** (6.11) en el mismo número: atiende a quien escribe y no es de una familia afiliada, le hace preguntas guiadas, lo registra como interesado y lo pasa a un asesor cuando lo pide. **A una familia afiliada no le contesta el bot**: su mensaje queda en la plataforma y el equipo le responde desde la aplicación, como hoy, mientras construimos el menú del afiliado.
+- **Avisos automáticos** con los mensajes aprobados por Meta (plantillas), acceso al portal, bienvenida, cartera, preventivos, ruta del día, encuestas, orientación virtual y campañas (lista al final de esta sección). Salen por el número de Atención al Afiliado.
+- **Respeta la regla de Meta de las 24 horas:** fuera de ellas solo salen plantillas aprobadas, dentro, el equipo puede escribir libremente.
+- **Bot comercial** (6.11) en el mismo número, atiende a quien escribe y no es de una familia afiliada, le hace preguntas guiadas, lo registra como interesado y lo pasa a un asesor cuando lo pide. **A una familia afiliada no le contesta el bot**, su mensaje queda en la plataforma y el equipo le responde desde la aplicación, como hoy, mientras construimos el menú del afiliado.
 - **Lo que el equipo escribe desde la aplicación queda en la plataforma**, en la conversación de la persona, y el bot deja de contestarle hasta que alguien libere la conversación en el panel.
-- **Fotos, audios, videos y PDF** que envían las familias quedan guardados con su mensaje y se ven en la conversación, hasta 16 MB cada uno. Este punto no lo pudimos probar con el entorno de pruebas de 360dialog, que no admite archivos: lo probamos con la cuenta de TIMU el día de la conexión.
+- **Fotos, audios, videos y PDF** que envían las familias quedan guardados con su mensaje y se ven en la conversación, hasta 16 MB cada uno. Este punto no lo pudimos probar con el entorno de pruebas de 360dialog, debido a que este no admite archivos, lo probamos con la cuenta de TIMU el día de la conexión.
 - **Estados de cada mensaje:** enviado, entregado, leído o fallido, por destinatario.
 - **Bajas:** quien escribe «BAJA», «STOP», «NO MÁS» o «DETENER» deja de recibir mensajes automáticos.
 - **Saldo agotado:** si el saldo de 360dialog llega a cero, el Inicio de Administración avisa desde cuándo no sale nada y cuántos mensajes no salieron.
 - **Seguridad:** la plataforma comprueba cada mensaje que recibe con una clave secreta que solo conocen 360dialog y la plataforma, y los enlaces de un solo uso no quedan visibles en el historial.
 
-#### Antes de la conexión: el celular del número de Atención al Afiliado
+#### Antes de la conexión, el celular del número de Atención al Afiliado
 
-Revisen que en **ese** celular se cumple todo esto (nos enviaron las revisiones el 2 de diciembre; confírmennos que son de este celular):
+Revisen que en **ese** celular se cumple todo esto (nos enviaron las revisiones el 2 de diciembre, confírmennos que son de este celular):
 
 - La aplicación **WhatsApp Business** (no WhatsApp personal), actualizada (versión 2.24.17 o posterior) y activa hace más de 7 días.
 - El número no está conectado a la bandeja de Meta Business Suite ni a Business AI, y en la aplicación no están activados los mensajes de marketing.
-- WhatsApp para Windows no sirve como dispositivo enlazado: lo que se escriba desde ahí no llega a la plataforma. Los demás dispositivos enlazados (WhatsApp Web, el computador) se desvinculan al conectar y se vuelven a enlazar.
+- WhatsApp para Windows no sirve como dispositivo enlazado, lo que se escriba desde ahí no llega a la plataforma. Los demás dispositivos enlazados (WhatsApp Web, el computador) se desvinculan al conectar y se vuelven a enlazar.
 
 #### Paso a paso
 
-**1. TIMU abre su cuenta en 360dialog** (hub.360dialog.com), como cliente directo, con un correo corporativo de TIMU. No hace falta darnos acceso: la cuenta es de TIMU.
+**1. TIMU abre su cuenta en 360dialog** (hub.360dialog.com), como cliente directo, con un correo corporativo de TIMU. No hace falta darnos acceso, la cuenta es de TIMU.
 
 **2. Los datos de facturación, antes del primer cobro.** En la cuenta, la razón social **TIMU S.A.S.** y el **NIT**. Las facturas no se pueden corregir después.
 
-**3. La tarjeta para la mensualidad.** El plan Regular cuesta **US$ 59 al mes por número**, en dólares, a la tarjeta. Se cobra desde que se conecta el número: el primer cobro trae lo que queda del mes y el mes siguiente, y después se renueva el día 1. No suma IVA.
+**3. La tarjeta para la mensualidad.** El plan Regular cuesta **US$ 59 al mes por número**, en dólares, a la tarjeta. Se cobra desde que se conecta el número, el primer cobro trae lo que queda del mes y el mes siguiente, y después se renueva el día 1. No suma IVA.
 
-**4. El saldo para los mensajes, con recarga automática.** Lo que Meta cobra por cada mensaje se paga de un saldo que se carga por adelantado en 360dialog, **uno por número**. Si llega a cero, **dejan de salir todos los mensajes**, también los recordatorios y los avisos de cartera. Por eso recomendamos activar la **recarga automática**: se elige un umbral y un monto, y 360dialog envía un correo de alerta cuando el saldo baja del umbral. Cada recarga con tarjeta paga un 4 %.
+**4. El saldo para los mensajes, con recarga automática.** Lo que Meta cobra por cada mensaje se paga de un saldo que se carga por adelantado en 360dialog, **uno por número**. Si llega a cero, **dejan de salir todos los mensajes**, también los recordatorios y los avisos de cartera. Por eso recomendamos activar la **recarga automática**, se elige un umbral y un monto, y 360dialog envía un correo de alerta cuando el saldo baja del umbral. Cada recarga con tarjeta paga un 4 %.
 
-**5. La conexión, en una llamada con nosotros.** Alguien de TIMU con el celular del número de Atención al Afiliado a mano:
+**5. Para la conexión,** alguien de TIMU con el celular del número de Atención al Afiliado a mano:
 
 - Inicia la conexión del número en 360dialog y escanea el código desde la aplicación WhatsApp Business.
-- Elige el portafolio de Meta **«TIMU S A S»**, el mismo de la verificación de la empresa. **No se puede cambiar después.**
-- Si aparece la opción de traer el historial de los chats, no hace falta marcarla: la plataforma no lo guarda, y el historial sigue en la aplicación.
+- Elige el portafolio de Meta **“TIMU S A S”**, el mismo de la verificación de la empresa. **No se puede cambiar después.**
+- Si aparece la opción de traer el historial de los chats, no hace falta marcarla, la plataforma no lo guarda, y el historial sigue en la aplicación.
 
-**6. La clave de la API.** En la cuenta de 360dialog, en el número, *API Settings* → *Generate new API Key*. La clave se ve una sola vez: nos la pasan por un medio seguro (un gestor de contraseñas o un enlace que caduca, nunca por WhatsApp ni por correo). Generar otra anula la anterior: si la regeneran, nos avisan y la cambiamos.
+**6. La clave de la API.** En la cuenta de 360dialog, en el número, *API Settings* → *Generate new API Key*. La clave se ve una sola vez, nos la pasan por un medio seguro (un gestor de contraseñas o un enlace que caduca, nunca por WhatsApp ni por correo). Generar otra anula la anterior, si la regeneran, nos avisan y la cambiamos.
 
-**7. Lo que hacemos nosotros** en la misma llamada:
+**7. Lo que hacemos nosotros:**
 
-- Ponemos la clave en la plataforma (la variable `WHATSAPP_API_KEY_ATENCION`). Con ella, la plataforma configura sola en 360dialog la dirección que recibe los mensajes de ese número, con su clave secreta, cada vez que se actualiza.
+- Ponemos la clave en la plataforma (la API Key que generen). Con ella, la plataforma configura sola en 360dialog la dirección que recibe los mensajes de ese número, con su clave secreta, cada vez que se actualiza.
 - Registramos en Meta las plantillas, con los textos que TIMU haya aprobado.
-- Probamos de punta a punta: enviar y recibir, los estados de entrega, el bot, una foto y un audio, lo que se escribe desde la aplicación y las bajas.
+- Probamos de punta a punta, enviar y recibir, los estados de entrega, el bot, una foto y un audio, lo que se escribe desde la aplicación y las bajas.
 
 **Después de la conexión**
 
-- Abran la aplicación del celular al menos una vez cada 13 días y no la desinstalen: si queda inactiva, Meta desconecta el número de la plataforma.
-- Las listas de difusión de la aplicación quedan solo de lectura, y los mensajes temporales y de «ver una vez» se desactivan.
-- Mientras Meta no termine la verificación de la empresa (en revisión desde el 2 de diciembre), la plataforma puede escribir fuera de las 24 horas a 250 personas distintas al día: una campaña a todas las familias no cabe en un día. Mientras esté en revisión, no la pidan también por 360dialog.
+- Abran la aplicación del celular al menos una vez cada 13 días y no la desinstalen, si queda inactiva, Meta desconecta el número de la plataforma.
+- Las listas de difusión de la aplicación quedan solo de lectura, y los mensajes temporales y de “ver una vez” se desactivan.
+- Mientras Meta no termine la verificación de la empresa (en revisión desde el 2 de diciembre), la plataforma puede escribir fuera de las 24 horas a 250 personas distintas al día, una campaña a todas las familias no cabe en un día. Mientras esté en revisión, no la pidan también por 360dialog.
 
 #### El segundo número, cuando lo decidan
 
-El número de Comercial se conecta igual, repitiendo los pasos 3 a 7 para ese número, sin abrir otra cuenta: es **otra mensualidad de US$ 59**, desde el día en que se conecta, con **su propio saldo** (y su recarga automática) y **su propia clave**, que va en la variable `WHATSAPP_API_KEY_COMERCIAL`. La plataforma configura también la dirección que recibe sus mensajes. Desde ese día el bot comercial pasa al número de Comercial, el de Atención al Afiliado queda para las familias, y los avisos siguen saliendo por el de Atención al Afiliado.
+El número de Comercial se conecta igual, repitiendo los pasos 3 a 7 para ese número, sin abrir otra cuenta, es **otra mensualidad de US$ 59**, desde el día en que se conecta, con **su propio saldo** (y su recarga automática) y **su propia clave (API Key)**. La plataforma configura también la dirección que recibe sus mensajes. Desde ese día el bot comercial pasa al número de Comercial, el de Atención al Afiliado queda para las familias, y los avisos siguen saliendo por el de Atención al Afiliado.
 
 #### Costo
 
 - **360dialog:** US$ 59 al mes por cada número conectado (US$ 118 con los dos).
-- **Meta**, del saldo prepagado: cada aviso o campaña que envía la plataforma, y desde el 1 de octubre de 2026 también las respuestas, después de 1.000 gratis al mes por número. Meta revisa sus tarifas cada trimestre. Lo que el equipo escribe desde la aplicación sigue siendo gratis.
+- **Meta**, del saldo prepagado, cada aviso o campaña que envía la plataforma, y desde el 1 de octubre de 2026 también las respuestas, después de 1.000 gratis al mes por número. Meta revisa sus tarifas cada trimestre. Lo que el equipo escribe desde la aplicación sigue siendo gratis.
 
 **Mensajes automáticos (plantillas) que Meta tiene que aprobar**
 
@@ -133,9 +134,9 @@ El número de Comercial se conecta igual, repitiendo los pasos 3 a 7 para ese n�
 | Orientación virtual | Respuesta del equipo médico |
 | Campañas | Las que defina el equipo, por ejemplo, el recordatorio de renovación |
 
-Cada plantilla suele aprobarse en horas; si Meta rechaza una, se ajusta el texto y se vuelve a enviar.
+Cada plantilla suele aprobarse en horas, si Meta rechaza una, se ajusta el texto y se vuelve a enviar.
 
-*Las condiciones son las que publican hoy Meta y 360dialog (revisadas del 1 al 5 de diciembre de 2026); las confirmamos el día de la conexión.*
+*Las condiciones son las que publican hoy Meta y 360dialog (revisadas del 1 al 5 de diciembre de 2026), las confirmamos el día de la conexión.*
 
 ### 3.2 Pagos con Wompi
 

@@ -402,4 +402,10 @@ Comercial; lo que falta con un solo número va en 6.11-02, que ya es Parcial, y 
 - **Los archivos de WhatsApp (63e)**: imagen, audio, video y PDF de hasta 16 MB, con el tipo comprobado
   por sus bytes; los ve el equipo que ve la conversación, no el portal; y el de un interesado que no se
   afilia se borra 6 meses después del último mensaje de su conversación, como el registro abandonado.
-- **Preguntas 66 a 70**, preparadas y sin enviar ([lista](preguntas-para-timu.md)).
+- **Preguntas 66 a 70**, preparadas y sin enviar ([lista](preguntas-para-timu.md)); el mensaje, con lo que
+  cambia cada respuesta, en `entregas-timu/mensajes/`.
+
+**Programado para enviarse a TIMU el 2026-12-05 a las 6:00** (informado por el usuario): los pasos para
+conectar WhatsApp con 360dialog, que él revisó y ajustó (`entregas-timu/documentos/`; su texto es la
+sección 3.1 de [integraciones para TIMU](../integraciones-timu.md)). Dice que los archivos se prueban con
+la cuenta de TIMU el día de la conexión.
