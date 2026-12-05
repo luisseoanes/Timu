@@ -603,3 +603,12 @@ a.fila:hover strong { color: var(--texto-enlace); }
   .pestanas-lista[data-desborda="izquierda"] { mask-image: linear-gradient(to left, var(--texto) calc(100% - 40px), transparent); }
   .pestanas-lista[data-desborda="ambos"] { mask-image: linear-gradient(to right, transparent, var(--texto) 40px, var(--texto) calc(100% - 40px), transparent); }
 }
+
+/* El archivo de un mensaje de WhatsApp (ArchivoMensaje, unidad 63e): en línea, encima del texto. La foto
+   en miniatura, sin recortar; el audio y el video, con el reproductor del navegador. */
+.archivo-mensaje { display: block; max-width: 100%; margin-bottom: var(--e1); }
+.archivo-mensaje-foto { display: block; max-width: min(240px, 100%); max-height: 240px; height: auto; border-radius: var(--r-campo); }
+.archivo-mensaje-audio { width: min(280px, 100%); }
+.archivo-mensaje-video { width: min(320px, 100%); border-radius: var(--r-campo); }
+.archivo-mensaje-enlace { display: inline-flex; align-items: center; gap: var(--e1); }
+.archivo-mensaje-borrado { display: block; margin-bottom: var(--e1); font-size: var(--t-menor); color: var(--texto-suave); font-style: italic; }

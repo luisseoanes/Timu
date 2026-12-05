@@ -439,8 +439,9 @@ suyos o amplía los que ya están.
     - **Hecho el 2026-12-04**: la 63f-1 (una clave, un webhook y una ventana de 24 horas por número; el
       bot solo en el de Comercial) y la 63f-2 (el saldo y la conexión de cada número); el 2026-12-05, la
       63f-3 (el teléfono de urgencias, con su propio campo en Datos de TIMU, que lee el portal) y la
-      63f-4 (el bot en el único número conectado, por la respuesta 61; abajo), y la 63e-1 (los
-      archivos que llegan, descargados y guardados con su mensaje, con lo decidido abajo).
+      63f-4 (el bot en el único número conectado, por la respuesta 61; abajo), la 63e-1 (los
+      archivos que llegan, descargados y guardados con su mensaje, con lo decidido abajo) y la 63e-2
+      (verlos en línea en la traza, la ficha del interesado y la de la familia; no en el portal).
     - **Respuesta de TIMU del 2026-12-04** (61, [lo que respondió](respuestas-de-timu.md#las-respuestas-59-a-65-recibidas-el-2026-12-04)):
       **empieza con un solo número, el de Atención al Afiliado, que lleva también las ventas**, y la
       plataforma queda lista para el segundo. Cambia lo hecho: con solo ese número, el bot de la 63f-1

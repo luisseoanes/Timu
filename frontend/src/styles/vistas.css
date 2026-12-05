@@ -1532,6 +1532,7 @@
 .comercial-mensaje[data-direccion="saliente"] { justify-self: end; background: var(--accion-suave-fondo); }
 .comercial-mensaje p { white-space: pre-line; overflow-wrap: anywhere; color: var(--texto-titulo); }
 .comercial-mensaje-hora { display: block; margin-top: 2px; font-size: var(--t-etiqueta); color: var(--texto-suave); }
+.comercial-mensaje-error { margin-top: 2px; font-size: var(--t-menor); color: var(--texto-error); }
 .comercial-responder { display: grid; gap: var(--e2); }
 .comercial-responder .acciones { justify-content: flex-end; }
 

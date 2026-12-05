@@ -1,8 +1,10 @@
 import { useState } from 'react'
 
+import { ArchivoMensaje } from '@/components/ArchivoMensaje'
 import { Consulta } from '@/components/Consulta'
 import { Distintivo } from '@/components/Distintivo'
 import { Paginacion } from '@/components/Paginacion'
+import { esAnotacionDeArchivo } from '@/lib/archivos'
 import { fechaHora } from '@/lib/formato'
 import type { MensajeRead } from '@/types'
 
@@ -10,8 +12,10 @@ import { useMensajesFamilia } from './api'
 
 const CANALES: Record<string, string> = { whatsapp: 'WhatsApp', email: 'Correo' }
 
-/** Qué se dijo: el texto si lo hay; si no, la plantilla con la que salió. */
+/** Qué se dijo: el texto si lo hay; si no, la plantilla con la que salió. Con el archivo a la vista,
+ * el «[image]» que lo anotaba sobra (unidad 63e). */
 function resumen(m: MensajeRead): string {
+  if (m.archivo_tipo && esAnotacionDeArchivo(m.contenido)) return ''
   if (m.contenido) return m.contenido
   return m.plantilla ? `Plantilla «${m.plantilla}»` : '—'
 }
@@ -49,6 +53,7 @@ export function ComunicacionesFamilia({ familiaId }: { familiaId: string }) {
                       <td data-etiqueta="Canal">{CANALES[m.canal] ?? m.canal}</td>
                       <td data-etiqueta="Sentido">{m.direccion === 'entrante' ? 'Recibido' : 'Enviado'}</td>
                       <td data-etiqueta="Mensaje">
+                        <ArchivoMensaje tipo={m.archivo_tipo} url={m.archivo_url} />
                         {resumen(m)}
                         {m.masivo && <span className="apagado"> · campaña</span>}
                         {m.error && <p className="error">{m.error}</p>}

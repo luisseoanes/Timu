@@ -139,6 +139,10 @@ el de Comercial, que atiende las urgencias (respuesta 54), y no el primero de lo
   (`comunicaciones.purgar_archivos_de_interesados`, cada día). **El entorno de pruebas de 360dialog no
   admite archivos**: no se ha probado contra 360dialog, solo con su respuesta simulada; se prueba con la
   cuenta de TIMU. Que la copia de la app traiga el `id` del archivo también está por comprobar allí.
+  **Se ven en el panel** desde la 63e-2 (2026-12-05): `MensajeRead` da `archivo_tipo` y una URL firmada
+  (`archivo_url`), y la traza, la ficha del interesado y la de la familia los muestran en línea
+  (`ArchivoMensaje`: la foto en miniatura, el audio y el video con su reproductor, el PDF como enlace).
+  El portal no los ve: la política de `archivos` de la familia no incluye los de sus mensajes.
 - **Saldo de 360dialog a cero** (unidad 63): el error de pago (el 131042 de Meta o el 400 «lack of
   payment» de 360dialog, al enviar o en el estado de entrega) marca el mensaje fallido sin
   reintentos, y el Inicio de Administración dice, **por número** (cada uno tiene su saldo, unidad 63f),
