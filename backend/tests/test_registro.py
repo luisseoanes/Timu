@@ -259,7 +259,9 @@ async def test_el_formulario_deja_la_afiliacion_por_aprobar_con_el_portal_abiert
     resp = await client.post(f"{API}/completar", json=_formulario(datos["token"]))
     assert resp.status_code == 200, resp.text
     assert resp.json()["estado"] == "por_aprobar"
-    assert "Comercial" in resp.json()["mensaje"]
+    # A la familia no se le nombra el area: «nuestro equipo» (pedido por el usuario el 2026-12-05).
+    assert "nuestro equipo" in resp.json()["mensaje"].lower()
+    assert "Comercial" not in resp.json()["mensaje"]
     assert settings.COOKIE_NAME in resp.cookies
 
     familia = await db.scalar(select(Familia).where(Familia.documento == "52111222"))

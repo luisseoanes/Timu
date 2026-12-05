@@ -281,10 +281,11 @@ class DatosPeludo:
 
 
 # Lo que lee la familia al terminar el formulario (unidad 66): no promete un aviso por WhatsApp,
-# que depende de una plantilla aprobada en Meta.
+# que depende de una plantilla aprobada en Meta, ni nombra el area (pedido por el usuario el
+# 2026-12-05: «nuestro equipo»).
 POR_APROBAR = (
-    "Recibimos tu pago y tus datos. Comercial revisa tu afiliación y, al aprobarla, queda activa "
-    "en tu portal."
+    "Recibimos tu pago y tus datos. Nuestro equipo revisa tu afiliación y, al aprobarla, queda "
+    "activa en tu portal."
 )
 
 
