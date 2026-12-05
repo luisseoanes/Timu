@@ -88,7 +88,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 57 | Producción preparada en Google Cloud (respuesta 42): lista de seguridad, reversa y traspaso | 11-08, 11-12 | — |
 | 58 | «Estado de la plataforma» para TIMU y su guarda | 3-08, 3-10, 4-10, 8-21, 11-01 a 11-03, 13-07, 13-09 | 1 |
 | 59 | Los perfiles con la organización real de TIMU: Administración con la cartera, Atención al Afiliado, el auxiliar veterinario y varios perfiles por persona | 12-07, 12-09 | 1 |
-| 60 | «Retirado» y «Fallecido» (de la mascota o del titular), con motivos cerrados; si fallece el titular, el plan se cancela y un familiar lo retoma dentro de 30 días con un contrato nuevo (respuesta 62) | 6.23-05, 8-10 | 4, 66 |
+| 60 | «Retirado» y «Fallecido» (de la mascota o del titular), con motivos cerrados; si fallece el titular, el plan se cancela y un familiar lo retoma dentro de 30 días con un contrato nuevo que conserva el tiempo de afiliación, la carencia y el precio, a paz y salvo (respuestas 62 y 66) | 6.23-05, 8-10 | 4, 66 |
 | 61 | Cobrar lo que se debe de un contrato cancelado | 6.2-12 | 4 |
 | 62 | La bienvenida con lo que dice TIMU | I-01 | El texto, con TIMU |
 | 63 | El conector de 360dialog (hechas 63a a 63d el 2026-12-03; hechas el 2026-12-05 la 63e, los archivos (63e-1, la descarga y el guardado, y 63e-2, verlos en el panel), y la 63f, los dos números de TIMU con su clave y su cola cada uno, respuesta 54: hechas el 2026-12-04 la 63f-1, el backend, y la 63f-2, el saldo y la conexión por número; hechas el 2026-12-05 la 63f-3, el teléfono de urgencias, y la 63f-4, el bot en el único número conectado, por la respuesta 61): envío, webhook con cabecera secreta, plantillas por su API, copias de la app y el bot que calla, historial, archivos y saldo agotado | I-08, I-10, I-11, I-12, 6.17, 6.19 | 1 |
@@ -122,15 +122,14 @@ entrega antes de la validación de staging. Una unidad que resulte grande al abr
 | --- | --- | --- |
 | Respuestas 2 y 4 (el recordatorio antes de vencer y las tareas de cobro) y los días de los avisos de mora | TIMU | Los valores de 17, 22, 23 y 24; no impide construirlas |
 | Pregunta 64 (enviada el 2026-12-04; TIMU respondió las demás de la 59 a la 65 ese día): el horario de respuesta ante una caída | TIMU | El valor de 56 |
-| Pregunta 66 (preparada el 2026-12-05, sin enviar): «las mismas políticas» del familiar que retoma el plan del titular que falleció | TIMU | El valor de 60 |
 | Respuestas 6 y 7 (renovación), 8 y 9 (plan grupal, retiro) | TIMU | Los valores de 20 y 21; 6.3 sigue «Por decidir» por la 8 |
 | Qué incluye cada proceso del [alcance adicional](../alcance-adicional.md) (toda la parte III entra, respuesta 57) | TIMU | Sus unidades |
 | Respuestas 11 a 18 (cupos, carencia, aliadas) | TIMU | Los valores de 13, 15 y 16; la 14 decide si la clínica pide desde su espacio |
 | Respuestas 19 a 24, 25 a 27 | TIMU | Los valores de 12, 31, 33, 36, 37 y 42; 6.5-09, 6.8-05, 6.11-14 y 6.11-15 no tienen unidad hasta ellas (6.7-03 la tiene desde la respuesta 65: la 71) |
 | Respuestas 28 a 40 | TIMU | Validación, 8-04, 8-08, 6.1-03, 6.18-11 y los valores de 47 y 48 |
-| Respuesta 44 (si los datos pueden ir a Estados Unidos), las exportaciones de Notarius y Excel, el inventario de formularios, la cuenta de GitHub y el acceso a Google Cloud (respuestas 41 a 46) | TIMU | La región de producción, la migración, el traspaso (57) |
+| Respuesta 44 (si los datos pueden ir a Estados Unidos), las exportaciones de Notarius y Excel, el inventario de formularios, la cuenta de GitHub y el acceso a Google Cloud (respuestas 41 a 46) (TIMU dijo el 2026-12-05 que entrega la 44, la 58, el inventario y la muestra de Notarius la semana siguiente) | TIMU | La región de producción, la migración, el traspaso (57) |
 | Accesos de Google y Workspace; los textos de las plantillas | TIMU | La salida de los avisos, las claves de 53 y 54 |
-| Que TIMU abra su cuenta de 360dialog, conecte sus números y nos pase las claves, cuando el conector esté listo (listo el 2026-12-05; los pasos, en la sección 3.1 de integraciones para TIMU, con su Word programado para enviarse ese día a las 6:00) | TIMU | Que la 63 salga con los números reales; registrar las plantillas (I-11); **probar los archivos (63e) al conectar**, que el entorno de pruebas de 360dialog no admite |
+| Que TIMU abra su cuenta de 360dialog, conecte sus números y nos pase las claves, cuando el conector esté listo (listo el 2026-12-05; los pasos, en la sección 3.1 de integraciones para TIMU, con su Word programado para enviarse ese día a las 6:00). **Unos días antes de salir a producción**, no antes (dicho a TIMU el 2026-12-05 y aceptado: no paga la mensualidad sin usarla) | TIMU | Que la 63 salga con los números reales; registrar las plantillas (I-11); **probar los archivos (63e) al conectar**, que el entorno de pruebas de 360dialog no admite |
 | Llaves y cobro recurrente de Wompi | TIMU y Wompi | 9-05, I-16 y 6.12-01 |
 | Gemini con saldo | TIMU | I-24 y P-04 |
 | La verificación de la empresa en Meta (en revisión desde el 2026-12-02) | Meta | Escribir a más de 250 personas al día: una campaña a las 560 familias |

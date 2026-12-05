@@ -183,7 +183,8 @@ la 64 sigue sin respuesta. Las demás siguen sin respuesta.
   (Se les dijo: «asumiendo que nosotros continuemos brindando soporte a la plataforma».)
 - **65.** ¿Qué es un sector de ruta (6.7-03)? Nunca se preguntó.
 
-**Pregunta 66**, preparada el 2026-12-05 con lo que dejaron abierto las respuestas 59 a 65, **sin enviar**:
+**Pregunta 66**, preparada el 2026-12-05 con lo que dejaron abierto las respuestas 59 a 65, **enviada ese
+día** (el texto final, en `entregas-timu/mensajes/`) y **respondida ese mismo día** ([lo que respondió](respuestas-de-timu.md#la-respuesta-66-y-la-confirmación-de-lo-dicho-recibidas-el-2026-12-05)):
 
 - **66.** Cuando un familiar retoma el plan del titular que falleció (62), «bajo las mismas políticas»:
   ¿conserva el plan y el precio que tenía o entra con la tarifa vigente? ¿Sus peludos vuelven a tener

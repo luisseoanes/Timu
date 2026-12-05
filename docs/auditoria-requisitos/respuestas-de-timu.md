@@ -410,3 +410,22 @@ Comercial; lo que falta con un solo número va en 6.11-02, que ya es Parcial, y 
 conectar WhatsApp con 360dialog, que él revisó y ajustó (`entregas-timu/documentos/`; su texto es la
 sección 3.1 de [integraciones para TIMU](../integraciones-timu.md)). Dice que los archivos se prueban con
 la cuenta de TIMU el día de la conexión.
+
+**Enviado a TIMU el 2026-12-05** (por WhatsApp; el texto final, en `entregas-timu/mensajes/`, con los
+cambios del usuario sobre lo preparado): cómo quedan las respuestas 59 a 65 y la pregunta 66. El usuario
+añadió en la 61 que **no contraten 360dialog todavía**, sino unos días antes de salir a producción, para
+no pagar la mensualidad sin usarla; quitó la frase de que el portal mostraría el número de Comercial como
+teléfono de urgencias, y el recordatorio de la 64.
+
+## La respuesta 66 y la confirmación de lo dicho (recibidas el 2026-12-05)
+
+Un mensaje por WhatsApp, literal en `entregas-timu/recibidos/` (fuera de git). Revisado ese día contra
+todo lo recibido y lo entregado, lo hecho y lo planeado.
+
+| Qué | Qué dice | Qué cambia |
+| --- | --- | --- |
+| Lo que se le dijo de las respuestas 59 a 65 | «Listo. Las leí y efectivamente es así» | **Pasan a valor oficial** las que se le dijeron: el número único con el asistente de ventas para quien no es afiliado y las familias atendidas desde la app (61), no agendar a domicilio en Girardota y Barbosa, donde la atención es por reembolso, y el aviso de Copacabana (63), y los cuatro sectores que el equipo asigna por barrio (65). También acepta contratar 360dialog unos días antes de salir a producción: los archivos (63e) se prueban entonces |
+| 66 | Dentro de los 30 días, el familiar que lo pide continúa bajo las mismas políticas: **conserva el tiempo de afiliación, no entra en carencia y paga el mismo precio**, con un contrato nuevo porque la persona es distinta; pasados los 30 días, es una afiliación nueva. **Si hay un saldo pendiente, tiene que quedar a paz y salvo** para continuar | La unidad 60 cambia en una cosa: lo provisional dejaba la deuda en el contrato cancelado, y **la continuación exige pagarla antes**. Conservar el tiempo de afiliación quiere decir que el contrato nuevo arranca con las fechas de afiliación de cada peludo (la carencia y la antigüedad no vuelven a cero). Siguen provisionales la ficha (la misma, con titular nuevo) y si pasa por la aprobación de Comercial (respuesta 52), que no dijo |
+| El concepto del asesor jurídico (44), la 58, el inventario de formularios y la muestra de Notarius | «Ya lo estamos gestionando, la otra semana se los entregamos» | Se espera la semana del 2026-12-07. No menciona la muestra de Excel ni la 64 (que el usuario no recordó en este envío) |
+
+Ninguna fila que cumple deja de cumplir, y no cambia ningún recuento: la unidad 60 sigue por construir.

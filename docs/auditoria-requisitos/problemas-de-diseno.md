@@ -84,6 +84,10 @@ suyos o amplía los que ya están.
      misma familia, con titular y contrato nuevos, conservando los peludos, su historia, el plan y el
      precio, sin carencia y con la aprobación de Comercial (66); lo que se debía queda en el contrato
      cancelado.
+   - **Respuesta 66 de TIMU (2026-12-05**, [lo que respondió](respuestas-de-timu.md#la-respuesta-66-y-la-confirmación-de-lo-dicho-recibidas-el-2026-12-05)): confirma conservar el plan, el precio y
+     el tiempo de afiliación, sin carencia, con un contrato nuevo, y pasados 30 días es una afiliación
+     nueva. **Cambia la deuda**: la continuación exige quedar a paz y salvo, no dejarla en el contrato
+     cancelado. Siguen provisionales la ficha (la misma, con titular nuevo) y la aprobación de Comercial.
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
    formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó, después de
@@ -375,7 +379,7 @@ suyos o amplía los que ya están.
       Administración (a domicilio, solo programada en la zona céntrica, o sin domicilio); la respuesta
       de cobertura niega el domicilio donde no hay personal, Copacabana avisa a quien agenda (la zona
       céntrica la juzga él; no se le pregunta a TIMU), y el registro y el portal lo dicen de frente. El
-      reembolso sigue siendo AD-01.
+      reembolso sigue siendo AD-01. **TIMU lo confirmó el 2026-12-05** («efectivamente es así»).
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).
@@ -455,6 +459,9 @@ suyos o amplía los que ya están.
       equipo que ve la conversación, no el portal; siguen a su mensaje y se borran al anonimizar la
       familia, y los de un interesado que no se afilia, 6 meses después del último mensaje de su
       conversación.
+    - **TIMU confirmó el 2026-12-05** («efectivamente es así») lo que se le dijo del número único: el
+      asistente de ventas para quien no es afiliado y las familias atendidas desde la app. Y acepta contratar
+      360dialog unos días antes de salir a producción, no antes: los archivos se prueban entonces.
 14. **Solo queda registrado lo que se aprueba.** La solicitud no existe por sí misma: lo que pasa
     la validación nace ya aprobado, y lo que no la pasa no deja nada. Pasa al agendar un servicio
     (6.5-03, también en el problema 2) y con las clínicas aliadas, donde además la solicitud va al
@@ -597,5 +604,5 @@ M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-13, P-15, P-18, R-01, 12
   los dividen en sur, norte, oriente y occidente. 6.7-03 deja de esperar. **Decidido con el usuario el
   2026-12-05**: unidad 71, con la 53 y la 54; un catálogo de sectores por ciudad que edita
   Administración (al empezar, esos cuatro), el sector en la dirección de la familia, y la ruta que se
-  planea y se filtra por sector. 6.23-05 (Retirado y Fallecido) suma el titular que fallece (62): unidad
-  60, con lo decidido en el problema 1.
+  planea y se filtra por sector (**TIMU lo confirmó el 2026-12-05**). 6.23-05 (Retirado y Fallecido) suma
+  el titular que fallece (62 y 66): unidad 60, con lo decidido en el problema 1.
