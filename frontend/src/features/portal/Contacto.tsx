@@ -33,11 +33,10 @@ export function ConWhatsApp({ texto }: { texto: string }) {
   )
 }
 
-/** Qué hacer ante una urgencia: llamar al primer teléfono de TIMU o, sin teléfono, escribirle. El
- * número de urgencias propio lo tiene que dar TIMU (docs/pendientes-externos.md). */
+/** Qué hacer ante una urgencia: llamar al teléfono de urgencias de Datos de TIMU o, sin él, escribirle.
+ * No el primero de sus teléfonos: las urgencias las atiende el número de Comercial (respuesta 54). */
 export function Urgencias() {
-  const datos = useContactoTimu().data
-  const numero = datos?.telefonos[0]
+  const numero = useContactoTimu().data?.telefono_urgencias
   return (
     <p className="portal-aviso portal-urgencias">
       ¿Es una urgencia?{' '}

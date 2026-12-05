@@ -161,7 +161,7 @@ export const handlers = [
     HttpResponse.json({
       id: 'dt1', razon_social: 'TIMU S.A.S.', nit: null, presentacion: null, mision: null, vision: null, valores: [],
       clinica_nombre: null, clinica_direccion: null, clinica_barrio: null, clinica_ciudad: null, clinica_horario: null,
-      horario_atencion: null, telefonos: ['+576044440000'], whatsapp: '+573001234567', correo: null, redes: [], politica_datos_url: null,
+      horario_atencion: null, telefonos: ['+576044440000'], whatsapp: '+573001234567', telefono_urgencias: '+573184140551', correo: null, redes: [], politica_datos_url: null,
     }),
   ),
   // 6.14 El buscador y el titular de la historia clínica del médico (R4-CIE-02): la mascota pedida, de FAMILIA.

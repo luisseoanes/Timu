@@ -120,14 +120,31 @@ describe('inicio del portal', () => {
     expect(screen.queryByRole('link', { name: /tom/i })).not.toBeInTheDocument()
   })
 
-  it('ante una urgencia da el teléfono de TIMU para llamar', async () => {
-    // R4-CIE-02: decía «llama a la línea de emergencias» sin número. El de urgencias lo dará TIMU.
+  it('ante una urgencia da el teléfono de urgencias de TIMU, no el primero de sus teléfonos', async () => {
+    // R4-CIE-02: decía «llama a la línea de emergencias» sin número. Respuesta 54 de TIMU (2026-12-04):
+    // las urgencias las atiende el número de Comercial, que tiene su propio campo en Datos de TIMU.
     const user = userEvent.setup()
     renderizar(<PortalInicio />)
     await user.click(await screen.findByRole('button', { name: /hablar con un veterinario/i }))
     const modal = await screen.findByRole('dialog')
     expect(await within(modal).findByText(/¿Es una urgencia\?/)).toBeInTheDocument()
-    expect(within(modal).getByRole('link', { name: /604/ })).toHaveAttribute('href', 'tel:+576044440000')
+    expect(within(modal).getByRole('link', { name: /318/ })).toHaveAttribute('href', 'tel:+573184140551')
+    expect(within(modal).queryByRole('link', { name: /604/ })).not.toBeInTheDocument()
+  })
+
+  it('sin teléfono de urgencias ofrece el WhatsApp de TIMU, no el primero de sus teléfonos', async () => {
+    server.use(
+      http.get(`${API}/institucional`, () =>
+        HttpResponse.json({ telefonos: ['+576044440000'], whatsapp: '+573001234567', telefono_urgencias: null }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalInicio />)
+    await user.click(await screen.findByRole('button', { name: /hablar con un veterinario/i }))
+    const modal = await screen.findByRole('dialog')
+    const aviso = (await within(modal).findByText(/¿Es una urgencia\?/)).closest('p')!
+    expect(within(aviso).getByRole('link', { name: 'Escríbenos por WhatsApp' })).toHaveAttribute('href', expect.stringContaining('573001234567'))
+    expect(within(aviso).queryByRole('link', { name: /604/ })).not.toBeInTheDocument()
   })
 
   it('pide orientación virtual solo sobre las mascotas activas', async () => {

@@ -112,6 +112,8 @@ variable de entorno desde `R3-PUB-04`: lo escribe Administración → Datos de T
 sea el número que TIMU elija en la sección 3.1 del documento de integraciones. En local, `datos_demo`
 siembra uno ficticio (solo corre con `ENVIRONMENT=local`); desplegado empieza vacío, y vacío la
 portada y el registro no ofrecen WhatsApp ([pendientes externos](pendientes-externos.md#valores-provisionales)).
+El teléfono de urgencias que da el portal también es un dato de Datos de TIMU desde la 63f-3 (2026-12-05):
+el de Comercial, que atiende las urgencias (respuesta 54), y no el primero de los teléfonos.
 
 - **Envío** por cola, con reintentos y traza por destinatario (`comunicaciones.encolar_*`).
   Fuera de la ventana de 24 horas que abre un mensaje de la persona solo salen plantillas
