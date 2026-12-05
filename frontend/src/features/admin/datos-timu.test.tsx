@@ -55,6 +55,15 @@ describe('Administración: datos de TIMU', () => {
     const mision = within(ficha).getByText('Misión').closest('div')!
     expect(mision).toHaveTextContent('Sin escribir: la portada no la muestra.')
     expect(within(ficha).getByText(/^Sin enlace: el formulario de contacto/)).toBeInTheDocument()
+    // Respuesta 54 de TIMU: las urgencias van al número de Comercial, con su propio campo.
+    expect(within(ficha).getByText('Teléfono de urgencias').closest('div')!).toHaveTextContent('318 414 0551')
+  })
+
+  it('sin teléfono de urgencias dice qué ofrece el portal en su lugar', async () => {
+    const { ficha } = await abrir({ ...DATOS, telefono_urgencias: null })
+    expect(within(ficha).getByText('Teléfono de urgencias').closest('div')!).toHaveTextContent(
+      'Sin escribir: ante una urgencia, el portal ofrece escribir por WhatsApp.',
+    )
   })
 
   it('guarda lo escrito, con los valores y teléfonos uno por línea y las redes', async () => {
@@ -76,9 +85,12 @@ describe('Administración: datos de TIMU', () => {
     await user.type(within(modal).getByLabelText('Nombre de la red 1'), 'Facebook')
     await user.type(within(modal).getByLabelText('Enlace de la red 1'), 'www.facebook.com/timu')
     await user.type(within(modal).getByLabelText('Enlace a la política de tratamiento de datos'), 'https://timu.com.co/datos')
+    await user.clear(within(modal).getByLabelText('Teléfono de urgencias'))
+    await user.type(within(modal).getByLabelText('Teléfono de urgencias'), '300 111 2233')
     await user.click(within(modal).getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(guardados).toHaveLength(1))
     expect(guardados[0]).toMatchObject({
+      telefono_urgencias: '300 111 2233',
       presentacion: null,
       mision: 'Cuidar a cada peludo.',
       valores: ['Confianza', 'Empatía', 'Servicio'],

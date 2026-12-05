@@ -70,6 +70,13 @@ export function DatosTimu() {
                   sinEscribir('los muestra')
                 )}
               </Dato>
+              <Dato titulo="Teléfono de urgencias">
+                {d.telefono_urgencias ? (
+                  <span className="numero">{telefono(d.telefono_urgencias)}</span>
+                ) : (
+                  <span className="apagado">Sin escribir: ante una urgencia, el portal ofrece escribir por WhatsApp.</span>
+                )}
+              </Dato>
               <Dato titulo="Correo">{d.correo ?? sinEscribir('lo muestra')}</Dato>
               <Dato titulo="Horario de atención" ancho>{d.horario_atencion ?? sinEscribir('lo dice')}</Dato>
               <Dato titulo="Redes" ancho>
@@ -182,6 +189,7 @@ function EditarDatosTimu({ datos: d, onCerrar }: { datos: DatosTimuRead; onCerra
               clinica_horario: texto('clinica_horario'),
               whatsapp: texto('whatsapp'),
               telefonos: lineas(f.get('telefonos')),
+              telefono_urgencias: texto('telefono_urgencias'),
               correo: texto('correo'),
               horario_atencion: texto('horario_atencion'),
               redes: redes.map((r) => ({ nombre: r.nombre.trim(), url: r.url.trim() })).filter((r) => r.nombre || r.url),
@@ -223,6 +231,7 @@ function EditarDatosTimu({ datos: d, onCerrar }: { datos: DatosTimuRead; onCerra
           {campo('whatsapp', 'WhatsApp', { tipo: 'tel', max: 20 })}
           {campo('correo', 'Correo', { tipo: 'email', max: 254 })}
           {campo('telefonos', 'Teléfonos', { filas: 3, max: 200, ayuda: 'Uno por línea, hasta seis.' })}
+          {campo('telefono_urgencias', 'Teléfono de urgencias', { tipo: 'tel', max: 20, ayuda: 'El que el portal da a la familia ante una urgencia.' })}
           {campo('horario_atencion', 'Horario de atención', { filas: 3, max: 4000 })}
           <div className="ancho pila">
             <span className="registro-foto-etiqueta">Redes</span>
