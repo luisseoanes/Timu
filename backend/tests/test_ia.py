@@ -20,7 +20,7 @@ from app.integrations import claude
 from app.modules.clinica import service as clinica
 from app.modules.comercial.models import ConversacionComercial
 from app.modules.comunicaciones.models import Mensaje
-from app.modules.ia import service
+from app.modules.ia import guiones, service
 from app.modules.ia.models import ConfiguracionIA, ConsultaIA, PromptIA
 from tests import fabricas
 from tests.conftest import crear_usuario, login
@@ -443,3 +443,12 @@ async def test_solo_la_administracion_gobierna_la_ia(client: AsyncClient, db):
 def test_lo_esperado_de_un_caso_se_dice_en_palabras(esperado, texto):
     """DEU-26: Administracion no lee el JSON con que se evalua un caso."""
     assert service.describir_esperado(esperado) == texto
+
+
+@pytest.mark.obligacion("6.2-06", parte="los textos que prometian reactivar al pagar")
+def test_el_guion_no_promete_que_al_pagar_se_reactiva_al_instante():
+    """Respuesta 48 de TIMU (espera obligatoria desde el 2026-12-04): la cobertura vuelve 24 horas
+    habiles despues de confirmado el pago. El guion decia que se reactivaba sola al pagar."""
+    comercial = guiones.PROMPTS["comercial_guion"]
+    assert "se reactiva sola" not in comercial
+    assert "24 horas habiles despues" in comercial
