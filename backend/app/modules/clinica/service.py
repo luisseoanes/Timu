@@ -547,8 +547,7 @@ def solicitar_virtual(
     if not mascota.activa:
         raise ReglaNegocio("La mascota esta dada de baja")
 
-    if contratos.contrato_vigente(db, mascota.familia_id) is None:
-        raise ReglaNegocio("La orientacion virtual requiere un plan vigente")
+    _exigir_cobertura(db, mascota.familia_id)
     solicitud = SolicitudVirtual(
         familia_id=mascota.familia_id,
         mascota_id=mascota.id,
@@ -561,6 +560,20 @@ def solicitar_virtual(
     return solicitud
 
 
+def _exigir_cobertura(db: Session, familia_id: UUID) -> None:
+    """6.17-01 / 6.23-08 Congelado no hay ningun servicio del plan, tampoco la orientacion virtual
+    (respuesta de TIMU del 2026-12-04), ni en la espera para reactivar (respuestas 48 y 59).
+    Es el valor inicial de lo que se suspende, que elegira Administracion (unidad 18)."""
+    contrato = contratos.contrato_vigente(db, familia_id)
+    if contrato is None:
+        raise ReglaNegocio("La orientacion virtual requiere un plan vigente")
+    sin = contratos.sin_cobertura(db, contrato)
+    if sin is not None:
+        raise ReglaNegocio(
+            "La orientacion virtual no esta disponible: " + contratos.motivo_sin_cobertura(sin)
+        )
+
+
 def obtener_solicitud(db: Session, solicitud_id: UUID) -> SolicitudVirtual:
     solicitud = db.get(SolicitudVirtual, solicitud_id)
     if solicitud is None:
@@ -571,6 +584,8 @@ def obtener_solicitud(db: Session, solicitud_id: UUID) -> SolicitudVirtual:
 def tomar(db: Session, solicitud: SolicitudVirtual, medico_id: UUID) -> SolicitudVirtual:
     if solicitud.estado != "en_cola":
         raise ReglaNegocio("La solicitud ya fue tomada")
+    # La que entro antes de congelarse espera en la cola a que vuelva la cobertura.
+    _exigir_cobertura(db, solicitud.familia_id)
     solicitud.estado = "en_atencion"
     solicitud.asignada_a_id = medico_id
     solicitud.tomada_en = ahora()

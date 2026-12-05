@@ -256,6 +256,17 @@ async def test_en_los_dias_de_gracia_pagar_no_hace_esperar(db):
     assert await db.run_sync(contratos.sin_cobertura, contrato) is None
 
 
+@pytest.mark.obligacion("6.23-08", parte="congelada, sin orientacion ni remisiones")
+async def test_cancelar_una_congelada_cierra_su_periodo_sin_cobertura(db):
+    """La cancelada no cubre por su estado; un periodo abierto dejaria sin cobertura, al mirar
+    por familia (la clinica aliada), el contrato que la familia firme despues."""
+    familia, contrato, _ = await _congelar(db)
+    await db.run_sync(service.cancelar, contrato, "Se muda de ciudad")
+    periodo = await db.scalar(select(PeriodoSinCobertura))
+    assert periodo.hasta is not None
+    assert await db.run_sync(contratos.periodo_sin_cobertura, familia.id) is None
+
+
 # --- 6.2 Avisos -------------------------------------------------------------------------
 
 

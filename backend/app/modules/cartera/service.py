@@ -686,6 +686,14 @@ def cancelar(db: Session, contrato: Contrato, motivo: str) -> Contrato:
     anterior = EstadoAfiliacion(contrato.estado)
     contrato.estado = EstadoAfiliacion.CANCELADA
     contrato.fecha_fin = hoy()
+    # Cancelado no cubre por su estado: el periodo de una congelada se cierra, para que no deje
+    # sin cobertura el contrato que la familia firme despues.
+    for abierto in db.scalars(
+        select(PeriodoSinCobertura).where(
+            PeriodoSinCobertura.contrato_id == contrato.id, PeriodoSinCobertura.hasta.is_(None)
+        )
+    ):
+        abierto.hasta = max(ahora(), abierto.desde + timedelta(microseconds=1))
     for cuota in cuotas_abiertas(db, contrato.id):
         if cuota.fecha_vencimiento > hoy():
             cuota.estado = EstadoCuota.ANULADA

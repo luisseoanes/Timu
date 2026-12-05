@@ -17,6 +17,7 @@ const VISTA: RemisionVistaAliada = {
   estado: 'emitida',
   vigente: true,
   vencida: false,
+  sin_cobertura: null,
   vence_en: '2026-12-16',
   emitida_en: '2026-11-10',
   atencion_desde: '2026-11-10',
@@ -273,6 +274,31 @@ describe('MiClinicaPage', () => {
     await user.click(screen.getByRole('button', { name: 'Reportar atención' }))
     expect(await screen.findByText('Atendida')).toBeInTheDocument()
     expect(reporte).toMatchObject({ fecha: '2026-11-06', valor_atencion: '1000' })
+  })
+
+  it('sin cobertura la remisión queda suspendida, no vencida, y deja reportar lo de antes a propósito', async () => {
+    server.use(
+      http.get(`${API}/aliadas/mi-clinica/remisiones/:codigo`, () =>
+        HttpResponse.json({
+          ...VISTA,
+          vigente: false,
+          sin_cobertura: 'El plan de la familia está en pausa: TIMU no cubre la atención mientras tanto.',
+          atencion_hasta: '2026-11-14',
+        }),
+      ),
+    )
+    const user = await validar('REM7K2Q')
+    expect(await screen.findByText('Sin cobertura')).toBeInTheDocument()
+    expect(
+      screen.getByText(/El plan de la familia está en pausa: TIMU no cubre la atención mientras tanto\. Lo atendido hasta el 14 nov se puede reportar\./),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Vencida')).not.toBeInTheDocument()
+    expect(screen.queryByText('Por usar')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Valor de la atención')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Validar' })).toHaveClass('btn-primario')
+
+    await user.click(screen.getByRole('button', { name: 'Reportar una atención hecha hasta el 14 nov' }))
+    expect(screen.getByLabelText('Fecha de la atención')).toHaveAttribute('max', '2026-11-14')
   })
 
   it('una remisión que venció sin usarse y pasó el plazo ya no deja reportar', async () => {

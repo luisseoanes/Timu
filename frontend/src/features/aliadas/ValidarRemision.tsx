@@ -122,6 +122,18 @@ function EstadoRemision({ r }: { r: RemisionVistaAliada }) {
       </>
     )
   }
+  if (r.sin_cobertura) {
+    // Suspendida, no vencida: vuelve a servir con la cobertura de la familia (unidad 64a).
+    return (
+      <>
+        <Insignia tono="alerta">Sin cobertura</Insignia>
+        <span>
+          {r.sin_cobertura}
+          {r.atencion_hasta && ` Lo atendido hasta el ${fechaCompacta(r.atencion_hasta)} se puede reportar.`}
+        </span>
+      </>
+    )
+  }
   if (r.vencida) {
     return (
       <>
@@ -197,7 +209,7 @@ function FichaRemision({ r, alReportar }: { r: RemisionVistaAliada; alReportar: 
           <Reparto atencion={r.valor_atencion} cubierto={r.valor_cubierto} familia={r.valor_familia} hecho />
         </section>
       )}
-      {r.vencida && r.atencion_hasta && !tarde && (
+      {(r.vencida || r.sin_cobertura) && r.atencion_hasta && !tarde && (
         <div className="aliada-tarde">
           <button className="btn btn-plano btn-accion" type="button" onClick={() => setTarde(true)}>
             Reportar una atención hecha hasta el {fechaCompacta(r.atencion_hasta)}

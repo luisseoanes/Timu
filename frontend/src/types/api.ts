@@ -1036,6 +1036,7 @@ export interface RemisionVistaAliada {
   estado: string
   vigente: boolean
   vencida: boolean
+  sin_cobertura: string | null
   vence_en: string
   emitida_en: string
   atencion_desde: string | null

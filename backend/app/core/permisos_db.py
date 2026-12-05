@@ -82,6 +82,7 @@ PERMISOS: dict[str, dict[str, str]] = {
         "familias": "S",
         "mascotas": "S",
         "mensajes": "SI",
+        "periodos_sin_cobertura": "S",
         "plantillas_whatsapp": "S",
         "reglas": "S",
         "remisiones_aliadas": "SU",
@@ -464,6 +465,8 @@ CONDICIONES: dict[str, dict[str, str | dict[str, str]]] = {
         "mascotas": f"familia_id IN {_FAMILIAS_REMITIDAS}",
         "tareas": f"familia_id IN {_FAMILIAS_REMITIDAS}",
         "mensajes": f"familia_id IN {_FAMILIAS_REMITIDAS}",
+        # Si la remision sirve hoy y si la familia tenia cobertura el dia que se atendio.
+        "periodos_sin_cobertura": f"familia_id IN {_FAMILIAS_REMITIDAS}",
         "bajas_comunicaciones": f"destino IN {_contactos(_FAMILIAS_REMITIDAS)}",
         "sesiones": "usuario_id = app_usuario()",
         "usuarios": "id = app_usuario()",

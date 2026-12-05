@@ -193,6 +193,9 @@ class RemisionVistaAliada(BaseModel):
     estado: str
     vigente: bool
     vencida: bool
+    # Por vencer pero sin cobertura (el plan congelado o en la espera para reactivar): por que no
+    # sirve ahora, en palabras para la clinica.
+    sin_cobertura: str | None
     vence_en: date
     emitida_en: date
     # Entre que fechas se puede reportar la atencion: con la remision sin usar, tambien vencida

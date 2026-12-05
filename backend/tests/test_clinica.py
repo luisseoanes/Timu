@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from app.core.enums import EstadoServicio, Rol, TipoServicio
 from app.core.tiempo import ahora, hoy
+from app.modules.cartera.models import Contrato, PeriodoSinCobertura
 from app.modules.clinica.models import HistoriaClinica
 from app.modules.comunicaciones.models import ConversacionWhatsApp, Mensaje
 from app.modules.familias.models import Familia, Mascota
@@ -607,6 +608,55 @@ async def test_virtual_requiere_plan_vigente(client, db, equipo):
         headers=equipo["medica"],
     )
     assert resp.status_code == 422
+
+
+@pytest.mark.obligacion("6.23-08", parte="congelada, sin orientacion ni remisiones")
+async def test_sin_cobertura_no_hay_orientacion_virtual(client, db, equipo):
+    """Respuesta de TIMU del 2026-12-04: congelado no hay ningun servicio del plan, tampoco la
+    orientacion virtual; ni en la espera de 24 horas habiles al reactivar (respuesta 48). La
+    solicitud que entro antes de congelarse espera en la cola."""
+    familia, contrato = await fabricas.afiliada(db, hoy())
+    mascota_id, familia_id, contrato_id = familia.mascotas[0].id, familia.id, contrato.id
+    await db.commit()
+    en_cola = await client.post(
+        "/api/v1/clinica/virtual",
+        json={"mascota_id": str(mascota_id), "motivo": "Vomita desde ayer"},
+        headers=equipo["medica"],
+    )
+    assert en_cola.status_code == 201, en_cola.text
+
+    (await db.get(Contrato, contrato_id)).estado = "congelada"
+    await db.commit()
+    resp = await client.post(
+        "/api/v1/clinica/virtual",
+        json={"mascota_id": str(mascota_id), "motivo": "Sigue igual"},
+        headers=equipo["medica"],
+    )
+    assert resp.status_code == 422
+    assert "congelado por mora" in resp.json()["detail"]
+    toma = await client.post(
+        f"/api/v1/clinica/virtual/{en_cola.json()['id']}/toma", headers=equipo["medica"]
+    )
+    assert toma.status_code == 422
+
+    # Pagado, en la espera: tampoco, y dice desde cuando.
+    (await db.get(Contrato, contrato_id)).estado = "activa"
+    db.add(
+        PeriodoSinCobertura(
+            contrato_id=contrato_id,
+            familia_id=familia_id,
+            desde=ahora() - timedelta(days=2),
+            hasta=ahora() + timedelta(hours=5),
+        )
+    )
+    await db.commit()
+    resp = await client.post(
+        "/api/v1/clinica/virtual",
+        json={"mascota_id": str(mascota_id), "motivo": "Sigue igual"},
+        headers=equipo["medica"],
+    )
+    assert resp.status_code == 422
+    assert "la cobertura vuelve el" in resp.json()["detail"]
 
 
 def test_vista_por_rol():

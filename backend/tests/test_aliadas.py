@@ -1,7 +1,7 @@
 """6.22 Convenios, remision con validaciones, acceso minimo de la aliada y
 liquidacion."""
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -10,8 +10,9 @@ from httpx import AsyncClient
 from sqlalchemy import text, update
 
 from app.core.enums import EstadoServicio, Rol
-from app.core.tiempo import hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.aliadas.models import RemisionAliada
+from app.modules.cartera.models import Contrato, PeriodoSinCobertura
 from app.modules.servicios.models import Servicio
 from tests import fabricas
 from tests.conftest import crear_usuario, login
@@ -359,6 +360,57 @@ async def test_la_aliada_no_ve_lo_atendido_por_otra_clinica(client, db, headers,
         headers=ajena,
     )
     assert cobertura.status_code == 404
+
+
+@pytest.mark.obligacion("6.23-08", parte="congelada, sin orientacion ni remisiones")
+async def test_sin_cobertura_la_remision_queda_suspendida_y_vuelve_con_ella(
+    client, db, headers, escenario, aliada
+):
+    """Respuesta de TIMU del 2026-12-04: congelado, una remision ya emitida deja de servir. Queda
+    suspendida, no cortada: vuelve a servir con la cobertura, hasta su vencimiento (decidido con el
+    usuario el 2026-12-05). Lo atendido un dia sin cobertura no se cubre; el dia en que vuelve,
+    si."""
+    remision = (await _remitir(client, headers, escenario)).json()
+    url = f"/api/v1/aliadas/mi-clinica/remisiones/{remision['codigo']}"
+    contrato = await db.get(Contrato, escenario["contrato_id"])
+    contrato.estado = "congelada"
+    periodo = PeriodoSinCobertura(
+        contrato_id=escenario["contrato_id"],
+        familia_id=escenario["familia_id"],
+        desde=datetime.combine(HOY, time(), ZONA_NEGOCIO),
+    )
+    db.add(periodo)
+    await db.flush()
+    periodo_id = periodo.id
+    await db.commit()
+
+    pausa = (await client.get(url, headers=aliada)).json()
+    assert pausa["vigente"] is False and pausa["vencida"] is False
+    assert pausa["sin_cobertura"] == (
+        "El plan de la familia está en pausa: TIMU no cubre la atención mientras tanto."
+    )
+    # Congelada desde hoy, emitida hoy: no hay ningun dia con cobertura que reportar.
+    assert pausa["atencion_hasta"] is None
+    reporte = {"fecha": str(HOY), "valor_atencion": "100000", "resumen": "Ecografia"}
+    rechazo = await client.post(f"{url}/atencion", json=reporte, headers=aliada)
+    assert rechazo.status_code == 422
+    assert "no tenia cobertura ese dia" in rechazo.json()["detail"]
+
+    # Pagado, en la espera: dice desde cuando.
+    (await db.get(Contrato, escenario["contrato_id"])).estado = "activa"
+    (await db.get(PeriodoSinCobertura, periodo_id)).hasta = ahora() + timedelta(hours=5)
+    await db.commit()
+    espera = (await client.get(url, headers=aliada)).json()
+    assert espera["vigente"] is False
+    assert espera["sin_cobertura"].startswith("El plan de la familia vuelve a tener cobertura el ")
+
+    # Vuelve la cobertura: la remision sirve otra vez, y el dia de la vuelta cuenta.
+    (await db.get(PeriodoSinCobertura, periodo_id)).hasta = ahora() - timedelta(minutes=1)
+    await db.commit()
+    vuelta = (await client.get(url, headers=aliada)).json()
+    assert vuelta["vigente"] is True and vuelta["sin_cobertura"] is None
+    cubierta = await client.post(f"{url}/atencion", json=reporte, headers=aliada)
+    assert cubierta.status_code == 200, cubierta.text
 
 
 @pytest.mark.parametrize("como", ["baja", "cancelacion"])

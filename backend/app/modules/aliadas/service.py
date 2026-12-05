@@ -12,13 +12,13 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.enums import EstadoServicio, TipoAliada, TipoServicio
 from app.core.errores import NoEncontrado, ReglaNegocio
-from app.core.tiempo import ZONA_NEGOCIO, ahora, con_zona, hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, con_zona, hoy, momento_en_palabras
 from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada, RemisionAliada
 from app.modules.archivos import service as archivos
 from app.modules.archivos.models import Archivo
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
-from app.modules.cartera.models import Contrato
+from app.modules.cartera.models import Contrato, PeriodoSinCobertura
 from app.modules.cartera.periodos import dinero
 from app.modules.catalogos.models import Especie
 from app.modules.familias.models import Familia, Mascota
@@ -341,10 +341,19 @@ def vista_aliada(db: Session, codigo: str, clinica_id: UUID) -> dict[str, Any]:
     assert familia is not None and mascota is not None
     especie = db.scalar(select(Especie.nombre).where(Especie.codigo == mascota.especie))
     emitida = con_zona(remision.created_at).astimezone(ZONA_NEGOCIO).date()
-    vigente = remision.estado == "emitida" and remision.vence_en >= hoy()
+    por_vencer = remision.estado == "emitida" and remision.vence_en >= hoy()
     # Sin usar, tambien vencida (hasta `reportar_hasta`): una atencion hecha dentro de su
     # vigencia se reporta despues.
     hasta = min(remision.vence_en, hoy())
+    # 6.23-08 Con el plan congelado, o en la espera para reactivar, no sirve: queda suspendida,
+    # no cortada, y vuelve a servir con la cobertura hasta su vencimiento (decidido con el
+    # usuario el 2026-12-05). Lo atendido antes de congelarse se sigue reportando.
+    periodo = (
+        contratos.periodo_sin_cobertura(db, familia.id) if remision.estado == "emitida" else None
+    )
+    if periodo is not None:
+        hasta = min(hasta, con_zona(periodo.desde).astimezone(ZONA_NEGOCIO).date() - timedelta(1))
+    vigente = por_vencer and periodo is None
     reportable = (
         remision.estado == "emitida" and hasta >= emitida and hoy() <= reportar_hasta(remision)
     )
@@ -357,7 +366,9 @@ def vista_aliada(db: Session, codigo: str, clinica_id: UUID) -> dict[str, Any]:
         "codigo": remision.codigo,
         "estado": remision.estado,
         "vigente": vigente,
-        "vencida": remision.estado == "vencida" or (remision.estado == "emitida" and not vigente),
+        "vencida": remision.estado == "vencida"
+        or (remision.estado == "emitida" and not por_vencer),
+        "sin_cobertura": _sin_cobertura_para_la_aliada(periodo) if por_vencer else None,
         "vence_en": remision.vence_en,
         "reportar_hasta": reportar_hasta(remision) if reportable else None,
         "emitida_en": emitida,
@@ -380,6 +391,19 @@ def vista_aliada(db: Session, codigo: str, clinica_id: UUID) -> dict[str, Any]:
         "valor_cubierto": remision.valor_cubierto,
         "valor_familia": familia_asume,
     }
+
+
+def _sin_cobertura_para_la_aliada(periodo: PeriodoSinCobertura | None) -> str | None:
+    """Por que la remision no sirve ahora, dicho a la clinica sin hablar de la cartera de la
+    familia (solo lo minimo para atender)."""
+    if periodo is None:
+        return None
+    if periodo.hasta is None:
+        return "El plan de la familia está en pausa: TIMU no cubre la atención mientras tanto."
+    return (
+        f"El plan de la familia vuelve a tener cobertura {momento_en_palabras(periodo.hasta)}: "
+        "TIMU no cubre la atención antes."
+    )
 
 
 def cobertura_de(
@@ -423,6 +447,10 @@ def reportar_atencion(
     emitida = con_zona(remision.created_at).astimezone(ZONA_NEGOCIO).date()
     if fecha > remision.vence_en or fecha < emitida:
         raise ReglaNegocio("La atencion esta fuera de la vigencia de la remision")
+    if contratos.dia_sin_cobertura(db, remision.familia_id, fecha):
+        raise ReglaNegocio(
+            "El plan de la familia no tenia cobertura ese dia: TIMU no cubre esa atencion"
+        )
     cubierto, _ = cubre(remision, valor_atencion)
     remision.estado = "utilizada"
     remision.fecha_atencion = fecha

@@ -7,16 +7,16 @@ conoce los contratos.
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.enums import MESES_PERIODICIDAD, EstadoAfiliacion
 from app.core.errores import ReglaNegocio
-from app.core.tiempo import ahora, hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy, momento_en_palabras
 from app.modules.cartera.models import (
     AfiliacionMascota,
     Contrato,
@@ -56,18 +56,62 @@ def sin_cobertura(
     None si cubre. Congelado nunca cubre, tenga o no su periodo (uno anterior a la unidad 64)."""
     if contrato.estado == EstadoAfiliacion.CONGELADA:
         return SinCobertura(None)
+    periodo = _periodo_en(db, PeriodoSinCobertura.contrato_id == contrato.id, momento)
+    return SinCobertura(periodo.hasta) if periodo else None
+
+
+def motivo_sin_cobertura(sin: SinCobertura) -> str:
+    """Por que no cubre, para terminar una frase: '...: <motivo>'."""
+    if sin.vuelve is None:
+        return (
+            "el plan esta congelado por mora y la cobertura vuelve 24 horas habiles despues de "
+            "ponerse al dia"
+        )
+    return f"la cobertura vuelve {momento_en_palabras(sin.vuelve)}"
+
+
+def periodo_sin_cobertura(
+    db: Session, familia_id: UUID, momento: datetime | None = None
+) -> PeriodoSinCobertura | None:
+    """El periodo sin cobertura de la familia que contiene `momento`, si lo hay. Para quien no
+    lee los contratos (la clinica aliada): todo contrato congelado tiene el suyo abierto."""
+    return _periodo_en(db, PeriodoSinCobertura.familia_id == familia_id, momento)
+
+
+def dia_sin_cobertura(db: Session, familia_id: UUID, dia: date) -> bool:
+    """Si la familia no tuvo cobertura ese dia, para lo que se reporta despues de hecho (la
+    atencion de una aliada). El dia en que se congela no la tiene (desde que empieza); el dia en
+    que vuelve si, aunque vuelva por la tarde: quien atendio lo valido a esa hora (decidido con
+    el usuario el 2026-12-05)."""
+    siguiente = datetime.combine(dia + timedelta(days=1), time(), ZONA_NEGOCIO)
+    return (
+        db.scalar(
+            select(PeriodoSinCobertura.id)
+            .where(
+                PeriodoSinCobertura.familia_id == familia_id,
+                PeriodoSinCobertura.desde < siguiente,
+                or_(PeriodoSinCobertura.hasta.is_(None), PeriodoSinCobertura.hasta >= siguiente),
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def _periodo_en(
+    db: Session, condicion: ColumnElement[bool], momento: datetime | None
+) -> PeriodoSinCobertura | None:
     momento = momento or ahora()
-    periodo = db.scalar(
+    return db.scalar(
         select(PeriodoSinCobertura)
         .where(
-            PeriodoSinCobertura.contrato_id == contrato.id,
+            condicion,
             PeriodoSinCobertura.desde <= momento,
             or_(PeriodoSinCobertura.hasta.is_(None), PeriodoSinCobertura.hasta > momento),
         )
         .order_by(PeriodoSinCobertura.desde.desc())
         .limit(1)
     )
-    return SinCobertura(periodo.hasta) if periodo else None
 
 
 def lineas(db: Session, contrato: Contrato) -> list[AfiliacionMascota]:
