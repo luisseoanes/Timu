@@ -103,15 +103,12 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 
 **El orden** (aprobado por el usuario el 2026-12-03). Hechas la 4 y la 61, que la cancelación
 automática de TIMU necesitaba, y la 17, la mora que TIMU confirmó (2026-12-03, en tres partes: congelada
-sigue emitiendo; las reglas y la cancelación automática; los días de gracia con acceso). **Ahora, la
-63**: TIMU ya puede conectar el número, y 360dialog cobra desde la activación, así que el conector va
-antes de que lo conecte. Hechas el 2026-12-03 63a a 63d (el envío y el webhook, las plantillas, las
-copias de la app y el saldo); quedan 63e, los archivos, y 63f, los dos números (hecha la 63f-1, el
-backend, el 2026-12-04; antes que la 63e, aprobado ese día, porque descargar un archivo necesita la
-clave de su número). **La 63f-4 va antes que la 63e** (aprobado el 2026-12-05): TIMU conecta un solo número, el
-de Atención, y con la 63f-1 el bot no contestaría en él (hecha el 2026-12-05). **Si TIMU conecta antes de 63e**, las fotos,
-audios y documentos que lleguen mientras tanto quedan en la conversación como «[image]», sin el
-archivo, y 360dialog solo los guarda 7 días. **Después, la 66 y la 64** (aprobado el 2026-12-04): hoy
+sigue emitiendo; las reglas y la cancelación automática; los días de gracia con acceso). **Hecha la 63**,
+el conector de 360dialog, antes de que TIMU conecte su número (360dialog cobra desde la activación): 63a a
+63d el 2026-12-03 (el envío y el webhook, las plantillas, las copias de la app y el saldo), y la 63f (los
+dos números, el saldo por número, el teléfono de urgencias y el bot en el único número conectado) y la 63e
+(los archivos) del 2026-12-04 al 2026-12-05. Falta probar los archivos con la cuenta de TIMU, al conectar.
+**Ahora, la 66 y la 64** (aprobado el 2026-12-04): hoy
 staging le dice a la familia que su afiliación quedó activa sin que nadie la revise, y a la congelada
 que puede hablar con un veterinario. **Después, la 70** (aprobado el 2026-12-05): hoy se agenda a domicilio
 donde TIMU no tiene personal. **Después, la 59**, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
