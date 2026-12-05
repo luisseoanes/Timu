@@ -30,12 +30,12 @@ Todas las cuentas quedan a nombre de TIMU: si algún día cambia de proveedor de
 | Google Maps (direcciones y rutas) | Ubicar direcciones y ordenar las rutas | **Decidida** | TIMU: cuenta de Google Cloud |
 | Inteligencia artificial (Gemini) | Bot comercial y borradores de orientación virtual | **Decidida** | TIMU: misma cuenta de Google Cloud |
 | Mapa visual de las rutas | Ver servicios y recorrido en un mapa | **Decidida** (Google Maps, sección 4.1) | TIMU: activar Maps JavaScript API en la misma cuenta de Google Cloud |
-| Calendario | Agenda del equipo y confirmaciones | Por decidir | Elegir opción (sección 4.2) |
-| Portada pública en timu.com.co | La web de TIMU, con los planes y la afiliación | Por decidir | Elegir opción (sección 4.3) |
-| Hojas de cálculo | Exportar, importar y migrar datos | Por decidir | Elegir opción (sección 4.4) |
-| Formularios | Que lo que llena la familia entre al perfil | Por decidir | Inventario y opción (sección 4.5) |
-| Redes sociales | Captar interesados desde redes | Por decidir | Elegir opción (sección 4.6) |
-| Otras herramientas y APIs | Conectar lo que TIMU ya usa | Por decidir | Inventario y opción (sección 4.7) |
+| Calendario | Agenda del equipo y confirmaciones | **Decidida** el 4 de diciembre: A y C (sección 4.2) | Nosotros: construirla |
+| Portada pública en timu.com.co | La web de TIMU, con los planes y la afiliación | Por decidir (TIMU conserva el dominio) | Elegir opción (sección 4.3) |
+| Hojas de cálculo | Exportar, importar y migrar datos | **Decidida** el 4 de diciembre: A (sección 4.4) | TIMU: una muestra de lo que exporta de Notarius y de Excel |
+| Formularios | Que lo que llena la familia entre al perfil | **Decidida** el 4 de diciembre: A (sección 4.5) | TIMU: el inventario de sus formularios |
+| Redes sociales | Captar interesados desde redes | **Decidida** el 4 de diciembre: A y C (sección 4.6) | Nosotros: construirla; para los formularios de anuncios, el acceso a la página de TIMU |
+| Otras herramientas y APIs | Conectar lo que TIMU ya usa | **Decidida** el 4 de diciembre: C y A, y B solo si hace falta (sección 4.7) | Nosotros: construirla |
 
 ## 2. Antes de empezar
 
@@ -250,6 +250,8 @@ Cada plantilla suele aprobarse en horas, si Meta rechaza una, se ajusta el texto
 **Tiempo del trámite.** Un día para la cuenta.
 
 ## 4. Por decidir: opciones
+
+> **Decidido por TIMU el 4 de diciembre de 2026** (respuesta 46): el mapa, la A; el calendario, la A y la C; las hojas de cálculo, la A; los formularios, la A; las redes, la A y la C; las otras herramientas, la C y la A, y la B solo si hace falta. La portada sigue por definir. Las opciones se dejan como se entregaron.
 
 En cada caso recomendamos la opción que mejor cumple el documento de requerimientos de TIMU, no la que sea más fácil de construir para nosotros. Al lado de cada título va el requisito que la pide.
 

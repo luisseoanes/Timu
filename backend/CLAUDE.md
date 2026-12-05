@@ -54,9 +54,9 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   cierra un import circular).
 - **Inyecciones entre dominios** (el de abajo no importa al de arriba; el de arriba le conecta al
   importarse, y sin conectar falla; detalle en [arquitectura](../docs/backend/arquitectura.md)):
-  `comunicaciones` no depende de nadie (`app/workers/tasks/comunicaciones.py` le da
-  `conectar_entrantes` y `conectar_copias`, que calla al bot cuando el equipo escribe desde la
-  app); `tareas` ← `servicios` (`conectar_servicios`, para nombrar cada tarea);
+  `comunicaciones` solo depende de `archivos`, donde guarda los de WhatsApp (63e);
+  `app/workers/tasks/comunicaciones.py` le da `conectar_entrantes` y `conectar_copias`, que calla
+  al bot cuando el equipo escribe desde la app; `tareas` ← `servicios` (`conectar_servicios`, para nombrar cada tarea);
   `servicios` ← `preventivos` y `rutas` (`conectar_al_cambiar_estado`, ver
   `docs/flujo-de-la-visita.md`); `cartera` ← `aliadas` y `servicios` (`conectar_al_cancelar`:
   cortan la vigencia de las remisiones por usar y cancelan lo que no ha empezado);
@@ -192,8 +192,10 @@ destructiva. La primera migración no tiene ese problema porque parte de una bas
 - Lo que corre dentro de una función plpgsql no lo ve la guarda de caminos calientes (analiza
   `SELECT f()`): dentro, filtra `auditoria` por `entidad` para usar `ix_auditoria_entidad`.
 - Una política de `SELECT` no lleva `WITH CHECK`: copia el `_alterar` de la `0049`, que admite `None`.
-- Un `CHECK` se crea con `op.execute("ALTER TABLE … ADD CONSTRAINT ck_<tabla>_<nombre> …")`,
-  no con `op.create_check_constraint`, que le añade otra vez el prefijo de la convención.
+- Un `CHECK` se crea y se borra con `op.execute(...)` (`ADD`/`DROP CONSTRAINT ck_<tabla>_<nombre>`):
+  `op.create_check_constraint` y `op.drop_constraint` sin `op.f()` le añaden otra vez el prefijo.
+- Un valor de enum que lee una política RLS no se puede quitar en el downgrade (rehacer el tipo
+  choca con la política): `ADD VALUE IF NOT EXISTS`, y el downgrade lo deja (0072, 0073).
 
 ## Pruebas
 

@@ -34,7 +34,12 @@ El plan completo y su avance están en [`docs/registros/plan-persistencia.md`](.
   una lista que fija el código (estado, tipo, canal, rol, prioridad…) se declara
   `mapped_column(EnumDb(MiStrEnum))`, nunca `String(n)`. Añadir, quitar o renombrar un valor
   exige su migración (`ALTER TYPE … ADD VALUE`, o recrear el tipo para quitar uno), escrita
-  a mano porque el autogenerate no detecta cambios en los valores de un enum.
+  a mano porque el autogenerate no detecta cambios en los valores de un enum. **Si una política
+  RLS lee la columna, el tipo no se puede recrear** (PostgreSQL no cambia el tipo de una columna
+  que usa una política): el `upgrade` añade el valor con `ADD VALUE IF NOT EXISTS` y el
+  `downgrade` lo deja, para que se pueda volver a aplicar (`proposito_archivo` en la 0072,
+  `estado_solicitud` en la 0073). Tampoco puede devolver a otro estado las filas que ya lo usan:
+  el trigger de transiciones lo rechazaría.
   `test_cada_enum_del_modelo_coincide_con_el_de_la_base` falla si el `StrEnum` y la base no
   tienen los mismos valores, y `test_ningun_conjunto_cerrado_queda_como_texto_libre` si una
   columna con nombre de conjunto (`estado`, `tipo`, `canal`…) sigue siendo texto, salvo las

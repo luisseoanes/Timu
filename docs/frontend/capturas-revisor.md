@@ -94,6 +94,10 @@ Y lo aprendido con la portada (`R3-PUB-04`):
   simulan interceptando la API con `page.route` en el script, y se le dice al revisor qué capturas
   son simuladas. La respuesta simulada tiene que ser realista: un 503 sin cuerpo, no uno con un
   `detail` inventado, que el revisor toma por texto del servidor.
+  **Un comodín que responde `[]` a todo lo no simulado rompe una pantalla que espera un objeto**
+  (el carnet de un peludo): se ve en blanco y parece un fallo de la pantalla. El comodín va primero
+  y cada respuesta que es un objeto se simula aparte; ante una pantalla en blanco, se leen los
+  `pageerror` antes de darla por rota (pasó el 2026-12-05 con la ficha del peludo).
 - **Los que dependen de la hora** (un servicio de hoy que aún no llega, de noche) se capturan con
   el reloj del navegador fijado: ``page.clock.setFixedTime(new Date(`${hoy}T13:00:00Z`))`` antes
   de `page.goto`. Los datos siguen siendo los reales.

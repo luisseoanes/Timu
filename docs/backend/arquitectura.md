@@ -105,7 +105,8 @@ Reglas que atraviesan todo el backend:
 - **Un schema que leen dos routers va en `<dominio>/schemas.py`**, no en el router (otro dominio
   no puede importarlo). Si el servicio también usa sus `Literal`, se declaran en el schema y el
   servicio los importa de ahí: al revés se cierra un import circular (`afiliaciones/schemas.py`).
-- **`comunicaciones` no depende de ningún dominio**: casi todos encolan en él. Quién es la
+- **`comunicaciones` no depende de ningún dominio salvo `archivos`** (guarda los de WhatsApp, 63e;
+  `archivos` no importa a nadie, así que no cierra ningún ciclo): casi todos encolan en él. Quién es la
   familia de un número y quién contesta un mensaje entrante (encuesta, conversación
   comercial) se lo conecta `app/workers/tasks/comunicaciones.py` con
   `conectar_entrantes`; sin conectar, un entrante falla en lugar de quedar sin respuesta. Lo que
