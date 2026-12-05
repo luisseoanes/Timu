@@ -1,15 +1,17 @@
 import { useState } from 'react'
 
 import { Distintivo } from '@/components/Distintivo'
+import { Modal } from '@/components/Modal'
 import { useAuth } from '@/features/auth'
 import { RegistrarPagoModal, useEstadoCuenta } from '@/features/cartera'
 import { mensajeError } from '@/lib/errores'
 import { estadoCuota } from '@/lib/estados'
 import { fecha, moneda } from '@/lib/formato'
 import { puede } from '@/lib/permisos'
-import type { FamiliaRead } from '@/types'
+import type { FamiliaRead, PagoRead } from '@/types'
 
 import { AfiliarModal } from './AfiliarModal'
+import { usePagosPorDevolver, useRegistrarDevolucion } from './api'
 
 /** Estado de cuenta de la familia y registro de pagos recibidos fuera de la pasarela. */
 export function CarteraFamilia({ familia }: { familia: FamiliaRead }) {
@@ -28,9 +30,14 @@ export function CarteraFamilia({ familia }: { familia: FamiliaRead }) {
   }
   if (cuenta.data === null) {
     return (
-      <section className="tarjeta">
-        <p className="apagado">Esta familia aún no tiene contrato: no hay cuotas ni pagos.</p>
-        {puede(usuario, 'afiliar') && (
+      <section className="tarjeta pila">
+        <p className="apagado">
+          {familia.por_aprobar_desde
+            ? 'Su afiliación en línea espera la aprobación de Comercial: el contrato se crea al aprobarla.'
+            : 'Esta familia aún no tiene contrato: no hay cuotas ni pagos.'}
+        </p>
+        {puede(usuario, 'cartera') && <PagosPorDevolver familiaId={familia.id} />}
+        {puede(usuario, 'afiliar') && !familia.por_aprobar_desde && (
           <button className="btn btn-suave" type="button" style={{ marginTop: 'var(--e3)' }} onClick={() => setAfiliando(true)}>
             Afiliar a un plan
           </button>
@@ -182,5 +189,70 @@ export function CarteraFamilia({ familia }: { familia: FamiliaRead }) {
         onCerrar={() => setPagando(false)}
       />
     </div>
+  )
+}
+
+/** Unidad 66: lo que pagó la familia y no quedó en un contrato (una afiliación rechazada). Lo devuelve
+ * una persona por fuera de la plataforma y lo registra aquí, lo que cierra su tarea. */
+function PagosPorDevolver({ familiaId }: { familiaId: string }) {
+  const pagos = usePagosPorDevolver(familiaId, true)
+  const [devolviendo, setDevolviendo] = useState<PagoRead | null>(null)
+  if (!pagos.data?.length) return null
+  return (
+    <div className="aviso pila" role="region" aria-label="Pagos por devolver">
+      {pagos.data.map((p) => (
+        <div key={p.id} className="pago-por-devolver">
+          <span>
+            Pago por devolver: <span className="numero">{moneda(p.valor)}</span>, referencia <span className="numero">{p.referencia_externa}</span>.
+          </span>
+          <button className="btn btn-suave" type="button" onClick={() => setDevolviendo(p)}>
+            Registrar la devolución
+          </button>
+        </div>
+      ))}
+      <DevolucionModal pago={devolviendo} onCerrar={() => setDevolviendo(null)} />
+    </div>
+  )
+}
+
+function DevolucionModal({ pago, onCerrar }: { pago: PagoRead | null; onCerrar: () => void }) {
+  const devolucion = useRegistrarDevolucion()
+
+  function guardar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!pago) return
+    const nota = String(new FormData(e.currentTarget).get('nota') ?? '').trim()
+    devolucion.mutate({ pagoId: pago.id, nota }, { onSuccess: onCerrar })
+  }
+
+  return (
+    <Modal
+      abierto={pago !== null}
+      onCambio={(v) => {
+        if (!v) {
+          devolucion.reset()
+          onCerrar()
+        }
+      }}
+      titulo="Registrar la devolución"
+      descripcion={pago ? `Devolviste ${moneda(pago.valor)} (referencia ${pago.referencia_externa}). Di cómo, para que quede en el pago.` : undefined}
+      pie={
+        <button className="btn btn-primario" type="submit" form="devolucion-pago" disabled={devolucion.isPending}>
+          {devolucion.isPending ? 'Guardando…' : 'Registrar la devolución'}
+        </button>
+      }
+    >
+      <form id="devolucion-pago" className="formulario" onSubmit={guardar}>
+        <label className="campo ancho">
+          <span>Cómo se devolvió</span>
+          <input className="input" name="nota" required maxLength={300} placeholder="Transferencia, reverso en la pasarela…" />
+        </label>
+        {devolucion.isError && (
+          <p className="error ancho" role="alert">
+            {mensajeError(devolucion.error, 'No fue posible registrar la devolución.')}
+          </p>
+        )}
+      </form>
+    </Modal>
   )
 }

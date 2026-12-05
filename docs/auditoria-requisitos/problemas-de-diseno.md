@@ -589,7 +589,10 @@ M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-13, P-15, P-18, R-01, 12
   formularios de anuncios en la 68) y las demás herramientas (C y A, y B solo si hace falta: la
   conexión estándar es la 69); la portada y el dominio siguen por definir. La 41 y la 56 dicen de dónde
   sale cada dato que se migra (10-02, 10-04 y 10-06 ya no esperan la 41: esperan las exportaciones de
-  TIMU). Y la 52 añade a 6.12-01 la aprobación de Comercial antes de activar (unidad 66).
+  TIMU). Y la 52 añade a 6.12-01 la aprobación de Comercial antes de activar (unidad 66, **hecha el
+  2026-12-05**: el registro queda por aprobar con la ficha y el portal creados, Comercial lo aprueba o
+  lo rechaza con motivo desde la ficha, la cobertura cuenta desde la aprobación, y el rechazo da de baja
+  la ficha, avisa a la familia si su plantilla está aprobada y pide a cartera devolver el pago).
 - **Respuesta 65 de TIMU del 2026-12-04**: un sector es un grupo de barrios o varias comunas, y en sí
   los dividen en sur, norte, oriente y occidente. 6.7-03 deja de esperar. **Decidido con el usuario el
   2026-12-05**: unidad 71, con la 53 y la 54; un catálogo de sectores por ciudad que edita

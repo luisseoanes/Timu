@@ -13,6 +13,7 @@ import type { CambioHistorial, EstacionRead, FamiliaRead, LineaFamiliaRead } fro
 
 import { useFamilia, useHistorial, useLinea } from './api'
 import { AccionesFamilia } from './AccionesFamilia'
+import { AprobacionAfiliacion } from './AprobacionAfiliacion'
 import { CarteraFamilia } from './CarteraFamilia'
 import { ComunicacionesFamilia } from './ComunicacionesFamilia'
 import { ContactosFamilia } from './ContactosFamilia'
@@ -133,6 +134,7 @@ function Ficha({
             </span>
           ))}
           <Distintivo dominio="afiliacion" valor={f.estado} />
+          {f.por_aprobar_desde && <Insignia tono="alerta">Por aprobar</Insignia>}
           {f.usuario_portal_id && <Insignia tono="info">Con portal</Insignia>}
           <span className="apagado">
             {f.ciudad} · {f.barrio}
@@ -153,6 +155,7 @@ function Ficha({
           Dada de baja el {fecha(f.dada_de_baja_en.slice(0, 10))}: {f.motivo_baja}
         </p>
       )}
+      <AprobacionAfiliacion familia={f} />
 
       <section className="ficha-linea" aria-label="Línea de la familia">
         {lineaCargando ? (

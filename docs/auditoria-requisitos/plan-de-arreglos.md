@@ -10,7 +10,7 @@ la prueba lleva el ID de su obligación (guarda del punto 5 del método); la fil
 el mismo commit. Lo provisional se deja en un dato o un solo sitio, para que una respuesta de TIMU lo
 cambie sin rehacerlo.
 
-**Hechas**: 1 y 2 (2026-11-30), 4 y 61 (2026-12-02), y 17 (2026-12-03).
+**Hechas**: 1 y 2 (2026-11-30), 4 y 61 (2026-12-02), 17 (2026-12-03), y 63 y 66 (2026-12-05).
 
 **Los documentos 03 y 04 de TIMU** (2026-11-30) tocan parte del plan; qué, y por qué, en [lo que
 respondió TIMU](respuestas-de-timu.md). Aceptado por el usuario y aplicado el 2026-12-01: parar la 17,
@@ -94,7 +94,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 63 | El conector de 360dialog (hechas 63a a 63d el 2026-12-03; hechas el 2026-12-05 la 63e, los archivos (63e-1, la descarga y el guardado, y 63e-2, verlos en el panel), y la 63f, los dos números de TIMU con su clave y su cola cada uno, respuesta 54: hechas el 2026-12-04 la 63f-1, el backend, y la 63f-2, el saldo y la conexión por número; hechas el 2026-12-05 la 63f-3, el teléfono de urgencias, y la 63f-4, el bot en el único número conectado, por la respuesta 61): envío, webhook con cabecera secreta, plantillas por su API, copias de la app y el bot que calla, historial, archivos y saldo agotado | I-08, I-10, I-11, I-12, 6.17, 6.19 | 1 |
 | 64 | Sin cobertura (confirmado por TIMU el 2026-12-04): 64a, congelada sin orientación ni remisiones, y los textos que dicen lo contrario (los recordatorios le siguen llegando: respuesta 60); 64b, la espera de 24 horas hábiles para reactivar, con la fecha desde la que vuelve la cobertura y el calendario de días hábiles | 6.2-06, 6.2-13, 6.23-08 | 17 |
 | 65 | El tope mensual de las campañas (US$ 15, que cambia Administración) | 6.18, 6.19 | 63 |
-| 66 | Comercial aprueba cada afiliación antes de activarla (respuesta 52): qué queda entre el pago y la aprobación, desde cuándo hay cobertura, qué ve la familia y el rechazo con su devolución | 6.12-01 | 1 |
+| 66 | Comercial aprueba cada afiliación antes de activarla (respuesta 52; **hecha el 2026-12-05**): qué queda entre el pago y la aprobación, desde cuándo hay cobertura, qué ve la familia y el rechazo con su devolución | 6.12-01 | 1 |
 | 67 | El calendario (respuesta 46, A y C): cada persona del equipo se suscribe a su agenda, y la familia recibe la invitación con la confirmación de su cita | 9-04, M-01 | 9 |
 | 68 | Los formularios de anuncios de Facebook e Instagram, que entran al embudo con su origen (respuesta 46, C) | 9-08, 8-05 | 45; la app de Meta y el acceso a la página de TIMU |
 | 69 | La conexión estándar para otras herramientas: claves para terceros y avisos salientes (respuesta 46, A) | 9-09, 9-10 | 1 |
@@ -108,9 +108,8 @@ el conector de 360dialog, antes de que TIMU conecte su número (360dialog cobra 
 63d el 2026-12-03 (el envío y el webhook, las plantillas, las copias de la app y el saldo), y la 63f (los
 dos números, el saldo por número, el teléfono de urgencias y el bot en el único número conectado) y la 63e
 (los archivos) del 2026-12-04 al 2026-12-05. Falta probar los archivos con la cuenta de TIMU, al conectar.
-**Ahora, la 66 y la 64** (aprobado el 2026-12-04): hoy
-staging le dice a la familia que su afiliación quedó activa sin que nadie la revise, y a la congelada
-que puede hablar con un veterinario. **Después, la 70** (aprobado el 2026-12-05): hoy se agenda a domicilio
+**Hecha la 66** (2026-12-05): la afiliación en línea espera a que Comercial la apruebe. **Ahora, la 64**
+(aprobado el 2026-12-04): hoy staging le dice a la congelada que puede hablar con un veterinario. **Después, la 70** (aprobado el 2026-12-05): hoy se agenda a domicilio
 donde TIMU no tiene personal. **Después, la 59**, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
 que cuelga de ellas (24, 27, 28, 36 a 38, 43, 44 y 47). Luego la 5, de la 6 a la 9 y la 13, la 18 (que
 depende de la 6, la 17 y la 64) y después la 10, la 11, la 22, la 23 y la 35. La 65, después de la 63; la 71, con la 53 y la 54;

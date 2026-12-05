@@ -14,7 +14,9 @@ import type {
   Periodicidad,
   MascotaRead,
   Page,
+  PagoRead,
   ResumenServiciosRead,
+  SolicitudAfiliacionRead,
 } from '@/types'
 
 export interface FiltrosFamilias {
@@ -425,3 +427,56 @@ export function useCambiarPlanMascota() {
   })
 }
 
+// --- La aprobación de Comercial (respuesta 52 de TIMU, unidad 66) ---------------------------------
+
+/** El registro en línea de la familia que espera la aprobación de Comercial (solo lo lee Comercial). */
+export function useSolicitudPorAprobar(familiaId: string, activa: boolean) {
+  return useQuery({
+    queryKey: ['afiliaciones', 'por-aprobar', familiaId],
+    enabled: activa,
+    queryFn: async () =>
+      (await api.get<SolicitudAfiliacionRead[]>('/afiliaciones', { params: { familia_id: familiaId, estado: 'por_aprobar' } })).data[0] ??
+      null,
+  })
+}
+
+function useInvalidarAfiliacion() {
+  const qc = useQueryClient()
+  return () =>
+    Promise.all(['familias', 'afiliaciones', 'cartera', 'tareas'].map((clave) => qc.invalidateQueries({ queryKey: [clave] })))
+}
+
+export function useAprobarAfiliacion() {
+  const invalidar = useInvalidarAfiliacion()
+  return useMutation({
+    mutationFn: async (solicitudId: string) => (await api.post<SolicitudAfiliacionRead>(`/afiliaciones/${solicitudId}/aprobacion`)).data,
+    onSuccess: invalidar,
+  })
+}
+
+export function useRechazarAfiliacion() {
+  const invalidar = useInvalidarAfiliacion()
+  return useMutation({
+    mutationFn: async ({ solicitudId, motivo }: { solicitudId: string; motivo: string }) =>
+      (await api.post<SolicitudAfiliacionRead>(`/afiliaciones/${solicitudId}/rechazo`, { motivo })).data,
+    onSuccess: invalidar,
+  })
+}
+
+/** Lo que pagó la familia y no quedó en un contrato (una afiliación rechazada): se devuelve por fuera. */
+export function usePagosPorDevolver(familiaId: string, activa: boolean) {
+  return useQuery({
+    queryKey: ['cartera', 'por-devolver', familiaId],
+    enabled: activa,
+    queryFn: async () => (await api.get<PagoRead[]>(`/cartera/familias/${familiaId}/pagos-por-devolver`)).data,
+  })
+}
+
+export function useRegistrarDevolucion() {
+  const invalidar = useInvalidarAfiliacion()
+  return useMutation({
+    mutationFn: async ({ pagoId, nota }: { pagoId: string; nota: string }) =>
+      (await api.post<PagoRead>(`/cartera/pagos/${pagoId}/devolucion`, { nota })).data,
+    onSuccess: invalidar,
+  })
+}

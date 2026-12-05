@@ -168,8 +168,9 @@ a mano; sin conexión, el estado lo marca una persona.
 
 | Plantilla | Cuándo | Dónde |
 | --- | --- | --- |
-| `bienvenida` | Al activarse una afiliación | `afiliaciones/service.py` |
+| `bienvenida` | Al activarse una afiliación (la del registro en línea, cuando Comercial la aprueba) | `afiliaciones/service.py` |
 | `completar_afiliacion` | Registro en línea pagado, y otra vez a las 24 h sin formulario | `afiliaciones/enlaces.py` |
+| `afiliacion_rechazada` | Comercial rechaza un registro en línea, con el motivo (unidad 66) | `afiliaciones/service.py` |
 | `activar_cuenta`, `recuperar_clave` | Enlace para crear o cambiar la contraseña del portal | `auth/service.py` |
 | `codigo_ingreso` | Ingreso al portal con código | `auth/service.py` |
 | `cuota_vencida`, `aviso_mora`, `aviso_congelamiento`, `aviso_cancelacion` | 1, 3, 5 y 25 días de mora (reglas configurables, días provisionales) | `reglas/datos.py` |

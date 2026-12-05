@@ -183,6 +183,8 @@ export const handlers = [
   http.get(`${API}/cartera/familias/:id/estado-cuenta`, () =>
     HttpResponse.json({ detail: 'La familia no tiene contrato' }, { status: 404 }),
   ),
+  // Unidad 66: lo que pagó una familia sin contrato y hay que devolver; por defecto, nada.
+  http.get(`${API}/cartera/familias/:id/pagos-por-devolver`, () => HttpResponse.json([])),
   http.get(`${API}/servicios`, () => HttpResponse.json(vacia)),
   http.get(`${API}/servicios/resumen`, ({ request }) => {
     const params = new URL(request.url).searchParams
