@@ -113,7 +113,8 @@ por el número al que la persona escribió por última vez, y la copia de lo esc
 Atención no calla al bot. Aparte, el WhatsApp al que escribe quien visita la
 portada o se afilia y tiene una duda (la portada, el registro en línea y su pago rechazado) no es una
 variable de entorno desde `R3-PUB-04`: lo escribe Administración → Datos de TIMU, y lo lógico es que
-sea el número que TIMU elija en la sección 3.1 del documento de integraciones. En local, `datos_demo`
+sea el número conectado: el de Atención al Afiliado mientras sea el único (respuesta 61; sección 3.1 del
+documento de integraciones). En local, `datos_demo`
 siembra uno ficticio (solo corre con `ENVIRONMENT=local`); desplegado empieza vacío, y vacío la
 portada y el registro no ofrecen WhatsApp ([pendientes externos](pendientes-externos.md#valores-provisionales)).
 El teléfono de urgencias que da el portal también es un dato de Datos de TIMU desde la 63f-3 (2026-12-05):

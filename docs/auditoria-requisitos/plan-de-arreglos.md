@@ -134,7 +134,7 @@ entrega antes de la validación de staging. Una unidad que resulte grande al abr
 | Respuestas 28 a 40 | TIMU | Validación, 8-04, 8-08, 6.1-03, 6.18-11 y los valores de 47 y 48 |
 | Respuesta 44 (si los datos pueden ir a Estados Unidos), las exportaciones de Notarius y Excel, el inventario de formularios, la cuenta de GitHub y el acceso a Google Cloud (respuestas 41 a 46) | TIMU | La región de producción, la migración, el traspaso (57) |
 | Accesos de Google y Workspace; los textos de las plantillas | TIMU | La salida de los avisos, las claves de 53 y 54 |
-| Que TIMU abra su cuenta de 360dialog, conecte sus números y nos pase las claves, cuando el conector esté listo (falta la sección 3.1 de integraciones para TIMU) | TIMU | Que la 63 salga con los números reales; registrar las plantillas (I-11) |
+| Que TIMU abra su cuenta de 360dialog, conecte sus números y nos pase las claves, cuando el conector esté listo (listo el 2026-12-05, con sus pasos en la sección 3.1 de integraciones para TIMU y su Word; falta enviarlos) | TIMU | Que la 63 salga con los números reales; registrar las plantillas (I-11) |
 | Llaves y cobro recurrente de Wompi | TIMU y Wompi | 9-05, I-16 y 6.12-01 |
 | Gemini con saldo | TIMU | I-24 y P-04 |
 | La verificación de la empresa en Meta (en revisión desde el 2026-12-02) | Meta | Escribir a más de 250 personas al día: una campaña a las 560 familias |

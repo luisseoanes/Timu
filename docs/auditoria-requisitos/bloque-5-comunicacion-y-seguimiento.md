@@ -151,7 +151,9 @@ Las rutas de la evidencia son relativas a la raíz del repositorio.
 Pide a la propuesta que **indique** cada cosa: se audita que lo que se le dijo a TIMU sea verdad en
 el código. Lo que se le dijo está en la [propuesta](../propuesta-timu-puntos-15-19.md) (tabla B y
 sección C) y en la sección 3.1 de [integraciones para TIMU](../integraciones-timu.md), con su
-corrección del 22 de noviembre.
+corrección del 22 de noviembre. La 3.1 se reescribió el 2026-12-05 con 360dialog y un solo número, y
+cada afirmación se comprobó contra el código (problema 16); lo que no se ha probado contra
+360dialog, los archivos, se dice así.
 
 **Lo que hay:**
 - **La plataforma habla directo con la Cloud API de Meta** (`backend/app/integrations/whatsapp.py:37`,
