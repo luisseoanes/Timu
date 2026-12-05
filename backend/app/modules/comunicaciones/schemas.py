@@ -117,6 +117,10 @@ class MensajeRead(BaseModel):
     entregado_en: datetime | None
     leido_en: datetime | None
     created_at: datetime
+    # La foto, el audio, el video o el PDF del mensaje (unidad 63e): su tipo y una URL firmada;
+    # con el tipo y sin URL, el archivo se borro (anonimizacion o retencion).
+    archivo_tipo: str | None = None
+    archivo_url: str | None = None
 
     @field_validator("contenido")
     @classmethod

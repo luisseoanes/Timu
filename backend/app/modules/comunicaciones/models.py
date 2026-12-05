@@ -13,7 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, EnumDb, JSONTipo, TimestampMixin, UUIDMixin
 from app.core.enums import (
@@ -23,6 +23,8 @@ from app.core.enums import (
     EstadoAprobacionPlantilla,
     LineaWhatsApp,
 )
+from app.modules.archivos import service as archivos
+from app.modules.archivos.models import Archivo
 
 
 class EstadoMensaje(StrEnum):
@@ -90,6 +92,20 @@ class Mensaje(Base, UUIDMixin, TimestampMixin):
     # La foto, el audio, el video o el PDF que llego con el mensaje (unidad 63e), una vez
     # descargado de 360dialog. Si no se pudo guardar, `error` dice por que.
     archivo_id: Mapped[UUID | None] = mapped_column(ForeignKey("archivos.id"), index=True)
+    # Se carga con los mensajes: la traza trae la URL firmada de cada archivo sin una consulta
+    # por mensaje (unidad 63e-2).
+    archivo: Mapped[Archivo | None] = relationship(lazy="selectin", viewonly=True)
+
+    @property
+    def archivo_tipo(self) -> str | None:
+        return self.archivo.content_type if self.archivo else None
+
+    @property
+    def archivo_url(self) -> str | None:
+        """URL firmada y temporal del archivo; nunca la clave. Purgado, ninguna."""
+        if self.archivo is None or self.archivo.purgado_en:
+            return None
+        return archivos.url(self.archivo)
 
 
 class PlantillaWhatsApp(Base, UUIDMixin, TimestampMixin):

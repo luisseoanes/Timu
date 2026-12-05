@@ -933,6 +933,31 @@ async def test_los_archivos_de_quien_no_se_afilia_se_borran_a_los_seis_meses(
     assert borrados == [c for d, _, c in filas if d == "+573001112233"]
 
 
+@pytest.mark.obligacion("6.19-08", parte="los archivos de la conversación")
+async def test_el_equipo_ve_el_archivo_de_un_mensaje_con_una_url_firmada(
+    client: AsyncClient, db, headers, tareas, monkeypatch
+):
+    """Unidad 63e-2: la traza, la ficha de la familia y la del interesado leen el archivo con el
+    mensaje: su tipo y una URL firmada y temporal, nunca la clave del almacenamiento. Purgado,
+    queda el tipo y no la URL, para decir que se borro."""
+    evento = _con_archivo("image", {"id": "m1", "mime_type": "image/jpeg", "caption": "Mira"})
+    await db.run_sync(service.procesar_evento_whatsapp, evento, "atencion")
+    await _guardar(db, tareas, ArchivosFalsos(), monkeypatch)
+    archivo = await db.scalar(select(Archivo))
+    clave = archivo.clave
+    await db.flush()
+    url = "/api/v1/comunicaciones/mensajes?destino=%2B573001112233"
+    [mensaje] = (await client.get(url, headers=headers)).json()["items"]
+    assert (mensaje["contenido"], mensaje["archivo_tipo"]) == ("Mira", "image/jpeg")
+    assert mensaje["archivo_url"] == f"https://almacenamiento.test/{clave}?firma=prueba"
+    assert "clave" not in mensaje
+
+    archivo.purgado_en = ahora()
+    await db.flush()
+    [mensaje] = (await client.get(url, headers=headers)).json()["items"]
+    assert (mensaje["archivo_tipo"], mensaje["archivo_url"]) == ("image/jpeg", None)
+
+
 async def test_el_historial_y_los_contactos_de_la_app_no_se_guardan(db):
     """Decidido con el usuario el 2026-12-03: el historial que la app envia una vez al conectar se
     recibe (200) y no se guarda; tampoco la sincronizacion de contactos."""

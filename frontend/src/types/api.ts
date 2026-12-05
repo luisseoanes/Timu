@@ -1162,6 +1162,8 @@ export interface MensajeRead {
   entregado_en: string | null
   leido_en: string | null
   created_at: string
+  archivo_tipo?: string | null
+  archivo_url?: string | null
 }
 
 export interface FranjaRead {
