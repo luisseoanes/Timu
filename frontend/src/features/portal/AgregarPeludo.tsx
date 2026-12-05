@@ -6,7 +6,9 @@ import { mensajeError } from '@/lib/errores'
 import { fechaCompacta, hoyISO, moneda } from '@/lib/formato'
 import type { AltaPeludoRead, Periodicidad } from '@/types'
 
-import { useAgregarPeludo, useAltasPeludo, useCotizacionAlta, useMiPlan, usePlanesAlta } from './api'
+import { useAgregarPeludo, useAltasPeludo, useCotizacionAlta, useMiFamilia, useMiPlan, usePlanesAlta } from './api'
+import { AvisoSinActivar } from './AvisoAfiliacion'
+import { afiliacionSinActivar } from './sinActivar'
 import { ConWhatsApp } from './Contacto'
 import { ESPECIES_DE_LA_FAMILIA } from './especies'
 
@@ -30,6 +32,7 @@ export function PortalAgregarPeludo() {
   const plan = useMiPlan()
   const sinAlta = plan.data === null ? 'No tienes una afiliación vigente: afilia a tu peludo desde el inicio.' : (plan.data?.motivo_sin_alta ?? null)
   const debe = plan.data?.estado === 'congelada' || plan.data?.estado === 'en_mora'
+  const sinActivar = afiliacionSinActivar(useMiFamilia().data)
   return (
     <div className="pila">
       <header className="portal-peludo-cabeza">
@@ -39,7 +42,9 @@ export function PortalAgregarPeludo() {
         <h1>Agregar un peludo</h1>
       </header>
       {ultima && <EstadoAlta alta={ultima} />}
-      {plan.isSuccess && sinAlta !== null ? (
+      {sinActivar ? (
+        <AvisoSinActivar sinActivar={sinActivar} detalle="Podrás agregar peludos cuando nuestro equipo apruebe tu afiliación." />
+      ) : plan.isSuccess && sinAlta !== null ? (
         <p className="portal-aviso">
           <ConWhatsApp texto={sinAlta} /> {debe && <Link to="/portal/pagos">Ir a tus pagos</Link>}
         </p>

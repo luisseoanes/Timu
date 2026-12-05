@@ -24,12 +24,14 @@ import {
   useMisServicios,
   type BeneficioPortal,
 } from './api'
+import { AvisoSinActivar } from './AvisoAfiliacion'
 import { ConWhatsApp } from './Contacto'
 import { AccesoPeludo } from './InicioPortal'
 import { delPeludo, recorrido, vencidasDe } from './linea'
 import { LineaPortal } from './LineaPortal'
 import { cupo, finDeLinea, motivoSinAgendar } from './plan'
 import { nombreEspecie } from './especies'
+import { afiliacionSinActivar, type SinActivar } from './sinActivar'
 
 // --- Tus peludos ------------------------------------------------------------------------------
 
@@ -46,6 +48,7 @@ export function PortalMascotas() {
   // final del formulario. Sin plan (null) tampoco se puede agregar.
   const sinAlta = plan.data === null ? 'No tienes una afiliación vigente.' : (plan.data?.motivo_sin_alta ?? null)
   const debe = plan.data?.estado === 'congelada' || plan.data?.estado === 'en_mora'
+  const sinActivar = afiliacionSinActivar(familia.data)
   return (
     <div className="pila">
       <header className="portal-cabecera">
@@ -56,10 +59,15 @@ export function PortalMascotas() {
           </Link>
         )}
       </header>
-      {plan.isSuccess && sinAlta !== null && (
-        <p className="portal-aviso">
-          <ConWhatsApp texto={sinAlta} /> {debe && <Link to="/portal/pagos">Ir a tus pagos</Link>}
-        </p>
+      {sinActivar ? (
+        <AvisoSinActivar sinActivar={sinActivar} detalle="Podrás agregar peludos cuando nuestro equipo apruebe tu afiliación." />
+      ) : (
+        plan.isSuccess &&
+        sinAlta !== null && (
+          <p className="portal-aviso">
+            <ConWhatsApp texto={sinAlta} /> {debe && <Link to="/portal/pagos">Ir a tus pagos</Link>}
+          </p>
+        )
       )}
       <Consulta
         consulta={familia}
@@ -77,7 +85,7 @@ export function PortalMascotas() {
                   <AccesoPeludo
                     mascota={m}
                     detalle={detalle(m)}
-                    vencidos={linea.data ? vencidasDe(linea.data.estaciones, m.id) : null}
+                    vencidos={linea.data && !sinActivar ? vencidasDe(linea.data.estaciones, m.id) : null}
                   />
                 </li>
               ))}
@@ -161,7 +169,14 @@ export function PortalMascota() {
                   {
                     valor: 'plan',
                     titulo: 'Su plan',
-                    contenido: <PlanPeludo nombre={mascota.nombre} plan={delPlan} aviso={plan.data?.aviso_pausa ?? null} />,
+                    contenido: (
+                      <PlanPeludo
+                        nombre={mascota.nombre}
+                        plan={delPlan}
+                        aviso={plan.data?.aviso_pausa ?? null}
+                        sinActivar={afiliacionSinActivar(familia.data)}
+                      />
+                    ),
                   },
                 ]}
               />
@@ -325,13 +340,18 @@ function PlanPeludo({
   nombre,
   plan,
   aviso,
+  sinActivar,
 }: {
   nombre: string
   plan?: { plan: string; valor_mensual: string; beneficios: BeneficioPortal[] }
   /** Con cuotas vencidas, qué sigue y qué no: los beneficios no se marcan como disponibles. */
   aviso: string | null
+  /** Unidad 66: la afiliación en línea por aprobar o rechazada. */
+  sinActivar: SinActivar | null
 }) {
   const nombreTipo = useNombreTipoServicio()
+  if (!plan && sinActivar)
+    return <AvisoSinActivar sinActivar={sinActivar} detalle="Su plan queda activo cuando nuestro equipo apruebe tu afiliación." />
   if (!plan) return <p className="apagado">{nombre} no está en un plan vigente.</p>
   return (
     <section className="bloque" aria-labelledby="plan-peludo-titulo">

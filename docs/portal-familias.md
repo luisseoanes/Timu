@@ -14,7 +14,7 @@ la acota otra vez en la base.
 
 | Pantalla | Lee | Notas |
 | --- | --- | --- |
-| Inicio | `GET /portal/linea`, `/plan`, `/estado-cuenta`, `/servicios`, `/mi-familia` | La línea es la misma que la del panel (`afiliaciones/linea.py`), con `mascota_id` en cada estación. Con la afiliación en línea por aprobar (`por_aprobar_desde`, unidad 66) o rechazada, en lugar del plan y la línea dice que está en revisión o por qué no se aprobó. |
+| Inicio | `GET /portal/linea`, `/plan`, `/estado-cuenta`, `/servicios`, `/mi-familia` | La línea es la misma que la del panel (`afiliaciones/linea.py`), con `mascota_id` en cada estación. Con la afiliación en línea por aprobar (`por_aprobar_desde`, unidad 66) o rechazada, en lugar del plan y la línea dice que está en revisión o por qué no se aprobó, con el mismo aviso que Peludos, la ficha del peludo, Citas, Pagos y Agregar peludo (`AvisoSinActivar`, `sinActivar.ts`). A la familia no se le nombra el área: «nuestro equipo». |
 | Peludos y ficha | `/mi-familia`, `/linea`, `/mascotas/{id}/carnet`, `/mascotas/{id}/historia` | La historia solo trae lo firmado y sin las notas internas del equipo. |
 | Citas | `/servicios` y `/servicios?incluir_pasados=true` | Las pasadas las separa el panel (`pasadas` en `citas.ts`). |
 | Pagos | `/estado-cuenta`, `/pagos` | Comprobante solo de un pago aprobado. |

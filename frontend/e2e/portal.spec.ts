@@ -95,7 +95,7 @@ test.describe('a 1440 px, con la afiliación por aprobar', () => {
     )
     await page.route('**/api/v1/portal/plan', (ruta) => ruta.fulfill({ status: 404, json: { detail: 'Sin plan' } }))
     await page.goto('/portal')
-    const aviso = page.getByRole('heading', { name: 'Tu afiliación está en revisión' })
+    const aviso = page.getByRole('region', { name: 'Tu afiliación está en revisión' })
     await expect(aviso).toBeVisible()
     const hola = (await page.getByRole('heading', { name: /Hola/ }).boundingBox())!
     const caja = (await aviso.boundingBox())!

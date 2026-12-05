@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { PortalAgregarPeludo } from './AgregarPeludo'
 import { PortalInicio } from './InicioPortal'
 import { PortalMascota, PortalMascotas } from './PeludosPortal'
 import { PortalCitas } from './CitasPortal'
@@ -115,7 +116,8 @@ describe('inicio del portal', () => {
     )
     renderizar(<PortalInicio />)
     expect(await screen.findByRole('heading', { name: 'Tu afiliación está en revisión' })).toBeInTheDocument()
-    expect(screen.getByText(/Comercial revisa tu afiliación/)).toBeInTheDocument()
+    expect(screen.getByText(/Nuestro equipo revisa tu afiliación/)).toBeInTheDocument()
+    expect(screen.queryByText(/Comercial/)).not.toBeInTheDocument()
     expect(screen.queryByText('No pudimos cargar tu plan.')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /hablar con un veterinario/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /agendar/i })).not.toBeInTheDocument()
@@ -862,5 +864,82 @@ describe('mis datos', () => {
     await user.type(screen.getByLabelText('Celular (WhatsApp)'), '123')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Celular inválido')
+  })
+})
+
+// Unidad 66: con la afiliación en línea por aprobar o rechazada no hay contrato, y cada página decía lo
+// de quien no tiene plan («escríbenos para afiliarte», «afilia a tu peludo»), cuando la familia ya pagó.
+// El mismo aviso del Inicio, con lo propio de cada página; a la familia no se le nombra el área
+// («nuestro equipo», pedido por el usuario el 2026-12-05).
+describe('el portal con la afiliación por aprobar', () => {
+  const porAprobar = (cambios: Partial<FamiliaRead> = {}) =>
+    server.use(
+      http.get(`${API}/portal/mi-familia`, () =>
+        HttpResponse.json({ ...FAMILIA_CON_BAJA, estado: 'prospecto', por_aprobar_desde: '2026-12-05T14:00:00Z', ...cambios }),
+      ),
+      http.get(`${API}/portal/estado-cuenta`, () => HttpResponse.json({ detail: 'Sin contrato' }, { status: 404 })),
+    )
+
+  it('Citas dice que podrá agendar cuando nuestro equipo la apruebe', obligacion('6.12-01', 'la aprobación de Comercial antes de activar'), async () => {
+    porAprobar()
+    renderizar(<PortalCitas />)
+    expect(await screen.findByRole('heading', { name: 'Tu afiliación está en revisión' })).toBeInTheDocument()
+    expect(screen.getByText(/Podrás agendar cuando nuestro equipo apruebe tu afiliación/)).toBeInTheDocument()
+    expect(screen.queryByText(/Necesitas un plan activo/)).not.toBeInTheDocument()
+  })
+
+  it('Pagos no la invita a afiliarse: ya pagó', async () => {
+    porAprobar()
+    renderizar(<PortalPagos />)
+    expect(await screen.findByText(/Tus cuotas aparecen aquí cuando nuestro equipo apruebe tu afiliación/)).toBeInTheDocument()
+    expect(screen.queryByText(/para afiliarte/)).not.toBeInTheDocument()
+  })
+
+  it('Peludos no dice que no tiene afiliación ni que están al día', async () => {
+    porAprobar()
+    renderizar(<PortalMascotas />)
+    expect(await screen.findByText(/Podrás agregar peludos cuando nuestro equipo apruebe tu afiliación/)).toBeInTheDocument()
+    expect(screen.queryByText(/No tienes una afiliación vigente/)).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /luna/i })).not.toHaveTextContent('Al día')
+  })
+
+  it('agregar un peludo espera a la aprobación', async () => {
+    porAprobar()
+    server.use(http.get(`${API}/portal/peludos/altas`, () => HttpResponse.json([])))
+    renderizar(<PortalAgregarPeludo />)
+    expect(await screen.findByText(/Podrás agregar peludos cuando nuestro equipo apruebe tu afiliación/)).toBeInTheDocument()
+    expect(screen.queryByText(/afilia a tu peludo/)).not.toBeInTheDocument()
+  })
+
+  it('el plan de un peludo queda activo cuando se apruebe', async () => {
+    porAprobar()
+    server.use(
+      http.get(`${API}/portal/mascotas/:id/carnet`, () =>
+        HttpResponse.json({ mascota: { id: LUNA.id, nombre: LUNA.nombre, especie: 'perro', raza: null, fecha_nacimiento: null }, aplicados: [], vencidos: [], proximos: [] }),
+      ),
+    )
+    renderizar(
+      <Routes>
+        <Route path="/portal/mascotas/:mascotaId" element={<PortalMascota />} />
+      </Routes>,
+      { ruta: `/portal/mascotas/${LUNA.id}` },
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'Su plan' }))
+    expect(await screen.findByText(/Su plan queda activo cuando nuestro equipo apruebe tu afiliación/)).toBeInTheDocument()
+    expect(screen.queryByText(/no está en un plan vigente/)).not.toBeInTheDocument()
+  })
+
+  it('rechazada, cada página dice por qué', async () => {
+    porAprobar({
+      por_aprobar_desde: null,
+      estado: 'cancelada',
+      dada_de_baja_en: '2026-12-05T15:00:00Z',
+      motivo_baja: 'Afiliación rechazada: La dirección queda fuera de cobertura',
+    })
+    renderizar(<PortalCitas />)
+    expect(await screen.findByRole('heading', { name: 'Tu afiliación no fue aprobada' })).toBeInTheDocument()
+    expect(screen.getByText(/La dirección queda fuera de cobertura/)).toBeInTheDocument()
+    expect(screen.queryByText(/Podrás agendar/)).not.toBeInTheDocument()
   })
 })

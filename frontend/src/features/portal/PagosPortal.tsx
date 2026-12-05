@@ -11,7 +11,9 @@ import { mensajeError } from '@/lib/errores'
 import { estadoCuota } from '@/lib/estados'
 import { diaISO, fechaCortaConDia, moneda } from '@/lib/formato'
 
-import { useMiCuenta, useMiPlan, useMisPagos, usePagarPortal } from './api'
+import { useMiCuenta, useMiFamilia, useMiPlan, useMisPagos, usePagarPortal } from './api'
+import { AvisoSinActivar } from './AvisoAfiliacion'
+import { afiliacionSinActivar } from './sinActivar'
 import { ConWhatsApp } from './Contacto'
 import { MarcasPlan } from './MarcasPlan'
 import { alPagar } from './plan'
@@ -26,6 +28,7 @@ export function PortalPagos() {
   const { pagoId } = useParams()
   const cuenta = useMiCuenta()
   const plan = useMiPlan()
+  const sinActivar = afiliacionSinActivar(useMiFamilia().data)
   const pagos = useMisPagos(pagoId)
   const pagar = usePagarPortal()
   const qc = useQueryClient()
@@ -60,9 +63,13 @@ export function PortalPagos() {
           {(c) => {
             const todoVencido = c !== null && Number(c.saldo_vencido) > 0 && Number(c.saldo_vencido) === Number(c.saldo_pendiente)
             return c === null ? (
-              <p className="apagado">
-                Aún no tienes un plan con cuotas. <ConWhatsApp texto="Escríbenos por WhatsApp" /> para afiliarte.
-              </p>
+              sinActivar ? (
+                <AvisoSinActivar sinActivar={sinActivar} detalle="Tus cuotas aparecen aquí cuando nuestro equipo apruebe tu afiliación." />
+              ) : (
+                <p className="apagado">
+                  Aún no tienes un plan con cuotas. <ConWhatsApp texto="Escríbenos por WhatsApp" /> para afiliarte.
+                </p>
+              )
             ) : (
               <div className="pila">
                 {/* De qué plan es la cuenta, con su color (techo 40). */}

@@ -14,7 +14,9 @@ import type { ServicioPortalRead } from '@/types'
 import { AgendarModal, SelectorCupo } from './Agenda'
 import { useCancelarPortal, useMiFamilia, useMiPlan, useMisServicios, useReprogramarPortal } from './api'
 import { estadoDeCita, pasadas, puedeCambiar, puedeCancelar } from './citas'
+import { AvisoSinActivar } from './AvisoAfiliacion'
 import { motivoSinAgendar } from './plan'
+import { afiliacionSinActivar } from './sinActivar'
 
 /**
  * R3-POR-02 Las citas de la familia: las próximas con lo que se puede hacer con cada una y las
@@ -22,6 +24,7 @@ import { motivoSinAgendar } from './plan'
  */
 export function PortalCitas() {
   const plan = useMiPlan()
+  const sinActivar = afiliacionSinActivar(useMiFamilia().data)
   const sinAgendar = motivoSinAgendar(plan.data)
   const [agendando, setAgendando] = useState(false)
 
@@ -35,7 +38,9 @@ export function PortalCitas() {
           </button>
         )}
       </header>
-      {plan.data !== undefined && sinAgendar !== null && (
+      {sinActivar ? (
+        <AvisoSinActivar sinActivar={sinActivar} detalle="Podrás agendar cuando nuestro equipo apruebe tu afiliación." />
+      ) : plan.data !== undefined && sinAgendar !== null && (
         <p className="portal-aviso">
           {sinAgendar} {plan.data?.estado === 'congelada' && <Link to="/portal/pagos">Ir a tus pagos</Link>}
         </p>

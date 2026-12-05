@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PortalAgregarPeludo } from './AgregarPeludo'
-import { USUARIO_ADMIN } from '@/test/handlers'
+import { FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 
@@ -43,6 +43,8 @@ const alta = (estado: string, estado_pago: string | null) => ({
 let asignar: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
+  // La familia, con su afiliación activa: con una por aprobar la página no ofrece el alta (unidad 66).
+  server.use(http.get(`${API}/portal/mi-familia`, () => HttpResponse.json({ ...FAMILIA, por_aprobar_desde: null })))
   asignar = vi.fn()
   vi.stubGlobal('location', { ...window.location, pathname: '/portal/mascotas/nueva', assign: asignar })
 })

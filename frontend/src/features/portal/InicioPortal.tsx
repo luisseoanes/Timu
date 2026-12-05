@@ -7,15 +7,17 @@ import { Icono } from '@/components/Icono'
 import { useAuth } from '@/features/auth'
 import { colorDeLinea } from '@/features/familias'
 import { hoyISO } from '@/lib/formato'
-import type { EstacionRead, FamiliaRead, MascotaRead } from '@/types'
+import type { EstacionRead, MascotaRead } from '@/types'
 
 import { AgendarModal, OrientacionModal } from './Agenda'
+import { AvisoSinActivar } from './AvisoAfiliacion'
 import { useMiCuenta, useMiFamilia, useMiLinea, useMiPlan, useMisServicios } from './api'
 import { conProximoCobro, recorrido, vencidasDe } from './linea'
 import { ConWhatsApp } from './Contacto'
 import { LineaPortal } from './LineaPortal'
 import { MarcasPlan } from './MarcasPlan'
 import { estadoDelPlan, finDeLinea, frase, motivoSinAgendar } from './plan'
+import { afiliacionSinActivar } from './sinActivar'
 
 /**
  * R3-POR-01 El inicio del portal: la línea de la familia abierta en «hoy» (contrato de la
@@ -42,14 +44,9 @@ export function PortalInicio() {
       <h1 className="portal-inicio-hola">Hola, {usuario?.nombre?.split(' ')[0]}</h1>
 
       {sinActivar ? (
-        <section className="portal-plan" aria-labelledby="portal-plan-titulo">
-          <h2 id="portal-plan-titulo" className="portal-plan-frase">
-            {sinActivar.titulo}
-          </h2>
-          <p className="portal-aviso">
-            <ConWhatsApp texto={sinActivar.texto} />
-          </p>
-        </section>
+        <div className="portal-plan">
+          <AvisoSinActivar sinActivar={sinActivar} detalle={sinActivar.texto} />
+        </div>
       ) : (
         <section className="portal-plan" aria-labelledby="portal-plan-titulo">
           <h2 id="portal-plan-titulo" className="sr-only">
@@ -173,23 +170,4 @@ export function AccesoPeludo({
 
 function vencidas(estaciones: EstacionRead[], tipo: EstacionRead['tipo']): number {
   return estaciones.filter((e) => e.tipo === tipo && e.estado === 'vencida').length
-}
-
-const RECHAZO = 'Afiliación rechazada: '
-
-/** Unidad 66 (respuesta 52 de TIMU): la afiliación en línea que Comercial aún no aprueba, o que
- * rechazó. Sin contrato no hay plan ni línea que mostrar: el Inicio lo dice de frente. */
-function afiliacionSinActivar(f: FamiliaRead | undefined): { titulo: string; texto: string } | null {
-  if (!f) return null
-  if (f.por_aprobar_desde)
-    return {
-      titulo: 'Tu afiliación está en revisión',
-      texto: 'Recibimos tu pago y tus datos. Comercial revisa tu afiliación y, al aprobarla, queda activa aquí. Si tienes dudas, escríbenos por WhatsApp.',
-    }
-  if (f.dada_de_baja_en && f.motivo_baja?.startsWith(RECHAZO))
-    return {
-      titulo: 'Tu afiliación no fue aprobada',
-      texto: `${f.motivo_baja.slice(RECHAZO.length)}. Si tienes dudas, escríbenos por WhatsApp.`,
-    }
-  return null
 }
