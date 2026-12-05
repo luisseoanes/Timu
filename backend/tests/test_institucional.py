@@ -73,3 +73,23 @@ async def test_solo_el_administrador_escribe_los_datos_de_timu(client: AsyncClie
     await crear_usuario(db, "ventas@timu.co", Rol.COMERCIAL)
     h = await login(client, "ventas@timu.co")
     assert (await client.put(API, json={"mision": "x"}, headers=h)).status_code == 403
+
+
+async def test_el_telefono_de_urgencias_tiene_su_propio_campo(client: AsyncClient, headers):
+    """Respuesta 54 de TIMU (2026-12-04): las urgencias las atiende el numero de Comercial, que no
+    es el primero de los telefonos. El portal lee este campo, no `telefonos[0]`."""
+    assert (await client.get(API)).json()["telefono_urgencias"] is None
+    resp = await client.put(
+        API,
+        json={"telefonos": ["301 624 4775"], "telefono_urgencias": "318 414 0551"},
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    datos = (await client.get(API)).json()
+    assert (datos["telefonos"], datos["telefono_urgencias"]) == (["+573016244775"], "+573184140551")
+    # Vacio, no se muestra: se borra con un texto en blanco, como el WhatsApp.
+    resp = await client.put(API, json={"telefono_urgencias": "  "}, headers=headers)
+    assert resp.json()["telefono_urgencias"] is None
+    assert (
+        await client.put(API, json={"telefono_urgencias": "12345"}, headers=headers)
+    ).status_code == 422

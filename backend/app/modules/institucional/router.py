@@ -56,6 +56,7 @@ class DatosTimuIn(BaseModel):
     horario_atencion: Texto = None
     telefonos: list[TelefonoCO] = Field(default_factory=list, max_length=6)
     whatsapp: Annotated[TelefonoCO | None, BeforeValidator(_vacio_es_nada)] = None
+    telefono_urgencias: Annotated[TelefonoCO | None, BeforeValidator(_vacio_es_nada)] = None
     correo: Annotated[EmailStr | None, BeforeValidator(_vacio_es_nada)] = None
     redes: list[Red] = Field(default_factory=list, max_length=8)
     politica_datos_url: Annotated[
@@ -82,6 +83,7 @@ class DatosTimuRead(BaseModel):
     horario_atencion: str | None
     telefonos: list[str]
     whatsapp: str | None
+    telefono_urgencias: str | None
     correo: str | None
     redes: list[Red]
     politica_datos_url: str | None

@@ -90,6 +90,7 @@ const DATOS: DatosTimuRead = {
   horario_atencion: null,
   telefonos: ['+573016244775'],
   whatsapp: '+573000000000',
+  telefono_urgencias: null,
   correo: 'administracion@timu.com.co',
   redes: [{ nombre: 'Instagram', url: 'https://www.instagram.com/timu/' }],
   politica_datos_url: 'https://timu.com.co/datos.pdf',

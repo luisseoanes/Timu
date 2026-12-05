@@ -76,6 +76,7 @@ const DATOS_COMPLETOS = {
   horario_atencion: 'Lunes a sábado',
   telefonos: [],
   whatsapp: '573001112233',
+  telefono_urgencias: null,
   correo: 'hola@timu.co',
   redes: [],
   politica_datos_url: 'https://timu.com.co/datos',

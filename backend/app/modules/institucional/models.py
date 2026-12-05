@@ -16,6 +16,9 @@ class DatosTimu(Base, UUIDMixin, TimestampMixin, Auditable):
     __checks__ = {
         "una_sola_fila": "unica",
         "whatsapp_formato": "whatsapp IS NULL OR whatsapp ~ '^\\+[1-9][0-9]{7,14}$'",
+        "telefono_urgencias_formato": (
+            "telefono_urgencias IS NULL OR telefono_urgencias ~ '^\\+[1-9][0-9]{7,14}$'"
+        ),
         "correo_formato": "correo IS NULL OR correo ~ '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'",
         "politica_https": "politica_datos_url IS NULL OR politica_datos_url ~ '^https://'",
     }
@@ -41,6 +44,9 @@ class DatosTimu(Base, UUIDMixin, TimestampMixin, Auditable):
     # El numero al que escribe quien se afilia o llega a la portada (antes, una variable de
     # entorno). Vacio: no se ofrece contacto por WhatsApp.
     whatsapp: Mapped[str | None] = mapped_column(String(32))
+    # Respuesta 54 de TIMU (2026-12-04): las urgencias las atiende el numero de Comercial, que no
+    # es el primero de los telefonos. Lo muestra el portal; vacio, ofrece el WhatsApp.
+    telefono_urgencias: Mapped[str | None] = mapped_column(String(32))
     correo: Mapped[str | None] = mapped_column(String(255))
     # [{"nombre": "Instagram", "url": "https://..."}]
     redes: Mapped[list[dict[str, Any]]] = mapped_column(JSONTipo, default=list)

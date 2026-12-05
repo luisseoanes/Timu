@@ -866,6 +866,7 @@ export interface DatosTimuIn {
   horario_atencion?: string | null
   telefonos?: string[]
   whatsapp?: string | null
+  telefono_urgencias?: string | null
   correo?: string | null
   redes?: Red[]
   politica_datos_url?: string | null
@@ -887,6 +888,7 @@ export interface DatosTimuRead {
   horario_atencion: string | null
   telefonos: string[]
   whatsapp: string | null
+  telefono_urgencias: string | null
   correo: string | null
   redes: Red[]
   politica_datos_url: string | null

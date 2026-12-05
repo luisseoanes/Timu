@@ -45,6 +45,8 @@ DATOS_TIMU: dict[str, Any] = {
         "Medicina prepagada y clínicas aliadas las 24 horas; nuestra clínica, de lunes a sábado."
     ),
     "telefonos": ["+573016244775", "+573184140551"],
+    # El de Comercial, que atiende las urgencias (respuesta 54 de TIMU, 2026-12-04).
+    "telefono_urgencias": "+573184140551",
     "whatsapp": "+573000000000",
     "correo": "administracion@timu.com.co",
     # La de la web actual: deja de existir cuando la web nueva sustituya a WordPress.
