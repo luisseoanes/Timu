@@ -10,7 +10,7 @@ import structlog
 from app.core.database import sesion_worker
 from app.core.enums import LineaWhatsApp
 from app.core.eventos import EventoDominio, al_ocurrir
-from app.integrations import whatsapp
+from app.integrations import storage, whatsapp
 from app.modules.comercial import conversacion as comercial
 from app.modules.comunicaciones import service
 from app.modules.comunicaciones.models import EstadoMensaje
@@ -22,6 +22,9 @@ logger = structlog.get_logger(__name__)
 
 # Espera creciente entre intentos: 30 s, 2 min, 8 min, 32 min.
 _ESPERAS = (30, 120, 480, 1920)
+# Un archivo, si 360dialog o la red fallan: 1, 5 y 30 minutos (Meta lo guarda 7 dias). Pocos
+# intentos: 20 errores en una hora bloquean la descarga media hora a ese numero.
+_ESPERAS_ARCHIVO = (60, 300, 1800)
 
 
 def _calificacion_de_encuesta(db: Any, telefono: str, texto: str, _: UUID | None, __: str) -> bool:
@@ -96,3 +99,36 @@ def reencolar_pendientes() -> dict[str, int]:
     for mensaje_id in ids:
         celery_app.send_task(service.TAREA_ENVIO, args=[str(mensaje_id)])
     return {"reencolados": len(ids)}
+
+
+@al_ocurrir(service.EVENTO_ARCHIVO)
+def _al_recibir_archivo(evento: EventoDominio) -> None:
+    datos = evento.datos
+    celery_app.send_task(
+        service.TAREA_ARCHIVO, args=[datos["mensaje_id"], datos["media_id"], datos["tipo"]]
+    )
+
+
+@celery_app.task(name=service.TAREA_ARCHIVO, bind=True, max_retries=len(_ESPERAS_ARCHIVO))
+def guardar_archivo(self: Any, mensaje_id: str, media_id: str, tipo: str) -> str:
+    """Unidad 63e: la foto, el audio, el video o el PDF de un mensaje, desde 360dialog."""
+    with sesion_worker() as db:
+        estado = service.guardar_archivo(db, UUID(mensaje_id), media_id, tipo)
+    if estado != "reintentar":
+        return estado
+    if self.request.retries >= len(_ESPERAS_ARCHIVO):
+        with sesion_worker() as db:
+            service.archivo_sin_guardar(db, UUID(mensaje_id), "360dialog no respondió")
+        return "descartado"
+    raise self.retry(countdown=_ESPERAS_ARCHIVO[self.request.retries])
+
+
+@celery_app.task(name="comunicaciones.purgar_archivos_de_interesados")
+def purgar_archivos_de_interesados() -> dict[str, int]:
+    """Ley 1581: los archivos de quien no se afilia, seis meses despues de su ultimo mensaje
+    (decidido con el usuario el 2026-12-05). Se borran del almacenamiento despues de confirmar."""
+    with sesion_worker() as db:
+        claves = service.purgar_archivos_sin_familia(db)
+    for clave in claves:
+        storage.eliminar(clave)
+    return {"purgados": len(claves)}

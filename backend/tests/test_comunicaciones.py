@@ -7,7 +7,7 @@ from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from app.core.config import settings
 from app.core.enums import LineaWhatsApp
@@ -15,6 +15,7 @@ from app.core.errores import ReglaNegocio
 from app.core.tiempo import ahora, hoy
 from app.integrations import whatsapp
 from app.integrations.whatsapp import ErrorWhatsApp
+from app.modules.archivos.models import Archivo
 from app.modules.comunicaciones import service
 from app.modules.comunicaciones.models import ConversacionWhatsApp, Mensaje
 from tests import fabricas
@@ -745,6 +746,191 @@ async def test_con_los_dos_numeros_el_de_atencion_no_lleva_el_bot(db, monkeypatc
     )
     await db.run_sync(service.procesar_evento_whatsapp, _de("573001112233", "Hola", 1), "atencion")
     assert await _salientes_a(db, "+573001112233") == []
+
+
+# --- Fotos, audios, videos y PDF (unidad 63e-1) -----------------------------------------------
+
+JPEG = b"\xff\xd8\xff\xe0" + b"0" * 32
+OGG = b"OggS" + b"\x00" * 32
+
+
+class ArchivosFalsos:
+    """El cliente de 360dialog para descargar: devuelve el contenido o falla como se le diga."""
+
+    def __init__(self, contenido: bytes = JPEG, error: ErrorWhatsApp | None = None) -> None:
+        self.contenido, self.error = contenido, error
+        self.pedidos: list[tuple[str, str, int]] = []
+
+    def __call__(self, linea):
+        self.linea = linea
+        return self
+
+    def descargar_archivo(self, media_id: str, limite: int) -> bytes:
+        self.pedidos.append((self.linea, media_id, limite))
+        if self.error:
+            raise self.error
+        return self.contenido
+
+
+def _con_archivo(tipo: str, cuerpo: dict, n: int = 1) -> dict:
+    return _evento(
+        messages=[{"from": "573001112233", "id": f"wamid.a{n}", "type": tipo, tipo: cuerpo}]
+    )
+
+
+async def _guardar(db, tareas, falso, monkeypatch) -> list[str]:
+    monkeypatch.setattr(service, "WhatsAppClient", falso)
+    estados = []
+    for mensaje_id, media_id, tipo in await tareas.de(service.TAREA_ARCHIVO):
+        estados.append(await db.run_sync(service.guardar_archivo, UUID(mensaje_id), media_id, tipo))
+    return estados
+
+
+@pytest.mark.obligacion("6.19-08", parte="los archivos de la conversación")
+async def test_una_foto_que_llega_se_guarda_unida_a_su_mensaje(
+    db, tareas, monkeypatch, almacenamiento
+):
+    """Decidido con el usuario el 2026-12-05: imagen, audio, video y PDF de hasta 16 MB, con el
+    tipo comprobado por sus bytes. Se descarga despues, en el worker, con la clave del numero por
+    el que llego (cada numero tiene la suya en 360dialog)."""
+    evento = _con_archivo("image", {"id": "m1", "mime_type": "image/jpeg", "caption": "Mira"})
+    await db.run_sync(service.procesar_evento_whatsapp, evento, LineaWhatsApp.ATENCION)
+    falso = ArchivosFalsos()
+    assert await _guardar(db, tareas, falso, monkeypatch) == ["guardado"]
+    assert falso.pedidos == [("atencion", "m1", 16 * 1024 * 1024)]
+    mensaje = await db.scalar(select(Mensaje).where(Mensaje.id_externo == "wamid.a1"))
+    assert mensaje.contenido == "Mira"
+    archivo = await db.get(Archivo, mensaje.archivo_id)
+    assert (archivo.proposito, archivo.content_type, archivo.tamano_bytes) == (
+        "whatsapp",
+        "image/jpeg",
+        len(JPEG),
+    )
+    assert almacenamiento.objetos[archivo.clave] == (JPEG, "image/jpeg")
+    # 360dialog reintenta: la misma tarea otra vez no guarda otro archivo.
+    otra = await db.run_sync(service.guardar_archivo, mensaje.id, "m1", "image")
+    assert otra == "descartado"
+    assert await db.scalar(select(func.count()).select_from(Archivo)) == 1
+
+
+@pytest.mark.obligacion("6.19-08", parte="los archivos de la conversación")
+async def test_el_audio_que_el_equipo_manda_desde_la_app_tambien_se_guarda(db, tareas, monkeypatch):
+    await db.run_sync(
+        service.procesar_evento_whatsapp,
+        _copia(type="audio", audio={"id": "m2", "mime_type": "audio/ogg; codecs=opus"}),
+        LineaWhatsApp.ATENCION,
+    )
+    assert await _guardar(db, tareas, ArchivosFalsos(OGG), monkeypatch) == ["guardado"]
+    copia = await db.scalar(select(Mensaje).where(Mensaje.id_externo == "wamid.copia.1"))
+    assert copia.contenido == "[audio]"
+    assert (await db.get(Archivo, copia.archivo_id)).content_type == "audio/ogg"
+
+
+async def test_lo_que_no_es_imagen_audio_video_ni_pdf_no_se_descarga(db, tareas, monkeypatch):
+    """Un Word o un sticker quedan anotados, como antes, sin pedirle nada a 360dialog."""
+    word = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    for n, (tipo, cuerpo) in enumerate(
+        (("document", {"id": "d1", "mime_type": word}), ("sticker", {"id": "s1"})), start=1
+    ):
+        await db.run_sync(
+            service.procesar_evento_whatsapp, _con_archivo(tipo, cuerpo, n), "atencion"
+        )
+    assert await tareas.de(service.TAREA_ARCHIVO) == []
+    contenidos = set(await db.scalars(select(Mensaje.contenido)))
+    assert contenidos == {"[document]", "[sticker]"}
+
+
+async def test_un_archivo_cuyos_bytes_no_cuadran_no_se_guarda(db, tareas, monkeypatch):
+    """El tipo lo dicen los bytes, no lo que declara el mensaje: un ejecutable que dice ser una
+    foto se descarta, y el mensaje dice por que."""
+    evento = _con_archivo("image", {"id": "m1", "mime_type": "image/jpeg"})
+    await db.run_sync(service.procesar_evento_whatsapp, evento, "atencion")
+    assert await _guardar(db, tareas, ArchivosFalsos(b"MZ\x90\x00" * 8), monkeypatch) == [
+        "descartado"
+    ]
+    mensaje = await db.scalar(select(Mensaje).where(Mensaje.id_externo == "wamid.a1"))
+    assert mensaje.archivo_id is None
+    assert "no se guardó" in mensaje.error
+    assert await db.scalar(select(func.count()).select_from(Archivo)) == 0
+
+
+async def test_un_rechazo_de_360dialog_no_se_reintenta_y_un_fallo_de_red_si(
+    db, tareas, monkeypatch
+):
+    """Un 400 no se reintenta: cinco fallos en una hora bloquean el numero una hora."""
+    evento = _con_archivo("video", {"id": "m1", "mime_type": "video/mp4"})
+    await db.run_sync(service.procesar_evento_whatsapp, evento, "atencion")
+    [(mensaje_id, media_id, tipo)] = await tareas.de(service.TAREA_ARCHIVO)
+    rechazo = ArchivosFalsos(error=ErrorWhatsApp("360dialog rechazo la peticion", temporal=False))
+    monkeypatch.setattr(service, "WhatsAppClient", rechazo)
+    estado = await db.run_sync(service.guardar_archivo, UUID(mensaje_id), media_id, tipo)
+    assert estado == "descartado"
+    caida = ArchivosFalsos(error=ErrorWhatsApp("Error de red", temporal=True))
+    monkeypatch.setattr(service, "WhatsAppClient", caida)
+    mensaje = await db.get(Mensaje, UUID(mensaje_id))
+    mensaje.error = None
+    estado = await db.run_sync(service.guardar_archivo, UUID(mensaje_id), media_id, tipo)
+    assert estado == "reintentar"
+
+
+async def test_los_archivos_de_una_familia_se_borran_al_anonimizarla(
+    client: AsyncClient, db, headers, tareas, monkeypatch
+):
+    """Decidido el 2026-11-30 (problema 13): el archivo sigue a su mensaje y se borra al
+    anonimizar la familia, con lo demas que la identifica (Ley 1581)."""
+    familia = await db.run_sync(fabricas.familia, telefono="+573001112233")
+    evento = _con_archivo("image", {"id": "m1", "mime_type": "image/jpeg"})
+    await db.run_sync(service.procesar_evento_whatsapp, evento, "atencion")
+    await _guardar(db, tareas, ArchivosFalsos(), monkeypatch)
+    clave = await db.scalar(select(Archivo.clave))
+    familia_id = familia.id
+    await db.flush()
+    resp = await client.post(f"/api/v1/familias/{familia_id}/anonimizar", headers=headers)
+    assert resp.status_code == 200, resp.text
+    ((purgadas,),) = await tareas.de("familias.purgar_archivos")
+    assert clave in purgadas
+
+
+async def test_los_archivos_de_quien_no_se_afilia_se_borran_a_los_seis_meses(
+    db, tareas, monkeypatch, en_worker
+):
+    """Decidido con el usuario el 2026-12-05: el archivo de un interesado que no se afilia se
+    borra 6 meses despues del ultimo mensaje de su conversacion, como el registro abandonado.
+    El mensaje queda; si el telefono es ya de una familia, sigue a ella."""
+    from app.workers.tasks import comunicaciones as tarea
+
+    for n, numero in enumerate(("573001112233", "573005556677", "573009998877"), start=1):
+        evento = _evento(
+            messages=[
+                {
+                    "from": numero,
+                    "id": f"wamid.v{n}",
+                    "type": "image",
+                    "image": {"id": f"m{n}", "mime_type": "image/jpeg"},
+                }
+            ]
+        )
+        await db.run_sync(service.procesar_evento_whatsapp, evento, "atencion")
+    await _guardar(db, tareas, ArchivosFalsos(), monkeypatch)
+    await db.run_sync(fabricas.familia, telefono="+573009998877")
+    viejo = ahora() - timedelta(days=200)
+    await db.execute(
+        text("UPDATE mensajes SET created_at = :viejo WHERE destino <> '+573005556677'"),
+        {"viejo": viejo},
+    )
+    borrados: list[str] = []
+    monkeypatch.setattr(tarea.storage, "eliminar", borrados.append)
+    assert await en_worker(tarea.purgar_archivos_de_interesados) == {"purgados": 1}
+    filas = (
+        await db.execute(
+            select(Mensaje.destino, Archivo.purgado_en, Archivo.clave).join(
+                Archivo, Archivo.id == Mensaje.archivo_id
+            )
+        )
+    ).all()
+    purgado = {destino: fecha is not None for destino, fecha, _ in filas}
+    assert purgado == {"+573001112233": True, "+573005556677": False, "+573009998877": False}
+    assert borrados == [c for d, _, c in filas if d == "+573001112233"]
 
 
 async def test_el_historial_y_los_contactos_de_la_app_no_se_guardan(db):

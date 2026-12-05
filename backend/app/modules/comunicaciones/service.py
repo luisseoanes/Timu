@@ -30,6 +30,8 @@ from app.integrations.whatsapp import (
     es_falta_de_pago,
     linea_de_avisos,
 )
+from app.modules.archivos import service as archivos
+from app.modules.archivos.models import Archivo
 from app.modules.comunicaciones.models import (
     BajaComunicaciones,
     ConversacionWhatsApp,
@@ -57,6 +59,16 @@ SIN_SALDO = "Sin saldo en 360dialog"
 VENTANA_SALDO = timedelta(days=30)
 
 PALABRAS_BAJA = {"BAJA", "STOP", "NO MAS", "NO MÁS", "DETENER"}
+
+# Fotos, audios, videos y PDF que llegan por WhatsApp (unidad 63e; decidido con el usuario el
+# 2026-12-05): se descargan en el worker, hasta 16 MB y con el tipo comprobado por sus bytes.
+TAREA_ARCHIVO = "comunicaciones.guardar_archivo"
+EVENTO_ARCHIVO = declarar_evento("whatsapp.archivo_recibido")
+MAX_ARCHIVO = 16 * 1024 * 1024
+_TIPOS_CON_ARCHIVO = frozenset({"image", "audio", "video", "document"})
+# El de quien no se afilia se borra seis meses despues del ultimo mensaje de su conversacion,
+# como el contacto de un registro en linea abandonado (decidido con el usuario el 2026-12-05).
+RETENCION_ARCHIVOS_SIN_FAMILIA = timedelta(days=183)
 
 
 # --- Plantillas (6.19) -------------------------------------------------------------------
@@ -627,24 +639,119 @@ def _remitente(numero: str) -> str:
         return "+" + numero.lstrip("+")
 
 
+def _anunciar_archivo(db: Session, mensaje: Mensaje, tipo: str, adjunto: dict[str, Any]) -> None:
+    """Si el mensaje trae un archivo de los que se guardan, el worker lo descarga despues: el
+    webhook no espera a 360dialog. Un documento que no dice ser PDF ni se pide (un Word puede
+    pesar 100 MB), y un sticker queda anotado como antes."""
+    media_id = adjunto.get("id")
+    if tipo not in _TIPOS_CON_ARCHIVO or not media_id:
+        return
+    if tipo == "document" and adjunto.get("mime_type") != "application/pdf":
+        return
+    db.flush()
+    publicar(
+        db,
+        EventoDominio(
+            EVENTO_ARCHIVO, {"mensaje_id": str(mensaje.id), "media_id": media_id, "tipo": tipo}
+        ),
+    )
+
+
+def guardar_archivo(db: Session, mensaje_id: UUID, media_id: str, tipo: str) -> str:
+    """6.19 Descarga de 360dialog, con la clave del numero del mensaje, el archivo que llego con
+    el y lo guarda unido a el. Devuelve `guardado`, `descartado` (no se reintenta: un rechazo de
+    360dialog, un tipo que no se guarda o uno de mas de 16 MB; `error` dice por que) o
+    `reintentar` (red o 360dialog caidos)."""
+    mensaje = db.get(Mensaje, mensaje_id)
+    if mensaje is None or mensaje.archivo_id is not None or mensaje.linea is None:
+        return "descartado"
+    try:
+        contenido = WhatsAppClient(mensaje.linea).descargar_archivo(media_id, MAX_ARCHIVO)
+    except ErrorWhatsApp as e:
+        if e.temporal:
+            return "reintentar"
+        archivo_sin_guardar(db, mensaje_id, str(e))
+        return "descartado"
+    tipo_real = archivos.tipo_de_medio(contenido, tipo)
+    if tipo_real is None:
+        archivo_sin_guardar(db, mensaje_id, "no es una imagen, un audio, un video ni un PDF")
+        return "descartado"
+    archivo = archivos.guardar_bytes(
+        db,
+        contenido=contenido,
+        nombre=f"whatsapp.{archivos.extension(tipo_real)}",
+        proposito="whatsapp",
+        usuario_id=None,
+        tipo=tipo_real,
+    )
+    mensaje.archivo_id = archivo.id
+    db.flush()
+    return "guardado"
+
+
+def archivo_sin_guardar(db: Session, mensaje_id: UUID, motivo: str) -> None:
+    """El archivo de un mensaje no se pudo guardar: lo dice su `error` (un mensaje recibido no
+    tiene otro), para que el equipo lo busque en la app de WhatsApp."""
+    mensaje = db.get(Mensaje, mensaje_id)
+    if mensaje is not None:
+        mensaje.error = f"El archivo no se guardó: {motivo}"[:1000]
+        db.flush()
+
+
+def purgar_archivos_sin_familia(db: Session) -> list[str]:
+    """Ley 1581 (decidido con el usuario el 2026-12-05): los archivos de una conversacion con
+    quien no es de una familia se borran seis meses despues de su ultimo mensaje. El mensaje
+    queda; el archivo, como constancia, purgado. Devuelve las claves que hay que borrar del
+    almacenamiento, despues de confirmar."""
+    limite = ahora() - RETENCION_ARCHIVOS_SIN_FAMILIA
+    m = Mensaje.__table__.alias("m")
+    otro = Mensaje.__table__.alias("otro")
+    reciente = (
+        select(otro.c.id).where(otro.c.destino == m.c.destino, otro.c.created_at >= limite).exists()
+    )
+    sin_familia = (
+        select(Archivo)
+        .join(m, m.c.archivo_id == Archivo.id)
+        .where(
+            Archivo.purgado_en.is_(None),
+            m.c.familia_id.is_(None),
+            ~reciente,
+            # comunicaciones no depende de familias: el telefono del titular, por SQL.
+            text("NOT EXISTS (SELECT 1 FROM familias f WHERE f.telefono = m.destino)"),
+        )
+    )
+    purgados = list(db.scalars(sin_familia))
+    for archivo in purgados:
+        archivo.purgado_en = ahora()
+    db.flush()
+    return [a.clave for a in purgados]
+
+
 def _registrar_entrante(db: Session, msg: dict[str, Any], linea: str) -> None:
     telefono = _remitente(msg["from"])
     if db.scalar(select(Mensaje.id).where(Mensaje.id_externo == msg.get("id"))):
         return  # Meta reintenta webhooks: el mismo mensaje no se registra dos veces
     familia_id = _familia_por_telefono(db, telefono)
-    texto = (msg.get("text") or {}).get("body") or (msg.get("button") or {}).get("text")
-    db.add(
-        Mensaje(
-            familia_id=familia_id,
-            canal="whatsapp",
-            linea=linea,
-            direccion="entrante",
-            destino=telefono,
-            contenido=texto or f"[{msg.get('type', 'desconocido')}]",
-            estado=EstadoMensaje.RECIBIDO,
-            id_externo=msg.get("id"),
-        )
+    tipo = str(msg.get("type", "desconocido"))
+    cuerpo = msg.get(tipo)
+    adjunto: dict[str, Any] = cuerpo if isinstance(cuerpo, dict) else {}
+    texto = (
+        (msg.get("text") or {}).get("body")
+        or (msg.get("button") or {}).get("text")
+        or adjunto.get("caption")
     )
+    mensaje = Mensaje(
+        familia_id=familia_id,
+        canal="whatsapp",
+        linea=linea,
+        direccion="entrante",
+        destino=telefono,
+        contenido=texto or f"[{tipo}]",
+        estado=EstadoMensaje.RECIBIDO,
+        id_externo=msg.get("id"),
+    )
+    db.add(mensaje)
+    _anunciar_archivo(db, mensaje, tipo, adjunto)
     momento = _ts(msg.get("timestamp"))
     conversacion = db.scalar(
         select(ConversacionWhatsApp).where(
@@ -696,19 +803,19 @@ def _registrar_copia(db: Session, echo: dict[str, Any], linea: str) -> bool:
     contenido: dict[str, Any] = cuerpo if isinstance(cuerpo, dict) else {}
     texto = contenido.get("body") or contenido.get("caption")
     familia_id = _familia_por_telefono(db, telefono)
-    db.add(
-        Mensaje(
-            familia_id=familia_id,
-            canal="whatsapp",
-            linea=linea,
-            direccion="saliente",
-            destino=telefono,
-            contenido=texto or f"[{tipo}]",
-            estado=EstadoMensaje.ENVIADO,
-            id_externo=echo.get("id"),
-            enviado_en=_ts(echo.get("timestamp")),
-        )
+    mensaje = Mensaje(
+        familia_id=familia_id,
+        canal="whatsapp",
+        linea=linea,
+        direccion="saliente",
+        destino=telefono,
+        contenido=texto or f"[{tipo}]",
+        estado=EstadoMensaje.ENVIADO,
+        id_externo=echo.get("id"),
+        enviado_en=_ts(echo.get("timestamp")),
     )
+    db.add(mensaje)
+    _anunciar_archivo(db, mensaje, tipo, contenido)
     db.flush()
     if not atiende_el_bot(linea, familia_id is not None):
         return True  # en este numero el bot no atiende a esta persona: no hay a quien callar

@@ -115,6 +115,8 @@ class PropositoArchivo(StrEnum):
     CARNET = "carnet"
     DOCUMENTO_FAMILIA = "documento_familia"
     LOGO_ALIADA = "logo_aliada"
+    # Lo que llega por WhatsApp (unidad 63e): imagen, audio, video y PDF.
+    WHATSAPP = "whatsapp"
 
 
 class CategoriaDocumento(StrEnum):

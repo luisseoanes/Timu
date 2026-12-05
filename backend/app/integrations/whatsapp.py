@@ -9,6 +9,7 @@ configuramos (aceptado por el usuario el 2026-12-03, excepcion de docs/estandare
 import base64
 import hmac
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 import structlog
@@ -196,6 +197,44 @@ class WhatsAppClient:
             if not (paging.get("next") and despues):
                 return plantillas
             params = {"limit": 100, "after": despues}
+
+    # --- Archivos que llegan (unidad 63e) -----------------------------------------------------
+
+    def descargar_archivo(self, media_id: str, limite: int) -> bytes:
+        """El archivo de un mensaje recibido, hasta `limite` bytes. GET /<media_id> da la URL de
+        Meta (lookaside.fbsbx.com), que se pide a 360dialog cambiando ese dominio por el suyo y
+        con la clave del numero; vale 5 minutos, asi que se descarga enseguida. Un rechazo no es
+        temporal: 360dialog bloquea el numero una hora tras cinco fallos en una hora."""
+        if not self.configurado:
+            raise ErrorWhatsApp("El numero no tiene clave de 360dialog", temporal=False)
+        datos = self._llamar(f"/{media_id}", metodo="GET").json()
+        if int(datos.get("file_size") or 0) > limite:
+            raise ErrorWhatsApp(f"El archivo supera el maximo de {limite} bytes", temporal=False)
+        meta = urlsplit(str(datos["url"]))
+        raiz = urlsplit(self._raiz)
+        url = urlunsplit((raiz.scheme, raiz.netloc, meta.path, meta.query, ""))
+        headers = {"D360-API-KEY": _clave(self.linea)}
+        try:
+            with (
+                httpx.Client(timeout=self._timeout) as client,
+                client.stream("GET", url, headers=headers) as resp,
+            ):
+                if resp.status_code == 429 or resp.status_code >= 500:
+                    raise ErrorWhatsApp(f"360dialog respondio {resp.status_code}", temporal=True)
+                if resp.status_code >= 400:
+                    raise ErrorWhatsApp(
+                        f"360dialog rechazo la descarga ({resp.status_code})", temporal=False
+                    )
+                contenido = bytearray()
+                for trozo in resp.iter_bytes():
+                    contenido.extend(trozo)
+                    if len(contenido) > limite:
+                        raise ErrorWhatsApp(
+                            f"El archivo supera el maximo de {limite} bytes", temporal=False
+                        )
+        except httpx.TransportError as e:
+            raise ErrorWhatsApp(f"Error de red: {e}", temporal=True) from e
+        return bytes(contenido)
 
     def enviar_texto(self, telefono: str, texto: str) -> str:
         return self._post(

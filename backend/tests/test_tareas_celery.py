@@ -59,6 +59,7 @@ def test_la_agenda_preventiva_se_envia_de_dia():
         (campanas.lanzar_programadas, {"lanzadas": 0}),
         (comunicaciones.reencolar_pendientes, {"reencolados": 0}),
         (comunicaciones.sincronizar_plantillas, {"actualizadas": 0}),
+        (comunicaciones.purgar_archivos_de_interesados, {"purgados": 0}),
         (outbox.drenar, {"despachados": 0, "fallidos": 0}),
         (outbox.drenar_en_orden, {"despachados": 0, "fallidos": 0}),
     ],
@@ -107,6 +108,45 @@ async def test_un_envio_temporalmente_fallido_se_reintenta_con_espera(en_worker,
 
     monkeypatch.setattr(comunicaciones.service, "procesar_envio", lambda db, mid: "enviado")
     assert await en_worker(comunicaciones.enviar_mensaje, str(mensaje_id)) == "enviado"
+
+
+async def test_un_archivo_que_no_se_pudo_descargar_se_reintenta_y_al_final_se_dice(
+    en_worker, monkeypatch
+):
+    """Unidad 63e: 1, 5 y 30 minutos; despues, el mensaje dice que el archivo no se guardo."""
+    motivos = []
+    monkeypatch.setattr(
+        comunicaciones.service, "guardar_archivo", lambda db, mid, media, tipo: "reintentar"
+    )
+    monkeypatch.setattr(
+        comunicaciones.service,
+        "archivo_sin_guardar",
+        lambda db, mid, motivo: motivos.append((mid, motivo)),
+    )
+    mensaje_id = uuid4()
+    with pytest.raises(Retry):
+        await en_worker(comunicaciones.guardar_archivo, str(mensaje_id), "m1", "image")
+    assert motivos == []
+
+    def ultimo_reintento(*args):
+        # Celery guarda la peticion por greenlet, y la tarea corre en el de `run_sync`: se abre
+        # alli, y `run` no abre otra.
+        tarea = comunicaciones.guardar_archivo
+        tarea.push_request(retries=3)
+        try:
+            return tarea.run(*args)
+        finally:
+            tarea.pop_request()
+
+    estado = await en_worker(ultimo_reintento, str(mensaje_id), "m1", "image")
+    assert estado == "descartado"
+    assert motivos == [(mensaje_id, "360dialog no respondió")]
+    monkeypatch.setattr(
+        comunicaciones.service, "guardar_archivo", lambda db, mid, media, tipo: "guardado"
+    )
+    assert await en_worker(comunicaciones.guardar_archivo, str(mensaje_id), "m1", "image") == (
+        "guardado"
+    )
 
 
 async def test_el_barrido_reencola_los_mensajes_perdidos(en_worker, monkeypatch):

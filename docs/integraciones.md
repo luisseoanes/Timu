@@ -123,6 +123,22 @@ el de Comercial, que atiende las urgencias (respuesta 54), y no el primero de lo
   Fuera de la ventana de 24 horas que abre un mensaje de la persona solo salen plantillas
   aprobadas; el texto libre solo dentro de ella. Quien pide no recibir más queda en
   `bajas_comunicaciones`.
+- **Fotos, audios, videos y PDF** (unidad 63e-1, 2026-12-05; decidido con el usuario ese día): lo que
+  llega, y lo que el equipo manda desde la app, se descarga en el worker con la clave del número del
+  mensaje y se guarda como `archivo` unido a él (`mensajes.archivo_id`). Imagen, audio, video y PDF de
+  hasta 16 MB, con el tipo comprobado por sus bytes (`archivos.tipo_de_medio`); un documento que no
+  dice ser PDF ni se pide, y lo demás (stickers, ubicaciones) queda anotado como antes («[sticker]»).
+  [Su documentación](https://docs.360dialog.com/docs/messaging/media/upload-retrieve-or-delete-media),
+  leída el 2026-12-05: `GET /<media_id>` da la URL de Meta (`lookaside.fbsbx.com`), que se pide a
+  `waba-v2.360dialog.io` con el mismo camino y la clave, y **vale 5 minutos**; lo que llega por el
+  webhook se guarda **7 días**; un 400 no se reintenta, porque **5 fallos en una hora bloquean ese
+  número una hora**, y además **20 errores en 60 minutos bloquean la descarga 30 minutos**. Por eso un
+  rechazo no se reintenta y un fallo de red, solo tres veces (1, 5 y 30 minutos); si no se guarda, el
+  `error` del mensaje dice por qué. Se borra al anonimizar la familia (`anonimizar_familia()`, migración
+  0072), y el de quien no se afilia, seis meses después del último mensaje de su conversación
+  (`comunicaciones.purgar_archivos_de_interesados`, cada día). **El entorno de pruebas de 360dialog no
+  admite archivos**: no se ha probado contra 360dialog, solo con su respuesta simulada; se prueba con la
+  cuenta de TIMU. Que la copia de la app traiga el `id` del archivo también está por comprobar allí.
 - **Saldo de 360dialog a cero** (unidad 63): el error de pago (el 131042 de Meta o el 400 «lack of
   payment» de 360dialog, al enviar o en el estado de entrega) marca el mensaje fallido sin
   reintentos, y el Inicio de Administración dice, **por número** (cada uno tiene su saldo, unidad 63f),
@@ -215,8 +231,9 @@ respuesta desde el panel y el bot callado después. **Aparecieron tres fallos, a
 texto libre (bot y asesor) salía a los 45 minutos, con el barrido, porque no publicaba su envío; los
 mensajes de un mismo turno del bot podían llegar al revés (ahora salen en serie por número); y los
 webhooks se procesaban a la vez, así que un estado pisaba a otro (ahora van de uno en uno, en orden).
-Lo que el entorno de pruebas no cubre: nuestras plantillas, los archivos (63e), las copias de la app y
-el historial, el saldo agotado y los dos números.
+Lo que el entorno de pruebas no cubre: nuestras plantillas, los archivos (63e, construidos el
+2026-12-05 sin probar contra 360dialog), las copias de la app y el historial, el saldo agotado y los dos
+números.
 - **Planes**: Regular, 49 EUR o 59 USD al mes, con la API completa y soporte humano 24/7 (primera
   respuesta en menos de 4 horas). Premium, 99 EUR o 119 USD, añade entre otras cosas «verificación de la
   empresa desde 48 h». La guía de esa verificación (*PLBV*) solo pide un canal con suscripción activa, sin

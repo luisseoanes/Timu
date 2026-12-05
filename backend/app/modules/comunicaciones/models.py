@@ -87,6 +87,9 @@ class Mensaje(Base, UUIDMixin, TimestampMixin):
     entregado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     leido_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     campana_id: Mapped[UUID | None] = mapped_column(ForeignKey("campanas.id"), index=True)
+    # La foto, el audio, el video o el PDF que llego con el mensaje (unidad 63e), una vez
+    # descargado de 360dialog. Si no se pudo guardar, `error` dice por que.
+    archivo_id: Mapped[UUID | None] = mapped_column(ForeignKey("archivos.id"), index=True)
 
 
 class PlantillaWhatsApp(Base, UUIDMixin, TimestampMixin):

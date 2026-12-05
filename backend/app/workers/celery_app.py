@@ -80,6 +80,11 @@ celery_app.conf.update(
             "task": "comunicaciones.sincronizar_plantillas",
             "schedule": crontab(minute=25),
         },
+        # 6.19 Ley 1581: los archivos de WhatsApp de quien no se afilia, a los seis meses (63e)
+        "comunicaciones-purgar-archivos-de-interesados": {
+            "task": "comunicaciones.purgar_archivos_de_interesados",
+            "schedule": crontab(hour=4, minute=30),
+        },
         # 6.19 mensajes cuya tarea se perdio (worker caido a mitad del envio)
         "comunicaciones-reencolar": {
             "task": "comunicaciones.reencolar_pendientes",

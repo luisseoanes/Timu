@@ -657,3 +657,60 @@ def test_geocodificar_sin_clave_no_consulta(monkeypatch, red):
 def test_geocodificar_descarta_lo_impreciso_o_no_disponible(maps_key, red, respuesta):
     red.responde(respuesta)
     assert geocodificacion.geocodificar("Calle falsa 123", "Bogotá") is None
+
+
+# --- Los archivos que llegan por WhatsApp (unidad 63e) -----------------------------------------
+
+_LOOKASIDE = (
+    "https://lookaside.fbsbx.com/whatsapp_business/attachments/"
+    "?mid=1892&source=getMedia&ext=1757082791&hash=ARm1"
+)
+
+
+@pytest.mark.obligacion("6.19-08", parte="los archivos de la conversación")
+def test_descargar_un_archivo_de_360dialog(wa, red):
+    """GET /<media_id> da la URL de Meta (lookaside.fbsbx.com); se descarga por 360dialog
+    cambiando ese dominio por el suyo y con la clave del numero (su documentacion, 2026-12-05)."""
+    jpeg = b"\xff\xd8\xff\xe0" + b"0" * 10
+    red.responde(
+        httpx.Response(200, json={"url": _LOOKASIDE, "mime_type": "image/jpeg", "file_size": 14}),
+        httpx.Response(200, content=jpeg),
+    )
+    assert wa.descargar_archivo("m1", limite=100) == jpeg
+    pedir, bajar = red.peticiones
+    assert str(pedir.url) == "https://waba-v2.360dialog.io/m1"
+    assert (bajar.url.host, bajar.url.path) == (
+        "waba-v2.360dialog.io",
+        "/whatsapp_business/attachments/",
+    )
+    assert parse_qs(bajar.url.query.decode())["mid"] == ["1892"]
+    assert {p.headers["D360-API-KEY"] for p in red.peticiones} == {"clave-360"}
+
+
+def test_un_archivo_que_360dialog_rechaza_no_se_reintenta(wa, red):
+    """Un 400 no se reintenta: cinco fallos en una hora bloquean ese numero una hora."""
+    red.responde(httpx.Response(400, json={"error": {"message": "Invalid media id"}}))
+    with pytest.raises(whatsapp.ErrorWhatsApp) as e:
+        wa.descargar_archivo("m1", limite=100)
+    assert not e.value.temporal
+
+
+def test_un_archivo_que_pasa_del_limite_no_se_guarda(wa, red):
+    """Si Meta dice el tamano, ni se descarga; si no lo dice, se corta al pasar del limite."""
+    red.responde(httpx.Response(200, json={"url": _LOOKASIDE, "file_size": 101}))
+    with pytest.raises(whatsapp.ErrorWhatsApp, match="supera"):
+        wa.descargar_archivo("m1", limite=100)
+    assert len(red.peticiones) == 1
+    red.responde(
+        httpx.Response(200, json={"url": _LOOKASIDE}), httpx.Response(200, content=b"x" * 101)
+    )
+    with pytest.raises(whatsapp.ErrorWhatsApp, match="supera") as e:
+        wa.descargar_archivo("m1", limite=100)
+    assert not e.value.temporal
+
+
+def test_descargar_un_archivo_con_la_red_caida_se_reintenta(wa, red):
+    red.responde(httpx.Response(200, json={"url": _LOOKASIDE}), _caida_de_red())
+    with pytest.raises(whatsapp.ErrorWhatsApp) as e:
+        wa.descargar_archivo("m1", limite=100)
+    assert e.value.temporal
