@@ -45,8 +45,10 @@ Lo que lee cualquiera sin sesión: `GET /contacto` (el WhatsApp de TIMU, si est�
   contrato, la cuota, el calendario preventivo y la bienvenida se crean al aprobar, con la cobertura
   desde ese día. El rechazo lleva motivo: la ficha se da de baja, sale `afiliacion_rechazada` si está
   aprobada en Meta, y cartera devuelve el pago por fuera y lo registra en la ficha (el pago queda
-  `reversado`). Mientras tanto, cada página del portal que depende del contrato lo dice
-  (`AvisoSinActivar`), sin nombrar el área: «nuestro equipo». La página de regreso
+  `reversado`). Mientras espera, cada página del portal que depende del contrato lo dice
+  (`AvisoSinActivar`), sin nombrar el área: «nuestro equipo». Rechazada, la ficha dada de baja ya
+  no tiene portal, que dice que la cuenta no tiene una afiliación activa: el motivo solo le llega por
+  WhatsApp (decidido con el usuario el 2026-12-05, tras verlo en el recorrido real). La página de regreso
   (`/afiliacion/resultado`) aún no distingue `por_aprobar` ni `rechazada` ([lo que falta](pendiente-en-el-codigo.md)).
 
 ## El token y los plazos

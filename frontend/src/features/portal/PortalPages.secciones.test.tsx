@@ -125,23 +125,6 @@ describe('inicio del portal', () => {
     expect(await screen.findByRole('link', { name: /luna/i })).not.toHaveTextContent('Al día')
   })
 
-  it('con la afiliación rechazada dice por qué', async () => {
-    server.use(
-      http.get(`${API}/portal/mi-familia`, () =>
-        HttpResponse.json({
-          ...FAMILIA_CON_BAJA,
-          estado: 'cancelada',
-          dada_de_baja_en: '2026-12-05T15:00:00Z',
-          motivo_baja: 'Afiliación rechazada: La dirección queda fuera de cobertura',
-        }),
-      ),
-      http.get(`${API}/portal/plan`, () => HttpResponse.json({ detail: 'La familia no tiene un plan vigente' }, { status: 404 })),
-    )
-    renderizar(<PortalInicio />)
-    expect(await screen.findByRole('heading', { name: 'Tu afiliación no fue aprobada' })).toBeInTheDocument()
-    expect(screen.getByText(/La dirección queda fuera de cobertura/)).toBeInTheDocument()
-  })
-
   it('al día no avisa nada vencido ni pinta acción verde sin nada que pagar', async () => {
     server.use(
       http.get(`${API}/portal/plan`, () => HttpResponse.json(PLAN)),
@@ -930,16 +913,4 @@ describe('el portal con la afiliación por aprobar', () => {
     expect(screen.queryByText(/no está en un plan vigente/)).not.toBeInTheDocument()
   })
 
-  it('rechazada, cada página dice por qué', async () => {
-    porAprobar({
-      por_aprobar_desde: null,
-      estado: 'cancelada',
-      dada_de_baja_en: '2026-12-05T15:00:00Z',
-      motivo_baja: 'Afiliación rechazada: La dirección queda fuera de cobertura',
-    })
-    renderizar(<PortalCitas />)
-    expect(await screen.findByRole('heading', { name: 'Tu afiliación no fue aprobada' })).toBeInTheDocument()
-    expect(screen.getByText(/La dirección queda fuera de cobertura/)).toBeInTheDocument()
-    expect(screen.queryByText(/Podrás agendar/)).not.toBeInTheDocument()
-  })
 })

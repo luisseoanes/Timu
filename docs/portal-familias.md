@@ -14,7 +14,7 @@ la acota otra vez en la base.
 
 | Pantalla | Lee | Notas |
 | --- | --- | --- |
-| Inicio | `GET /portal/linea`, `/plan`, `/estado-cuenta`, `/servicios`, `/mi-familia` | La línea es la misma que la del panel (`afiliaciones/linea.py`), con `mascota_id` en cada estación. Con la afiliación en línea por aprobar (`por_aprobar_desde`, unidad 66) o rechazada, en lugar del plan y la línea dice que está en revisión o por qué no se aprobó, con el mismo aviso que Peludos, la ficha del peludo, Citas, Pagos y Agregar peludo (`AvisoSinActivar`, `sinActivar.ts`). A la familia no se le nombra el área: «nuestro equipo». |
+| Inicio | `GET /portal/linea`, `/plan`, `/estado-cuenta`, `/servicios`, `/mi-familia` | La línea es la misma que la del panel (`afiliaciones/linea.py`), con `mascota_id` en cada estación. Con la afiliación en línea por aprobar (`por_aprobar_desde`, unidad 66), en lugar del plan y la línea dice que está en revisión, con el mismo aviso que Peludos, la ficha del peludo, Citas, Pagos y Agregar peludo (`AvisoSinActivar`, `sinActivar.ts`). A la familia no se le nombra el área: «nuestro equipo». Una cuenta cuya ficha se dio de baja (también la de una afiliación rechazada) no tiene portal: `mi-familia` responde 404 y el marco (`PortalLayout`) dice que la cuenta ya no tiene una afiliación activa, en todas las páginas. |
 | Peludos y ficha | `/mi-familia`, `/linea`, `/mascotas/{id}/carnet`, `/mascotas/{id}/historia` | La historia solo trae lo firmado y sin las notas internas del equipo. |
 | Citas | `/servicios` y `/servicios?incluir_pasados=true` | Las pasadas las separa el panel (`pasadas` en `citas.ts`). |
 | Pagos | `/estado-cuenta`, `/pagos` | Comprobante solo de un pago aprobado. |

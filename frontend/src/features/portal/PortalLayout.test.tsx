@@ -73,3 +73,23 @@ describe('Portal: navegación y mascotas', () => {
     expect(await screen.findByText('Diagnóstico: Otitis')).toBeInTheDocument()
   })
 })
+
+describe('Portal: una cuenta sin familia activa', () => {
+  it('dice que la cuenta ya no tiene una afiliación activa, en vez de los errores de cada página', async () => {
+    // Unidad 66: al rechazar una afiliación en línea la ficha se da de baja, y el portal no da acceso a
+    // una familia dada de baja (`get_alcance`): `mi-familia` responde 404. Lo mismo con cualquier baja.
+    // Lo vio el recorrido real contra el stack del 2026-12-05: decía «No pudimos cargar tus peludos» y
+    // la invitaba a afiliarse.
+    server.use(
+      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', nombre: 'Mateo Ruiz' })),
+      http.get(`${API}/portal/mi-familia`, () =>
+        HttpResponse.json({ detail: 'La cuenta no esta vinculada a una familia activa' }, { status: 404 }),
+      ),
+    )
+    abrir('/portal/mascotas')
+    expect(await screen.findByRole('heading', { name: 'Tu cuenta ya no tiene una afiliación activa' })).toBeInTheDocument()
+    expect(screen.getByText(/escríbenos por WhatsApp/i)).toBeInTheDocument()
+    expect(screen.queryByText(/No pudimos cargar/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Tus peludos' })).not.toBeInTheDocument()
+  })
+})

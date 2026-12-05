@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import { Suspense, useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 
@@ -7,6 +8,9 @@ import { MarcaTimu } from '@/components/MarcaTimu'
 import { MenuCuenta } from '@/components/MenuCuenta'
 import { ID_CONTENIDO, SaltarAlContenido } from '@/components/SaltarAlContenido'
 import { useAuth } from '@/features/auth'
+
+import { useMiFamilia } from './api'
+import { ConWhatsApp } from './Contacto'
 
 const NAV: { to: string; label: string; icono: NombreIcono; end?: boolean }[] = [
   { to: '/portal', label: 'Inicio', icono: 'portal', end: true },
@@ -42,6 +46,10 @@ function useMovil(): boolean {
 export function PortalLayout() {
   const { usuario, logout } = useAuth()
   const movil = useMovil()
+  // Una cuenta cuya familia se dio de baja (también la de una afiliación rechazada, unidad 66) no
+  // tiene portal: `mi-familia` responde 404 y cada página fallaría por su lado.
+  const familia = useMiFamilia()
+  const sinFamilia = isAxiosError(familia.error) && familia.error.response?.status === 404
 
   const destinos = NAV.map((n) => (
     <NavLink key={n.to} to={n.to} end={n.end}>
@@ -63,9 +71,18 @@ export function PortalLayout() {
         <MenuCuenta nombre={usuario?.nombre} detalle="Portal de familias" alSalir={logout} />
       </header>
       <main id={ID_CONTENIDO} className="contenido portal-contenido" tabIndex={-1}>
-        <Suspense fallback={<CargandoPantalla />}>
-          <Outlet />
-        </Suspense>
+        {sinFamilia ? (
+          <section className="pila portal-sin-familia" aria-labelledby="portal-sin-familia">
+            <h1 id="portal-sin-familia">Tu cuenta ya no tiene una afiliación activa</h1>
+            <p className="portal-aviso">
+              <ConWhatsApp texto="Si tienes dudas, escríbenos por WhatsApp." />
+            </p>
+          </section>
+        ) : (
+          <Suspense fallback={<CargandoPantalla />}>
+            <Outlet />
+          </Suspense>
+        )}
       </main>
       {movil && (
         <nav className="barra-inferior" aria-label="Portal">
