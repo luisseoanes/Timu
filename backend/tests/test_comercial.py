@@ -386,6 +386,30 @@ async def test_el_asesor_responde_desde_la_bandeja(
     ).status_code == 404
 
 
+@pytest.mark.obligacion("6.11-02", parte="el bot en el único número conectado")
+async def test_con_un_solo_numero_el_asesor_responde_por_el(
+    client: AsyncClient, db, comerciales, planes, headers, monkeypatch
+):
+    """Respuesta 61 de TIMU: con solo el numero de Atencion conectado, el asesor contesta por el;
+    antes salia siempre por el de Comercial, que no tiene clave, y la ventana no estaba abierta."""
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "a")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    for n, texto in enumerate(("Hola", "quiero hablar con un asesor"), start=1):
+        await db.run_sync(comunicaciones.procesar_evento_whatsapp, _mensaje(texto, n), "atencion")
+    conv = await db.scalar(select(ConversacionComercial))
+    assert conv.estado == "con_asesor"
+    conv_id = conv.id
+    await db.commit()
+    enviado = await client.post(
+        f"/api/v1/comercial/conversaciones/{conv_id}/mensajes",
+        json={"texto": "Hola, soy tu asesora"},
+        headers=headers,
+    )
+    assert enviado.status_code == 201, enviado.text
+    mensaje = await db.get(Mensaje, UUID(enviado.json()["mensaje_id"]))
+    assert mensaje.linea == "atencion"
+
+
 async def test_publicar_un_arbol_nuevo_retira_el_anterior(client: AsyncClient, db, headers):
     from app.modules.comercial.models import ArbolConversacion
 

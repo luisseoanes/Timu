@@ -683,6 +683,70 @@ async def test_cada_mensaje_sale_por_el_cliente_de_su_numero(db, monkeypatch):
     assert usados == ["atencion"]
 
 
+# --- Un solo numero conectado (respuesta 61, unidad 63f-4) ------------------------------------
+
+
+def _solo_atencion(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "a")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+
+
+def _de(numero: str, texto: str, n: int) -> dict:
+    return _evento(
+        messages=[{"from": numero, "id": f"wamid.u{n}", "type": "text", "text": {"body": texto}}]
+    )
+
+
+async def _salientes_a(db, telefono: str) -> list[Mensaje]:
+    consulta = select(Mensaje).where(Mensaje.direccion == "saliente", Mensaje.destino == telefono)
+    return list(await db.scalars(consulta.order_by(Mensaje.id)))
+
+
+@pytest.mark.obligacion("6.11-02", parte="el bot en el único número conectado")
+async def test_con_un_solo_numero_el_bot_atiende_alli_a_quien_no_es_de_una_familia(db, monkeypatch):
+    """Respuesta 61 de TIMU (2026-12-04): empieza con un solo numero, el de Atencion, que lleva
+    tambien las ventas. Decidido con el usuario el 2026-12-05: ahi el bot contesta, por ese mismo
+    numero, a quien no es de una familia; lo de una familia lo atiende el equipo desde la app hasta
+    el menu del afiliado (unidad 36), para no darle el menu de planes (problema 13)."""
+    _solo_atencion(monkeypatch)
+    await db.run_sync(service.procesar_evento_whatsapp, _de("573001112233", "Hola", 1), "atencion")
+    salientes = await _salientes_a(db, "+573001112233")
+    assert salientes and {m.linea for m in salientes} == {"atencion"}
+    assert salientes[0].contenido.startswith("Hola, soy el asistente de TIMU")
+
+    await db.run_sync(fabricas.familia, telefono="+573009998877")
+    await db.run_sync(service.procesar_evento_whatsapp, _de("573009998877", "Hola", 2), "atencion")
+    assert await _salientes_a(db, "+573009998877") == []
+
+
+@pytest.mark.obligacion("I-12", parte="la copia de la app calla al bot en el único número")
+async def test_con_un_solo_numero_lo_escrito_desde_la_app_calla_alli_al_bot(db, monkeypatch):
+    """La copia de lo que el equipo escribe desde la app calla al bot en el numero que lo lleva,
+    sea el de Comercial o el unico conectado; a una familia no la atiende el bot en el numero
+    unico, asi que no hay a quien callar (ni tarea comercial que abrir)."""
+    _solo_atencion(monkeypatch)
+    avisados: list[str] = []
+    monkeypatch.setattr(service, "_al_escribir_desde_la_app", lambda db, tel: avisados.append(tel))
+    await db.run_sync(service.procesar_evento_whatsapp, _copia(), LineaWhatsApp.ATENCION)
+    assert avisados == ["+573001112233"]
+    await db.run_sync(fabricas.familia, telefono="+573009998877")
+    a_una_familia = _copia(id="wamid.copia.2", to="573009998877")
+    await db.run_sync(service.procesar_evento_whatsapp, a_una_familia, LineaWhatsApp.ATENCION)
+    assert avisados == ["+573001112233"]
+
+
+async def test_con_los_dos_numeros_el_de_atencion_no_lleva_el_bot(db, monkeypatch):
+    """Con los dos conectados, como en la 63f-1: el bot solo en el de Comercial."""
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "a")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "c")
+    assert (whatsapp.linea_del_bot(), whatsapp.atiende_el_bot("atencion", False)) == (
+        "comercial",
+        False,
+    )
+    await db.run_sync(service.procesar_evento_whatsapp, _de("573001112233", "Hola", 1), "atencion")
+    assert await _salientes_a(db, "+573001112233") == []
+
+
 async def test_el_historial_y_los_contactos_de_la_app_no_se_guardan(db):
     """Decidido con el usuario el 2026-12-03: el historial que la app envia una vez al conectar se
     recibe (200) y no se guarda; tampoco la sincronizacion de contactos."""

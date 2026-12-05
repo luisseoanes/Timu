@@ -159,8 +159,15 @@ class _Turno:
         self.mensajes.append(texto)
 
 
-def procesar_entrante(db: Session, telefono: str, texto: str, familia_id: Any = None) -> list[str]:
-    """Responde un mensaje entrante. Devuelve lo que se respondio (para trazas y pruebas)."""
+def procesar_entrante(
+    db: Session,
+    telefono: str,
+    texto: str,
+    familia_id: Any = None,
+    linea: str = LineaWhatsApp.COMERCIAL,
+) -> list[str]:
+    """Responde un mensaje entrante, por el numero por el que llego (`linea`). Devuelve lo que se
+    respondio (para trazas y pruebas)."""
 
     conversacion = db.scalar(
         select(ConversacionComercial).where(ConversacionComercial.telefono == telefono)
@@ -196,7 +203,7 @@ def procesar_entrante(db: Session, telefono: str, texto: str, familia_id: Any = 
                 telefono=telefono,
                 texto=mensaje,
                 familia_id=familia_id,
-                linea=LineaWhatsApp.COMERCIAL,
+                linea=linea,
             )
         except (ReglaNegocio, ValueError) as e:
             logger.error("Respuesta comercial sin enviar: %s", e)

@@ -93,16 +93,20 @@ comercial de Wompi (`6.2`).
 Desde el 2026-12-03 (unidad 63) por 360dialog, el socio de Meta que TIMU eligió: la misma Cloud API,
 en `waba-v2.360dialog.io` y con la cabecera `D360-API-KEY` (`app/integrations/whatsapp.py`).
 Variables: `WHATSAPP_API_KEY_ATENCION` y `WHATSAPP_API_KEY_COMERCIAL` (la clave de cada número, que TIMU
-genera en su Hub; con una sola, ese número lleva los avisos, y el bot cuando esté la 63f-4: TIMU empieza con el de Atención, que lleva también las ventas, respuesta 61), `WHATSAPP_PRUEBAS` (su entorno de pruebas,
+genera en su Hub; con una sola, ese número lo lleva todo, también el bot: TIMU empieza con el de Atención, que lleva también las ventas, respuesta 61), `WHATSAPP_PRUEBAS` (su entorno de pruebas,
 `waba-sandbox.360dialog.io`), `WHATSAPP_WEBHOOK_SECRETO` y `WHATSAPP_WEBHOOK_URL`. A cada número con
 clave, `inicializar` le configura en 360dialog esa dirección más `/atencion` o `/comercial`
 (`asegurar_webhook`), en cada despliegue.
 
 **Los dos números** (unidad 63f, 2026-12-04; decidido con el usuario ese día): cada mensaje guarda el
 número por el que sale o llega (`mensajes.linea`), y la ventana de 24 horas se lleva por persona y
-número, porque Meta la abre por número de empresa. El bot comercial solo contesta en el de Comercial;
-lo que llega al de Atención se registra y el equipo lo contesta desde la app hasta que exista el menú
-del afiliado (unidad 36), salvo la calificación de una encuesta. Las plantillas se registran, se
+número, porque Meta la abre por número de empresa. El bot comercial contesta en el de Comercial; lo
+que llega al de Atención se registra y el equipo lo contesta desde la app hasta que exista el menú del
+afiliado (unidad 36), salvo la calificación de una encuesta. **Con un solo número conectado** (unidad
+63f-4, 2026-12-05; TIMU empieza con el de Atención y quiere llevar también las ventas, respuesta 61),
+ese número lleva el bot, que contesta a quien no es de una familia; lo de una familia sigue al equipo
+desde la app (`linea_del_bot` y `atiende_el_bot`, `integrations/whatsapp.py`). El bot y el asesor
+responden por ese número, y la copia de la app calla al bot donde él atiende. Las plantillas se registran, se
 sincronizan y salen por el de Atención, o por el de Comercial si es el único conectado
 (`linea_de_avisos`): cada número es una cuenta de Meta, con sus propias plantillas. Un texto libre sale
 por el número al que la persona escribió por última vez, y la copia de lo escrito desde la app de

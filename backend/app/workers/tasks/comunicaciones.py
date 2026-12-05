@@ -10,6 +10,7 @@ import structlog
 from app.core.database import sesion_worker
 from app.core.enums import LineaWhatsApp
 from app.core.eventos import EventoDominio, al_ocurrir
+from app.integrations import whatsapp
 from app.modules.comercial import conversacion as comercial
 from app.modules.comunicaciones import service
 from app.modules.comunicaciones.models import EstadoMensaje
@@ -32,12 +33,13 @@ def _calificacion_de_encuesta(db: Any, telefono: str, texto: str, _: UUID | None
 def _conversacion_comercial(
     db: Any, telefono: str, texto: str, familia: UUID | None, linea: str
 ) -> bool:
-    """6.11 Todo lo demas que llega al numero de Comercial lo atiende la conversacion comercial
-    (o el asesor). Lo que llega al de Atencion lo contesta el equipo desde la app hasta que
-    exista el menu del afiliado (unidad 36; decidido con el usuario el 2026-12-04)."""
-    if linea != LineaWhatsApp.COMERCIAL:
+    """6.11 Todo lo demas que llega al numero del bot lo atiende la conversacion comercial (o el
+    asesor): el de Comercial o, si es el unico conectado, el de Atencion, salvo lo de una familia
+    (respuesta 61; `whatsapp.atiende_el_bot`). Lo demas lo contesta el equipo desde la app hasta
+    que exista el menu del afiliado (unidad 36; decidido con el usuario el 2026-12-04)."""
+    if not whatsapp.atiende_el_bot(linea, familia is not None):
         return False
-    comercial.procesar_entrante(db, telefono, texto, familia)
+    comercial.procesar_entrante(db, telefono, texto, familia, linea)
     return True
 
 

@@ -77,6 +77,25 @@ def linea_de_avisos() -> LineaWhatsApp:
     return conectadas[0] if conectadas else LineaWhatsApp.ATENCION
 
 
+def linea_del_bot() -> LineaWhatsApp:
+    """El numero que lleva el bot comercial: el de Comercial, o el unico conectado (respuesta 61
+    de TIMU, 2026-12-04: empieza con el de Atencion, que lleva tambien las ventas). Sin ninguno,
+    el de Comercial."""
+    conectadas = lineas_conectadas()
+    if len(conectadas) == 1:
+        return conectadas[0]
+    return LineaWhatsApp.COMERCIAL
+
+
+def atiende_el_bot(linea: str, de_una_familia: bool) -> bool:
+    """Si el bot contesta lo que llega a `linea` (decidido con el usuario el 2026-12-05). En el de
+    Comercial, a todos; en el unico conectado, si es otro, solo a quien no es de una familia: lo de
+    una familia lo atiende el equipo hasta el menu del afiliado (unidad 36)."""
+    if linea != linea_del_bot():
+        return False
+    return linea == LineaWhatsApp.COMERCIAL or not de_una_familia
+
+
 def asegurar_webhook() -> str:
     """Paso de `inicializar`: configura en 360dialog el webhook de cada numero que tiene clave,
     en la direccion de la API mas `/<linea>`, si hay direccion. Repetible. Un fallo pasajero (red,

@@ -26,6 +26,7 @@ from app.integrations import correo
 from app.integrations.whatsapp import (
     ErrorWhatsApp,
     WhatsAppClient,
+    atiende_el_bot,
     es_falta_de_pago,
     linea_de_avisos,
 )
@@ -694,9 +695,10 @@ def _registrar_copia(db: Session, echo: dict[str, Any], linea: str) -> bool:
     cuerpo = echo.get(tipo)
     contenido: dict[str, Any] = cuerpo if isinstance(cuerpo, dict) else {}
     texto = contenido.get("body") or contenido.get("caption")
+    familia_id = _familia_por_telefono(db, telefono)
     db.add(
         Mensaje(
-            familia_id=_familia_por_telefono(db, telefono),
+            familia_id=familia_id,
             canal="whatsapp",
             linea=linea,
             direccion="saliente",
@@ -708,8 +710,8 @@ def _registrar_copia(db: Session, echo: dict[str, Any], linea: str) -> bool:
         )
     )
     db.flush()
-    if linea != LineaWhatsApp.COMERCIAL:
-        return True  # el bot solo atiende el numero de Comercial: no hay a quien callar
+    if not atiende_el_bot(linea, familia_id is not None):
+        return True  # en este numero el bot no atiende a esta persona: no hay a quien callar
     if _al_escribir_desde_la_app is None:
         raise RuntimeError("comunicaciones sin conectar: falta conectar_copias()")
     try:
