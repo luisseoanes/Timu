@@ -28,7 +28,7 @@ from app.core.config import settings
 from app.core.database import nuevo_id
 from app.core.enums import EstadoAfiliacion, EstadoAltaPeludo, EstadoPago
 from app.core.errores import ReglaNegocio
-from app.core.tiempo import ahora, hoy
+from app.core.tiempo import ahora, con_punto, hoy, momento_en_palabras
 from app.integrations.payments import construir_link_pago
 from app.modules.afiliaciones import ciclo
 from app.modules.afiliaciones.models import AltaPeludo
@@ -57,14 +57,22 @@ class Cotizacion:
     cuotas_adelantadas: int
 
 
-def motivo_sin_alta(contrato: Contrato | None) -> str | None:
+def motivo_sin_alta(db: Session, contrato: Contrato | None) -> str | None:
     """Por que la familia no puede agregar un peludo ahora, en sus palabras, o None si puede. El
     portal lo dice antes del formulario y la cotizacion lo rechaza con el mismo texto (R4-CIE-02:
-    antes lo ofrecia en verde y el rechazo llegaba al final, sin tildes y sin la salida real)."""
+    antes lo ofrecia en verde y el rechazo llegaba al final, sin tildes y sin la salida real).
+    Sin cobertura (congelada o en la espera para reactivar, respuestas 48 y 59) no se agrega."""
     if contrato is None:
         return "No tienes una afiliación vigente: afilia a tu peludo desde el inicio."
     if contrato.estado == EstadoAfiliacion.CONGELADA:
-        return "Tu plan está en pausa por cuotas vencidas: al pagarlas, podrás agregar un peludo."
+        return (
+            "Tu plan está en pausa por cuotas vencidas: podrás agregar un peludo cuando vuelva la "
+            "cobertura, 24 horas hábiles después de pagarlas."
+        )
+    sin = contratos.sin_cobertura(db, contrato)
+    if sin is not None and sin.vuelve is not None:
+        vuelve = momento_en_palabras(sin.vuelve)
+        return con_punto(f"Podrás agregar un peludo cuando vuelva la cobertura, {vuelve}")
     if contrato.estado == EstadoAfiliacion.EN_MORA:
         return "Tienes cuotas vencidas: al pagarlas, podrás agregar un peludo."
     if contrato.estado != EstadoAfiliacion.ACTIVA:
@@ -74,7 +82,7 @@ def motivo_sin_alta(contrato: Contrato | None) -> str | None:
 
 def contrato_para_alta(db: Session, familia: Familia) -> Contrato:
     contrato = contratos.contrato_vigente(db, familia.id)
-    motivo = motivo_sin_alta(contrato)
+    motivo = motivo_sin_alta(db, contrato)
     if motivo:
         raise ReglaNegocio(motivo)
     assert contrato is not None

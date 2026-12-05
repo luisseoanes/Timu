@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.core.database import nuevo_id
 from app.core.enums import EstadoAfiliacion, EstadoServicio, TipoServicio
 from app.core.errores import NoEncontrado, ReglaNegocio
-from app.core.tiempo import ahora, con_zona, hoy
+from app.core.tiempo import ahora, con_punto, con_zona, hoy, momento_en_palabras
 from app.integrations.payments import construir_link_pago
 from app.modules.afiliaciones import altas
 from app.modules.cartera import contratos
@@ -57,25 +57,37 @@ def _servicio_propio(db: Session, familia: Familia, servicio_id: UUID) -> Servic
 def _motivo_sin_agendar(contrato: Any) -> str | None:
     """Por que la familia no puede agendar sola ahora, en sus palabras, o None si puede. Son las
     causas del contrato de `servicios.elegibilidad`; las de cada cita (el cupo, la mascota) las
-    dice el backend al agendar."""
+    dice el backend al agendar. En la espera para reactivar si agenda, para despues de que
+    vuelva la cobertura (respuesta 48): lo dice el aviso."""
     if contrato.fecha_renovacion < hoy():
         return "Tu plan venció y no se ha renovado: escríbenos por WhatsApp para renovarlo."
     if contrato.estado == EstadoAfiliacion.CONGELADA:
-        return "Tu plan está en pausa por cuotas vencidas: al pagarlas, podrás agendar."
+        return (
+            "Tu plan está en pausa por cuotas vencidas: al pagarlas, la cobertura vuelve 24 horas "
+            "hábiles después y podrás agendar."
+        )
     if contrato.estado not in (EstadoAfiliacion.ACTIVA, EstadoAfiliacion.EN_MORA):
         return "Escríbenos por WhatsApp para agendar."
     return None
 
 
-def _aviso_pausa(contrato: Any) -> str | None:
+def _aviso_pausa(contrato: Any, sin: contratos.SinCobertura | None) -> str | None:
     """Que sigue disponible con cuotas vencidas, dicho de frente (R4-CIE-02). En mora, los dias de
     gracia de la respuesta 47 de TIMU: todo el plan, salvo agregar un peludo (provisional: TIMU no
-    lo dijo). En pausa no se agenda ni se agrega un peludo, y la orientacion virtual sigue
-    (provisional; preguntado a TIMU el 2026-12-03, docs/pendientes-externos.md)."""
+    lo dijo). En pausa, ningun servicio del plan, tampoco la orientacion virtual (respuesta del
+    2026-12-04). Pagado, la espera de 24 horas habiles con la hora en que vuelve (48 y 59)."""
     if contrato.estado == EstadoAfiliacion.CONGELADA:
         return (
-            "Mientras el plan esté en pausa no se pueden agendar servicios ni agregar peludos. "
-            "Sí puedes hablar con un veterinario."
+            "Mientras el plan esté en pausa no tienes ningún servicio del plan: no se agendan "
+            "visitas, no se agregan peludos y no puedes hablar con un veterinario por el plan. Al "
+            "pagar lo vencido, la cobertura vuelve 24 horas hábiles después."
+        )
+    if sin is not None and sin.vuelve is not None:
+        vuelve = momento_en_palabras(sin.vuelve)
+        return (
+            con_punto(f"Recibimos tu pago: la cobertura de tu plan vuelve {vuelve}")
+            + " Ya puedes agendar visitas para cuando vuelva; hablar con un veterinario y "
+            "agregar peludos, desde entonces."
         )
     if contrato.estado == EstadoAfiliacion.EN_MORA:
         return (
@@ -85,12 +97,22 @@ def _aviso_pausa(contrato: Any) -> str | None:
     return None
 
 
+def _motivo_sin_orientacion(sin: contratos.SinCobertura | None) -> str | None:
+    if sin is None:
+        return None
+    if sin.vuelve is None:
+        return "Con el plan en pausa no puedes hablar con un veterinario por el plan."
+    vuelve = momento_en_palabras(sin.vuelve)
+    return con_punto(f"Podrás hablar con un veterinario cuando vuelva la cobertura, {vuelve}")
+
+
 def plan(db: Session, familia: Familia) -> dict[str, Any]:
     """La afiliacion vigente: cada peludo con su plan, lo que paga y sus beneficios con el
     cupo que le queda (cada uno tiene el suyo)."""
     contrato = contratos.contrato_vigente(db, familia.id)
     if contrato is None:
         raise NoEncontrado("La familia no tiene un plan vigente")
+    sin = contratos.sin_cobertura(db, contrato)
     peludos = []
     for linea in contratos.lineas(db, contrato):
         p = planes.obtener(db, linea.plan_id)
@@ -124,8 +146,13 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
         "mascotas": peludos,
         "estado": contrato.estado,
         "motivo_sin_agendar": _motivo_sin_agendar(contrato),
-        "motivo_sin_alta": altas.motivo_sin_alta(contrato),
-        "aviso_pausa": _aviso_pausa(contrato),
+        "motivo_sin_alta": altas.motivo_sin_alta(db, contrato),
+        "aviso_pausa": _aviso_pausa(contrato, sin),
+        # Sin cobertura no hay orientacion virtual (unidad 64a): el portal no la ofrece.
+        "motivo_sin_orientacion": _motivo_sin_orientacion(sin),
+        # Cuando vuelve la cobertura en la espera para reactivar; vacio si cubre o si esta
+        # congelada.
+        "cobertura_vuelve": sin.vuelve if sin else None,
         "tipos_agendables": [
             {"codigo": t.codigo, "nombre": t.nombre, "modalidad": t.modalidad}
             for t in db.scalars(

@@ -17,7 +17,7 @@ from app.core.security import hash_password
 from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.modules.auth.models import Usuario
 from app.modules.cartera import pasarela
-from app.modules.cartera.models import Contrato, Pago
+from app.modules.cartera.models import Contrato, Pago, PeriodoSinCobertura
 from app.modules.clinica import service as clinica
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
 from app.modules.familias.models import Mascota
@@ -720,6 +720,32 @@ async def test_en_mora_el_portal_deja_agendar(client, db, portal):
     )
 
 
+@pytest.mark.obligacion("6.2-06", parte="los textos que prometian reactivar al pagar")
+async def test_en_la_espera_para_reactivar_el_portal_dice_desde_cuando(client, db, portal):
+    """Respuestas 48 y 59 de TIMU: pagado, la cobertura vuelve 24 horas habiles despues. El portal
+    dice la hora; deja agendar para despues, y orientacion y peludos nuevos, desde entonces."""
+    vuelve = datetime(2030, 1, 14, 15, 0, tzinfo=ZONA_NEGOCIO)
+    db.add(
+        PeriodoSinCobertura(
+            contrato_id=portal["contrato_id"],
+            familia_id=(await db.get(Contrato, portal["contrato_id"])).familia_id,
+            desde=datetime(2026, 1, 1, tzinfo=ZONA_NEGOCIO),
+            hasta=vuelve,
+        )
+    )
+    await db.commit()
+    plan = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()
+    assert plan["estado"] == "activa" and plan["motivo_sin_agendar"] is None
+    assert plan["aviso_pausa"].startswith(
+        "Recibimos tu pago: la cobertura de tu plan vuelve el lunes 14 de enero a las 3:00 p. m."
+    )
+    assert plan["motivo_sin_alta"] == (
+        "Podrás agregar un peludo cuando vuelva la cobertura, el lunes 14 de enero a las 3:00 p. m."
+    )
+    assert plan["motivo_sin_orientacion"].startswith("Podrás hablar con un veterinario cuando")
+    assert datetime.fromisoformat(plan["cobertura_vuelve"]) == vuelve
+
+
 async def test_el_plan_dice_por_que_no_se_puede_agendar(client, db, portal, monkeypatch):
     """DEU-2: el portal no copia las causas de la elegibilidad del backend."""
     contrato = await db.get(Contrato, portal["contrato_id"])
@@ -728,11 +754,15 @@ async def test_el_plan_dice_por_que_no_se_puede_agendar(client, db, portal, monk
     plan = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()
     assert plan["motivo_sin_agendar"].startswith("Tu plan está en pausa por cuotas vencidas")
     # R4-CIE-02: en pausa tampoco se agrega un peludo, y el plan lo dice antes del formulario con
-    # el mismo texto con que la cotizacion lo rechaza; y dice que sigue la orientacion virtual.
+    # el mismo texto con que la cotizacion lo rechaza. Congelado no hay ningun servicio del plan,
+    # tampoco la orientacion virtual (respuesta de TIMU del 2026-12-04).
     assert plan["motivo_sin_alta"] == (
-        "Tu plan está en pausa por cuotas vencidas: al pagarlas, podrás agregar un peludo."
+        "Tu plan está en pausa por cuotas vencidas: podrás agregar un peludo cuando vuelva la "
+        "cobertura, 24 horas hábiles después de pagarlas."
     )
-    assert "Sí puedes hablar con un veterinario" in plan["aviso_pausa"]
+    assert "no puedes hablar con un veterinario" in plan["aviso_pausa"]
+    assert "la cobertura vuelve 24 horas hábiles después" in plan["aviso_pausa"]
+    assert plan["motivo_sin_orientacion"] is not None and plan["cobertura_vuelve"] is None
     # El estado del plan se comprueba antes que el plan elegido: cualquier id sirve.
     cotizacion = await client.post(
         "/api/v1/portal/peludos/cotizacion",

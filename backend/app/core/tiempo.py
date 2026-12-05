@@ -47,3 +47,8 @@ def momento_en_palabras(dt: datetime) -> str:
         return dia
     hora = f"{local:%I:%M}".lstrip("0") + (" a. m." if local.hour < 12 else " p. m.")
     return f"{dia} a las {hora}"
+
+
+def con_punto(frase: str) -> str:
+    """Cierra una frase que puede acabar en 'p. m.' sin duplicar el punto."""
+    return frase if frase.endswith(".") else frase + "."
