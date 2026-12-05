@@ -605,10 +605,12 @@ a.fila:hover strong { color: var(--texto-enlace); }
 }
 
 /* El archivo de un mensaje de WhatsApp (ArchivoMensaje, unidad 63e): en línea, encima del texto. La foto
-   en miniatura, sin recortar; el audio y el video, con el reproductor del navegador. */
+   en miniatura, sin recortar. Su alto es fijo para que no empuje la conversación al llegar (la lista ya
+   se desplazó al mensaje abierto); el ancho lo da su proporción, hasta 240 px. El audio y el video, con
+   ancho propio: en una burbuja que se ajusta a su contenido, un ancho en porcentaje los aplastaba. */
 .archivo-mensaje { display: block; max-width: 100%; margin-bottom: var(--e1); }
-.archivo-mensaje-foto { display: block; max-width: min(240px, 100%); max-height: 240px; height: auto; border-radius: var(--r-campo); }
-.archivo-mensaje-audio { width: min(280px, 100%); }
-.archivo-mensaje-video { width: min(320px, 100%); border-radius: var(--r-campo); }
+.archivo-mensaje-foto { display: block; height: 180px; width: auto; max-width: min(240px, 100%); object-fit: contain; border-radius: var(--r-campo); }
+.archivo-mensaje-audio { width: 280px; }
+.archivo-mensaje-video { width: 320px; height: 180px; border-radius: var(--r-campo); }
 .archivo-mensaje-enlace { display: inline-flex; align-items: center; gap: var(--e1); }
 .archivo-mensaje-borrado { display: block; margin-bottom: var(--e1); font-size: var(--t-menor); color: var(--texto-suave); font-style: italic; }

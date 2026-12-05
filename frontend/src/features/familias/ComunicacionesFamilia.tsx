@@ -53,10 +53,14 @@ export function ComunicacionesFamilia({ familiaId }: { familiaId: string }) {
                       <td data-etiqueta="Canal">{CANALES[m.canal] ?? m.canal}</td>
                       <td data-etiqueta="Sentido">{m.direccion === 'entrante' ? 'Recibido' : 'Enviado'}</td>
                       <td data-etiqueta="Mensaje">
-                        <ArchivoMensaje tipo={m.archivo_tipo} url={m.archivo_url} />
-                        {resumen(m)}
-                        {m.masivo && <span className="apagado"> · campaña</span>}
-                        {m.error && <p className="error">{m.error}</p>}
+                        {/* Un solo bloque: apilada, la celda reparte sus hijos en fila, y la foto
+                            quedaba al lado de su texto. */}
+                        <div>
+                          <ArchivoMensaje tipo={m.archivo_tipo} url={m.archivo_url} />
+                          {resumen(m)}
+                          {m.masivo && <span className="apagado"> · campaña</span>}
+                          {m.error && <p className="error">{m.error}</p>}
+                        </div>
                       </td>
                       <td data-etiqueta="Estado">
                         <Distintivo dominio="mensaje" valor={m.estado} />
