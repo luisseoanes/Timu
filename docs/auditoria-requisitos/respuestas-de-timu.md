@@ -363,3 +363,43 @@ cancelar el dominio con el alojamiento, no tocar los registros del correo y guar
 tratamiento de datos que enlaza la web actual); las preguntas 59 a 65 (en la 60, también la opción de
 mantener los recordatorios con un aviso de plan congelado), y el recordatorio de la 44, la 58, el
 inventario de formularios y una muestra de lo que exportan de Notarius y de Excel.
+
+## Las respuestas 59 a 65 (recibidas el 2026-12-04)
+
+Un mensaje por WhatsApp, literal en `entregas-timu/recibidos/` (fuera de git). Responde la 59 a la 63 y
+la 65; **la 64** (el horario en que alguien responde si la plataforma se cae) **sigue sin respuesta**.
+Revisadas el 2026-12-05 contra lo hecho, lo que está en construcción (la 63) y lo planeado.
+
+| N.º | Qué dice | Qué cambia |
+| ---: | --- | --- |
+| 59 | Las 24 horas son hábiles: si paga el lunes a las 3 de la tarde, el servicio se retoma el martes | **Confirma la lectura provisional**: se cuentan en días hábiles, no en horario laboral (que daría el jueves). Nada construido (unidad 64b). Que vuelva el martes a la misma hora y no al empezar el día es nuestra lectura. **Queda el sábado**: se tomó como no hábil, y la clínica de TIMU atiende los sábados (Datos de TIMU); su ejemplo no lo resuelve (pregunta 66) |
+| 60 | La congelada **puede recibir los recordatorios, pero no programar**: si lo va a solicitar, el sistema la invita a ponerse al día | **Revierte lo provisional** (cortarlos) antes de construirlo: el código ya se los envía (`contratos.VIGENTES` incluye la congelada, `_vigente` de `preventivos/service.py`), y no deja agendar ni en el panel (`elegibilidad`) ni en el portal, que le dice que al pagar podrá agendar (`_motivo_sin_agendar`, `portal/service.py`). La 64a pierde esa parte. Por WhatsApp, la invitación es del menú del afiliado (unidad 36): hoy a quien responde un recordatorio le contesta el equipo desde la app |
+| 61 | **Empiezan con un solo número, el de Atención al Afiliado**, y si se puede, que lleve también las ventas; el otro, cuando sea pertinente, con la plataforma preparada para él | **Cambia lo hecho en la 63f-1**: con solo el de Atención conectado, el bot no contesta nunca (`_conversacion_comercial` exige el de Comercial, `workers/tasks/comunicaciones.py`), responde siempre por el de Comercial (`procesar_entrante`, `comercial/conversacion.py`), y la copia de la app solo lo calla en ese número (`_registrar_copia`, `comunicaciones/service.py`). [Integraciones](../integraciones.md) decía «con una sola, ese número lo lleva todo»: no valía para el bot. Unidad **63f-4**, antes de la 63e. El WhatsApp de la portada y del registro pasa a ser el de Atención. Los avisos salen ya por el único conectado (`linea_de_avisos`). No dice si las urgencias siguen en el de Comercial ni si el celular revisado el 2026-12-02 es el de Atención (preguntas 67 y 68) |
+| 62 | Si fallece el titular, **el plan se cancela**; un familiar puede retomarlo **dentro de 30 días calendario**, bajo las mismas políticas, con un contrato nuevo | La unidad 60 crece: el motivo «fallecimiento del titular» y la vuelta de un familiar. Hoy no hay nada (el motivo de la baja es texto libre). Qué son «las mismas políticas» (el precio, la carencia) no lo dice (pregunta 69) |
+| 63 | En Girardota y Barbosa **no hay personal domiciliario**; en Copacabana, **solo la zona céntrica y con cita programada** | **Es nuevo, y el código no lo sabe**: ni el catálogo de ciudades ni la agenda distinguen dónde hay domicilio, así que se puede agendar y rutear una visita en Girardota o Barbosa, y el registro y los planes prometen consultas a domicilio en los once municipios. Unidad **70**. Qué es la zona céntrica de Copacabana no lo dice (pregunta 70). El reembolso sigue siendo AD-01 |
+| 65 | Un sector es **un grupo de barrios, varias comunas**; depende de la cantidad de servicios, y en sí los dividen en **sur, norte, oriente y occidente** | 6.7-03 deja de esperar: unidad **71**. Hoy la ruta se planea por ciudad y el barrio es texto libre (6.1-06, que sigue cumpliendo: el sector se agrupa sobre el barrio) |
+
+**Ninguna fila que cumple deja de cumplir**: cambian evidencias (6.2-06, 6.23-05, 6.23-08, 6.7-03 y
+6.11-02) y el recuento no. 6.11-01 (el bot) sigue cumpliendo: existe y contesta con el número de
+Comercial; lo que falta con un solo número va en 6.11-02, que ya es Parcial, y lo arregla la 63f-4.
+
+**Decidido con el usuario el 2026-12-05**, todo lo propuesto:
+
+- **63f-4**: con un solo número conectado, ese número lleva el bot, que contesta a quien no es de una
+  familia; lo de una familia sigue al equipo desde la app hasta el menú del afiliado (unidad 36). El
+  bot responde por el número por el que llegó el mensaje, y la copia de la app lo calla en ese número.
+  Con los dos, como en la 63f-1.
+- **Unidad 60 ampliada** (provisional hasta la 69): el titular que fallece cancela con ese motivo, y un
+  familiar lo retoma dentro de 30 días en la misma familia, con titular nuevo y contrato nuevo, que
+  conserva los peludos, su historia, el plan y el precio, sin carencia y con la aprobación de Comercial
+  (unidad 66); lo que se debía queda en el contrato cancelado.
+- **Unidad 70**, después de la 64: el modo de atención de cada municipio, que edita Administración (a
+  domicilio, solo programada en la zona céntrica, o sin domicilio). Girardota y Barbosa sin domicilio,
+  Copacabana con un aviso a quien agenda, y el registro y el portal lo dicen de frente.
+- **Unidad 71**, en el orden normal, con la 53 y la 54: los sectores de ruta por ciudad, que edita
+  Administración (al empezar norte, sur, oriente y occidente), el sector en la dirección de la familia,
+  y la ruta que se planea y se filtra por sector.
+- **Los archivos de WhatsApp (63e)**: imagen, audio, video y PDF de hasta 16 MB, con el tipo comprobado
+  por sus bytes; los ve el equipo que ve la conversación, no el portal; y el de un interesado que no se
+  afilia se borra 6 meses después del último mensaje de su conversación, como el registro abandonado.
+- **Preguntas 66 a 70**, preparadas y sin enviar ([lista](preguntas-para-timu.md)).

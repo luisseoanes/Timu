@@ -160,8 +160,9 @@ Lo que ha llegado está en [lo que respondió TIMU](respuestas-de-timu.md): los 
 abren doce preguntas nuevas, de la 47 a la 58, **enviadas el 2026-12-01** (TIMU respondió de la 47 a la 51 el
 2026-12-02, y con ellas lo de la mora de la 1, la 3 y la 5, y la 29) con la respuesta a esos
 documentos. **El 2026-12-04 respondió de la 41 a la 46 y de la 52 a la 58** (la 44 y la 58 siguen
-pendientes de su lado), y las dos dudas de la 48 que se le preguntaron el 2026-12-03. Las demás siguen
-sin respuesta.
+pendientes de su lado), y las dos dudas de la 48 que se le preguntaron el 2026-12-03. **Ese mismo día
+respondió de la 59 a la 63 y la 65** ([lo que respondió](respuestas-de-timu.md#las-respuestas-59-a-65-recibidas-el-2026-12-04));
+la 64 sigue sin respuesta. Las demás siguen sin respuesta.
 
 **Preguntas 59 a 65**, **enviadas el 2026-12-04** con la respuesta a lo anterior (el texto final, en
 `entregas-timu/mensajes/`):
@@ -181,6 +182,23 @@ sin respuesta.
 - **64.** Si la plataforma se cae de noche o en festivo, ¿en qué horario necesitan que alguien responda?
   (Se les dijo: «asumiendo que nosotros continuemos brindando soporte a la plataforma».)
 - **65.** ¿Qué es un sector de ruta (6.7-03)? Nunca se preguntó.
+
+**Preguntas 66 a 70**, preparadas el 2026-12-05 con lo que dejaron abierto las respuestas 59 a 65,
+**sin enviar**:
+
+- **66.** Las 24 horas hábiles (59): ¿el sábado es hábil? La clínica atiende los sábados; se tomó como
+  no hábil (un pago del viernes a las 3 p. m. vuelve el lunes a las 3 p. m.; si fuera hábil, el sábado).
+- **67.** Con un solo número conectado (61), ¿las urgencias siguen en el número de Comercial (el que
+  dijeron en la 54 y el que mostrará el portal) o pasan también al de Atención al Afiliado?
+- **68.** Las revisiones del celular que enviaron el 2026-12-02 (versión de la app, Meta Business
+  Suite, mensajes de marketing, WhatsApp para Windows), ¿son del celular del número de Atención al
+  Afiliado, el que se va a conectar?
+- **69.** Cuando un familiar retoma el plan del titular que falleció (62), «bajo las mismas
+  políticas»: ¿conserva el plan y el precio que tenía, o entra con la tarifa vigente? ¿Sus peludos
+  vuelven a tener carencia? ¿Lo que se debía al fallecer se le cobra?
+- **70.** En Copacabana (63), ¿qué es la zona céntrica (unos barrios, un perímetro)? Y en Girardota y
+  Barbosa, sin personal domiciliario, ¿cómo se atiende lo que el plan da a domicilio: por reembolso
+  (AD-01), en la clínica o en una aliada?
 
 | N.º | De qué depende |
 | ---: | --- |
@@ -249,3 +267,8 @@ sin respuesta.
 | 63 | 6.11-12, AD-01 |
 | 64 | 4-03, 11-09 |
 | 65 | 6.7-03 |
+| 66 | 6.2-06 |
+| 67 | 6.17, 6.11-02 |
+| 68 | 6.19, I-12 |
+| 69 | 6.23-05 |
+| 70 | 6.5-06, AD-01 |

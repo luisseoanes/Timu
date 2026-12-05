@@ -93,7 +93,7 @@ comercial de Wompi (`6.2`).
 Desde el 2026-12-03 (unidad 63) por 360dialog, el socio de Meta que TIMU eligió: la misma Cloud API,
 en `waba-v2.360dialog.io` y con la cabecera `D360-API-KEY` (`app/integrations/whatsapp.py`).
 Variables: `WHATSAPP_API_KEY_ATENCION` y `WHATSAPP_API_KEY_COMERCIAL` (la clave de cada número, que TIMU
-genera en su Hub; con una sola, ese número lo lleva todo), `WHATSAPP_PRUEBAS` (su entorno de pruebas,
+genera en su Hub; con una sola, ese número lleva los avisos, y el bot cuando esté la 63f-4: TIMU empieza con el de Atención, que lleva también las ventas, respuesta 61), `WHATSAPP_PRUEBAS` (su entorno de pruebas,
 `waba-sandbox.360dialog.io`), `WHATSAPP_WEBHOOK_SECRETO` y `WHATSAPP_WEBHOOK_URL`. A cada número con
 clave, `inicializar` le configura en 360dialog esa dirección más `/atencion` o `/comercial`
 (`asegurar_webhook`), en cada despliegue.

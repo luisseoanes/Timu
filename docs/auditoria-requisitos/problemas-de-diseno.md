@@ -74,6 +74,16 @@ suyos o amplía los que ya están.
      recordatorios de preventivos (provisional hasta la 60). La 18 depende ahora también de la 64. Y
      «Fallecido» puede ser **de la mascota o del afiliado** (55): qué pasa con el contrato cuando muere
      el titular se le pregunta (62), y Cancelado y Retirado se distinguen como se suponía (unidad 60).
+   - **Respuestas de TIMU del 2026-12-04, 59 a 62** ([lo que respondió](respuestas-de-timu.md#las-respuestas-59-a-65-recibidas-el-2026-12-04)):
+     las 24 horas hábiles se cuentan en días hábiles (59: lo provisional; si el sábado es hábil, la
+     pregunta 66). **La congelada sí recibe los recordatorios** (60), aunque no puede programar: se
+     descarta cortarlos, que no se había construido, y la 64a se queda sin esa parte. Y **si fallece el
+     titular el plan se cancela**, y un familiar puede retomarlo dentro de 30 días calendario con un
+     contrato nuevo (62). **Decidido con el usuario el 2026-12-05** (unidad 60, provisional hasta la
+     69): la cancelación lleva el motivo «fallecimiento del titular», y el familiar lo retoma en la
+     misma familia, con titular y contrato nuevos, conservando los peludos, su historia, el plan y el
+     precio, sin carencia y con la aprobación de Comercial (66); lo que se debía queda en el contrato
+     cancelado.
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
    formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó, después de
@@ -357,6 +367,15 @@ suyos o amplía los que ya están.
       dicen la cobertura antes de pedir la autorización; el valor si se conoce y si no las
       condiciones (6.6-03, «y/o»). **Orientación**: mira el beneficio y cuenta su cupo, y una
       urgencia no se rechaza nunca (cupo provisional hasta la 25).
+    - **Respuesta de TIMU del 2026-12-04** (63, [lo que respondió](respuestas-de-timu.md#las-respuestas-59-a-65-recibidas-el-2026-12-04)):
+      en Girardota y Barbosa **no hay personal domiciliario**, y en Copacabana solo la zona céntrica y
+      con cita programada. Hoy nada lo mira: se agenda y se rutea a domicilio en los once municipios, y
+      el registro y los planes lo prometen en todos (6.5-06). **Decidido con el usuario el
+      2026-12-05**: unidad 70, después de la 64. Un modo de atención por municipio que edita
+      Administración (a domicilio, solo programada en la zona céntrica, o sin domicilio); la respuesta
+      de cobertura niega el domicilio donde no hay personal, Copacabana avisa a quien agenda (la zona
+      céntrica la juzga él, hasta la pregunta 70), y el registro y el portal lo dicen de frente. El
+      reembolso sigue siendo AD-01.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).
@@ -417,6 +436,21 @@ suyos o amplía los que ya están.
       propio, porque hoy muestra el primero de Datos de TIMU; y a TIMU se le corrige el costo y se le
       pregunta si conecta los dos, desde cuál salen los avisos y si revisó los dos celulares. Las colas
       de la bandeja siguen a los dos números.
+    - **Hecho el 2026-12-04**: la 63f-1 (una clave, un webhook y una ventana de 24 horas por número; el
+      bot solo en el de Comercial) y la 63f-2 (el saldo y la conexión de cada número).
+    - **Respuesta de TIMU del 2026-12-04** (61, [lo que respondió](respuestas-de-timu.md#las-respuestas-59-a-65-recibidas-el-2026-12-04)):
+      **empieza con un solo número, el de Atención al Afiliado, que lleva también las ventas**, y la
+      plataforma queda lista para el segundo. Cambia lo hecho: con solo ese número, el bot de la 63f-1
+      no contesta nunca. **Decidido con el usuario el 2026-12-05** (unidad 63f-4, antes de la 63e;
+      provisional): con un solo número conectado, ese número lleva el bot, que contesta a quien no es de
+      una familia; lo de una familia lo atiende el equipo desde la app hasta el menú del afiliado (unidad
+      36), y ese menú es el que invita a la congelada a ponerse al día (60). El bot responde por el número
+      por el que llegó el mensaje, y la copia de la app lo calla en ese número. Las urgencias siguen en
+      el de Comercial hasta la pregunta 67; si el celular revisado es el de Atención, la 68. **Y los
+      archivos (63e)**: imagen, audio, video y PDF de hasta 16 MB, comprobados por sus bytes; los ve el
+      equipo que ve la conversación, no el portal; siguen a su mensaje y se borran al anonimizar la
+      familia, y los de un interesado que no se afilia, 6 meses después del último mensaje de su
+      conversación.
 14. **Solo queda registrado lo que se aprueba.** La solicitud no existe por sí misma: lo que pasa
     la validación nace ya aprobado, y lo que no la pasa no deja nada. Pasa al agendar un servicio
     (6.5-03, también en el problema 2) y con las clínicas aliadas, donde además la solicitud va al
@@ -552,3 +586,9 @@ M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-13, P-15, P-18, R-01, 12
   conexión estándar es la 69); la portada y el dominio siguen por definir. La 41 y la 56 dicen de dónde
   sale cada dato que se migra (10-02, 10-04 y 10-06 ya no esperan la 41: esperan las exportaciones de
   TIMU). Y la 52 añade a 6.12-01 la aprobación de Comercial antes de activar (unidad 66).
+- **Respuesta 65 de TIMU del 2026-12-04**: un sector es un grupo de barrios o varias comunas, y en sí
+  los dividen en sur, norte, oriente y occidente. 6.7-03 deja de esperar. **Decidido con el usuario el
+  2026-12-05**: unidad 71, con la 53 y la 54; un catálogo de sectores por ciudad que edita
+  Administración (al empezar, esos cuatro), el sector en la dirección de la familia, y la ruta que se
+  planea y se filtra por sector. 6.23-05 (Retirado y Fallecido) suma el titular que fallece (62): unidad
+  60, con lo decidido en el problema 1.
