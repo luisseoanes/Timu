@@ -14,6 +14,7 @@ from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.afiliaciones import ciclo
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
+from app.modules.cartera.models import PeriodoSinCobertura
 from app.modules.familias.models import Familia, Mascota
 from app.modules.reglas.models import Regla
 from app.modules.servicios.models import Franja, Pendiente, Servicio, ServicioPaso
@@ -144,6 +145,39 @@ async def test_elegibilidad_explica_los_motivos(client: AsyncClient, db, headers
     agendar = await _agendar(client, headers, congelada)
     assert agendar.status_code == 422
     assert "congelada por mora" in agendar.json()["detail"]
+
+
+@pytest.mark.obligacion("6.2-06", parte="la espera de 24 horas habiles al reactivar")
+async def test_en_la_espera_para_reactivar_se_agenda_despues_de_que_vuelve(
+    client: AsyncClient, db, headers, agenda
+):
+    """Respuesta 48 de TIMU: la cobertura vuelve 24 horas habiles despues de pagar, y lo que cae
+    dentro de la espera se reprograma. Se puede agendar para despues, no antes."""
+    familia, contrato = await fabricas.afiliada(db, hoy(), telefono="+573109998855")
+    vuelve = datetime.combine(DIA, time(10), ZONA_NEGOCIO)
+    db.add(
+        PeriodoSinCobertura(
+            contrato_id=contrato.id,
+            familia_id=familia.id,
+            desde=ahora() - timedelta(days=3),
+            hasta=vuelve,
+        )
+    )
+    en_espera = ids(familia)
+    await db.commit()
+
+    antes = await _agendar(client, headers, en_espera, inicio=_hora(9, 30))
+    assert antes.status_code == 422
+    assert "La cobertura vuelve el" in antes.json()["detail"]
+    assert "a las 10:00 a. m." in antes.json()["detail"]
+    params = {"familia_id": str(en_espera.id), "tipo_codigo": "consulta_domiciliaria"}
+    consulta = await client.get("/api/v1/servicios/elegibilidad", params=params, headers=headers)
+    assert consulta.json()["elegible"] is False
+    params["para"] = _hora(10, 15)
+    consulta = await client.get("/api/v1/servicios/elegibilidad", params=params, headers=headers)
+    assert consulta.json() == {"elegible": True, "motivos": []}
+    despues = await _agendar(client, headers, en_espera, inicio=_hora(10, 15))
+    assert despues.status_code == 201, despues.text
 
 
 @pytest.mark.obligacion("6.23-02")

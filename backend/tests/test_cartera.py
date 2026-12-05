@@ -2,7 +2,7 @@
 
 import hashlib
 from contextlib import nullcontext
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
 import pytest
@@ -11,10 +11,17 @@ from sqlalchemy import func, select
 
 from app.core.config import settings
 from app.core.outbox import EventoSaliente
-from app.core.tiempo import hoy
+from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.integrations.payments import ErrorPasarela
-from app.modules.cartera import pasarela, service
-from app.modules.cartera.models import AvisoCartera, Cuota, EventoPasarela, IntentoCobro, Pago
+from app.modules.cartera import contratos, pasarela, service
+from app.modules.cartera.models import (
+    AvisoCartera,
+    Cuota,
+    EventoPasarela,
+    IntentoCobro,
+    Pago,
+    PeriodoSinCobertura,
+)
 from app.modules.cartera.periodos import dinero, sumar_meses
 from app.modules.comunicaciones.models import Mensaje
 from app.modules.familias.models import Familia
@@ -183,6 +190,70 @@ async def test_estados_por_dias_de_mora_y_reactivacion(db, tareas):
         await db.scalars(select(Mensaje.plantilla).where(Mensaje.familia_id == familia.id))
     )
     assert {"afiliacion_congelada", "afiliacion_reactivada"} <= plantillas
+
+
+async def _congelar(db):
+    await db.run_sync(fabricas.plantillas_aprobadas)
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=40))
+    vence = (await _cuotas(db, contrato))[0].fecha_vencimiento
+    congela = vence + timedelta(days=6)
+    assert await db.run_sync(service.reevaluar_estado, contrato, congela) == "congelada"
+    return familia, contrato, congela
+
+
+async def _pagar(db, familia, referencia="REC-001", valor=45000):
+    await db.run_sync(
+        service.registrar_pago_manual,
+        familia_id=familia.id,
+        valor=Decimal(valor),
+        medio="efectivo",
+        referencia=referencia,
+        fecha_pago=None,
+        cuota_id=None,
+        notas=None,
+        usuario_id=None,
+    )
+
+
+@pytest.mark.obligacion("6.2-06", parte="la espera de 24 horas habiles al reactivar")
+async def test_la_cobertura_vuelve_24_horas_habiles_despues_de_pagar(db, monkeypatch):
+    """Respuestas 48 y 59 de TIMU: confirmado el pago, la cobertura vuelve 24 horas habiles
+    despues; un pago del viernes a las 3 p. m. vuelve el lunes a las 3 p. m."""
+    familia, contrato, congela = await _congelar(db)
+    periodo = await db.scalar(select(PeriodoSinCobertura))
+    # Congelada al empezar el dia 6 (respuesta 47).
+    assert periodo.desde == datetime.combine(congela, time(), ZONA_NEGOCIO)
+    assert periodo.hasta is None
+    assert await db.run_sync(contratos.sin_cobertura, contrato) == contratos.SinCobertura(None)
+
+    viernes = datetime(2026, 12, 11, 15, 0, 20, tzinfo=ZONA_NEGOCIO)
+    monkeypatch.setattr(service, "ahora", lambda: viernes.astimezone(UTC))
+    await _pagar(db, familia)
+
+    lunes = datetime(2026, 12, 14, 15, 1, tzinfo=ZONA_NEGOCIO)  # redondeado al minuto
+    assert contrato.estado == "activa"
+    assert periodo.hasta == lunes
+    espera = await db.run_sync(contratos.sin_cobertura, contrato, lunes - timedelta(seconds=1))
+    assert espera == contratos.SinCobertura(lunes)
+    assert await db.run_sync(contratos.sin_cobertura, contrato, lunes) is None
+    aviso = await db.scalar(select(Mensaje).where(Mensaje.plantilla == "afiliacion_reactivada"))
+    assert aviso.variables[1] == "el lunes 14 de diciembre a las 3:01 p. m."
+
+
+@pytest.mark.obligacion("6.2-06", parte="la espera de 24 horas habiles al reactivar")
+async def test_en_los_dias_de_gracia_pagar_no_hace_esperar(db):
+    """Solo espera quien estaba congelado (decidido con el usuario el 2026-12-04): en mora la
+    familia nunca perdio la cobertura."""
+    await db.run_sync(fabricas.plantillas_aprobadas)
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=40))
+    vence = (await _cuotas(db, contrato))[0].fecha_vencimiento
+    assert await db.run_sync(service.reevaluar_estado, contrato, vence + timedelta(days=1)) == (
+        "en_mora"
+    )
+    await _pagar(db, familia)
+    assert contrato.estado == "activa"
+    assert await db.scalar(select(func.count()).select_from(PeriodoSinCobertura)) == 0
+    assert await db.run_sync(contratos.sin_cobertura, contrato) is None
 
 
 # --- 6.2 Avisos -------------------------------------------------------------------------

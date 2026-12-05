@@ -7,17 +7,23 @@ conoce los contratos.
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.enums import MESES_PERIODICIDAD, EstadoAfiliacion
 from app.core.errores import ReglaNegocio
 from app.core.tiempo import ahora, hoy
-from app.modules.cartera.models import AfiliacionMascota, Contrato, Cuota, EstadoCuota
+from app.modules.cartera.models import (
+    AfiliacionMascota,
+    Contrato,
+    Cuota,
+    EstadoCuota,
+    PeriodoSinCobertura,
+)
 from app.modules.cartera.periodos import dinero, periodo, sumar_meses, vencimiento
 from app.modules.familias.models import Familia, Mascota
 from app.modules.planes import service as planes
@@ -33,6 +39,35 @@ def contrato_vigente(db: Session, familia_id: UUID) -> Contrato | None:
     return db.scalar(
         select(Contrato).where(Contrato.familia_id == familia_id, Contrato.estado.in_(VIGENTES))
     )
+
+
+@dataclass(frozen=True)
+class SinCobertura:
+    """El contrato vigente no cubre nada ahora: congelado (`vuelve` vacio) o en la espera para
+    reactivar, hasta `vuelve` (respuestas 48 y 59 de TIMU)."""
+
+    vuelve: datetime | None
+
+
+def sin_cobertura(
+    db: Session, contrato: Contrato, momento: datetime | None = None
+) -> SinCobertura | None:
+    """6.2-06 / 6.23-08 Por que el contrato no cubre nada en `momento` (ahora, si no se dice), o
+    None si cubre. Congelado nunca cubre, tenga o no su periodo (uno anterior a la unidad 64)."""
+    if contrato.estado == EstadoAfiliacion.CONGELADA:
+        return SinCobertura(None)
+    momento = momento or ahora()
+    periodo = db.scalar(
+        select(PeriodoSinCobertura)
+        .where(
+            PeriodoSinCobertura.contrato_id == contrato.id,
+            PeriodoSinCobertura.desde <= momento,
+            or_(PeriodoSinCobertura.hasta.is_(None), PeriodoSinCobertura.hasta > momento),
+        )
+        .order_by(PeriodoSinCobertura.desde.desc())
+        .limit(1)
+    )
+    return SinCobertura(periodo.hasta) if periodo else None
 
 
 def lineas(db: Session, contrato: Contrato) -> list[AfiliacionMascota]:

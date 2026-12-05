@@ -797,3 +797,117 @@ def test_0069_da_su_numero_a_los_mensajes_y_las_conversaciones_que_ya_hay(base_e
     command.downgrade(cfg, "0068")
     with engine.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM conversaciones_whatsapp")).scalar() == 1
+
+
+# --- 0074: los periodos sin cobertura -----------------------------------------------------------
+
+
+@pytest.fixture
+def base_en_0073():
+    yield from _base_en("0073")
+
+
+def test_0074_abre_el_periodo_de_los_congelados_y_pone_al_dia_las_plantillas_de_demo(
+    base_en_0073,
+):
+    """Un contrato ya congelado abre su periodo desde que se congelo (la auditoria o, sin ella,
+    su ultima modificacion); uno activo no. Las plantillas con el texto que sembro datos_demo
+    pasan al nuevo, con la fecha de vuelta; la que edito Administracion no se toca. El downgrade
+    deja las plantillas como estaban."""
+    cfg, engine = base_en_0073
+    congelada_en = "2026-11-20 05:00:00+00"
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO ciudades (codigo, nombre, departamento, activa) VALUES"
+                " ('76001', 'Cali', 'Valle del Cauca', true)"
+            )
+        )
+        familias = [
+            conn.execute(
+                text(
+                    "INSERT INTO familias (titular_nombre, documento, telefono, ciudad, estado,"
+                    " tipo_documento, origen, barrio) VALUES ('Ana', :d, :t, 'Cali', :e, 'CC',"
+                    " 'panel', 'Centro') RETURNING id"
+                ),
+                {"d": f"10203040{i}", "t": f"+57300111223{i}", "e": estado},
+            ).scalar_one()
+            for i, estado in enumerate(("congelada", "congelada", "activa"))
+        ]
+        contratos = [
+            conn.execute(
+                text(
+                    "INSERT INTO contratos (numero, familia_id, fecha_inicio, fecha_renovacion,"
+                    " dia_corte, periodicidad, valor_mensual, valor_periodo, saldo_a_favor,"
+                    " estado, evidencia_aceptacion) VALUES (:n, :f, '2026-09-01', '2027-09-01',"
+                    " 1, 'mensual', 45000, 45000, 0, CAST(:e AS estado_afiliacion), '{}')"
+                    " RETURNING id"
+                ),
+                {"n": f"C-{i}", "f": f, "e": estado},
+            ).scalar_one()
+            for i, (f, estado) in enumerate(
+                zip(familias, ("congelada", "congelada", "activa"), strict=True)
+            )
+        ]
+        conn.execute(
+            text(
+                "INSERT INTO auditoria (entidad, entidad_id, accion, cambios, created_at)"
+                " VALUES ('contratos', :c, 'cambio_estado',"
+                ' CAST(\'{"estado": ["en_mora", "congelada"]}\' AS jsonb), :en)'
+            ),
+            {"c": str(contratos[0]), "en": congelada_en},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO plantillas_whatsapp (nombre, idioma, version, categoria, cuerpo,"
+                " variables, estado_aprobacion, activa) VALUES"
+                " ('afiliacion_reactivada', 'es', 1, 'utility', :demo, '[\"titular\"]',"
+                " 'aprobada', true),"
+                " ('afiliacion_congelada', 'es', 1, 'utility', :editada, '[\"titular\"]',"
+                " 'aprobada', true)"
+            ),
+            {
+                "demo": "Hola {{1}}, recibimos tu pago: tu plan TIMU está activo otra vez."
+                " ¡Gracias!",
+                "editada": "Hola {{1}}, tu plan quedó en pausa.",
+            },
+        )
+
+    def plantillas():
+        with engine.connect() as conn:
+            return dict(
+                conn.execute(text("SELECT nombre, variables FROM plantillas_whatsapp"))
+                .tuples()
+                .all()
+            )
+
+    command.upgrade(cfg, "0074")
+    with engine.connect() as conn:
+        periodos = dict(
+            conn.execute(
+                text("SELECT contrato_id, desde FROM periodos_sin_cobertura WHERE hasta IS NULL")
+            )
+            .tuples()
+            .all()
+        )
+        modificado = conn.execute(
+            text("SELECT updated_at FROM contratos WHERE id = :c"), {"c": contratos[1]}
+        ).scalar_one()
+        cuerpos = dict(
+            conn.execute(text("SELECT nombre, cuerpo FROM plantillas_whatsapp")).tuples().all()
+        )
+    assert set(periodos) == {contratos[0], contratos[1]}
+    assert periodos[contratos[0]].isoformat() == "2026-11-20T05:00:00+00:00"
+    assert periodos[contratos[1]] == modificado
+    assert plantillas() == {
+        "afiliacion_reactivada": ["titular", "desde"],
+        "afiliacion_congelada": ["titular"],
+    }
+    assert "{{2}}" in cuerpos["afiliacion_reactivada"]
+    assert cuerpos["afiliacion_congelada"] == "Hola {{1}}, tu plan quedó en pausa."
+
+    command.downgrade(cfg, "0073")
+    assert plantillas() == {
+        "afiliacion_reactivada": ["titular"],
+        "afiliacion_congelada": ["titular"],
+    }

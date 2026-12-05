@@ -31,7 +31,7 @@ PLANTILLAS = {
     "aviso_cancelacion": 3,
     "afiliacion_congelada": 1,
     "afiliacion_cancelada": 1,
-    "afiliacion_reactivada": 1,
+    "afiliacion_reactivada": 2,
     "bienvenida": 2,
     "activar_cuenta": 2,
     "recuperar_clave": 2,

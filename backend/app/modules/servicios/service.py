@@ -10,9 +10,9 @@ import structlog
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.enums import EstadoAfiliacion, EstadoServicio, TipoServicio
+from app.core.enums import EstadoServicio, TipoServicio
 from app.core.errores import NoEncontrado, ReglaNegocio
-from app.core.tiempo import ZONA_NEGOCIO, ahora, con_zona, hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, con_zona, hoy, momento_en_palabras
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import Contrato
@@ -80,11 +80,20 @@ class Elegibilidad:
 
 
 def elegibilidad(
-    db: Session, familia: Familia, mascota: Mascota | None, tipo: TipoServicioCatalogo
+    db: Session,
+    familia: Familia,
+    mascota: Mascota | None,
+    tipo: TipoServicioCatalogo,
+    para: datetime | None = None,
 ) -> Elegibilidad:
-    """Plan vigente, afiliacion no congelada (en mora, los dias de gracia, si), mascota valida,
-    beneficio con cupo y reglas adicionales `servicio.elegibilidad`. Devuelve todos los motivos,
-    no solo el primero, para que quien agenda sepa que resolver.
+    """Plan vigente, con cobertura (en mora, los dias de gracia, si; congelada o en la espera
+    para reactivar, no), mascota valida, beneficio con cupo y reglas adicionales
+    `servicio.elegibilidad`. Devuelve todos los motivos, no solo el primero, para que quien
+    agenda sepa que resolver.
+
+    `para` es cuando seria el servicio: en la espera para reactivar se puede agendar para despues
+    de que vuelva la cobertura (respuesta 48 de TIMU: lo que cae dentro, se reprograma). Sin
+    `para` (una remision, que sirve desde que se emite), cuenta ahora.
 
     El beneficio y su cupo son los del plan del peludo que recibe el servicio (6.3): cada
     uno tiene el suyo. Sin mascota, se toma el unico peludo del contrato; con varios hay que
@@ -98,9 +107,18 @@ def elegibilidad(
     if contrato.fecha_renovacion < hoy():
         motivos.append(f"El plan vencio el {contrato.fecha_renovacion:%d/%m/%Y} y no se renovo")
     # Respuesta 47 de TIMU (2026-12-02): en mora (los cinco dias de gracia) la familia conserva
-    # todos los servicios del plan; congelada, no.
-    if contrato.estado == EstadoAfiliacion.CONGELADA:
-        motivos.append("La afiliacion esta congelada por mora: se reactiva al ponerse al dia")
+    # todos los servicios del plan; congelada, no, ni hasta 24 horas habiles despues de pagar.
+    sin_cobertura = contratos.sin_cobertura(db, contrato)
+    vuelve = sin_cobertura.vuelve if sin_cobertura else None
+    if sin_cobertura is not None and vuelve is None:
+        motivos.append(
+            "La afiliacion esta congelada por mora: la cobertura vuelve 24 horas habiles "
+            "despues de ponerse al dia"
+        )
+    elif vuelve is not None and (para is None or para < vuelve):
+        motivos.append(
+            f"La cobertura vuelve {momento_en_palabras(vuelve)}: se puede agendar desde entonces"
+        )
     if mascota is not None:
         if mascota.familia_id != familia.id:
             motivos.append("La mascota no pertenece a la familia")
@@ -287,6 +305,11 @@ def _utc(dt: datetime) -> datetime:
     return con_zona(dt)
 
 
+def entrada_utc(dt: datetime) -> datetime:
+    """Hora recibida del usuario, en UTC: sin zona se entiende como hora de Colombia."""
+    return _utc(_entrada(dt))
+
+
 def _bloqueado(db: Session, dia: date, ciudad: str, modalidad: str) -> BloqueoAgenda | None:
     return db.scalar(
         select(BloqueoAgenda).where(
@@ -391,7 +414,7 @@ def agendar(
     pendiente: Pendiente | None = None,
 ) -> Servicio:
     inicio = _entrada(inicio)
-    resultado = elegibilidad(db, familia, mascota, tipo)
+    resultado = elegibilidad(db, familia, mascota, tipo, _utc(inicio))
     if not resultado.elegible:
         raise ReglaNegocio("No se puede agendar: " + "; ".join(resultado.motivos))
     franja, fin = _reservar(db, familia.ciudad, tipo, inicio)

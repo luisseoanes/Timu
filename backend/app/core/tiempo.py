@@ -19,3 +19,31 @@ def hoy() -> date:
 def con_zona(dt: datetime) -> datetime:
     """Normaliza a UTC con zona. SQLite devuelve datetimes sin zona aunque se guarden en UTC."""
     return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+
+
+_DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+_MESES = (
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+)
+
+
+def momento_en_palabras(dt: datetime) -> str:
+    """'el lunes 14 de diciembre a las 3:00 p. m.' en la hora de Colombia; a medianoche, solo el
+    dia ('el martes 15 de diciembre'): ese dia entero ya cuenta."""
+    local = con_zona(dt).astimezone(ZONA_NEGOCIO)
+    dia = f"el {_DIAS[local.weekday()]} {local.day} de {_MESES[local.month - 1]}"
+    if local.hour == 0 and local.minute == 0:
+        return dia
+    hora = f"{local:%I:%M}".lstrip("0") + (" a. m." if local.hour < 12 else " p. m.")
+    return f"{dia} a las {hora}"

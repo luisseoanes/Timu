@@ -266,9 +266,14 @@ async def bloquear(db: DbSession, data: BloqueoIn) -> dict[str, str]:
 
 @router.get("/elegibilidad", response_model=ElegibilidadRead, dependencies=[ATENCION_Y_OPERACIONES])
 async def elegibilidad(
-    db: DbSession, familia_id: UUID, tipo_codigo: str, mascota_id: UUID | None = None
+    db: DbSession,
+    familia_id: UUID,
+    tipo_codigo: str,
+    mascota_id: UUID | None = None,
+    para: datetime | None = None,
 ) -> Any:
-    """6.5 Verifica antes de agendar y explica por que no se puede."""
+    """6.5 Verifica antes de agendar y explica por que no se puede. Con `para` (el inicio
+    elegido), en la espera para reactivar dice si esa hora ya tiene cobertura."""
     familia = await db.run_sync(familias.obtener, familia_id)
     mascota = await db.run_sync(familias.obtener_mascota, mascota_id) if mascota_id else None
     return await db.run_sync(
@@ -276,6 +281,7 @@ async def elegibilidad(
         familia,
         mascota,
         await db.run_sync(service.tipo_servicio, tipo_codigo),
+        service.entrada_utc(para) if para else None,
     )
 
 

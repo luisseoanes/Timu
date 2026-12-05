@@ -194,6 +194,23 @@ class AplicacionPago(Base, UUIDMixin, TimestampMixin):
     valor: Mapped[Decimal] = mapped_column(Numeric(12, 2))
 
 
+class PeriodoSinCobertura(Base, UUIDMixin, TimestampMixin):
+    """6.2-06 / 6.23-08 Cuando el contrato no cubrio nada: desde que se congela hasta que vuelve
+    la cobertura, 24 horas habiles despues de ponerse al dia (respuestas 48 y 59 de TIMU).
+    Abierto (`hasta` vacio) mientras sigue congelado. Es historia, no un estado: lo que se
+    reporta despues de hecho (la atencion de una aliada) se juzga por la fecha en que paso."""
+
+    __tablename__ = "periodos_sin_cobertura"
+    __checks__ = {"hasta_posterior": "hasta IS NULL OR hasta > desde"}
+    __unicos__ = {"uno_abierto": (["contrato_id"], "hasta IS NULL")}
+    __columna_familia__ = "familia_id"
+
+    contrato_id: Mapped[UUID] = mapped_column(ForeignKey("contratos.id"), index=True)
+    familia_id: Mapped[UUID] = mapped_column(ForeignKey("familias.id"), index=True)
+    desde: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class AvisoCartera(Base, UUIDMixin, TimestampMixin):
     """6.2 Traza de cada aviso de mora: un mismo aviso no se repite por cuota."""
 

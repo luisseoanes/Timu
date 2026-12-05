@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from functools import partial
 from typing import Any, TypeVar
@@ -12,6 +12,7 @@ import structlog
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
+from app.core.calendario import sumar_horas_habiles
 from app.core.config import settings
 from app.core.database import nuevo_id
 from app.core.enums import MESES_PERIODICIDAD, EstadoAfiliacion, EstadoPago, Periodicidad
@@ -19,7 +20,7 @@ from app.core.errores import Conflicto, NoEncontrado, ReglaNegocio
 from app.core.eventos import EventoDominio, declarar_evento
 from app.core.outbox import publicar
 from app.core.plantillas import declarar_plantilla
-from app.core.tiempo import ahora, hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy, momento_en_palabras
 from app.modules.archivos import service as archivos
 from app.modules.archivos.models import Archivo
 from app.modules.cartera import contratos
@@ -32,6 +33,7 @@ from app.modules.cartera.models import (
     EstadoCuota,
     MedioPagoRecurrente,
     Pago,
+    PeriodoSinCobertura,
 )
 from app.modules.cartera.periodos import (
     dinero,
@@ -302,11 +304,58 @@ def reevaluar_estado(
         return "cancelada"
     contrato.estado = nuevo
     db.flush()
+    extra: list[str] = []
+    if nuevo == EstadoAfiliacion.CONGELADA:
+        _abrir_periodo_sin_cobertura(db, contrato, dia)
+    elif anterior == EstadoAfiliacion.CONGELADA:
+        extra = [momento_en_palabras(_cerrar_periodo_sin_cobertura(db, contrato))]
     _sincronizar_familia(db, contrato)
     _publicar_estado(db, contrato, anterior)
     transicion = "reactivada" if anterior == EstadoAfiliacion.CONGELADA else nuevo.value
-    _notificar_transicion(db, contrato, transicion)
+    _notificar_transicion(db, contrato, transicion, extra)
     return transicion
+
+
+# Respuesta 48 de TIMU (2026-12-02), confirmada como espera obligatoria el 2026-12-04: la
+# cobertura vuelve 24 horas habiles despues de confirmado el pago.
+HORAS_HABILES_PARA_REACTIVAR = 24
+
+
+def _abrir_periodo_sin_cobertura(db: Session, contrato: Contrato, dia: date) -> None:
+    """Congelada desde que empieza el dia en que se congela (respuesta 47: al empezar el dia 6),
+    nunca despues de ahora."""
+    inicio = datetime.combine(dia, time(), ZONA_NEGOCIO).astimezone(UTC)
+    db.add(
+        PeriodoSinCobertura(
+            contrato_id=contrato.id, familia_id=contrato.familia_id, desde=min(inicio, ahora())
+        )
+    )
+    db.flush()
+
+
+def _cerrar_periodo_sin_cobertura(db: Session, contrato: Contrato) -> datetime:
+    """Sale de congelada: la cobertura vuelve 24 horas habiles despues de ahora, cuando la
+    pasarela aprueba el pago o el equipo lo registra (decidido con el usuario el 2026-12-04), o
+    cuando la revision diaria lo saca por otra causa, como una regla editada (2026-12-05). Solo
+    espera quien estaba congelado. Se redondea al minuto siguiente: la hora que se le dice a la
+    familia es exacta."""
+    vuelve = sumar_horas_habiles(ahora(), HORAS_HABILES_PARA_REACTIVAR)
+    if vuelve.second or vuelve.microsecond:
+        vuelve = vuelve.replace(second=0, microsecond=0) + timedelta(minutes=1)
+    periodo = db.scalar(
+        select(PeriodoSinCobertura).where(
+            PeriodoSinCobertura.contrato_id == contrato.id, PeriodoSinCobertura.hasta.is_(None)
+        )
+    )
+    if periodo is None:
+        # Congelada sin periodo: no debiera quedar ninguna tras la migracion 0074.
+        periodo = PeriodoSinCobertura(
+            contrato_id=contrato.id, familia_id=contrato.familia_id, desde=ahora()
+        )
+        db.add(periodo)
+    periodo.hasta = vuelve
+    db.flush()
+    return vuelve
 
 
 _PLANTILLAS_TRANSICION = {
@@ -314,7 +363,9 @@ _PLANTILLAS_TRANSICION = {
         "afiliacion_congelada", "Afiliación congelada", "el aviso de que el plan se congeló"
     ),
     "reactivada": declarar_plantilla(
-        "afiliacion_reactivada", "Afiliación reactivada", "el aviso de que el plan se reactivó"
+        "afiliacion_reactivada",
+        "Afiliación reactivada",
+        "el aviso de que se recibió el pago y desde cuándo vuelve la cobertura",
     ),
     "cancelada": declarar_plantilla(
         "afiliacion_cancelada",
@@ -326,11 +377,15 @@ _PLANTILLAS_TRANSICION = {
 MOTIVO_CANCELADA_POR_MORA = "Cancelada por la regla de mora: 30 días sin pago"
 
 
-def _notificar_transicion(db: Session, contrato: Contrato, transicion: str) -> None:
+def _notificar_transicion(
+    db: Session, contrato: Contrato, transicion: str, extra: list[str] | None = None
+) -> None:
+    """La reactivacion dice desde cuando vuelve la cobertura (`extra`); un solo aviso, al
+    confirmar el pago, no otro al volver (decidido con el usuario el 2026-12-05)."""
     plantilla = _PLANTILLAS_TRANSICION.get(transicion)
     if plantilla is None:
         return
-    _notificar(db, contrato, plantilla, [])
+    _notificar(db, contrato, plantilla, extra or [])
 
 
 def _notificar(db: Session, contrato: Contrato, plantilla: str, extra: list[str]) -> UUID | None:

@@ -30,6 +30,7 @@ from app.modules.cartera.models import (  # noqa: F401
     IntentoCobro,
     MedioPagoRecurrente,
     Pago,
+    PeriodoSinCobertura,
 )
 from app.modules.catalogos.models import (  # noqa: F401
     Ciudad,

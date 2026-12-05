@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime
 import pytest
 
 from app.core.calendario import es_habil, festivos, sumar_horas_habiles
-from app.core.tiempo import ZONA_NEGOCIO
+from app.core.tiempo import ZONA_NEGOCIO, momento_en_palabras
 
 # Las listas oficiales (Ley 51 de 1983 y, desde 2026, la Ley 2578 de 2026: la Virgen de
 # Chiquinquira, el 9 de julio trasladado al lunes), comprobadas el 2026-12-05.
@@ -104,3 +104,16 @@ def test_la_hora_se_cuenta_en_colombia_aunque_llegue_en_utc() -> None:
     vuelve = sumar_horas_habiles(desde, 24)
     assert vuelve == _bogota(2026, 12, 14, 23)
     assert vuelve.tzinfo is UTC
+
+
+@pytest.mark.obligacion("6.2-06", parte="la espera de 24 horas habiles al reactivar")
+def test_la_vuelta_se_dice_en_palabras() -> None:
+    assert (
+        momento_en_palabras(_bogota(2026, 12, 14, 15))
+        == "el lunes 14 de diciembre a las 3:00 p. m."
+    )
+    assert momento_en_palabras(_bogota(2026, 12, 2, 9, 5)) == (
+        "el miércoles 2 de diciembre a las 9:05 a. m."
+    )
+    # A medianoche ese dia entero ya cuenta: solo el dia.
+    assert momento_en_palabras(_bogota(2026, 12, 15, 0)) == "el martes 15 de diciembre"

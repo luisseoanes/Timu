@@ -470,16 +470,16 @@ PLANTILLAS_DEMO = [
         "afiliacion_congelada",
         "Afiliación congelada",
         "utility",
-        "Hola {{1}}, tu plan TIMU quedó congelado por el saldo pendiente. Al pagar se reactiva "
-        "enseguida.",
+        "Hola {{1}}, tu plan TIMU quedó congelado por el saldo pendiente. Al pagar, la "
+        "cobertura vuelve 24 horas hábiles después.",
         ["titular"],
     ),
     (
         "afiliacion_reactivada",
         "Afiliación reactivada",
         "utility",
-        "Hola {{1}}, recibimos tu pago: tu plan TIMU está activo otra vez. ¡Gracias!",
-        ["titular"],
+        "Hola {{1}}, recibimos tu pago: la cobertura de tu plan TIMU vuelve {{2}}. ¡Gracias!",
+        ["titular", "desde"],
     ),
     (
         "aviso_cancelacion",
