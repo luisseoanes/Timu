@@ -46,6 +46,8 @@ const PLAN = {
   motivo_sin_agendar: null as string | null,
   motivo_sin_alta: null as string | null,
   aviso_pausa: null as string | null,
+  motivo_sin_orientacion: null as string | null,
+  cobertura_vuelve: null as string | null,
   tipos_agendables: [
     { codigo: 'consulta_domiciliaria', nombre: 'Consulta domiciliaria', modalidad: 'domiciliario' },
     { codigo: 'vacunacion', nombre: 'Vacunación', modalidad: 'preventivo' },
@@ -123,6 +125,26 @@ describe('inicio del portal', () => {
     expect(screen.queryByRole('button', { name: /agendar/i })).not.toBeInTheDocument()
     // Sin plan, sus peludos no están «al día» de nada.
     expect(await screen.findByRole('link', { name: /luna/i })).not.toHaveTextContent('Al día')
+  })
+
+  it('sin cobertura no ofrece hablar con un veterinario, y en la espera dice desde cuándo vuelve', obligacion('6.2-06', 'los textos que prometian reactivar al pagar'), async () => {
+    // Respuesta de TIMU del 2026-12-04: congelado no hay ningún servicio del plan, tampoco la
+    // orientación virtual; y pagado, la cobertura vuelve 24 horas hábiles después (48 y 59).
+    server.use(
+      http.get(`${API}/portal/plan`, () =>
+        HttpResponse.json({
+          ...PLAN,
+          aviso_pausa: 'Recibimos tu pago: la cobertura de tu plan vuelve el lunes 14 de diciembre a las 3:00 p. m. Ya puedes agendar visitas para cuando vuelva; hablar con un veterinario y agregar peludos, desde entonces.',
+          motivo_sin_orientacion: 'Podrás hablar con un veterinario cuando vuelva la cobertura, el lunes 14 de diciembre a las 3:00 p. m.',
+          cobertura_vuelve: '2026-12-14T20:00:00Z',
+        }),
+      ),
+    )
+    renderizar(<PortalInicio />)
+    expect(await screen.findByText(/la cobertura de tu plan vuelve el lunes 14 de diciembre a las 3:00 p\. m\./)).toBeInTheDocument()
+    expect(screen.getByText('Tu plan salió de la pausa.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /hablar con un veterinario/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /agendar una cita/i })).toBeInTheDocument()
   })
 
   it('al día no avisa nada vencido ni pinta acción verde sin nada que pagar', async () => {
@@ -328,7 +350,7 @@ describe('mascotas', () => {
 
   it('con el plan en pausa, su plan lo dice de frente y no marca los beneficios como disponibles', async () => {
     // R4-CIE-02: el Inicio decía «recuperan sus beneficios» y aquí salían todos con ✓.
-    server.use(carnet(), http.get(`${API}/portal/plan`, () => HttpResponse.json({ ...PLAN, estado: 'congelada', aviso_pausa: 'Mientras el plan esté en pausa no se pueden agendar servicios ni agregar peludos. Sí puedes hablar con un veterinario.' })))
+    server.use(carnet(), http.get(`${API}/portal/plan`, () => HttpResponse.json({ ...PLAN, estado: 'congelada', aviso_pausa: 'Mientras el plan esté en pausa no tienes ningún servicio del plan: no se agendan visitas, no se agregan peludos y no puedes hablar con un veterinario por el plan. Al pagar lo vencido, la cobertura vuelve 24 horas hábiles después.', motivo_sin_orientacion: 'Con el plan en pausa no puedes hablar con un veterinario por el plan.' })))
     const user = abrirMascota()
     await user.click(await screen.findByRole('tab', { name: 'Su plan' }))
     const aviso = await screen.findByText(/Mientras el plan esté en pausa/)
@@ -457,7 +479,7 @@ describe('citas', () => {
   })
 
   it('con el plan en pausa no ofrece agendar y lleva a pagar', async () => {
-    server.use(http.get(`${API}/portal/plan`, () => HttpResponse.json({ ...PLAN, estado: 'congelada', motivo_sin_agendar: 'Tu plan está en pausa por cuotas vencidas: al pagarlas, podrás agendar.' })))
+    server.use(http.get(`${API}/portal/plan`, () => HttpResponse.json({ ...PLAN, estado: 'congelada', motivo_sin_agendar: 'Tu plan está en pausa por cuotas vencidas: al pagarlas, la cobertura vuelve 24 horas hábiles después y podrás agendar.' })))
     renderizar(<PortalCitas />)
     expect(await screen.findByText(/Tu plan está en pausa por cuotas vencidas/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ir a tus pagos' })).toHaveAttribute('href', '/portal/pagos')
@@ -647,7 +669,7 @@ describe('pagos', () => {
       { ...CUENTA.cuotas[0]!, id: 'q2', periodo: '2026-10', dias_mora: 36 },
     ]
     server.use(
-      http.get(`${API}/portal/plan`, () => HttpResponse.json({ ...PLAN, estado: 'congelada', motivo_sin_agendar: 'Tu plan está en pausa por cuotas vencidas: al pagarlas, podrás agendar.' })),
+      http.get(`${API}/portal/plan`, () => HttpResponse.json({ ...PLAN, estado: 'congelada', motivo_sin_agendar: 'Tu plan está en pausa por cuotas vencidas: al pagarlas, la cobertura vuelve 24 horas hábiles después y podrás agendar.' })),
       http.get(`${API}/portal/estado-cuenta`, () =>
         HttpResponse.json({ ...CUENTA, saldo_pendiente: '150000.00', saldo_vencido: '150000.00', cuotas: vencidas }),
       ),

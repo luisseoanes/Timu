@@ -47,8 +47,13 @@ export interface PlanPortal {
   /** Por qué no puede agregar un peludo ahora; null si puede. El mismo texto con que la cotización lo
    * rechaza (R4-CIE-02). */
   motivo_sin_alta: string | null
-  /** Con cuotas vencidas, qué sigue disponible y qué no, en palabras; null con el plan al día. */
+  /** Con cuotas vencidas, qué sigue disponible y qué no, en palabras; null con el plan al día. Tras
+   * pagar, la hora en que vuelve la cobertura (24 horas hábiles, respuestas 48 y 59 de TIMU). */
   aviso_pausa: string | null
+  /** Por qué no puede hablar con un veterinario por el plan ahora (sin cobertura); null si puede. */
+  motivo_sin_orientacion: string | null
+  /** En la espera para reactivar, cuándo vuelve la cobertura (un instante); null si cubre o si sigue en pausa. */
+  cobertura_vuelve: string | null
   /** Lo que la familia puede agendar sola: en casa, preventivos y en la clínica. */
   tipos_agendables: { codigo: string; nombre: string; modalidad: string }[]
 }

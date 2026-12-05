@@ -8,6 +8,8 @@ const plan = (estado: string, mascotas = ['Luna', 'Michi'], motivo: string | nul
   motivo_sin_agendar: motivo,
   motivo_sin_alta: null,
   aviso_pausa: null,
+  motivo_sin_orientacion: null,
+  cobertura_vuelve: null,
   tipos_agendables: [],
   periodicidad: 'mensual',
   valor_periodo: '75000.00',
@@ -20,11 +22,13 @@ const plan = (estado: string, mascotas = ['Luna', 'Michi'], motivo: string | nul
 describe('el plan dicho a la familia', () => {
   it('dice por qué está como está y qué hacer', () => {
     expect(frase(plan('activa'), 0)).toBe('Tu plan está al día. Se renueva el 1 de enero de 2027.')
-    expect(frase(plan('congelada'), 3)).toBe('Tus 3 cuotas vencidas pausaron el plan. Al pagar, Luna y Michi recuperan sus beneficios.')
-    expect(frase(plan('congelada', ['Luna']), 1)).toBe('Tu cuota vencida pausó el plan. Al pagar, Luna recupera sus beneficios.')
+    expect(frase(plan('congelada'), 3)).toBe('Tus 3 cuotas vencidas pausaron el plan. Al pagar, la cobertura de Luna y Michi vuelve 24 horas hábiles después.')
+    expect(frase(plan('congelada', ['Luna']), 1)).toBe('Tu cuota vencida pausó el plan. Al pagar, la cobertura de Luna vuelve 24 horas hábiles después.')
+    // En la espera para reactivar ya salió de la pausa; la hora la dice el aviso del backend.
+    expect(frase({ ...plan('activa'), cobertura_vuelve: '2026-12-14T20:00:00Z' }, 0)).toBe('Tu plan salió de la pausa.')
     expect(frase(plan('congelada'), 0)).toMatch(/en pausa/)
     // Sin la línea no se sabe cuántas: no inventa un número ni dice que no hay ninguna.
-    expect(frase(plan('congelada'), null)).toBe('Tus cuotas vencidas pausaron el plan. Al pagar, Luna y Michi recuperan sus beneficios.')
+    expect(frase(plan('congelada'), null)).toBe('Tus cuotas vencidas pausaron el plan. Al pagar, la cobertura de Luna y Michi vuelve 24 horas hábiles después.')
     // Respuesta 47 de TIMU: en los días de gracia conserva todos los servicios del plan.
     expect(frase(plan('en_mora'), 2)).toBe('Tienes cuotas vencidas. Mientras tanto sigues con todos los servicios del plan; págalas para que no se pause.')
     expect(frase(plan('cancelada'), 0)).toMatch(/cancelado/)
@@ -72,7 +76,7 @@ describe('el plan dicho a la familia', () => {
   })
 
   it('junto al saldo dice qué cambia al pagar', () => {
-    expect(alPagar(plan('congelada'))).toMatch(/sale de la pausa/)
+    expect(alPagar(plan('congelada'))).toMatch(/sale de la pausa y la cobertura vuelve 24 horas hábiles después/)
     expect(alPagar(plan('en_mora'))).toMatch(/no se pausa/)
     expect(alPagar(plan('activa'))).toBeNull()
   })

@@ -36,6 +36,8 @@ export function PortalInicio() {
   const hoy = hoyISO()
   const estaciones = linea.data?.estaciones ?? []
   const sinAgendar = motivoSinAgendar(plan.data)
+  // Sin cobertura no hay orientación virtual (unidad 64a): no se ofrece lo que el backend rechaza.
+  const sinOrientacion = plan.data?.motivo_sin_orientacion ?? null
   const orden = (familia.data?.mascotas ?? []).map((m) => m.id)
   const sinActivar = afiliacionSinActivar(familia.data)
 
@@ -67,16 +69,20 @@ export function PortalInicio() {
               </>
             )}
           </Consulta>
-          <div className="acciones">
-            {sinAgendar === null && (
-              <button className="btn btn-secundario" type="button" onClick={() => setAgendando(true)}>
-                <Icono nombre="calendario" size={18} /> Agendar una cita
-              </button>
-            )}
-            <button className="btn btn-secundario" type="button" onClick={() => setOrientacion(true)}>
-              <Icono nombre="mensaje" size={18} /> Hablar con un veterinario
-            </button>
-          </div>
+          {(sinAgendar === null || sinOrientacion === null) && (
+            <div className="acciones">
+              {sinAgendar === null && (
+                <button className="btn btn-secundario" type="button" onClick={() => setAgendando(true)}>
+                  <Icono nombre="calendario" size={18} /> Agendar una cita
+                </button>
+              )}
+              {sinOrientacion === null && (
+                <button className="btn btn-secundario" type="button" onClick={() => setOrientacion(true)}>
+                  <Icono nombre="mensaje" size={18} /> Hablar con un veterinario
+                </button>
+              )}
+            </div>
+          )}
         </section>
       )}
 

@@ -31,6 +31,7 @@ El portal no ofrece lo que el backend va a rechazar, y no lo deduce: se lo pregu
 | Qué | Lo dice | Lo usa el panel |
 | --- | --- | --- |
 | Si la familia puede agendar, y por qué no | `motivo_sin_agendar` de `GET /portal/plan`, con las causas del contrato de `servicios.elegibilidad` (plan vencido, en pausa, cuotas vencidas) | `motivoSinAgendar` en `plan.ts` |
+| Si puede hablar con un veterinario, y por qué no | `motivo_sin_orientacion` de `GET /portal/plan`: sin cobertura (en pausa, o en las 24 horas hábiles después de pagar) no hay orientación virtual (unidad 64a) | el botón «Hablar con un veterinario» de `InicioPortal.tsx` |
 | Qué puede agendar sola | `tipos_agendables` de `GET /portal/plan` (`MODALIDADES_AUTOGESTION`: en casa, preventivos y en la clínica) | `AgendarModal` en `Agenda.tsx` |
 | Si una cita se cambia o se cancela, y por qué no | `puede_cambiar`, `puede_cancelar` y `sin_cambios` de cada cita (`portal.service.que_puede`: estado, ruta y `PORTAL_ANTELACION_HORAS`), lo mismo que comprueban `reprogramar` y `cancelar` | `puedeCambiar` y `puedeCancelar` en `citas.ts`, y la nota de la cita |
 

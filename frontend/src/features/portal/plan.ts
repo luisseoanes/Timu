@@ -27,16 +27,19 @@ export function frase(p: PlanPortal | null, cuotasVencidas: number | null): stri
   const cuotas = cuotasVencidas === 1 ? 'Tu cuota vencida' : `Tus ${cuotasVencidas} cuotas vencidas`
   switch (p.estado) {
     case 'activa':
+      // En la espera para reactivar ya salió de la pausa, pero aún no cubre: la hora la dice el aviso.
+      if (p.cobertura_vuelve) return 'Tu plan salió de la pausa.'
       return `Tu plan está al día. Se renueva el ${fechaDicha(p.fecha_renovacion)}.`
     case 'en_mora':
       // Respuesta 47 de TIMU: en los días de gracia la familia conserva todo el plan.
       return 'Tienes cuotas vencidas. Mientras tanto sigues con todos los servicios del plan; págalas para que no se pause.'
     case 'congelada':
+      // Respuestas 48 y 59 de TIMU: la cobertura no vuelve al pagar, sino 24 horas hábiles después.
       if (cuotasVencidas === null) {
-        return `Tus cuotas vencidas pausaron el plan. Al pagar, ${peludos(p)} ${p.mascotas.length === 1 ? 'recupera sus' : 'recuperan sus'} beneficios.`
+        return `Tus cuotas vencidas pausaron el plan. Al pagar, la cobertura de ${peludos(p)} vuelve 24 horas hábiles después.`
       }
       return cuotasVencidas > 0
-        ? `${cuotas} ${cuotasVencidas === 1 ? 'pausó' : 'pausaron'} el plan. Al pagar, ${peludos(p)} ${p.mascotas.length === 1 ? 'recupera sus' : 'recuperan sus'} beneficios.`
+        ? `${cuotas} ${cuotasVencidas === 1 ? 'pausó' : 'pausaron'} el plan. Al pagar, la cobertura de ${peludos(p)} vuelve 24 horas hábiles después.`
         : 'Tu plan está en pausa. Escríbenos por WhatsApp para reactivarlo.'
     case 'cancelada':
       return 'Tu plan está cancelado. Escríbenos por WhatsApp si quieres volver.'
@@ -101,7 +104,7 @@ export function finDeLinea(p: PlanPortal | null | undefined, peludo?: string): s
 
 /** Junto al saldo: qué cambia al pagar lo vencido. */
 export function alPagar(p: PlanPortal | null | undefined): string | null {
-  if (p?.estado === 'congelada') return 'Al pagar lo vencido, tu plan sale de la pausa y puedes volver a agendar.'
+  if (p?.estado === 'congelada') return 'Al pagar lo vencido, tu plan sale de la pausa y la cobertura vuelve 24 horas hábiles después.'
   if (p?.estado === 'en_mora') return 'Al pagar lo vencido, tu plan no se pausa.'
   return null
 }

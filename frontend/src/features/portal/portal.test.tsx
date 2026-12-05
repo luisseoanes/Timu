@@ -42,6 +42,8 @@ const plan = (estado: string) => ({
   motivo_sin_agendar: MOTIVOS[estado] ?? null,
   motivo_sin_alta: null,
   aviso_pausa: null,
+  motivo_sin_orientacion: null as string | null,
+  cobertura_vuelve: null as string | null,
   tipos_agendables: [
     { codigo: 'consulta_domiciliaria', nombre: 'Consulta domiciliaria', modalidad: 'domiciliario' },
     { codigo: 'vacunacion', nombre: 'Vacunación', modalidad: 'preventivo' },
@@ -92,7 +94,7 @@ describe('Portal de la familia', () => {
     const user = userEvent.setup()
     renderizar(<PortalInicio />)
     expect(await screen.findByRole('heading', { name: 'Hola, Ana' })).toBeInTheDocument()
-    expect(await screen.findByText(/Tus 3 cuotas vencidas pausaron el plan\. Al pagar, Luna y Max recuperan/)).toBeInTheDocument()
+    expect(await screen.findByText(/Tus 3 cuotas vencidas pausaron el plan\. Al pagar, la cobertura de Luna y Max vuelve 24 horas hábiles después/)).toBeInTheDocument()
     const lista = await screen.findByRole('list', { name: /tu línea/i })
     await within(lista).findByRole('button', { name: /^Pagar \$\s225\.000$/ })
     expect(within(lista).getAllByRole('heading')[0]).toHaveTextContent(/^3 cuotas vencidas · \$\s225\.000$/)
