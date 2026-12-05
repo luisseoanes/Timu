@@ -224,9 +224,15 @@ function Conversacion({
   const conversacion = useConversacion(mensaje?.destino ?? null)
   const { usuario } = useAuth()
   const lista = useRef<HTMLOListElement>(null)
-  // Al abrirla, el mensaje desde el que se abrió queda a la vista.
+  // Al abrirla, el mensaje desde el que se abrió queda a la vista, centrado en la lista. Se desplaza
+  // solo la lista: `scrollIntoView` movía también la ventana, y con el último mensaje sacaba de la
+  // vista el título y dejaba un hueco debajo (visto en las capturas del 2026-12-05).
   useEffect(() => {
-    lista.current?.querySelector('[data-destacado]')?.scrollIntoView?.({ block: 'center' })
+    const ol = lista.current
+    const destacado = ol?.querySelector<HTMLElement>('[data-destacado]')
+    if (!ol || !destacado) return
+    const desde = destacado.getBoundingClientRect().top - ol.getBoundingClientRect().top
+    ol.scrollTop += desde - (ol.clientHeight - destacado.offsetHeight) / 2
   }, [conversacion.data])
   if (!mensaje) return null
   return (

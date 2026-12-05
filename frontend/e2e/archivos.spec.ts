@@ -88,9 +88,10 @@ test('la foto de un mensaje se ve en miniatura en la ficha de la familia', oblig
   await expect(page.getByText('Mira cómo tiene la pata')).toBeVisible()
 })
 
-// Los fallos que enseñaron las capturas del 2026-12-05 contra el stack: el audio, aplastado en una
-// burbuja que se ajusta a su contenido; la foto, que al cargar empujaba la conversación; y, a 390, la
-// foto al lado de su texto en la tabla apilada de la familia.
+// Los cuatro fallos que enseñaron las capturas del 2026-12-05 contra el stack: el audio, aplastado
+// en una burbuja que se ajusta a su contenido; la foto, que al cargar empujaba la conversación; el
+// título de la conversación, que `scrollIntoView` sacaba de la vista al desplazar también la ventana;
+// y, a 390, la foto al lado de su texto en la tabla apilada de la familia.
 
 const TEXTO = (n: number, direccion: string) => ({
   ...MENSAJE,
@@ -125,7 +126,7 @@ async function conSesion(page: import('@playwright/test').Page, rol: string, men
   await page.route('**/almacenamiento-de-prueba/audio.ogg', (r) => r.fulfill({ status: 404, body: '' }))
 }
 
-test('la conversación de la traza abre con la foto entera y el audio con su ancho', obligacion('6.19-08', 'los archivos de la conversación'), async ({ page }) => {
+test('la conversación de la traza abre con su título a la vista, la foto entera y el audio con su ancho', obligacion('6.19-08', 'los archivos de la conversación'), async ({ page }) => {
   await conSesion(page, 'comercial', CONVERSACION)
   await page.goto('/panel/mensajes')
   await page.getByRole('button', { name: /Mira cómo tiene la pata/ }).click()
@@ -137,6 +138,7 @@ test('la conversación de la traza abre con la foto entera y el audio con su anc
   const caja = (await foto.boundingBox())!
   expect(caja.y).toBeGreaterThanOrEqual(lista.y)
   expect(caja.y + caja.height).toBeLessThanOrEqual(lista.y + lista.height + 1)
+  await expect(dialogo.getByRole('heading', { name: /Conversación con/ })).toBeInViewport()
   const audio = (await dialogo.locator('audio').boundingBox())!
   expect(audio.width).toBeGreaterThanOrEqual(240)
 })
