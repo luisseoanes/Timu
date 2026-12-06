@@ -284,7 +284,7 @@ class DatosPeludo:
 # que depende de una plantilla aprobada en Meta, ni nombra el area (pedido por el usuario el
 # 2026-12-05: «nuestro equipo»).
 POR_APROBAR = (
-    "Recibimos tu pago y tus datos. Nuestro equipo revisa tu afiliación y, al aprobarla, queda "
+    "Recibimos tu pago y tus datos. Nuestro equipo revisa tu afiliación y, si la aprueba, queda "
     "activa en tu portal."
 )
 

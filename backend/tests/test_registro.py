@@ -868,3 +868,9 @@ async def test_solo_el_sistema_borra_los_registros_abandonados(db):
     await db.run_sync(fijar_contexto, ContextoDb(rol="admin"))
     with pytest.raises(Exception, match="Solo el sistema"):
         await db.execute(text("SELECT anonimizar_registros_abandonados(now())"))
+
+
+@pytest.mark.obligacion("6.12-01", parte="la aprobación de Comercial antes de activar")
+def test_el_mensaje_por_aprobar_no_da_por_hecha_la_aprobacion():
+    """Comercial puede rechazarla (unidad 66): «si la aprueba», no «al aprobarla»."""
+    assert "si la aprueba, queda activa en tu portal" in registro.POR_APROBAR

@@ -118,7 +118,8 @@ describe('inicio del portal', () => {
     )
     renderizar(<PortalInicio />)
     expect(await screen.findByRole('heading', { name: 'Tu afiliación está en revisión' })).toBeInTheDocument()
-    expect(screen.getByText(/Nuestro equipo revisa tu afiliación/)).toBeInTheDocument()
+    // No da por hecha la aprobación: puede rechazarse (revisor, 2026-12-05).
+    expect(screen.getByText(/Nuestro equipo revisa tu afiliación y, si la aprueba, queda activa/)).toBeInTheDocument()
     expect(screen.queryByText(/Comercial/)).not.toBeInTheDocument()
     expect(screen.queryByText('No pudimos cargar tu plan.')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /hablar con un veterinario/i })).not.toBeInTheDocument()

@@ -15,6 +15,6 @@ export function afiliacionSinActivar(f: FamiliaRead | undefined): SinActivar | n
   if (!f?.por_aprobar_desde) return null
   return {
     titulo: 'Tu afiliación está en revisión',
-    texto: 'Recibimos tu pago y tus datos. Nuestro equipo revisa tu afiliación y, al aprobarla, queda activa aquí.',
+    texto: 'Recibimos tu pago y tus datos. Nuestro equipo revisa tu afiliación y, si la aprueba, queda activa aquí.',
   }
 }

@@ -189,8 +189,8 @@ export function EstadoRegistro({
     return (
       <>
         <p className="aviso-ok" role="status">
-          <Icono nombre="check" size={16} /> Recibimos tu pago y tus datos. Nuestro equipo revisa tu afiliación y, al
-          aprobarla, queda activa en tu portal.
+          <Icono nombre="check" size={16} /> Recibimos tu pago y tus datos. Nuestro equipo revisa tu afiliación y, si la
+          aprueba, queda activa en tu portal.
         </p>
         <Link to="/login" className="btn btn-primario btn-bloque btn-grande">
           Ir a tu portal

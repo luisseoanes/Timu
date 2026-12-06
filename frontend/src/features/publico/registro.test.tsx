@@ -421,7 +421,7 @@ describe('Regreso de la pasarela', () => {
     abrir()
     expect(await screen.findByRole('heading', { level: 1, name: 'Tu afiliación está en revisión' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Recibimos tu pago y tus datos. Nuestro equipo revisa tu afiliación y, al aprobarla, queda activa en tu portal.',
+      'Recibimos tu pago y tus datos. Nuestro equipo revisa tu afiliación y, si la aprueba, queda activa en tu portal.',
     )
     expect(screen.queryByText(/te escribe pronto/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ir a tu portal' })).toHaveAttribute('href', '/login')
