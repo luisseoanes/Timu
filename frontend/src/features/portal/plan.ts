@@ -1,4 +1,5 @@
 import type { Tono } from '@/lib/estados'
+import { diaISO, fechaCompacta } from '@/lib/formato'
 import type { ColorPlan } from '@/types'
 
 import type { BeneficioPortal, PlanPortal } from './api'
@@ -74,7 +75,10 @@ const ESTADOS: Record<string, { label: string; tono: Tono }> = {
   congelada: { label: 'En pausa', tono: 'alerta' },
   cancelada: { label: 'Cancelado', tono: 'peligro' },
 }
-export function estadoDelPlan(estado: string): { label: string; tono: Tono } {
+/** `coberturaVuelve`: en la espera de 24 horas hábiles tras pagar (respuestas 48 y 59 de TIMU) el
+ * contrato ya está activo pero aún no cubre; la insignia dice cuándo vuelve, no «Activo». */
+export function estadoDelPlan(estado: string, coberturaVuelve?: string | null): { label: string; tono: Tono } {
+  if (estado === 'activa' && coberturaVuelve) return { label: `Vuelve el ${fechaCompacta(diaISO(coberturaVuelve))}`, tono: 'info' }
   return ESTADOS[estado] ?? { label: 'En proceso', tono: 'info' }
 }
 

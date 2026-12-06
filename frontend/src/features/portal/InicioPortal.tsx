@@ -59,7 +59,7 @@ export function PortalInicio() {
               <>
                 <div className="portal-plan-nombre">
                   {p && <MarcasPlan plan={p} />}
-                  {p && <Insignia tono={estadoDelPlan(p.estado).tono}>{estadoDelPlan(p.estado).label}</Insignia>}
+                  {p && <Insignia tono={estadoDelPlan(p.estado, p.cobertura_vuelve).tono}>{estadoDelPlan(p.estado, p.cobertura_vuelve).label}</Insignia>}
                 </div>
                 <p className="portal-plan-frase">
                   <ConWhatsApp texto={frase(p, linea.data ? vencidas(estaciones, 'cuota') : null)} />

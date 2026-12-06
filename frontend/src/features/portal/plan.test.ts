@@ -53,6 +53,10 @@ describe('el plan dicho a la familia', () => {
 
   it('para la familia el plan congelado está «en pausa», la misma palabra que la frase, y avisa', () => {
     expect(estadoDelPlan('congelada')).toEqual({ label: 'En pausa', tono: 'alerta' })
+    // En la espera de 24 horas hábiles tras pagar ya no está en pausa, pero aún no cubre: dice cuándo vuelve.
+    const anio = new Date().getFullYear()
+    expect(estadoDelPlan('activa', `${anio}-12-08T05:00:00Z`)).toEqual({ label: 'Vuelve el 8 dic', tono: 'info' })
+    expect(estadoDelPlan('activa', null)).toEqual({ label: 'Activo', tono: 'ok' })
     expect(estadoDelPlan('activa').tono).toBe('ok')
     expect(estadoDelPlan('otro')).toEqual({ label: 'En proceso', tono: 'info' })
   })

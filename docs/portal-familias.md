@@ -59,7 +59,9 @@ Las palabras para la familia no son las del equipo. Viven en el portal, no en `l
 (que comparte el panel):
 
 - **El plan**: `estadoDelPlan` y `frase` en `plan.ts`. «Congelada» es «En pausa», con tono de
-  aviso y una frase que dice por qué y qué hacer.
+  aviso y una frase que dice por qué y qué hacer. En la espera de 24 horas hábiles tras pagar el
+  contrato ya está activo, pero la insignia no dice «Activo» sino cuándo vuelve la cobertura
+  («Vuelve el 8 dic», de `cobertura_vuelve`), y el aviso da la hora.
 - **Las citas**: `estadoDeCita` en `citas.ts` («Programada», «Por autorizar», «En camino»…).
   Una visita en camino o en atención es de ahora, aunque su hora ya haya pasado.
 - **Las cuotas**: `nombreCuota` en `pagos.ts`, por su mes. La `descripcion` del backend es

@@ -144,6 +144,8 @@ describe('inicio del portal', () => {
     renderizar(<PortalInicio />)
     expect(await screen.findByText(/la cobertura de tu plan vuelve el lunes 14 de diciembre a las 3:00 p\. m\./)).toBeInTheDocument()
     expect(screen.getByText('Tu plan salió de la pausa.')).toBeInTheDocument()
+    expect(screen.getByText(/^Vuelve el 14 dic/)).toBeInTheDocument()
+    expect(screen.queryByText('Activo')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /hablar con un veterinario/i })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /agendar una cita/i })).toBeInTheDocument()
   })
