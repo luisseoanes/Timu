@@ -181,5 +181,8 @@ test('la vuelta de una afiliación rechazada deja escribir por WhatsApp con el p
   const whatsapp = page.getByRole('link', { name: /escríbenos por WhatsApp/ })
   await expect(whatsapp).toBeVisible()
   expect((await whatsapp.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  // La noticia de la página tiene peso de mensaje, no de nota al pie (revisor, 2026-12-05).
+  const mensaje = page.getByText('Nuestro equipo revisó tu afiliación y no la aprobó.')
+  expect(await mensaje.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16)
   await medir(page)
 })

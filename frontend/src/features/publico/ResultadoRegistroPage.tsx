@@ -178,7 +178,7 @@ export function EstadoRegistro({
   if (registro.estado === 'rechazada') {
     return (
       <>
-        <p className="registro-nota" role="status">
+        <p className="registro-mensaje" role="status">
           Nuestro equipo revisó tu afiliación y no la aprobó.
         </p>
         <Contacto texto="Si tienes dudas, escríbenos por WhatsApp" />
