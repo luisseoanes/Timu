@@ -143,6 +143,12 @@ export interface ModoCambiado {
   visitas_en_casa_agendadas: number
 }
 
+export interface AtencionEnCasa {
+  ciudad: string
+  modo_atencion: ModoAtencion
+  texto: string
+}
+
 export interface EspecieRead {
   codigo: string
   nombre: string

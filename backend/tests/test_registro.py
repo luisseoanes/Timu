@@ -119,6 +119,21 @@ async def test_la_ciudad_y_los_planes_salen_del_catalogo(client: AsyncClient, ti
     assert (anual["valor_periodo"], anual["descuento"]) == ("378000.00", True)
 
 
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_la_web_publica_sabe_donde_no_se_va_a_domicilio(client: AsyncClient):
+    """Respuesta 63 de TIMU (unidad 70): el registro, la portada y la pagina del plan lo dicen de
+    frente al elegir la ciudad. Solo los municipios que no son a domicilio, con el texto que lee
+    la familia; sin sesion."""
+    atencion = (await client.get(f"{API}/atencion-en-casa")).json()
+    assert {a["ciudad"]: a["modo_atencion"] for a in atencion} == {
+        "Barbosa": "sin_domicilio",
+        "Copacabana": "zona_centrica",
+        "Girardota": "sin_domicilio",
+    }
+    girardota = next(a for a in atencion if a["ciudad"] == "Girardota")
+    assert girardota["texto"].startswith("En Girardota no tenemos atención a domicilio")
+
+
 async def test_el_modelo_del_contrato_se_lee_antes_de_pagar_sin_guardar_nada(
     client: AsyncClient, db, timu
 ):

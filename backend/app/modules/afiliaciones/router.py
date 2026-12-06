@@ -16,7 +16,7 @@ from app.api.deps import (
     requiere,
 )
 from app.core.database import ContextoDb, fijar_contexto
-from app.core.enums import ColorPlan, EstadoPago, Periodicidad, Rol
+from app.core.enums import ColorPlan, EstadoPago, ModoAtencion, Periodicidad, Rol
 from app.core.errores import ReglaNegocio
 from app.core.validaciones import DocumentoCO, TelefonoCO, TipoDocumento
 from app.modules.afiliaciones import ciclo, linea, registro, service
@@ -396,6 +396,24 @@ class ResultadoRegistro(BaseModel):
 async def ciudades_con_cobertura(db: DbSession) -> list[str]:
     """Las otras ciudades ven el aviso de que aun no hay cobertura."""
     return await db.run_sync(registro.ciudades_con_cobertura)
+
+
+class AtencionEnCasa(BaseModel):
+    """6.5 Un municipio donde no se va a domicilio, o solo a la zona centrica (unidad 70)."""
+
+    ciudad: str
+    modo_atencion: ModoAtencion
+    texto: str
+
+
+@router.get(
+    "/registro/atencion-en-casa", response_model=list[AtencionEnCasa], dependencies=[PUBLICO]
+)
+async def atencion_en_casa(db: DbSession) -> list[AtencionEnCasa]:
+    """Respuesta 63 de TIMU: el registro, la portada y la pagina del plan lo dicen de frente al
+    elegir la ciudad. Los demas municipios activos son a domicilio."""
+    filas = await db.run_sync(catalogos.donde_no_se_va_a_domicilio)
+    return [AtencionEnCasa(ciudad=c, modo_atencion=m, texto=t) for c, m, t in filas]
 
 
 class ContactoPublico(BaseModel):

@@ -40,6 +40,7 @@ ESQUEMAS = [
     "EstadoEnlace",
     "CiudadRead",
     "ModoCambiado",
+    "AtencionEnCasa",
     "EspecieRead",
     "CampoOpcional",
     "PasoTipoRead",

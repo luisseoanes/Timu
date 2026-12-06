@@ -88,6 +88,21 @@ def atencion_en_casa(ciudad: str, modo: ModoAtencion) -> str | None:
     return None
 
 
+def donde_no_se_va_a_domicilio(db: Session) -> list[tuple[str, ModoAtencion, str]]:
+    """Las ciudades activas que no son a domicilio, con su modo y el texto para la familia: la web
+    publica lo dice al elegir la ciudad (unidad 70)."""
+    ciudades = db.scalars(
+        select(Ciudad)
+        .where(Ciudad.activa.is_(True), Ciudad.modo_atencion != ModoAtencion.A_DOMICILIO)
+        .order_by(Ciudad.nombre)
+    )
+    return [
+        (c.nombre, c.modo_atencion, texto)
+        for c in ciudades
+        if (texto := atencion_en_casa(c.nombre, c.modo_atencion))
+    ]
+
+
 def cargar(db: Session) -> dict[str, dict[str, int]]:
     return {m.__tablename__: _upsert(db, m, filas) for m, filas in CATALOGOS}
 

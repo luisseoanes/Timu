@@ -56,6 +56,7 @@ PUBLICAS_ESPERADAS = {
     # 6.1 Registro en linea: catalogo y cotizacion publicos; el formulario posterior al
     # pago se autoriza con el token del registro.
     "GET /api/v1/afiliaciones/registro/ciudades",
+    "GET /api/v1/afiliaciones/registro/atencion-en-casa",
     "GET /api/v1/afiliaciones/registro/planes",
     "POST /api/v1/afiliaciones/registro/cotizacion",
     "POST /api/v1/afiliaciones/registro",
