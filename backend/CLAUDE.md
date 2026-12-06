@@ -73,6 +73,9 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   `_CAMPOS`, `_VALORES` o `_NOMBRES_EVENTOS` de `motor.py` (lo exige `test_reglas.py`).
 - **Cambiar una regla de `reglas/datos.py` no cambia las ya sembradas** (`sembrar` solo crea las que
   faltan): donde ya existen hace falta una migración de datos que no pise lo que editó Administración.
+- **Cambiar las variables de una plantilla que envía el código** rompe el envío donde ya está sembrada
+  (`encolar_plantilla` exige el mismo número): una migración cambia solo las que conservan el texto de
+  `datos_demo` (patrón de la 0074) y deja las que editó Administración.
 - **Las cadenas que la API devuelve para mostrarse llevan tildes**; los docstrings y comentarios, no.
   Los mensajes de error aún no las llevan (deuda, no norma).
 - **Un tercero con efectos (cobrar, enviar) se llama fuera de la transacción del lote**
@@ -209,8 +212,11 @@ prueba que mira un perfil concreto entra con el suyo (`login`), y una ruta solo 
 servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, en
 [pruebas](../docs/backend/pruebas.md); las que más se tropiezan:
 
-- **Nunca dos `pytest` a la vez contra `db-test`**, tampoco el de un subagente (un revisor): el fixture
-  `esquema` recrea el esquema al arrancar y la otra suite deja de valer.
+- **Nunca dos `pytest` a la vez contra `db-test`**, tampoco el de un subagente (un revisor) ni uno
+  suelto con `-k` mientras otra suite corre en segundo plano (`pgrep -af bin/pytest` antes): el
+  fixture `esquema` recrea el esquema al arrancar y la otra suite deja de valer.
+- Una suite que cruza la medianoche falla en `test_dashboard` y `test_preventivos` (fijan «hoy» al
+  empezar): se repiten solas antes de investigar, y la suite se relanza entera.
 - Para ver que una prueba de RLS falla sin el arreglo, quita la matriz **y** la migración: la base de
   pruebas se crea con las migraciones, y con la migración puesta la prueba sigue pasando.
 - Dentro de una prueba todo comparte `created_at`: se comparan conjuntos, no órdenes por fecha.
