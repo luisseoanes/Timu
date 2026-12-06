@@ -1,0 +1,125 @@
+"""6.5 La atencion segun el municipio (unidad 70, respuesta 63 de TIMU, oficial desde el
+2026-12-05): donde no hay domicilio no se agenda en casa, y en la zona centrica se avisa."""
+
+from datetime import date, datetime, time, timedelta
+
+import pytest
+from httpx import AsyncClient
+
+from app.core.tiempo import hoy
+from app.modules.servicios.models import Franja
+from tests import fabricas
+
+DIA = hoy() + timedelta(days=7)
+API = "/api/v1/servicios"
+
+
+def _hora(h: int, dia: date = DIA) -> str:
+    return datetime.combine(dia, time(h)).isoformat()
+
+
+async def _familia_en(db, ciudad: str, telefono: str):
+    """Afiliada en `ciudad`, con agenda a domicilio, preventiva y en la clinica ese dia: la
+    franja existe, asi que lo unico que puede impedir agendar es el modo del municipio."""
+    for modalidad in ("domiciliario", "preventivo", "clinico"):
+        db.add(
+            Franja(
+                ciudad=ciudad,
+                modalidad=modalidad,
+                dia_semana=DIA.weekday(),
+                hora_inicio=time(8),
+                hora_fin=time(12),
+                capacidad=3,
+            )
+        )
+    familia, _ = await fabricas.afiliada(db, hoy(), ciudad=ciudad, telefono=telefono)
+    await db.commit()
+    return str(familia.id), str(familia.mascotas[0].id)
+
+
+async def _elegibilidad(client, headers, familia: str, tipo: str) -> dict:
+    resp = await client.get(
+        f"{API}/elegibilidad",
+        params={"familia_id": familia, "tipo_codigo": tipo, "para": _hora(9)},
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_sin_domicilio_no_se_agenda_en_casa_aunque_haya_agenda(
+    client: AsyncClient, db, headers
+):
+    """Girardota: con una franja a domicilio creada, hoy se agendaba. Ni la consulta domiciliaria
+    ni los preventivos, que tambien van a casa; el motivo dice que es por reembolso."""
+    familia, mascota = await _familia_en(db, "Girardota", "+573001000101")
+    for tipo in ("consulta_domiciliaria", "vacunacion"):
+        respuesta = await _elegibilidad(client, headers, familia, tipo)
+        assert respuesta["elegible"] is False
+        assert any(
+            "En Girardota no hay atención a domicilio" in m and "reembolso" in m
+            for m in respuesta["motivos"]
+        ), respuesta
+    resp = await client.post(
+        API,
+        json={
+            "familia_id": familia,
+            "mascota_id": mascota,
+            "tipo_codigo": "consulta_domiciliaria",
+            "inicio": _hora(9),
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 422
+    assert "no hay atención a domicilio" in resp.json()["detail"]
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_sin_domicilio_se_agenda_lo_que_no_va_a_casa(client: AsyncClient, db, headers):
+    familia, mascota = await _familia_en(db, "Barbosa", "+573001000102")
+    respuesta = await _elegibilidad(client, headers, familia, "consulta_clinica")
+    assert respuesta == {"elegible": True, "motivos": [], "avisos": []}
+    resp = await client.post(
+        API,
+        json={
+            "familia_id": familia,
+            "mascota_id": mascota,
+            "tipo_codigo": "consulta_clinica",
+            "inicio": _hora(9),
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 201, resp.text
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_en_la_zona_centrica_se_agenda_con_un_aviso(client: AsyncClient, db, headers):
+    """Copacabana: qué es la zona céntrica lo juzga quien agenda (decidido el 2026-12-05), así
+    que no bloquea: avisa, en casa sí y en la clínica no."""
+    familia, mascota = await _familia_en(db, "Copacabana", "+573001000103")
+    respuesta = await _elegibilidad(client, headers, familia, "consulta_domiciliaria")
+    assert respuesta["elegible"] is True and respuesta["motivos"] == []
+    assert respuesta["avisos"] == [
+        "En Copacabana se va a domicilio solo en la zona céntrica y con cita programada: "
+        "confirma que la dirección está allí."
+    ]
+    clinica = await _elegibilidad(client, headers, familia, "consulta_clinica")
+    assert clinica["avisos"] == []
+    resp = await client.post(
+        API,
+        json={
+            "familia_id": familia,
+            "mascota_id": mascota,
+            "tipo_codigo": "consulta_domiciliaria",
+            "inicio": _hora(9),
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 201, resp.text
+
+
+async def test_a_domicilio_ni_bloquea_ni_avisa(client: AsyncClient, db, headers):
+    familia, _ = await _familia_en(db, "Medellín", "+573001000104")
+    respuesta = await _elegibilidad(client, headers, familia, "consulta_domiciliaria")
+    assert respuesta == {"elegible": True, "motivos": [], "avisos": []}

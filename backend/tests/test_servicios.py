@@ -140,7 +140,11 @@ async def test_elegibilidad_explica_los_motivos(client: AsyncClient, db, headers
         params={"familia_id": str(sin_plan.id), "tipo_codigo": "consulta_domiciliaria"},
         headers=headers,
     )
-    assert resp.json() == {"elegible": False, "motivos": ["La familia no tiene un plan vigente"]}
+    assert resp.json() == {
+        "elegible": False,
+        "motivos": ["La familia no tiene un plan vigente"],
+        "avisos": [],
+    }
 
     agendar = await _agendar(client, headers, congelada)
     assert agendar.status_code == 422
@@ -175,7 +179,7 @@ async def test_en_la_espera_para_reactivar_se_agenda_despues_de_que_vuelve(
     assert consulta.json()["elegible"] is False
     params["para"] = _hora(10, 15)
     consulta = await client.get("/api/v1/servicios/elegibilidad", params=params, headers=headers)
-    assert consulta.json() == {"elegible": True, "motivos": []}
+    assert consulta.json() == {"elegible": True, "motivos": [], "avisos": []}
     despues = await _agendar(client, headers, en_espera, inicio=_hora(10, 15))
     assert despues.status_code == 201, despues.text
 

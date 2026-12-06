@@ -47,6 +47,10 @@ class TipoServicio(StrEnum):
     ALIADA = "aliada"
 
 
+# Lo que se atiende en la casa de la familia: va en ruta (6.7) y necesita domicilio (unidad 70).
+MODALIDADES_EN_CASA = (TipoServicio.DOMICILIARIO, TipoServicio.PREVENTIVO)
+
+
 class ModoAtencion(StrEnum):
     """6.5 Donde va TIMU a casa en cada municipio (respuesta 63, oficial desde el 2026-12-05). Lo
     edita Administracion; sin domicilio, lo que el plan da en casa se atiende por reembolso, que

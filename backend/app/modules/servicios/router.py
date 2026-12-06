@@ -143,6 +143,8 @@ class CupoRead(BaseModel):
 class ElegibilidadRead(BaseModel):
     elegible: bool
     motivos: list[str]
+    # No impiden agendar: quien agenda los lee antes de confirmar (la zona centrica, unidad 70).
+    avisos: list[str]
 
 
 class FranjaIn(BaseModel):

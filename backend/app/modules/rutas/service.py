@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.enums import EstadoServicio, Rol, TipoServicio
+from app.core.enums import MODALIDADES_EN_CASA, EstadoServicio, Rol
 from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.eventos import EventoDominio, declarar_evento
 from app.core.outbox import publicar
@@ -30,9 +30,6 @@ from app.modules.servicios.models import Servicio
 logger = structlog.get_logger(__name__)
 
 EVENTO_PLANIFICACION = declarar_evento("rutas.planificacion_solicitada")
-# Modalidades que se atienden en casa de la familia.
-MODALIDADES_EN_CASA = (TipoServicio.DOMICILIARIO, TipoServicio.PREVENTIVO)
-
 # Lo que la migracion 0028 puso como barrio a las familias anteriores al campo: no es un
 # barrio, y quien sale a campo no debe leerlo como tal.
 BARRIO_SIN_REGISTRAR = "Sin registrar"

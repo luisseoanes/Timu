@@ -550,6 +550,7 @@ export interface CupoRead {
 export interface ElegibilidadRead {
   elegible: boolean
   motivos: string[]
+  avisos: string[]
 }
 
 export interface EventoRead {

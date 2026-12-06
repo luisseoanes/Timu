@@ -1,7 +1,7 @@
 """6.5 / 6.6 / 6.10 Programacion de servicios, elegibilidad, estados y pendientes."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
@@ -10,13 +10,13 @@ import structlog
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.enums import EstadoServicio, TipoServicio
+from app.core.enums import MODALIDADES_EN_CASA, EstadoServicio, ModoAtencion, TipoServicio
 from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.tiempo import ZONA_NEGOCIO, ahora, con_zona, hoy, momento_en_palabras
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import Contrato
-from app.modules.catalogos.models import TipoServicioCatalogo
+from app.modules.catalogos.models import Ciudad, TipoServicioCatalogo
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias.models import Familia, Mascota
 from app.modules.planes import service as planes
@@ -77,6 +77,30 @@ def obtener(db: Session, servicio_id: UUID) -> Servicio:
 class Elegibilidad:
     elegible: bool
     motivos: list[str]
+    # Lo que quien agenda tiene que saber sin que impida agendar (la zona centrica, unidad 70).
+    avisos: list[str] = field(default_factory=list)
+
+
+def _segun_el_municipio(
+    db: Session, familia: Familia, tipo: TipoServicioCatalogo
+) -> tuple[str | None, str | None]:
+    """6.5 Respuesta 63 de TIMU (unidad 70): el motivo que impide ir a casa donde no hay
+    domicilio, o el aviso de la zona centrica. Lo que no va a casa no depende del municipio."""
+    if tipo.modalidad not in MODALIDADES_EN_CASA:
+        return None, None
+    modo = db.scalar(select(Ciudad.modo_atencion).where(Ciudad.nombre == familia.ciudad))
+    if modo == ModoAtencion.SIN_DOMICILIO:
+        return (
+            f"En {familia.ciudad} no hay atención a domicilio: lo que el plan da en casa se atiende"
+            " por reembolso, que Atención al Afiliado autoriza antes de ir a la veterinaria",
+            None,
+        )
+    if modo == ModoAtencion.ZONA_CENTRICA:
+        return None, (
+            f"En {familia.ciudad} se va a domicilio solo en la zona céntrica y con cita"
+            " programada: confirma que la dirección está allí."
+        )
+    return None, None
 
 
 def elegibilidad(
@@ -87,9 +111,10 @@ def elegibilidad(
     para: datetime | None = None,
 ) -> Elegibilidad:
     """Plan vigente, con cobertura (en mora, los dias de gracia, si; congelada o en la espera
-    para reactivar, no), mascota valida, beneficio con cupo y reglas adicionales
-    `servicio.elegibilidad`. Devuelve todos los motivos, no solo el primero, para que quien
-    agenda sepa que resolver.
+    para reactivar, no), mascota valida, beneficio con cupo, reglas adicionales
+    `servicio.elegibilidad` y, si va a casa, el modo del municipio (unidad 70). Devuelve todos
+    los motivos, no solo el primero, para que quien agenda sepa que resolver, y los avisos que
+    no impiden agendar.
 
     `para` es cuando seria el servicio: en la espera para reactivar se puede agendar para despues
     de que vuelva la cobertura (respuesta 48 de TIMU: lo que cae dentro, se reprograma). Sin
@@ -156,7 +181,10 @@ def elegibilidad(
     )
     for r in reglas.evaluar(db, contexto, plan_id=plan.id):
         motivos.append(r.accion["motivo"])
-    return Elegibilidad(not motivos, motivos)
+    sin_domicilio, aviso = _segun_el_municipio(db, familia, tipo)
+    if sin_domicilio:
+        motivos.append(sin_domicilio)
+    return Elegibilidad(not motivos, motivos, [aviso] if aviso else [])
 
 
 def _usos(db: Session, mascota_id: UUID, beneficio: Beneficio) -> int:
