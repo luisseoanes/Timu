@@ -116,6 +116,12 @@ Reglas que atraviesan todo el backend:
   `/encuesta/<token>` por `[oculto]` al responder (lo leía el equipo en Campañas y en la API). Un script
   que necesite uno, como `datos_demo` para activar la cuenta de Ana, lo lee de la base con
   `sesion_worker`, no de la API.
+- **Lo que se siembra una vez no cambia al cambiar el código.** `reglas.sembrar` solo crea las reglas que
+  faltan, y `datos_demo`, las plantillas: donde ya existen, cambiarlas exige una migración de datos que
+  toque solo lo que conserva el texto sembrado y deje lo que editó Administración (la 0066 con las
+  reglas de la mora, la 0074 con dos plantillas). Con las plantillas, además, `encolar_plantilla` exige
+  el mismo número de variables: añadir una (la fecha de `afiliacion_reactivada`) sin migrar las
+  sembradas deja el aviso sin salir.
 - **Las reglas se describen en palabras en `reglas/motor.py`** (`describir_condicion`,
   `describir_accion`, `campos`), y la API las da como `condicion_texto`, `accion_texto` y
   `campos_condicion`. Un campo, un estado o un evento nuevo lleva su nombre en `_CAMPOS`, `_VALORES` o

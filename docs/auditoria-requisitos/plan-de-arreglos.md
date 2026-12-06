@@ -83,7 +83,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 52 | Los días bloqueados y el pago manual de un registro | 6.5, 6.12 | 1 |
 | 53 | La Routes API y los topes de Maps en Administración | I-20 a I-22, P-01 a P-03 | 26 |
 | 54 | El mapa de las rutas | 6.7-10, I-26 | 53 |
-| 55 | El respaldo de la base y de los archivos en staging, para perder como máximo un día (respuesta 45) | 11-04, 11-05, 11-17 | — |
+| 55 | El respaldo de la base y de los archivos, para perder como máximo un día (respuesta 45). Decidido con el usuario el 2026-12-06: listo en código, desacoplado del proveedor (cualquier almacenamiento S3: Railway o Google Cloud); la base y los archivos una vez al día, con 30 días de retención y su restauración en el CI; y la constancia del último respaldo correcto en `/health` y el Inicio del administrador, para que la 56 solo vigile `/health` | 11-04, 11-05, 11-17 | — |
 | 56 | Las alertas de caída y Sentry en staging, para volver en 2 a 3 horas (respuesta 45) | 4-03 | — |
 | 57 | Producción preparada en Google Cloud (respuesta 42): lista de seguridad, reversa y traspaso | 11-08, 11-12 | — |
 | 58 | «Estado de la plataforma» para TIMU y su guarda | 3-08, 3-10, 4-10, 8-21, 11-01 a 11-03, 13-07, 13-09 | 1 |

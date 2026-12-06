@@ -41,7 +41,7 @@ del panel no reinicia la API.
 | `api` | `/backend` | `Dockerfile` | `uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*`, con `python -m scripts.inicializar` antes (*pre-deploy*) y healthcheck en `/health/live` | `/backend/**` |
 | `worker` | `/backend` | `Dockerfile` con `REQUIREMENTS=requirements-worker.txt` (OR-Tools) | `celery -A app.workers.celery_app.celery_app worker -B -l info --pool=solo` | `/backend/**` |
 | `web` | `/frontend` | `Dockerfile.despliegue`: `npm run build` y Caddy sirve `dist/` | el de la imagen (Caddy, en `PORT`); healthcheck en `/` | `/frontend/**` |
-| `Postgres` | — | `ghcr.io/railwayapp-templates/postgres-ssl:18`, con volumen | — | — |
+| `Postgres` | — | `ghcr.io/railwayapp-templates/postgres-ssl:18`, con volumen y copia diaria de Railway (desde el 2026-12-06) | — | — |
 | `Redis` | — | `redis:8.2`, con volumen | — | — |
 
 - **El panel se sirve compilado** (`frontend/Dockerfile.despliegue` y `frontend/Caddyfile`), no con el
@@ -53,6 +53,10 @@ del panel no reinicia la API.
 - **`beat` no tiene despliegue**: el programador va dentro del `worker` (`-B`, con un solo proceso).
   En staging alcanza; con más de una réplica del worker habría que volver a separarlo.
 - **Adjuntos** en el bucket de Railway del proyecto (`STORAGE_*`); `inicializar` comprueba que exista.
+- **Respaldos**: el volumen del `Postgres` tiene la copia diaria propia de Railway desde el 2026-12-06
+  (en el panel, *Backups* del servicio; se restaura desde allí, y esa restauración no se prueba en el
+  CI). El respaldo propio (`infra/respaldos`, base y archivos, con restauración probada) es la unidad 55
+  y aún no corre aquí; los adjuntos no tienen copia.
 - **WhatsApp por 360dialog** (unidad 63): staging arranca sin él, porque sus variables solo las exige
   producción. Para probarlo con el entorno de pruebas de 360dialog (una clave que se pide escribiendo
   `START` a su número, con un solo destinatario y 25 peticiones), en las variables de `api` y de

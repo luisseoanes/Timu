@@ -4,7 +4,9 @@
 > en PDF) **no se copian**: una restauración los deja enlazados y sin contenido si el bucket se perdió.
 > Se decidió respaldarlos (problema de diseño 15 de la
 > [auditoría](../../docs/auditoria-requisitos/problemas-de-diseno.md)); hasta entonces, el bucket se
-> protege aparte. Y hoy no corre en ningún entorno desplegado.
+> protege aparte. Y hoy no corre en ningún entorno desplegado: el Postgres de staging solo tiene la copia
+> diaria propia de Railway (desde el 2026-12-06), sin restauración probada. Las decisiones para
+> terminarlo (unidad 55) están en [lo que falta en el código](../../docs/pendiente-en-el-codigo.md).
 
 El servicio `respaldos` de `docker-compose.yml` corre `respaldar.sh` todos los días a las
 2:00 a.m. (hora de Colombia):
