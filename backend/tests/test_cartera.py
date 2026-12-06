@@ -233,6 +233,8 @@ async def test_la_cobertura_vuelve_24_horas_habiles_despues_de_pagar(db, monkeyp
     lunes = datetime(2026, 12, 14, 15, 1, tzinfo=ZONA_NEGOCIO)  # redondeado al minuto
     assert contrato.estado == "activa"
     assert periodo.hasta == lunes
+    # La ficha del panel lo dice: la familia ya figura activa.
+    assert familia.cobertura_vuelve == lunes
     espera = await db.run_sync(contratos.sin_cobertura, contrato, lunes - timedelta(seconds=1))
     assert espera == contratos.SinCobertura(lunes)
     assert await db.run_sync(contratos.sin_cobertura, contrato, lunes) is None
@@ -265,6 +267,28 @@ async def test_cancelar_una_congelada_cierra_su_periodo_sin_cobertura(db):
     periodo = await db.scalar(select(PeriodoSinCobertura))
     assert periodo.hasta is not None
     assert await db.run_sync(contratos.periodo_sin_cobertura, familia.id) is None
+
+
+@pytest.mark.obligacion("6.2-06")
+async def test_la_ficha_dice_cuando_vuelve_la_cobertura(client, db, headers):
+    """En la espera la familia figura activa: la ficha del panel da cuando vuelve la cobertura."""
+    familia, _, _ = await _congelar(db)
+    await _pagar(db, familia)
+    familia_id, vuelve = familia.id, familia.cobertura_vuelve
+    await db.commit()
+    ficha = (await client.get(f"/api/v1/familias/{familia_id}", headers=headers)).json()
+    assert ficha["estado"] == "activa"
+    assert datetime.fromisoformat(ficha["cobertura_vuelve"]) == vuelve
+
+
+@pytest.mark.obligacion("6.2-06")
+async def test_cancelar_en_la_espera_borra_cuando_vuelve_la_cobertura(db):
+    """La ficha no dice que la cobertura vuelve a una familia cancelada."""
+    familia, contrato, _ = await _congelar(db)
+    await _pagar(db, familia)
+    assert familia.cobertura_vuelve is not None
+    await db.run_sync(service.cancelar, contrato, "Se muda de ciudad")
+    assert familia.cobertura_vuelve is None
 
 
 # --- 6.2 Avisos -------------------------------------------------------------------------

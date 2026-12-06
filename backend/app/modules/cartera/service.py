@@ -305,10 +305,15 @@ def reevaluar_estado(
     contrato.estado = nuevo
     db.flush()
     extra: list[str] = []
+    familia = db.get(Familia, contrato.familia_id)
+    assert familia is not None
     if nuevo == EstadoAfiliacion.CONGELADA:
         _abrir_periodo_sin_cobertura(db, contrato, dia)
+        familia.cobertura_vuelve = None
     elif anterior == EstadoAfiliacion.CONGELADA:
-        extra = [momento_en_palabras(_cerrar_periodo_sin_cobertura(db, contrato))]
+        vuelve = _cerrar_periodo_sin_cobertura(db, contrato)
+        familia.cobertura_vuelve = vuelve
+        extra = [momento_en_palabras(vuelve)]
     _sincronizar_familia(db, contrato)
     _publicar_estado(db, contrato, anterior)
     transicion = "reactivada" if anterior == EstadoAfiliacion.CONGELADA else nuevo.value
@@ -710,6 +715,7 @@ def cancelar(db: Session, contrato: Contrato, motivo: str) -> Contrato:
     familia = db.get(Familia, contrato.familia_id)
     assert familia is not None
     familias.cambiar_estado(db, familia, EstadoAfiliacion.CANCELADA, motivo)
+    familia.cobertura_vuelve = None
     # Lo que queda abierto ya vencio o vence hoy: se sigue cobrando, y su tarea con ello.
     queda_deuda = bool(cuotas_abiertas(db, contrato.id))
     tareas.cerrar_las_de_la_familia(

@@ -911,3 +911,68 @@ def test_0074_abre_el_periodo_de_los_congelados_y_pone_al_dia_las_plantillas_de_
         "afiliacion_reactivada": ["titular"],
         "afiliacion_congelada": ["titular"],
     }
+
+
+# --- 0076: la ficha sabe cuando vuelve la cobertura -----------------------------------------------
+
+
+@pytest.fixture
+def base_en_0075():
+    yield from _base_en("0075")
+
+
+def test_0076_da_a_la_familia_en_la_espera_cuando_vuelve_la_cobertura(base_en_0075):
+    """Solo la que esta en la espera (periodo cerrado en el futuro, contrato ya activo) toma la
+    fecha; la congelada (periodo abierto) y la que ya volvio (fecha pasada), no."""
+    cfg, engine = base_en_0075
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO ciudades (codigo, nombre, departamento, activa) VALUES"
+                " ('76001', 'Cali', 'Valle del Cauca', true)"
+            )
+        )
+        casos = {}
+        for i, (estado, hasta) in enumerate(
+            [
+                ("activa", "now() + interval '1 day'"),
+                ("congelada", "NULL"),
+                ("activa", "now() - interval '1 day'"),
+            ]
+        ):
+            familia = conn.execute(
+                text(
+                    "INSERT INTO familias (titular_nombre, documento, telefono, ciudad, estado,"
+                    " tipo_documento, origen, barrio) VALUES ('Ana', :d, :t, 'Cali', :e, 'CC',"
+                    " 'panel', 'Centro') RETURNING id"
+                ),
+                {"d": f"10203040{i}", "t": f"+57300111223{i}", "e": estado},
+            ).scalar_one()
+            contrato = conn.execute(
+                text(
+                    "INSERT INTO contratos (numero, familia_id, fecha_inicio, fecha_renovacion,"
+                    " dia_corte, periodicidad, valor_mensual, valor_periodo, saldo_a_favor,"
+                    " estado, evidencia_aceptacion) VALUES (:n, :f, '2026-09-01', '2027-09-01',"
+                    " 1, 'mensual', 45000, 45000, 0, CAST(:e AS estado_afiliacion), '{}')"
+                    " RETURNING id"
+                ),
+                {"n": f"C-{i}", "f": familia, "e": estado},
+            ).scalar_one()
+            conn.execute(
+                text(
+                    "INSERT INTO periodos_sin_cobertura (contrato_id, familia_id, desde, hasta)"
+                    f" VALUES (:c, :f, now() - interval '5 days', {hasta})"
+                ),
+                {"c": contrato, "f": familia},
+            )
+            casos[i] = familia
+
+    command.upgrade(cfg, "0076")
+    with engine.connect() as conn:
+        vuelve = dict(
+            conn.execute(text("SELECT id, cobertura_vuelve IS NOT NULL FROM familias"))
+            .tuples()
+            .all()
+        )
+    assert vuelve == {casos[0]: True, casos[1]: False, casos[2]: False}
+    command.downgrade(cfg, "0075")

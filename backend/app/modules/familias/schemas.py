@@ -169,6 +169,7 @@ class FamiliaRead(FamiliaBase):
     dada_de_baja_en: datetime | None
     motivo_baja: str | None
     por_aprobar_desde: datetime | None = None
+    cobertura_vuelve: datetime | None = None
     usuario_portal_id: UUID | None
     mascotas: list[MascotaRead] = []
     contactos: list[ContactoRead] = []
