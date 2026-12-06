@@ -86,8 +86,8 @@ def _aviso_pausa(contrato: Any, sin: contratos.SinCobertura | None) -> str | Non
         vuelve = momento_en_palabras(sin.vuelve)
         return (
             con_punto(f"Recibimos tu pago: la cobertura de tu plan vuelve {vuelve}")
-            + " Ya puedes agendar visitas para cuando vuelva; hablar con un veterinario y "
-            "agregar peludos, desde entonces."
+            + " Ya puedes agendar visitas para cuando vuelva, y desde entonces podrás hablar "
+            "con un veterinario y agregar peludos."
         )
     if contrato.estado == EstadoAfiliacion.EN_MORA:
         return (

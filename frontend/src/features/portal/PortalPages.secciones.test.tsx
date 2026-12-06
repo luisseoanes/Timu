@@ -135,7 +135,7 @@ describe('inicio del portal', () => {
       http.get(`${API}/portal/plan`, () =>
         HttpResponse.json({
           ...PLAN,
-          aviso_pausa: 'Recibimos tu pago: la cobertura de tu plan vuelve el lunes 14 de diciembre a las 3:00 p. m. Ya puedes agendar visitas para cuando vuelva; hablar con un veterinario y agregar peludos, desde entonces.',
+          aviso_pausa: 'Recibimos tu pago: la cobertura de tu plan vuelve el lunes 14 de diciembre a las 3:00 p. m. Ya puedes agendar visitas para cuando vuelva, y desde entonces podrás hablar con un veterinario y agregar peludos.',
           motivo_sin_orientacion: 'Podrás hablar con un veterinario cuando vuelva la cobertura, el lunes 14 de diciembre a las 3:00 p. m.',
           cobertura_vuelve: '2026-12-14T20:00:00Z',
         }),

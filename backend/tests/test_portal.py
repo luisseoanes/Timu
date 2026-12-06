@@ -736,8 +736,10 @@ async def test_en_la_espera_para_reactivar_el_portal_dice_desde_cuando(client, d
     await db.commit()
     plan = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()
     assert plan["estado"] == "activa" and plan["motivo_sin_agendar"] is None
-    assert plan["aviso_pausa"].startswith(
-        "Recibimos tu pago: la cobertura de tu plan vuelve el lunes 14 de enero a las 3:00 p. m."
+    assert plan["aviso_pausa"] == (
+        "Recibimos tu pago: la cobertura de tu plan vuelve el lunes 14 de enero a las 3:00 p. m. "
+        "Ya puedes agendar visitas para cuando vuelva, y desde entonces podrás hablar con un "
+        "veterinario y agregar peludos."
     )
     assert plan["motivo_sin_alta"] == (
         "Podrás agregar un peludo cuando vuelva la cobertura, el lunes 14 de enero a las 3:00 p. m."
