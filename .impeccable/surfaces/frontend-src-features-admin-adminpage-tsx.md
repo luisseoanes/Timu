@@ -21,6 +21,10 @@ R2-PAN-10, tiene su propio contrato.
   equipo o de una clínica aliada, cambiar un perfil, revisar un plan y sus tarifas, entender y
   ajustar una regla, apagar una ciudad o un tipo de servicio, vigilar el gasto de la IA y
   reprocesar un pago que la pasarela no pudo registrar.
+- Dónde va TIMU a casa en cada municipio (unidad 70, 2026-12-06): un selector en la fila de cada
+  ciudad activa, junto a su estado, elegido por el usuario («Selector en la fila»); al cambiarlo, una
+  nota bajo la lista dice cuántas visitas en casa siguen agendadas. En una ciudad apagada no hay
+  selector.
 - Restricciones: roles de color del manual, una sola acción verde por vista, controles de 44 px en
   táctil, tablas apilables, WCAG 2.2 AA, Radix para lo interactivo. El panel no copia reglas del
   backend: la API agrupa a los usuarios y dice cada regla en palabras.

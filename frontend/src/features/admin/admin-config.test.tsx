@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { AdminPage } from './AdminPage'
 import { PLAN as PLAN_TIMU } from '@/test/handlers'
+import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 
@@ -234,7 +235,7 @@ describe('Administración: catálogos', () => {
     let cambio: unknown = null
     server.use(
       ...base,
-      http.get(`${API}/catalogos/ciudades`, () => HttpResponse.json([{ codigo: '11001', nombre: 'Bogotá', departamento: 'Bogotá D.C.', activa: true }])),
+      http.get(`${API}/catalogos/ciudades`, () => HttpResponse.json([{ codigo: '11001', nombre: 'Bogotá', departamento: 'Bogotá D.C.', activa: true, modo_atencion: 'a_domicilio' }])),
       http.get(`${API}/catalogos/esquemas-preventivos`, () =>
         HttpResponse.json([{ codigo: 'rabia', especie_codigo: 'canino', tipo: 'vacuna', nombre: 'Rabia', edad_minima_semanas: 12, dosis_iniciales: 1, intervalo_inicial_dias: 0, intervalo_refuerzo_dias: 365, requiere_autorizacion: true, activo: true }]),
       ),
@@ -257,12 +258,51 @@ describe('Administración: catálogos', () => {
   })
 })
 
+describe('Administración: dónde va TIMU a casa', () => {
+  const GIRARDOTA = { codigo: '05308', nombre: 'Girardota', departamento: 'Antioquia', latitud: null, longitud: null, activa: true, modo_atencion: 'a_domicilio' }
+
+  it('cambia el modo de un municipio y dice cuántas visitas en casa siguen agendadas', obligacion('6.5-06', 'la atención según el municipio'), async () => {
+    let cambio: unknown = null
+    server.use(
+      ...base,
+      http.get(`${API}/catalogos/ciudades`, () => HttpResponse.json([GIRARDOTA])),
+      http.get(`${API}/catalogos/esquemas-preventivos`, () => HttpResponse.json([])),
+      http.patch(`${API}/catalogos/ciudades/05308/modo`, async ({ request }) => {
+        cambio = await request.json()
+        return HttpResponse.json({ ciudad: { ...GIRARDOTA, modo_atencion: 'sin_domicilio' }, visitas_en_casa_agendadas: 3 })
+      }),
+    )
+    const user = await abrirPestana('Catálogos')
+    const selector = await screen.findByRole('combobox', { name: 'Atención en casa en Girardota' })
+    expect(selector).toHaveValue('a_domicilio')
+    await user.selectOptions(selector, 'Sin domicilio')
+    await waitFor(() => expect(cambio).toEqual({ modo_atencion: 'sin_domicilio' }))
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Girardota queda sin domicilio. Siguen agendadas 3 visitas en casa: Operaciones decide si las reprograma.',
+    )
+  })
+
+  it('sin visitas agendadas no habla de reprogramar', async () => {
+    server.use(
+      ...base,
+      http.get(`${API}/catalogos/ciudades`, () => HttpResponse.json([GIRARDOTA])),
+      http.get(`${API}/catalogos/esquemas-preventivos`, () => HttpResponse.json([])),
+      http.patch(`${API}/catalogos/ciudades/05308/modo`, () =>
+        HttpResponse.json({ ciudad: { ...GIRARDOTA, modo_atencion: 'zona_centrica' }, visitas_en_casa_agendadas: 0 }),
+      ),
+    )
+    const user = await abrirPestana('Catálogos')
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Atención en casa en Girardota' }), 'Solo zona céntrica')
+    expect(await screen.findByRole('status')).toHaveTextContent('Girardota queda solo en la zona céntrica. No hay visitas en casa agendadas allí.')
+  })
+})
+
 describe('Administración: catálogos apagados', () => {
   it('encender es directo y el estado se lee escrito', async () => {
     let cambio: unknown = null
     server.use(
       ...base,
-      http.get(`${API}/catalogos/ciudades`, () => HttpResponse.json([{ codigo: '05001', nombre: 'Medellín', departamento: 'Antioquia', activa: false }])),
+      http.get(`${API}/catalogos/ciudades`, () => HttpResponse.json([{ codigo: '05001', nombre: 'Medellín', departamento: 'Antioquia', activa: false, modo_atencion: 'a_domicilio' }])),
       http.get(`${API}/catalogos/esquemas-preventivos`, () => HttpResponse.json([])),
       http.patch(`${API}/catalogos/ciudades/05001/activo`, async ({ request }) => {
         cambio = await request.json()

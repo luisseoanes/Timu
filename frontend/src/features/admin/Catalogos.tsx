@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { Consulta } from '@/components/Consulta'
 import { Insignia } from '@/components/Distintivo'
 import { Modal } from '@/components/Modal'
-import { nombreModalidad, useEspecies, useTiposServicio } from '@/features/catalogos'
+import { MODO_EN_FRASE, MODOS_ATENCION, NOMBRE_MODO_ATENCION, nombreModalidad, useEspecies, useTiposServicio } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
-import type { EsquemaPreventivoRead } from '@/types'
+import type { EsquemaPreventivoRead, ModoAtencion, ModoCambiado } from '@/types'
 
-import { useActivarCatalogo, useCiudadesTodas, useEsquemas } from './api'
+import { useActivarCatalogo, useCambiarModoAtencion, useCiudadesTodas, useEsquemas } from './api'
 
 type Catalogo = 'ciudades' | 'tipos-servicio' | 'esquemas-preventivos'
 
@@ -16,6 +16,16 @@ const AL_APAGAR: Record<Catalogo, string> = {
   ciudades: 'La ciudad deja de ofrecerse en afiliaciones y servicios nuevos. Lo que ya existe en ella sigue.',
   'tipos-servicio': 'Ya no se pueden agendar servicios nuevos de este tipo. Los que ya están agendados siguen.',
   'esquemas-preventivos': 'Deja de programarse a las mascotas que entran. Lo que ya está programado se conserva.',
+}
+
+/** Lo que deja el cambio de modo (D4, decidido el 2026-12-06): lo agendado sigue, y Operaciones
+ * decide si lo reprograma. Donde se va a domicilio no hay nada que decidir. */
+function trasCambiarModo({ ciudad, visitas_en_casa_agendadas: n }: ModoCambiado): string {
+  const queda = `${ciudad.nombre} queda ${MODO_EN_FRASE[ciudad.modo_atencion]}.`
+  if (ciudad.modo_atencion === 'a_domicilio') return queda
+  if (n === 0) return `${queda} No hay visitas en casa agendadas allí.`
+  const visitas = n === 1 ? 'Sigue agendada 1 visita en casa' : `Siguen agendadas ${n} visitas en casa`
+  return `${queda} ${visitas}: Operaciones decide si ${n === 1 ? 'la reprograma' : 'las reprograma'}.`
 }
 
 interface Apagando {
@@ -32,14 +42,15 @@ export function Catalogos() {
   const esquemas = useEsquemas()
   const especies = useEspecies()
   const activar = useActivarCatalogo()
+  const cambiarModo = useCambiarModoAtencion()
   const [apagando, setApagando] = useState<Apagando | null>(null)
   const nombreEspecie = (codigo: string) => especies.data?.find((e) => e.codigo === codigo)?.nombre ?? codigo
 
   return (
     <div className="pila">
-      {activar.isError && (
+      {(activar.isError || cambiarModo.isError) && (
         <p className="error" role="alert">
-          {mensajeError(activar.error, 'No fue posible actualizar el catálogo.')}
+          {mensajeError(activar.error ?? cambiarModo.error, 'No fue posible actualizar el catálogo.')}
         </p>
       )}
       <div className="dos-columnas">
@@ -54,20 +65,44 @@ export function Catalogos() {
               )}
             </h2>
           </div>
-          <p className="admin-nota">{AL_APAGAR.ciudades}</p>
+          <p className="admin-nota">
+            {AL_APAGAR.ciudades} La atención en casa dice dónde va TIMU a domicilio: sin domicilio no se agendan visitas
+            en casa, y en la zona céntrica se avisa a quien agenda.
+          </p>
           <Consulta consulta={ciudades} cargando="Cargando las ciudades…" error="No fue posible cargar las ciudades.">
             {(d) =>
               d.map((c) => (
-                <div key={c.codigo} className="fila">
+                <div key={c.codigo} className="fila catalogo-ciudad">
                   <span className="fila-cuerpo">
                     <strong>{c.nombre}</strong>
                     <span>{c.departamento}</span>
                   </span>
+                  {/* Solo donde se opera: en una ciudad apagada no se agenda nada. */}
+                  {c.activa && (
+                    <select
+                      className="input catalogo-modo"
+                      aria-label={`Atención en casa en ${c.nombre}`}
+                      value={c.modo_atencion}
+                      disabled={cambiarModo.isPending}
+                      onChange={(e) => cambiarModo.mutate({ codigo: c.codigo, modo_atencion: e.target.value as ModoAtencion })}
+                    >
+                      {MODOS_ATENCION.map((m) => (
+                        <option key={m} value={m}>
+                          {NOMBRE_MODO_ATENCION[m]}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <Interruptor nombre={c.nombre} activo={c.activa} pendiente={activar.isPending} onApagar={() => setApagando({ catalogo: 'ciudades', codigo: c.codigo, nombre: c.nombre })} onEncender={() => activar.mutate({ catalogo: 'ciudades', codigo: c.codigo, activo: true })} />
                 </div>
               ))
             }
           </Consulta>
+          {cambiarModo.data && (
+            <p className="aviso-ok" role="status">
+              {trasCambiarModo(cambiarModo.data)}
+            </p>
+          )}
         </section>
         <div className="pila">
           <section className="tarjeta">

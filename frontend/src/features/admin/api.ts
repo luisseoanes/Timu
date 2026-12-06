@@ -5,6 +5,7 @@ import type {
   FamiliaParaSuprimir,
   BorradorRegla,
   CasoRead,
+  CiudadRead,
   ColorPlan,
   ConsultaRead,
   DatosTimuIn,
@@ -12,6 +13,8 @@ import type {
   EnPalabras,
   EsquemaPreventivoRead,
   EventoDeReglas,
+  ModoAtencion,
+  ModoCambiado,
   Page,
   PlanRead,
   PromptRead,
@@ -107,7 +110,7 @@ export function useCiudadesTodas() {
   return useQuery({
     queryKey: ['catalogos', 'ciudades', 'todas'],
     queryFn: async () =>
-      (await api.get<{ codigo: string; nombre: string; departamento: string; activa: boolean }[]>('/catalogos/ciudades', { params: { incluir_inactivas: true } })).data,
+      (await api.get<CiudadRead[]>('/catalogos/ciudades', { params: { incluir_inactivas: true } })).data,
   })
 }
 
@@ -330,6 +333,15 @@ export function useActivarCatalogo() {
   return useMutacion(
     async ({ catalogo, codigo, activo }: { catalogo: string; codigo: string; activo: boolean }) =>
       (await api.patch(`/catalogos/${catalogo}/${codigo}/activo`, { activo })).data,
+    'catalogos',
+  )
+}
+
+/** 6.5 Dónde va TIMU a casa en un municipio (unidad 70); dice cuántas visitas en casa siguen agendadas. */
+export function useCambiarModoAtencion() {
+  return useMutacion(
+    async ({ codigo, modo_atencion }: { codigo: string; modo_atencion: ModoAtencion }) =>
+      (await api.patch<ModoCambiado>(`/catalogos/ciudades/${codigo}/modo`, { modo_atencion })).data,
     'catalogos',
   )
 }
