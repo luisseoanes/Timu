@@ -22,6 +22,7 @@ from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.eventos import declarar_evento
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.integrations import claude
+from app.modules.catalogos import service as catalogos
 from app.modules.clinica.models import SolicitudVirtual
 from app.modules.familias.models import Mascota
 from app.modules.ia import guiones
@@ -333,9 +334,13 @@ def responder_comercial(db: Session, pregunta: str, telefono: str) -> str | None
         _plan_en_texto(p)
         for p in db.scalars(select(Plan).where(Plan.activo.is_(True)).order_by(Plan.nombre))
     ]
+    # 6.5 Unidad 70 (D7, 2026-12-06): donde no se va a domicilio, para que no prometa visitas en
+    # casa alli. Que el guion lo nombre como fuente es de la unidad 51.
+    atencion = [texto for _c, _m, texto in catalogos.donde_no_se_va_a_domicilio(db)]
     entrada = (
         "Planes vigentes:\n"
         + "\n".join(planes or ["(sin planes cargados)"])
+        + ("\n\nAtención en casa por municipio:\n" + "\n".join(atencion) if atencion else "")
         + f"\n\nMensaje de la persona:\n{pregunta}"
     )
     datos = consultar(db, "comercial_guion", entrada, contexto=f"whatsapp:{telefono}")

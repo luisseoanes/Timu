@@ -255,6 +255,21 @@ async def test_pregunta_abierta_dentro_del_guion(db, proveedor, comerciales):
     assert "Planes vigentes" in proveedor.llamadas[0]["entrada"]
 
 
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_la_ia_comercial_sabe_donde_no_se_va_a_domicilio(db, proveedor, comerciales):
+    """Decidido con el usuario el 2026-12-06 (D7): con los planes, el modelo recibe donde no se
+    va a domicilio, para no prometer visitas en casa en Girardota."""
+    await _activo(db, "comercial_guion")
+    chat = Chat(db)
+    await chat.escribir("Hola")
+    proveedor.respuestas = [{"alcance": "dentro", "respuesta": "En Girardota es por reembolso."}]
+    await chat.escribir("Vienen a la casa en Girardota?")
+    entrada = proveedor.llamadas[0]["entrada"]
+    assert "Atención en casa por municipio" in entrada
+    assert "En Girardota no tenemos atención a domicilio" in entrada
+    assert entrada.index("Atención en casa") < entrada.index("Mensaje de la persona")
+
+
 @pytest.mark.obligacion("I-23")
 async def test_pregunta_fuera_del_guion_pasa_a_asesor(db, proveedor, comerciales):
     await _activo(db, "comercial_guion")
