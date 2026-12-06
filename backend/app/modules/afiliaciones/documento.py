@@ -105,9 +105,11 @@ def generar_contrato(
     mascotas: list[dict[str, Any]],
     planes: list[dict[str, Any]],
     contrato: dict[str, Any],
+    atencion_en_casa: str | None = None,
 ) -> bytes:
     """`mascotas`: nombre, especie, raza, plan y valor_mensual de cada peludo. `planes`:
-    nombre, color y beneficios (con el nombre de su tipo de servicio) de cada plan contratado."""
+    nombre, color y beneficios (con el nombre de su tipo de servicio) de cada plan contratado.
+    `atencion_en_casa`: como es en el municipio de la familia, si no es a domicilio (unidad 70)."""
     pdf = marca.PdfMarca()
     pdf.set_title(f"Contrato de afiliación {numero}")
     pdf.set_author("TIMU")
@@ -140,12 +142,15 @@ def generar_contrato(
         ],
         columnas=3,
     )
-    _peludos_planes_y_condiciones(pdf, mascotas, planes)
+    _peludos_planes_y_condiciones(pdf, mascotas, planes, atencion_en_casa)
     return bytes(pdf.output())
 
 
 def _peludos_planes_y_condiciones(
-    pdf: marca.PdfMarca, mascotas: list[dict[str, Any]], planes: list[dict[str, Any]]
+    pdf: marca.PdfMarca,
+    mascotas: list[dict[str, Any]],
+    planes: list[dict[str, Any]],
+    atencion_en_casa: str | None = None,
 ) -> None:
     """Lo que comparten el contrato y su modelo: los peludos, lo que cubre cada plan con sus
     condiciones y las condiciones generales con su version."""
@@ -202,6 +207,11 @@ def _peludos_planes_y_condiciones(
         ):
             if texto:
                 marca.parrafo(pdf, f"{etiqueta}: {texto}")
+    # 6.5 Respuesta 63 (unidad 70, D6): donde no se va a domicilio, lo que el plan da en casa no
+    # se presta alli; se dice con el texto del portal.
+    if atencion_en_casa:
+        marca.titulo_seccion(pdf, "Atención en casa")
+        marca.parrafo(pdf, atencion_en_casa)
     marca.titulo_seccion(pdf, "Condiciones generales")
     for i, condicion in enumerate(CONDICIONES, start=1):
         marca.parrafo(pdf, f"{i}. {condicion}")
@@ -216,7 +226,11 @@ def _peludos_planes_y_condiciones(
 
 
 def generar_modelo(
-    *, mascotas: list[dict[str, Any]], planes: list[dict[str, Any]], afiliacion: dict[str, Any]
+    *,
+    mascotas: list[dict[str, Any]],
+    planes: list[dict[str, Any]],
+    afiliacion: dict[str, Any],
+    atencion_en_casa: str | None = None,
 ) -> bytes:
     """El contrato antes de pagar (R3-PUB-02): lo que la familia eligio, con las mismas
     condiciones que firmara, y sin sus datos, que se piden despues del pago. Asi acepta un
@@ -245,5 +259,5 @@ def generar_modelo(
         ],
         columnas=3,
     )
-    _peludos_planes_y_condiciones(pdf, mascotas, planes)
+    _peludos_planes_y_condiciones(pdf, mascotas, planes, atencion_en_casa)
     return bytes(pdf.output())

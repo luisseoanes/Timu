@@ -134,6 +134,31 @@ async def test_la_web_publica_sabe_donde_no_se_va_a_domicilio(client: AsyncClien
     assert girardota["texto"].startswith("En Girardota no tenemos atención a domicilio")
 
 
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_el_modelo_del_contrato_en_girardota_dice_que_no_hay_domicilio(
+    client: AsyncClient, db, timu, monkeypatch
+):
+    """La familia escribe la ciudad como quiere: el modelo busca el municipio por su nombre."""
+    from app.modules.afiliaciones import documento
+    from app.modules.planes.models import CiudadPlan
+
+    db.add(CiudadPlan(plan_id=timu["mi_amigo_fiel"], ciudad="Girardota", activa=True))
+    await db.commit()
+    recibido: dict = {}
+    original = documento.generar_modelo
+    monkeypatch.setattr(
+        documento, "generar_modelo", lambda **kw: (recibido.update(kw), original(**kw))[1]
+    )
+    cuerpo = {
+        "ciudad": "girardota",
+        "periodicidad": "mensual",
+        "peludos": [{"nombre": "Toby", "especie": "canino", "plan_id": str(timu["mi_amigo_fiel"])}],
+    }
+    resp = await client.post(f"{API}/contrato-modelo", json=cuerpo)
+    assert resp.status_code == 200, resp.text
+    assert recibido["atencion_en_casa"].startswith("En Girardota no tenemos atención a domicilio")
+
+
 async def test_el_modelo_del_contrato_se_lee_antes_de_pagar_sin_guardar_nada(
     client: AsyncClient, db, timu
 ):

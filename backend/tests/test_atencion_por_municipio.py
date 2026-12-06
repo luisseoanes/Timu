@@ -7,6 +7,10 @@ import pytest
 from httpx import AsyncClient
 
 from app.core.tiempo import hoy
+from app.modules.afiliaciones import documento
+from app.modules.afiliaciones import service as afiliaciones
+from app.modules.cartera import contratos
+from app.modules.planes import service as planes
 from app.modules.servicios.models import Franja
 from tests import fabricas
 
@@ -123,3 +127,37 @@ async def test_a_domicilio_ni_bloquea_ni_avisa(client: AsyncClient, db, headers)
     familia, _ = await _familia_en(db, "Medellín", "+573001000104")
     respuesta = await _elegibilidad(client, headers, familia, "consulta_domiciliaria")
     assert respuesta == {"elegible": True, "motivos": [], "avisos": []}
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_el_contrato_de_una_familia_de_girardota_dice_que_no_hay_domicilio(
+    db, monkeypatch, almacenamiento
+):
+    """Quien genera el contrato al afiliar le pasa el texto del municipio de la familia."""
+    recibido: dict = {}
+    original = documento.generar_contrato
+    monkeypatch.setattr(
+        documento,
+        "generar_contrato",
+        lambda **kw: (recibido.update(kw), original(**kw))[1],
+    )
+    familia, contrato = await fabricas.afiliada(db, hoy(), ciudad="Girardota")
+    linea = (await db.run_sync(contratos.lineas, contrato))[0]
+    plan = await db.run_sync(planes.obtener, linea.plan_id)
+    await db.run_sync(lambda s: afiliaciones._documento(s, contrato, familia, [plan]))
+    assert recibido["atencion_en_casa"].startswith("En Girardota no tenemos atención a domicilio")
+
+
+async def test_el_contrato_a_domicilio_no_dice_nada_del_municipio(db, monkeypatch, almacenamiento):
+    recibido: dict = {}
+    original = documento.generar_contrato
+    monkeypatch.setattr(
+        documento,
+        "generar_contrato",
+        lambda **kw: (recibido.update(kw), original(**kw))[1],
+    )
+    familia, contrato = await fabricas.afiliada(db, hoy(), ciudad="Medellín")
+    linea = (await db.run_sync(contratos.lineas, contrato))[0]
+    plan = await db.run_sync(planes.obtener, linea.plan_id)
+    await db.run_sync(lambda s: afiliaciones._documento(s, contrato, familia, [plan]))
+    assert recibido["atencion_en_casa"] is None

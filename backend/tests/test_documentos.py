@@ -248,3 +248,63 @@ def test_las_condiciones_dicen_la_espera_para_reactivar_y_que_en_pausa_no_hay_na
     assert "la cobertura vuelve 24 horas hábiles después" in texto
     assert "A los treinta días calendario sin pago, el plan se cancela." in texto
     assert contrato.TERMINOS_VERSION == "2026-12-provisional"
+
+
+_ATENCION = (
+    "En Girardota no tenemos atención a domicilio: lo que tu plan da en casa se atien"
+    "de en una veterinaria cerca de ti, por reembolso. Antes de ir, escríbenos para autorizarlo."
+)
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+def test_el_contrato_y_su_modelo_dicen_como_es_la_atencion_en_casa(monkeypatch):
+    """Decidido con el usuario el 2026-12-06 (D6): el contrato es la promesa mas fuerte, y a una
+    familia de Girardota le listaba «Consulta domiciliaria» sin mas. Dice, con el texto del
+    portal, como es la atencion en casa en su municipio; donde se va a domicilio, nada."""
+    dicho: list[str] = []
+    parrafo = contrato.marca.parrafo
+    monkeypatch.setattr(
+        contrato.marca,
+        "parrafo",
+        lambda pdf, texto, **kw: (dicho.append(texto), parrafo(pdf, texto, **kw))[1],
+    )
+    peludos = [
+        {"nombre": "Toby", "especie": "Canino", "plan": "Fiel", "valor_mensual": Decimal("1")}
+    ]
+    planes = [{"nombre": "Fiel", "color": "verde", "beneficios": []}]
+    contrato.generar_modelo(
+        mascotas=peludos,
+        planes=planes,
+        afiliacion={
+            "ciudad": "Girardota",
+            "periodicidad": "mensual",
+            "valor_periodo": Decimal("1"),
+            "valor_mensual": Decimal("1"),
+        },
+        atencion_en_casa=_ATENCION,
+    )
+    assert _ATENCION in dicho
+    dicho.clear()
+    contrato.generar_contrato(
+        numero="AFI-2",
+        fecha=date(2026, 12, 6),
+        familia={
+            "titular_nombre": "Ana Ruiz",
+            "tipo_documento": "CC",
+            "documento": "1",
+            "telefono": "+573001112233",
+            "ciudad": "Girardota",
+        },
+        mascotas=peludos,
+        planes=planes,
+        contrato={
+            "periodicidad": "mensual",
+            "valor_periodo": Decimal("1"),
+            "valor_mensual": Decimal("1"),
+            "dia_corte": 5,
+            "fecha_inicio": date(2026, 12, 6),
+            "fecha_renovacion": date(2027, 12, 6),
+        },
+        atencion_en_casa=_ATENCION,
+    )
+    assert _ATENCION in dicho

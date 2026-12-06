@@ -38,6 +38,7 @@ from app.modules.afiliaciones.models import EstadoSolicitud, PeludoSolicitud, So
 from app.modules.cartera import contratos
 from app.modules.cartera.models import Pago
 from app.modules.cartera.periodos import centavos, dinero, sumar_meses
+from app.modules.catalogos import service as catalogos
 from app.modules.catalogos.models import Especie, TipoServicioCatalogo
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias import service as familias
@@ -100,6 +101,10 @@ def modelo_contrato(db: Session, ciudad: str, peludos: list["Peludo"], periodici
             "valor_periodo": cotizacion.valor_periodo,
             "valor_mensual": cotizacion.valor_mensual,
         },
+        # La ciudad llega como la escribe la familia: el modo se busca por su nombre canonico.
+        atencion_en_casa=catalogos.atencion_en_casa(
+            canonica := catalogos.ciudad_valida(db, ciudad), catalogos.modo_atencion(db, canonica)
+        ),
     )
 
 

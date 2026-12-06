@@ -30,6 +30,7 @@ from app.modules.cartera import contratos, pasarela
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import Contrato, Pago
 from app.modules.cartera.periodos import centavos, dinero, formato_cop
+from app.modules.catalogos import service as catalogos
 from app.modules.catalogos.models import TipoServicioCatalogo
 from app.modules.comercial import service as comercial
 from app.modules.comunicaciones import service as comunicaciones
@@ -509,6 +510,9 @@ def _documento(db: Session, contrato: Contrato, familia: Familia, contratados: l
             "fecha_inicio": contrato.fecha_inicio,
             "fecha_renovacion": contrato.fecha_renovacion,
         },
+        atencion_en_casa=catalogos.atencion_en_casa(
+            familia.ciudad, catalogos.modo_atencion(db, familia.ciudad)
+        ),
     )
     archivo = archivos.guardar_bytes(
         db,
