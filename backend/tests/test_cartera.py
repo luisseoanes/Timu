@@ -103,7 +103,7 @@ async def test_congelada_sigue_generando_cuotas(db):
     assert await db.run_sync(service.generar_cuotas, date(2026, 6, 1)) == 4
 
 
-@pytest.mark.obligacion("6.2-06", parte="la reactivacion no se deshace al dia siguiente")
+@pytest.mark.obligacion("6.2-06")
 @pytest.mark.obligacion("6.2-14")
 async def test_al_reactivarse_no_aparecen_cuotas_vencidas_de_golpe(db):
     """6.2-06 Antes, congelada no se emitia nada y al reactivarse salian de golpe los meses
@@ -215,7 +215,7 @@ async def _pagar(db, familia, referencia="REC-001", valor=45000):
     )
 
 
-@pytest.mark.obligacion("6.2-06", parte="la espera de 24 horas habiles al reactivar")
+@pytest.mark.obligacion("6.2-06", "P-08")
 async def test_la_cobertura_vuelve_24_horas_habiles_despues_de_pagar(db, monkeypatch):
     """Respuestas 48 y 59 de TIMU: confirmado el pago, la cobertura vuelve 24 horas habiles
     despues; un pago del viernes a las 3 p. m. vuelve el lunes a las 3 p. m."""
@@ -240,7 +240,7 @@ async def test_la_cobertura_vuelve_24_horas_habiles_despues_de_pagar(db, monkeyp
     assert aviso.variables[1] == "el lunes 14 de diciembre a las 3:01 p. m."
 
 
-@pytest.mark.obligacion("6.2-06", parte="la espera de 24 horas habiles al reactivar")
+@pytest.mark.obligacion("6.2-06")
 async def test_en_los_dias_de_gracia_pagar_no_hace_esperar(db):
     """Solo espera quien estaba congelado (decidido con el usuario el 2026-12-04): en mora la
     familia nunca perdio la cobertura."""

@@ -445,7 +445,7 @@ def test_lo_esperado_de_un_caso_se_dice_en_palabras(esperado, texto):
     assert service.describir_esperado(esperado) == texto
 
 
-@pytest.mark.obligacion("6.2-06", parte="los textos que prometian reactivar al pagar")
+@pytest.mark.obligacion("6.2-06")
 def test_el_guion_no_promete_que_al_pagar_se_reactiva_al_instante():
     """Respuesta 48 de TIMU (espera obligatoria desde el 2026-12-04): la cobertura vuelve 24 horas
     habiles despues de confirmado el pago. El guion decia que se reactivaba sola al pagar."""

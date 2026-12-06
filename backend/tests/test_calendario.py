@@ -54,7 +54,7 @@ FESTIVOS_2027 = {
 }
 
 
-@pytest.mark.obligacion("6.2-06", parte="el calendario de dias habiles")
+@pytest.mark.obligacion("6.2-06")
 def test_los_festivos_son_los_de_la_ley() -> None:
     assert festivos(2026) == FESTIVOS_2026
     assert festivos(2027) == FESTIVOS_2027
@@ -62,7 +62,7 @@ def test_los_festivos_son_los_de_la_ley() -> None:
     assert date(2025, 7, 14) not in festivos(2025)
 
 
-@pytest.mark.obligacion("6.2-06", parte="el calendario de dias habiles")
+@pytest.mark.obligacion("6.2-06")
 def test_sabado_domingo_y_festivos_no_son_habiles() -> None:
     assert es_habil(date(2026, 12, 4))  # viernes
     assert not es_habil(date(2026, 12, 5))  # sabado
@@ -75,7 +75,7 @@ def _bogota(*partes: int) -> datetime:
     return datetime(*partes, tzinfo=ZONA_NEGOCIO)
 
 
-@pytest.mark.obligacion("6.2-06", parte="el calendario de dias habiles")
+@pytest.mark.obligacion("6.2-06")
 @pytest.mark.parametrize(
     ("desde", "vuelve"),
     [
@@ -97,7 +97,7 @@ def test_las_24_horas_se_cuentan_solo_en_dias_habiles(desde: datetime, vuelve: d
     assert sumar_horas_habiles(desde, 24) == vuelve
 
 
-@pytest.mark.obligacion("6.2-06", parte="el calendario de dias habiles")
+@pytest.mark.obligacion("6.2-06")
 def test_la_hora_se_cuenta_en_colombia_aunque_llegue_en_utc() -> None:
     # Viernes 11 de diciembre a las 11 p. m. en Bogota es sabado a las 4 a. m. en UTC.
     desde = datetime(2026, 12, 12, 4, tzinfo=UTC)
@@ -106,7 +106,7 @@ def test_la_hora_se_cuenta_en_colombia_aunque_llegue_en_utc() -> None:
     assert vuelve.tzinfo is UTC
 
 
-@pytest.mark.obligacion("6.2-06", parte="la espera de 24 horas habiles al reactivar")
+@pytest.mark.obligacion("6.2-06")
 def test_la_vuelta_se_dice_en_palabras() -> None:
     assert (
         momento_en_palabras(_bogota(2026, 12, 14, 15))

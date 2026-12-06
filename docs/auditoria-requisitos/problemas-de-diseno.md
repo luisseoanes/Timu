@@ -88,6 +88,7 @@ suyos o amplía los que ya están.
      el tiempo de afiliación, sin carencia, con un contrato nuevo, y pasados 30 días es una afiliación
      nueva. **Cambia la deuda**: la continuación exige quedar a paz y salvo, no dejarla en el contrato
      cancelado. Siguen provisionales la ficha (la misma, con titular nuevo) y la aprobación de Comercial.
+   - **Hecho el 2026-12-05** (unidad 64): al congelarse se abre un periodo sin cobertura y, al salir, la cobertura vuelve 24 horas hábiles después, contadas con el calendario de festivos de Colombia (Ley 51 de 1983 y Ley 2578 de 2026); en la espera solo se agenda para después. Sin cobertura no se pide ni se toma la orientación virtual, y una remisión queda suspendida, no cortada (vuelve a servir con la cobertura; lo atendido un día sin cobertura no se cubre). El portal, el aviso de reactivación, el guion de la IA y las condiciones del contrato lo dicen. 6.2-06 cumple; queda de este problema suspender lo agendado y que Administración elija qué se suspende (unidad 18).
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
    formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó, después de

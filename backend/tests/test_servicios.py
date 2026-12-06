@@ -147,7 +147,7 @@ async def test_elegibilidad_explica_los_motivos(client: AsyncClient, db, headers
     assert "congelada por mora" in agendar.json()["detail"]
 
 
-@pytest.mark.obligacion("6.2-06", parte="la espera de 24 horas habiles al reactivar")
+@pytest.mark.obligacion("6.2-06")
 async def test_en_la_espera_para_reactivar_se_agenda_despues_de_que_vuelve(
     client: AsyncClient, db, headers, agenda
 ):

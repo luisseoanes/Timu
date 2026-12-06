@@ -127,7 +127,7 @@ describe('inicio del portal', () => {
     expect(await screen.findByRole('link', { name: /luna/i })).not.toHaveTextContent('Al día')
   })
 
-  it('sin cobertura no ofrece hablar con un veterinario, y en la espera dice desde cuándo vuelve', obligacion('6.2-06', 'los textos que prometian reactivar al pagar'), async () => {
+  it('sin cobertura no ofrece hablar con un veterinario, y en la espera dice desde cuándo vuelve', obligacion('6.2-06'), async () => {
     // Respuesta de TIMU del 2026-12-04: congelado no hay ningún servicio del plan, tampoco la
     // orientación virtual; y pagado, la cobertura vuelve 24 horas hábiles después (48 y 59).
     server.use(

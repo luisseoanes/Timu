@@ -232,3 +232,19 @@ def test_el_contrato_dice_tope_carencia_y_adicionales_como_el_catalogo(monkeypat
     ) in filas
     assert ("Servicio fúnebre", "100 %", "Desde la afiliación") in filas
     assert ("Peluquería (lo presta un tercero)", "30 %", "Desde las 24 horas") in filas
+
+
+@pytest.mark.obligacion("6.2-06")
+@pytest.mark.obligacion("6.23-08", parte="congelada, sin orientacion ni remisiones")
+def test_las_condiciones_dicen_la_espera_para_reactivar_y_que_en_pausa_no_hay_nada():
+    """Respuestas 47, 48 y 59 de TIMU: cinco dias de gracia con todo el plan, congelada sin ningun
+    servicio, la cobertura 24 horas habiles despues de confirmado el pago y la cancelacion a los
+    treinta dias. Las condiciones decian que al pagar la afiliacion se reactivaba sola; la version
+    cambia para que cada aceptacion quede atada al texto que leyo."""
+    texto = " ".join(contrato.CONDICIONES)
+    assert "se reactiva automáticamente" not in texto
+    assert "cinco días calendario de gracia con todos los servicios del plan" in texto
+    assert "no hay ningún servicio del plan" in texto
+    assert "la cobertura vuelve 24 horas hábiles después" in texto
+    assert "A los treinta días calendario sin pago, el plan se cancela." in texto
+    assert contrato.TERMINOS_VERSION == "2026-12-provisional"

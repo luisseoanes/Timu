@@ -15,15 +15,19 @@ from app.modules.cartera.periodos import formato_cop
 from app.modules.planes.models import Plan
 from app.modules.planes.service import texto_carencia
 
-TERMINOS_VERSION = "2026-11-provisional"
+TERMINOS_VERSION = "2026-12-provisional"
 
 CONDICIONES = [
     "El plan cubre los servicios y beneficios descritos para cada tipo de atención, con los "
     "cupos indicados, durante la vigencia del contrato.",
-    "La cuota se paga, según la periodicidad elegida, a más tardar en la fecha de corte. "
-    "Pasado el plazo de gracia, la afiliación entra en mora y, si la mora continúa, se congela: "
-    "no se agendan servicios hasta ponerse al día. Al pagar, la afiliación se reactiva "
-    "automáticamente.",
+    # Respuestas 47, 48 y 59 de TIMU (2026-12-02 y 2026-12-04, unidad 64). Los dias de gracia y de
+    # la cancelacion los edita Administracion en las reglas: si los cambia, este texto cambia de
+    # version (decidido con el usuario el 2026-12-05).
+    "La cuota se paga, según la periodicidad elegida, a más tardar en la fecha de corte. Si no "
+    "se paga, hay cinco días calendario de gracia con todos los servicios del plan; desde el "
+    "sexto, la afiliación se congela y, mientras esté congelada, no hay ningún servicio del plan. "
+    "Al confirmarse el pago, la cobertura vuelve 24 horas hábiles después (sábados, domingos y "
+    "festivos no son hábiles). A los treinta días calendario sin pago, el plan se cancela.",
     "El contrato tiene vigencia de un año y se renueva previa gestión con la familia.",
     "Cada peludo paga la tarifa de su plan según el número de peludos afiliados. Si se agregan "
     "o se retiran peludos, el valor se recalcula desde la siguiente cuota. El precio por pago "

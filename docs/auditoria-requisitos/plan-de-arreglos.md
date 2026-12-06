@@ -10,7 +10,7 @@ la prueba lleva el ID de su obligación (guarda del punto 5 del método); la fil
 el mismo commit. Lo provisional se deja en un dato o un solo sitio, para que una respuesta de TIMU lo
 cambie sin rehacerlo.
 
-**Hechas**: 1 y 2 (2026-11-30), 4 y 61 (2026-12-02), 17 (2026-12-03), y 63 y 66 (2026-12-05).
+**Hechas**: 1 y 2 (2026-11-30), 4 y 61 (2026-12-02), 17 (2026-12-03), y 63, 66 y 64 (2026-12-05).
 
 **Los documentos 03 y 04 de TIMU** (2026-11-30) tocan parte del plan; qué, y por qué, en [lo que
 respondió TIMU](respuestas-de-timu.md). Aceptado por el usuario y aplicado el 2026-12-01: parar la 17,
@@ -108,8 +108,8 @@ el conector de 360dialog, antes de que TIMU conecte su número (360dialog cobra 
 63d el 2026-12-03 (el envío y el webhook, las plantillas, las copias de la app y el saldo), y la 63f (los
 dos números, el saldo por número, el teléfono de urgencias y el bot en el único número conectado) y la 63e
 (los archivos) del 2026-12-04 al 2026-12-05. Falta probar los archivos con la cuenta de TIMU, al conectar.
-**Hecha la 66** (2026-12-05): la afiliación en línea espera a que Comercial la apruebe. **Ahora, la 64**
-(aprobado el 2026-12-04): hoy staging le dice a la congelada que puede hablar con un veterinario. **Después, la 70** (aprobado el 2026-12-05): hoy se agenda a domicilio
+**Hecha la 66** (2026-12-05): la afiliación en línea espera a que Comercial la apruebe. **Hecha la 64**
+(2026-12-05): sin cobertura (congelada o en la espera de 24 horas hábiles al reactivar) no hay orientación ni sirve una remisión, y el portal y las condiciones dicen cuándo vuelve. **Ahora, la 70** (aprobado el 2026-12-05): hoy se agenda a domicilio
 donde TIMU no tiene personal. **Después, la 59**, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
 que cuelga de ellas (24, 27, 28, 36 a 38, 43, 44 y 47). Luego la 5, de la 6 a la 9 y la 13, la 18 (que
 depende de la 6, la 17 y la 64) y después la 10, la 11, la 22, la 23 y la 35. La 65, después de la 63; la 71, con la 53 y la 54;

@@ -720,7 +720,7 @@ async def test_en_mora_el_portal_deja_agendar(client, db, portal):
     )
 
 
-@pytest.mark.obligacion("6.2-06", parte="los textos que prometian reactivar al pagar")
+@pytest.mark.obligacion("6.2-06")
 async def test_en_la_espera_para_reactivar_el_portal_dice_desde_cuando(client, db, portal):
     """Respuestas 48 y 59 de TIMU: pagado, la cobertura vuelve 24 horas habiles despues. El portal
     dice la hora; deja agendar para despues, y orientacion y peludos nuevos, desde entonces."""
