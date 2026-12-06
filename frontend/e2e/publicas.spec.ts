@@ -155,3 +155,31 @@ test('el registro arma la manada, compara y paga sin desbordar ni fallos de acce
   await expect(page.getByRole('button', { name: /^Pagar \$\s207\.000$/ })).toBeVisible()
   await medir(page)
 })
+
+test('la vuelta de una afiliación rechazada deja escribir por WhatsApp con el pulgar, sin desbordar', async ({ page }) => {
+  // Revisor, 2026-12-05: en rechazada el enlace de WhatsApp es la única salida y medía unos 20 px.
+  await page.addInitScript(() => sessionStorage.setItem('timu-registro', 'token-de-prueba'))
+  await page.route('**/api/v1/**', (ruta) => ruta.fulfill({ status: 401, json: { detail: 'Sin sesión' } }))
+  await page.route('**/api/v1/afiliaciones/registro/contacto', (ruta) => ruta.fulfill({ json: { whatsapp: '+573001234567' } }))
+  await page.route('**/api/v1/afiliaciones/registro/consulta', (ruta) =>
+    ruta.fulfill({
+      json: {
+        estado: 'rechazada',
+        estado_pago: 'aprobado',
+        ciudad: 'Medellín',
+        periodicidad: 'mensual',
+        valor_inicial: '69000.00',
+        contacto_nombre: 'Laura Gómez',
+        contacto_telefono: '+573001234567',
+        contacto_email: 'laura@example.com',
+        peludos: [{ posicion: 0, nombre: 'Toby', especie: 'canino', plan_id: 'fiel', valor_mensual: '69000.00', plan_nombre: 'Mi Amigo Fiel', plan_color: 'verde' }],
+      },
+    }),
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/afiliacion/resultado')
+  const whatsapp = page.getByRole('link', { name: /escríbenos por WhatsApp/ })
+  await expect(whatsapp).toBeVisible()
+  expect((await whatsapp.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await medir(page)
+})

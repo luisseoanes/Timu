@@ -835,6 +835,8 @@
 .registro-modelo { justify-self: start; }
 .registro-confianza { display: grid; gap: var(--e2); }
 .registro-confianza .registro-nota, .registro-whatsapp { display: inline-flex; align-items: center; gap: var(--e2); }
+/* En rechazada o con los datos por revisar es la única salida: 44 px con el pulgar (WCAG 2.5.8). */
+@media (max-width: 899px), (pointer: coarse) { .registro-whatsapp { min-height: 44px; } }
 .registro-solo-celular { display: none; }
 .registro-foto { position: relative; justify-self: start; }
 .registro-foto:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--foco); }
