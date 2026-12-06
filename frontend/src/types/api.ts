@@ -73,6 +73,7 @@ export interface FamiliaRead {
   dada_de_baja_en: string | null
   motivo_baja: string | null
   por_aprobar_desde?: string | null
+  cobertura_vuelve?: string | null
   usuario_portal_id: string | null
   mascotas?: MascotaRead[]
   contactos?: ContactoRead[]

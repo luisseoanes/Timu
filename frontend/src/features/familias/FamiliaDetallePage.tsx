@@ -7,7 +7,7 @@ import { Icono } from '@/components/Icono'
 import { Pestanas } from '@/components/Pestanas'
 import { useAuth } from '@/features/auth'
 import { RegistrarPagoModal, useEstadoCuenta } from '@/features/cartera'
-import { fecha, fechaHora } from '@/lib/formato'
+import { diaISO, fecha, fechaCompacta, fechaHora } from '@/lib/formato'
 import { puede } from '@/lib/permisos'
 import type { CambioHistorial, EstacionRead, FamiliaRead, LineaFamiliaRead } from '@/types'
 
@@ -135,6 +135,12 @@ function Ficha({
           ))}
           <Distintivo dominio="afiliacion" valor={f.estado} />
           {f.por_aprobar_desde && <Insignia tono="alerta">Por aprobar</Insignia>}
+          {/* Unidad 64: en la espera de 24 horas hábiles tras pagar figura activa, pero aún no cubre. */}
+          {f.cobertura_vuelve && new Date(f.cobertura_vuelve) > new Date() && (
+            <Insignia tono="info" title={`La cobertura vuelve el ${fechaHora(f.cobertura_vuelve)}`}>
+              Sin cobertura hasta el {fechaCompacta(diaISO(f.cobertura_vuelve))}
+            </Insignia>
+          )}
           {f.usuario_portal_id && <Insignia tono="info">Con portal</Insignia>}
           <span className="apagado">
             {f.ciudad} · {f.barrio}
