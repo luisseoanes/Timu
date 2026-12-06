@@ -976,3 +976,45 @@ def test_0076_da_a_la_familia_en_la_espera_cuando_vuelve_la_cobertura(base_en_00
         )
     assert vuelve == {casos[0]: True, casos[1]: False, casos[2]: False}
     command.downgrade(cfg, "0075")
+
+
+@pytest.fixture
+def base_en_0076():
+    yield from _base_en("0076")
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+def test_0077_deja_sin_domicilio_girardota_y_barbosa_y_copacabana_en_su_zona_centrica(
+    base_en_0076,
+):
+    """Respuesta 63 de TIMU, oficial desde el 2026-12-05: en Girardota y Barbosa no hay personal
+    domiciliario y en Copacabana solo la zona centrica. Las demas siguen a domicilio. Se busca
+    por el codigo DANE, que no cambia aunque se corrija el nombre."""
+    cfg, engine = base_en_0076
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO ciudades (codigo, nombre, departamento, activa) VALUES"
+                " ('05001', 'Medellín', 'Antioquia', true), ('05212', 'Copacabana',"
+                " 'Antioquia', true), ('05308', 'Girardota', 'Antioquia', true),"
+                " ('05079', 'Barbosa', 'Antioquia', false)"
+            )
+        )
+    command.upgrade(cfg, "0077")
+    with engine.connect() as conn:
+        modos = dict(conn.execute(text("SELECT nombre, modo_atencion::text FROM ciudades")).all())
+    assert modos == {
+        "Medellín": "a_domicilio",
+        "Copacabana": "zona_centrica",
+        "Girardota": "sin_domicilio",
+        "Barbosa": "sin_domicilio",
+    }
+    command.downgrade(cfg, "0076")
+    with engine.connect() as conn:
+        columnas = conn.execute(
+            text(
+                "SELECT count(*) FROM information_schema.columns"
+                " WHERE table_name = 'ciudades' AND column_name = 'modo_atencion'"
+            )
+        ).scalar_one()
+    assert columnas == 0

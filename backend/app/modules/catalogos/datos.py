@@ -188,6 +188,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.3487,
         "longitud": -75.5089,
+        "modo_atencion": "zona_centrica",  # respuesta 63
     },
     {
         "codigo": "05308",
@@ -196,6 +197,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.3772,
         "longitud": -75.4446,
+        "modo_atencion": "sin_domicilio",  # respuesta 63
     },
     {
         "codigo": "05079",
@@ -204,6 +206,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.4386,
         "longitud": -75.333,
+        "modo_atencion": "sin_domicilio",  # respuesta 63
     },
     {
         "codigo": "25175",

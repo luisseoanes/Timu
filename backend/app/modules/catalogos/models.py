@@ -7,7 +7,7 @@ from sqlalchemy import Boolean, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, EnumDb, JSONTipo, TimestampMixin, UUIDMixin
-from app.core.enums import TipoPreventivo, TipoServicio
+from app.core.enums import ModoAtencion, TipoPreventivo, TipoServicio
 
 
 class Ciudad(Base, UUIDMixin, TimestampMixin):
@@ -27,6 +27,10 @@ class Ciudad(Base, UUIDMixin, TimestampMixin):
     latitud: Mapped[float | None] = mapped_column(Float)
     longitud: Mapped[float | None] = mapped_column(Float)
     activa: Mapped[bool] = mapped_column(Boolean, default=True)
+    # 6.5 Respuesta 63: donde no hay domicilio, no se agenda en casa (unidad 70).
+    modo_atencion: Mapped[ModoAtencion] = mapped_column(
+        EnumDb(ModoAtencion), default=ModoAtencion.A_DOMICILIO
+    )
 
 
 class Especie(Base, UUIDMixin, TimestampMixin):

@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 
 from app.api.deps import TODOS, DbSession, requiere
-from app.core.enums import Rol
+from app.core.enums import ModoAtencion, Rol
 from app.core.errores import Conflicto, NoEncontrado
 from app.modules.catalogos import service
 from app.modules.catalogos.models import Ciudad, Especie, EsquemaPreventivo, TipoServicioCatalogo
@@ -27,6 +27,18 @@ class CiudadRead(BaseModel):
     latitud: float | None
     longitud: float | None
     activa: bool
+    modo_atencion: ModoAtencion
+
+
+class ModoIn(BaseModel):
+    modo_atencion: ModoAtencion
+
+
+class ModoCambiado(BaseModel):
+    """El modo nuevo y cuantas visitas en casa siguen agendadas alli: el cambio no las toca."""
+
+    ciudad: CiudadRead
+    visitas_en_casa_agendadas: int
 
 
 class EspecieRead(BaseModel):
@@ -191,6 +203,14 @@ async def editar_esquema(
         setattr(esquema, campo, valor)
     await db.flush()
     return esquema
+
+
+@router.patch("/ciudades/{codigo}/modo", response_model=ModoCambiado, dependencies=[ADMIN])
+async def cambiar_modo(db: DbSession, codigo: str, data: ModoIn) -> ModoCambiado:
+    """6.5 Donde va TIMU a casa (respuesta 63, unidad 70). Lo ya agendado sigue: Administracion
+    ve cuantas visitas en casa quedan, para que Operaciones decida (decidido el 2026-12-06)."""
+    ciudad, quedan = await db.run_sync(service.cambiar_modo, codigo, data.modo_atencion)
+    return ModoCambiado(ciudad=CiudadRead.model_validate(ciudad), visitas_en_casa_agendadas=quedan)
 
 
 _ACTIVABLES: dict[str, tuple[type[Any], str]] = {

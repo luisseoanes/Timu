@@ -3,10 +3,11 @@
 import unicodedata
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.core.errores import ReglaNegocio
+from app.core.enums import ModoAtencion
+from app.core.errores import NoEncontrado, ReglaNegocio
 from app.modules.catalogos import datos
 from app.modules.catalogos.models import (
     Ciudad,
@@ -26,7 +27,7 @@ CATALOGOS: list[tuple[type[Any], list[dict[str, Any]]]] = [
 
 # Campos de los datos de arranque que solo valen al crear la fila: despues los decide el
 # administrador desde el panel, y volver a cargar los catalogos no los pisa.
-SOLO_AL_CREAR = {"activa"}
+SOLO_AL_CREAR = {"activa", "modo_atencion"}
 
 
 def _upsert(db: Session, modelo: type[Any], filas: list[dict[str, Any]]) -> dict[str, int]:
@@ -48,6 +49,18 @@ def _upsert(db: Session, modelo: type[Any], filas: list[dict[str, Any]]) -> dict
         actualizados += cambio
     db.flush()
     return {"creados": creados, "actualizados": actualizados}
+
+
+def cambiar_modo(db: Session, codigo: str, modo: ModoAtencion) -> tuple[Ciudad, int]:
+    """El modo de atencion del municipio y cuantas visitas en casa siguen agendadas en el. Las
+    cuenta `visitas_en_casa_agendadas()` (0077): Administracion no lee los servicios."""
+    ciudad = db.scalar(select(Ciudad).where(Ciudad.codigo == codigo))
+    if ciudad is None:
+        raise NoEncontrado("Ciudad no encontrada")
+    ciudad.modo_atencion = modo
+    db.flush()
+    quedan = db.scalar(text("SELECT visitas_en_casa_agendadas(:c)"), {"c": ciudad.nombre})
+    return ciudad, int(quedan or 0)
 
 
 def cargar(db: Session) -> dict[str, dict[str, int]]:

@@ -347,3 +347,22 @@ async def test_volver_a_cargar_los_catalogos_no_pisa_las_ciudades_que_activa_el_
     assert pasto.activa is True
     medellin = await db.scalar(select(Ciudad).where(Ciudad.nombre == "Medellín"))
     assert medellin.activa is True
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_volver_a_cargar_los_catalogos_no_pisa_el_modo_de_atencion(db):
+    """El modo de cada municipio lo edita Administracion: el siguiente despliegue, que vuelve a
+    cargar los catalogos, no lo devuelve al de los datos de arranque."""
+    from sqlalchemy import select
+
+    from app.core.enums import ModoAtencion
+    from app.modules.catalogos import service as catalogos
+    from app.modules.catalogos.models import Ciudad
+
+    girardota = await db.scalar(select(Ciudad).where(Ciudad.nombre == "Girardota"))
+    assert girardota.modo_atencion == ModoAtencion.SIN_DOMICILIO
+    girardota.modo_atencion = ModoAtencion.A_DOMICILIO
+    await db.flush()
+    await db.run_sync(catalogos.cargar)
+    await db.refresh(girardota)
+    assert girardota.modo_atencion == ModoAtencion.A_DOMICILIO

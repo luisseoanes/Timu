@@ -47,6 +47,17 @@ class TipoServicio(StrEnum):
     ALIADA = "aliada"
 
 
+class ModoAtencion(StrEnum):
+    """6.5 Donde va TIMU a casa en cada municipio (respuesta 63, oficial desde el 2026-12-05). Lo
+    edita Administracion; sin domicilio, lo que el plan da en casa se atiende por reembolso, que
+    autoriza Atencion al Afiliado (documento 03, 2.1 y 2.2)."""
+
+    A_DOMICILIO = "a_domicilio"
+    # Solo la zona centrica y con cita programada (Copacabana): avisa a quien agenda, que la juzga.
+    ZONA_CENTRICA = "zona_centrica"
+    SIN_DOMICILIO = "sin_domicilio"  # Girardota y Barbosa: no hay personal domiciliario
+
+
 class EstadoPago(StrEnum):
     PENDIENTE = "pendiente"
     APROBADO = "aprobado"

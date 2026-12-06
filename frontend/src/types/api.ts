@@ -8,6 +8,8 @@ export type EstadoAfiliacion = 'prospecto' | 'activa' | 'en_mora' | 'congelada' 
 
 export type LineaWhatsApp = 'atencion' | 'comercial'
 
+export type ModoAtencion = 'a_domicilio' | 'zona_centrica' | 'sin_domicilio'
+
 export type EstadoServicio = 'solicitado' | 'agendado' | 'en_ruta' | 'en_atencion' | 'completado' | 'pendiente_autorizacion' | 'reprogramado' | 'cancelado'
 
 export type TipoDocumento = 'CC' | 'CE' | 'TI' | 'PA' | 'PPT' | 'NIT'
@@ -133,6 +135,12 @@ export interface CiudadRead {
   latitud: number | null
   longitud: number | null
   activa: boolean
+  modo_atencion: ModoAtencion
+}
+
+export interface ModoCambiado {
+  ciudad: CiudadRead
+  visitas_en_casa_agendadas: number
 }
 
 export interface EspecieRead {
