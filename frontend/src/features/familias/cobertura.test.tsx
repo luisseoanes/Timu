@@ -32,13 +32,14 @@ function abrirFicha(familia: FamiliaRead) {
 describe('La ficha en la espera para reactivar', () => {
   it('dice hasta cuándo no hay cobertura aunque figure activa', obligacion('6.2-06'), async () => {
     abrirFicha({ ...FAMILIA, estado: 'activa', cobertura_vuelve: '2030-12-08T05:00:00Z' })
-    const insignia = await screen.findByText('Sin cobertura hasta el 8 dic 2030')
+    // «hasta el 8» se lee con el 8 incluido; vuelve el 8 a las 00:00 (revisor, 2026-12-05).
+    const insignia = await screen.findByText('Sin cobertura · vuelve el 8 dic 2030')
     expect(insignia.closest('[title]')).toHaveAttribute('title', expect.stringMatching(/^La cobertura vuelve el 08\/12\/2030/))
   })
 
   it('cuando ya volvió, no dice nada', async () => {
     abrirFicha({ ...FAMILIA, estado: 'activa', cobertura_vuelve: '2020-01-02T05:00:00Z' })
     expect(await screen.findByRole('heading', { name: FAMILIA.titular_nombre })).toBeInTheDocument()
-    expect(screen.queryByText(/Sin cobertura hasta/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Sin cobertura/)).not.toBeInTheDocument()
   })
 })

@@ -138,7 +138,7 @@ function Ficha({
           {/* Unidad 64: en la espera de 24 horas hábiles tras pagar figura activa, pero aún no cubre. */}
           {f.cobertura_vuelve && new Date(f.cobertura_vuelve) > new Date() && (
             <Insignia tono="info" title={`La cobertura vuelve el ${fechaHora(f.cobertura_vuelve)}`}>
-              Sin cobertura hasta el {fechaCompacta(diaISO(f.cobertura_vuelve))}
+              Sin cobertura · vuelve el {fechaCompacta(diaISO(f.cobertura_vuelve))}
             </Insignia>
           )}
           {f.usuario_portal_id && <Insignia tono="info">Con portal</Insignia>}
