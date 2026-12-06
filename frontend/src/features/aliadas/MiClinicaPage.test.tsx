@@ -290,7 +290,7 @@ describe('MiClinicaPage', () => {
     const user = await validar('REM7K2Q')
     expect(await screen.findByText('Sin cobertura')).toBeInTheDocument()
     expect(
-      screen.getByText(/El plan de la familia está en pausa: TIMU no cubre la atención mientras tanto\. Lo atendido hasta el 14 nov se puede reportar\./),
+      screen.getByText(/El plan de la familia está en pausa: TIMU no cubre la atención mientras tanto\. Lo atendido hasta el sábado 14 de noviembre se puede reportar\./),
     ).toBeInTheDocument()
     expect(screen.queryByText('Vencida')).not.toBeInTheDocument()
     expect(screen.queryByText('Por usar')).not.toBeInTheDocument()

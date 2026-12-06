@@ -403,6 +403,8 @@ async def test_sin_cobertura_la_remision_queda_suspendida_y_vuelve_con_ella(
     espera = (await client.get(url, headers=aliada)).json()
     assert espera["vigente"] is False
     assert espera["sin_cobertura"].startswith("El plan de la familia vuelve a tener cobertura el ")
+    # No contradice que lo atendido antes de congelarse se reporte (revisor, 2026-12-05).
+    assert espera["sin_cobertura"].endswith("TIMU no cubre lo que se atienda hasta entonces.")
 
     # Vuelve la cobertura: la remision sirve otra vez, y el dia de la vuelta cuenta.
     (await db.get(PeriodoSinCobertura, periodo_id)).hasta = ahora() - timedelta(minutes=1)

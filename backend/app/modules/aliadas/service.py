@@ -402,7 +402,7 @@ def _sin_cobertura_para_la_aliada(periodo: PeriodoSinCobertura | None) -> str | 
         return "El plan de la familia está en pausa: TIMU no cubre la atención mientras tanto."
     return (
         f"El plan de la familia vuelve a tener cobertura {momento_en_palabras(periodo.hasta)}: "
-        "TIMU no cubre la atención antes."
+        "TIMU no cubre lo que se atienda hasta entonces."
     )
 
 

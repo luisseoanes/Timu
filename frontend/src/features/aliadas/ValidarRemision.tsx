@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Insignia } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
 import { esErrorPasajero, mensajeError } from '@/lib/errores'
-import { fechaCompacta, moneda } from '@/lib/formato'
+import { fechaCompacta, fechaLarga, moneda } from '@/lib/formato'
 import type { RemisionVistaAliada } from '@/types'
 
 import { useCoberturaAliada, useRemisionAliada, useReportarAtencion } from './api'
@@ -129,7 +129,8 @@ function EstadoRemision({ r }: { r: RemisionVistaAliada }) {
         <Insignia tono="alerta">Sin cobertura</Insignia>
         <span>
           {r.sin_cobertura}
-          {r.atencion_hasta && ` Lo atendido hasta el ${fechaCompacta(r.atencion_hasta)} se puede reportar.`}
+          {/* La fecha con la misma forma que la del texto de la API («el martes 8 de diciembre»). */}
+          {r.atencion_hasta && ` Lo atendido hasta el ${fechaLarga(r.atencion_hasta).replace(',', '')} se puede reportar.`}
         </span>
       </>
     )
