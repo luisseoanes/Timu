@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { ServicioDetallePage } from './ServicioDetallePage'
 import { ServiciosPage } from './ServiciosPage'
 import { FAMILIA, sesionDe, USUARIO_ADMIN } from '@/test/handlers'
+import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { ServicioListado, ServicioRead } from '@/types'
@@ -79,7 +80,7 @@ describe('ServiciosPage', () => {
   it('agenda un servicio eligiendo familia, tipo y una franja con cupo', async () => {
     let enviado: unknown = null
     server.use(
-      http.get(`${API}/servicios/elegibilidad`, () => HttpResponse.json({ elegible: true, motivos: [] })),
+      http.get(`${API}/servicios/elegibilidad`, () => HttpResponse.json({ elegible: true, motivos: [], avisos: [] })),
       http.get(`${API}/agenda/disponibilidad`, () =>
         HttpResponse.json([
           { inicio: '2026-10-26T13:00:00Z', fin: '2026-10-26T13:45:00Z', disponibles: 0 },
@@ -115,6 +116,24 @@ describe('ServiciosPage', () => {
         inicio: '2026-10-26T14:00:00Z',
       }),
     )
+  })
+
+  it('en la zona céntrica avisa a quien agenda sin impedirlo', obligacion('6.5-06', 'la atención según el municipio'), async () => {
+    const aviso = 'En Copacabana se va a domicilio solo en la zona céntrica y con cita programada: confirma que la dirección está allí.'
+    server.use(
+      http.get(`${API}/servicios/elegibilidad`, () => HttpResponse.json({ elegible: true, motivos: [], avisos: [aviso] })),
+      http.get(`${API}/agenda/disponibilidad`, () => HttpResponse.json([])),
+    )
+    const user = userEvent.setup()
+    renderizar(<ServiciosPage />)
+    await user.click(await screen.findByRole('button', { name: /agendar servicio/i }))
+    const modal = await screen.findByRole('dialog')
+    await user.type(within(modal).getByRole('searchbox'), 'Ana')
+    await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
+    await waitFor(() => expect(within(modal).getByRole('option', { name: /consulta domiciliaria/i })).toBeInTheDocument())
+    await user.selectOptions(within(modal).getByLabelText('Tipo de servicio'), 'consulta_domiciliaria')
+    expect(await within(modal).findByText('El plan de la familia cubre este servicio.')).toBeInTheDocument()
+    expect(within(modal).getByText(aviso)).toBeInTheDocument()
   })
 
   it('los de operaciones administran las franjas de agenda', async () => {

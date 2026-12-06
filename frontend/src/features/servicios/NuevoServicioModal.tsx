@@ -131,6 +131,12 @@ export function NuevoServicioModal({
               : `No está cubierto: ${elegibilidad.data.motivos.join(' ')}`}
           </p>
         )}
+        {/* La zona céntrica (unidad 70): no impide agendar, pero quien agenda lo comprueba. */}
+        {elegibilidad.data?.avisos.map((aviso) => (
+          <p key={aviso} className="ancho aviso-alerta">
+            {aviso}
+          </p>
+        ))}
 
         <label className="campo">
           <span>Día</span>
