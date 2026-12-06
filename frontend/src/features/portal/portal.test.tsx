@@ -8,6 +8,7 @@ import { PortalCitas } from './CitasPortal'
 import { PortalDatos } from './DatosPortal'
 import { PortalPagos } from './PagosPortal'
 import { FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
+import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { EstacionRead, LineaFamiliaRead } from '@/types'
@@ -44,6 +45,8 @@ const plan = (estado: string) => ({
   aviso_pausa: null,
   motivo_sin_orientacion: null as string | null,
   cobertura_vuelve: null as string | null,
+  modo_atencion: 'a_domicilio',
+  atencion_en_casa: null as string | null,
   tipos_agendables: [
     { codigo: 'consulta_domiciliaria', nombre: 'Consulta domiciliaria', modalidad: 'domiciliario' },
     { codigo: 'vacunacion', nombre: 'Vacunación', modalidad: 'preventivo' },
@@ -278,6 +281,48 @@ describe('Portal de la familia', () => {
     await user.click(within(modal).getByRole('button', { name: 'Agendar' }))
     expect(await within(modal).findByText(/tu cita quedó/i)).toBeInTheDocument()
     expect(enviado).toMatchObject({ mascota_id: FAMILIA.mascotas?.[0]?.id, tipo_codigo: 'consulta_domiciliaria', inicio: '2099-01-10T14:00:00Z' })
+  })
+
+  it('sin domicilio, Mi plan y la ventana de agendar dicen por qué no hay visitas en casa', obligacion('6.5-06', 'la atención según el municipio'), async () => {
+    const texto = 'En Girardota no tenemos atención a domicilio: lo que tu plan da en casa se atiende en una veterinaria cerca de ti, por reembolso. Antes de ir, escríbenos para autorizarlo.'
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/linea`, () => HttpResponse.json(linea([]))),
+      http.get(`${API}/portal/plan`, () =>
+        HttpResponse.json({
+          ...plan('activa'),
+          modo_atencion: 'sin_domicilio',
+          atencion_en_casa: texto,
+          tipos_agendables: [{ codigo: 'consulta_clinica', nombre: 'Consulta clínica', modalidad: 'clinico' }],
+        }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalInicio />)
+    expect(await screen.findByText(texto)).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: /agendar una cita/i }))
+    const modal = await screen.findByRole('dialog', { name: 'Agendar una cita' })
+    expect(within(modal).getByText(texto)).toBeInTheDocument()
+    expect(within(modal).queryByRole('option', { name: /en casa/ })).not.toBeInTheDocument()
+  })
+
+  it('en la zona céntrica, el aviso sale al elegir algo en casa', obligacion('6.5-06', 'la atención según el municipio'), async () => {
+    const texto = 'En Copacabana vamos a domicilio solo en la zona céntrica, con cita programada. Si vives fuera de ella, escríbenos antes de agendar.'
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/servicios`, () => HttpResponse.json([])),
+      http.get(`${API}/portal/disponibilidad`, () => HttpResponse.json([])),
+      http.get(`${API}/portal/plan`, () => HttpResponse.json({ ...plan('activa'), modo_atencion: 'zona_centrica', atencion_en_casa: texto })),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    await user.click(await screen.findByRole('button', { name: /agendar una cita/i }))
+    const modal = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(modal).getByRole('option', { name: 'Consulta clínica · en la clínica' })).toBeInTheDocument())
+    await user.selectOptions(within(modal).getByLabelText('Qué necesitas'), 'consulta_clinica')
+    expect(within(modal).queryByText(texto)).not.toBeInTheDocument()
+    await user.selectOptions(within(modal).getByLabelText('Qué necesitas'), 'consulta_domiciliaria')
+    expect(within(modal).getByText(texto)).toBeInTheDocument()
   })
 
   it('paga una cuota y lleva a la pasarela', async () => {

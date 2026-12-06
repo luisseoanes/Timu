@@ -52,7 +52,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 // El plan de la familia: si se puede agregar un peludo lo dice el backend (R4-CIE-02).
 const miPlan = (estado = 'activa', motivo_sin_alta: string | null = null) => ({
-  estado, motivo_sin_alta, aviso_pausa: null, motivo_sin_agendar: null, motivo_sin_orientacion: null, cobertura_vuelve: null, tipos_agendables: [], mascotas: [],
+  estado, motivo_sin_alta, aviso_pausa: null, motivo_sin_agendar: null, motivo_sin_orientacion: null, cobertura_vuelve: null, modo_atencion: 'a_domicilio', atencion_en_casa: null, tipos_agendables: [], mascotas: [],
   periodicidad: 'mensual', valor_periodo: '40000.00', valor_mensual: '40000.00', fecha_inicio: '2026-01-01', fecha_renovacion: '2027-01-01',
 })
 

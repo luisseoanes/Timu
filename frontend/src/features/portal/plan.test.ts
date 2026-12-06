@@ -10,6 +10,8 @@ const plan = (estado: string, mascotas = ['Luna', 'Michi'], motivo: string | nul
   aviso_pausa: null,
   motivo_sin_orientacion: null,
   cobertura_vuelve: null,
+  modo_atencion: 'a_domicilio',
+  atencion_en_casa: null,
   tipos_agendables: [],
   periodicidad: 'mensual',
   valor_periodo: '75000.00',

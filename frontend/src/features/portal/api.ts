@@ -14,6 +14,7 @@ import type {
   InicioPago,
   LineaFamiliaRead,
   MascotaRead,
+  ModoAtencion,
   PagoPortalRead,
   PeludoNuevoIn,
   Periodicidad,
@@ -54,7 +55,11 @@ export interface PlanPortal {
   motivo_sin_orientacion: string | null
   /** En la espera para reactivar, cuándo vuelve la cobertura (un instante); null si cubre o si sigue en pausa. */
   cobertura_vuelve: string | null
-  /** Lo que la familia puede agendar sola: en casa, preventivos y en la clínica. */
+  /** Dónde va TIMU a casa en su municipio (6.5, unidad 70). */
+  modo_atencion: ModoAtencion
+  /** Cómo es la atención en casa en su municipio, en sus palabras; null donde se va a domicilio. Lo dice el backend. */
+  atencion_en_casa: string | null
+  /** Lo que la familia puede agendar sola: en casa, preventivos y en la clínica. Sin domicilio, solo la clínica. */
   tipos_agendables: { codigo: string; nombre: string; modalidad: string }[]
 }
 

@@ -113,6 +113,10 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
             })
           }}
         >
+          {/* Sin domicilio (unidad 70): por qué no hay visitas en casa, antes de elegir. */}
+          {plan.data?.modo_atencion === 'sin_domicilio' && plan.data.atencion_en_casa && (
+            <p className="portal-aviso portal-aviso-info ancho">{plan.data.atencion_en_casa}</p>
+          )}
           <label className="campo">
             <span>Mascota</span>
             <select
@@ -144,6 +148,10 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
           </label>
           {elegido?.modalidad === 'clinico' && (
             <p className="campo-ayuda ancho">Es en la clínica TIMU, no en tu casa.</p>
+          )}
+          {/* La zona céntrica (unidad 70): la familia sabe dónde vive; si está fuera, escribe antes. */}
+          {elegido && elegido.modalidad !== 'clinico' && plan.data?.modo_atencion === 'zona_centrica' && plan.data.atencion_en_casa && (
+            <p className="portal-aviso portal-aviso-alerta ancho">{plan.data.atencion_en_casa}</p>
           )}
           {esPreventivo &&
             (porAgendar.isPending ? (

@@ -66,6 +66,8 @@ export function PortalInicio() {
                 </p>
                 {/* Qué sigue disponible con cuotas vencidas, de frente (R4-CIE-02); lo dice el backend. */}
                 {p?.aviso_pausa && <p className="portal-aviso">{p.aviso_pausa}</p>}
+                {/* Cómo es la atención en casa en su municipio (unidad 70): de frente, junto a su plan. */}
+                {p?.atencion_en_casa && <p className="portal-aviso">{p.atencion_en_casa}</p>}
               </>
             )}
           </Consulta>

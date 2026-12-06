@@ -48,6 +48,8 @@ const PLAN = {
   aviso_pausa: null as string | null,
   motivo_sin_orientacion: null as string | null,
   cobertura_vuelve: null as string | null,
+  modo_atencion: 'a_domicilio',
+  atencion_en_casa: null as string | null,
   tipos_agendables: [
     { codigo: 'consulta_domiciliaria', nombre: 'Consulta domiciliaria', modalidad: 'domiciliario' },
     { codigo: 'vacunacion', nombre: 'Vacunación', modalidad: 'preventivo' },
