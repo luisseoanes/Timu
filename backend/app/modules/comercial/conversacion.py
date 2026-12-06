@@ -324,7 +324,10 @@ def _accion(db: Session, conversacion: ConversacionComercial, accion: str, turno
         ciudades = db.scalars(
             select(Ciudad.nombre).where(Ciudad.activa.is_(True)).order_by(Ciudad.nombre)
         )
-        turno.decir("Atendemos en: " + ", ".join(ciudades) + ".")
+        # 6.5 Respuesta 63 (unidad 70): donde no se va a domicilio, con el texto del portal, en el
+        # mismo mensaje (cada mensaje de WhatsApp cuenta).
+        avisos = [texto for _c, _m, texto in catalogos.donde_no_se_va_a_domicilio(db)]
+        turno.decir("\n".join(["Atendemos en: " + ", ".join(ciudades) + ".", *avisos]))
         return True
     if accion == "recomendar":
         ciudad = conversacion.datos.get("ciudad")
@@ -347,8 +350,11 @@ def _accion(db: Session, conversacion: ConversacionComercial, accion: str, turno
             embudo.avanzar(interesado, "cotizado")
         precio = planes.tarifa(plan, max(1, len(especies)))
         cada = " por peludo" if len(especies) > 1 else ""
+        # Donde no se va a domicilio (unidad 70), antes de que se afilie y en el mismo mensaje.
+        aviso = catalogos.atencion_en_casa(ciudad, catalogos.modo_atencion(db, ciudad))
         turno.decir(
             f"Te recomendamos el {plan.nombre}: {formato_cop(precio)} al mes{cada}. {motivo}."
+            + (f"\n{aviso}" if aviso else "")
         )
         return True
     if accion == "enlace_afiliacion":

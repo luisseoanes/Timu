@@ -131,6 +131,40 @@ async def test_de_hola_a_la_recomendacion_y_la_afiliacion(db, comerciales, plane
     assert f"{settings.FRONTEND_URL}/afiliacion." in enlace
 
 
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_las_ciudades_donde_atendemos_dicen_donde_no_se_va_a_domicilio(
+    db, comerciales, planes
+):
+    """Respuesta 63 de TIMU (unidad 70): el bot nombraba las ciudades como si en todas se fuera a
+    domicilio. Ahora dice, con el texto del portal, donde no y donde solo en la zona centrica."""
+    chat = Chat(db)
+    await chat.escribir("Hola")
+    respuesta = await chat.escribir("2")
+    assert "Atendemos en:" in respuesta and "Girardota" in respuesta
+    assert "En Girardota no tenemos atención a domicilio" in respuesta
+    assert "En Barbosa no tenemos atención a domicilio" in respuesta
+    assert "En Copacabana vamos a domicilio solo en la zona céntrica" in respuesta
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_la_recomendacion_en_un_municipio_sin_domicilio_lo_dice(db, comerciales, planes):
+    chat = Chat(db)
+    await chat.escribir("Hola")
+    await chat.escribir("1")
+    await chat.escribir("girardota")
+    recomendacion = await chat.escribir("1 perro")
+    assert "Te recomendamos" in recomendacion
+    assert "En Girardota no tenemos atención a domicilio" in recomendacion
+
+
+async def test_la_recomendacion_a_domicilio_no_habla_del_municipio(db, comerciales, planes):
+    chat = Chat(db)
+    await chat.escribir("Hola")
+    await chat.escribir("1")
+    await chat.escribir("cali")
+    assert "atención a domicilio" not in await chat.escribir("1 perro")
+
+
 async def test_respuestas_no_entendidas_pasan_a_un_asesor(db, comerciales, planes):
     chat = Chat(db)
     await chat.escribir("Hola")
