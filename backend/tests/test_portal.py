@@ -20,7 +20,7 @@ from app.modules.cartera import pasarela
 from app.modules.cartera.models import Contrato, Pago, PeriodoSinCobertura
 from app.modules.clinica import service as clinica
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
-from app.modules.familias.models import Mascota
+from app.modules.familias.models import Familia, Mascota
 from app.modules.portal import service as servicio_portal
 from app.modules.preventivos.models import EventoPreventivo
 from app.modules.servicios.models import Franja
@@ -93,6 +93,46 @@ async def test_ve_su_plan_y_estado_de_cuenta(client, portal):
     assert modalidades == {"domiciliario", "preventivo", "clinico"}
     cuenta = (await client.get("/api/v1/portal/estado-cuenta", headers=h)).json()
     assert cuenta["contrato"]["familia_id"] == str(portal["familia_id"])
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_sin_domicilio_el_plan_no_ofrece_visitas_en_casa_y_dice_por_que(client, db, portal):
+    """Respuesta 63 de TIMU (unidad 70): en Girardota no hay atencion a domicilio. El portal no
+    ofrece lo que va a casa y le dice a la familia, de frente, que es por reembolso."""
+    familia = await db.get(Familia, portal["familia_id"])
+    familia.ciudad = "Girardota"
+    await db.commit()
+    plan = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()
+    assert {t["modalidad"] for t in plan["tipos_agendables"]} == {"clinico"}
+    assert plan["atencion_en_casa"] == (
+        "En Girardota no tenemos atención a domicilio: lo que tu plan da en casa se atiende en"
+        " una veterinaria cerca de ti, por reembolso. Antes de ir, escríbenos para autorizarlo."
+    )
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_en_la_zona_centrica_el_plan_avisa_y_deja_agendar_en_casa(client, db, portal):
+    """Copacabana (decidido el 2026-12-06, D3): la familia sabe donde vive, asi que agenda sola
+    con el aviso; si esta fuera de la zona centrica, escribe antes."""
+    familia = await db.get(Familia, portal["familia_id"])
+    familia.ciudad = "Copacabana"
+    await db.commit()
+    plan = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()
+    assert {t["modalidad"] for t in plan["tipos_agendables"]} == {
+        "domiciliario",
+        "preventivo",
+        "clinico",
+    }
+    assert plan["modo_atencion"] == "zona_centrica"
+    assert plan["atencion_en_casa"] == (
+        "En Copacabana vamos a domicilio solo en la zona céntrica, con cita programada. Si vives"
+        " fuera de ella, escríbenos antes de agendar."
+    )
+
+
+async def test_a_domicilio_el_plan_no_dice_nada_del_municipio(client, portal):
+    plan = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()
+    assert plan["atencion_en_casa"] is None
 
 
 async def test_ve_su_linea_y_no_la_de_otra_familia(client, db, portal):

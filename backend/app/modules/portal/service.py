@@ -12,7 +12,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import nuevo_id
-from app.core.enums import EstadoAfiliacion, EstadoServicio, TipoServicio
+from app.core.enums import (
+    MODALIDADES_EN_CASA,
+    EstadoAfiliacion,
+    EstadoServicio,
+    ModoAtencion,
+    TipoServicio,
+)
 from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.tiempo import ahora, con_punto, con_zona, hoy, momento_en_palabras
 from app.integrations.payments import construir_link_pago
@@ -21,6 +27,7 @@ from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import AplicacionPago, Cuota, Pago
 from app.modules.cartera.periodos import centavos, dinero, nombre_cuota
+from app.modules.catalogos import service as catalogos
 from app.modules.catalogos.models import TipoServicioCatalogo
 from app.modules.clinica import service as clinica
 from app.modules.clinica.models import AdjuntoClinico, HistoriaClinica
@@ -142,6 +149,13 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
                 "beneficios": beneficios,
             }
         )
+    # 6.5 Respuesta 63 (unidad 70): sin domicilio no se ofrece lo que va a casa, y se dice por que.
+    modo = catalogos.modo_atencion(db, familia.ciudad)
+    modalidades = tuple(
+        m
+        for m in MODALIDADES_AUTOGESTION
+        if not (modo == ModoAtencion.SIN_DOMICILIO and m in MODALIDADES_EN_CASA)
+    )
     return {
         "mascotas": peludos,
         "estado": contrato.estado,
@@ -153,13 +167,16 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
         # Cuando vuelve la cobertura en la espera para reactivar; vacio si cubre o si esta
         # congelada.
         "cobertura_vuelve": sin.vuelve if sin else None,
+        # Como es la atencion en casa en su municipio, en sus palabras; None si se va a domicilio.
+        "atencion_en_casa": catalogos.atencion_en_casa(familia.ciudad, modo),
+        "modo_atencion": modo,
         "tipos_agendables": [
             {"codigo": t.codigo, "nombre": t.nombre, "modalidad": t.modalidad}
             for t in db.scalars(
                 select(TipoServicioCatalogo)
                 .where(
                     TipoServicioCatalogo.activo.is_(True),
-                    TipoServicioCatalogo.modalidad.in_(MODALIDADES_AUTOGESTION),
+                    TipoServicioCatalogo.modalidad.in_(modalidades),
                 )
                 .order_by(TipoServicioCatalogo.nombre)
             )

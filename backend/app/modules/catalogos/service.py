@@ -63,6 +63,31 @@ def cambiar_modo(db: Session, codigo: str, modo: ModoAtencion) -> tuple[Ciudad, 
     return ciudad, int(quedan or 0)
 
 
+def modo_atencion(db: Session, ciudad: str) -> ModoAtencion:
+    """El modo del municipio. La ciudad de una familia siempre esta en el catalogo (clave
+    foranea); si no estuviera, se lee como la elegibilidad: a domicilio."""
+    modo = db.scalar(select(Ciudad.modo_atencion).where(Ciudad.nombre == ciudad))
+    return ModoAtencion(modo) if modo else ModoAtencion.A_DOMICILIO
+
+
+def atencion_en_casa(ciudad: str, modo: ModoAtencion) -> str | None:
+    """6.5 Lo que se le dice a una familia de como es la atencion en casa en su municipio (unidad
+    70, texto decidido con el usuario el 2026-12-06). Un solo texto para el portal, la web
+    publica, el bot y el contrato; None donde se va a domicilio. Lo de sin domicilio es lo que
+    TIMU confirmo el 2026-12-05 y su documento 03 (2.2): se avisa antes y Atencion lo autoriza."""
+    if modo == ModoAtencion.SIN_DOMICILIO:
+        return (
+            f"En {ciudad} no tenemos atención a domicilio: lo que tu plan da en casa se atiende en"
+            " una veterinaria cerca de ti, por reembolso. Antes de ir, escríbenos para autorizarlo."
+        )
+    if modo == ModoAtencion.ZONA_CENTRICA:
+        return (
+            f"En {ciudad} vamos a domicilio solo en la zona céntrica, con cita programada. Si vives"
+            " fuera de ella, escríbenos antes de agendar."
+        )
+    return None
+
+
 def cargar(db: Session) -> dict[str, dict[str, int]]:
     return {m.__tablename__: _upsert(db, m, filas) for m, filas in CATALOGOS}
 
