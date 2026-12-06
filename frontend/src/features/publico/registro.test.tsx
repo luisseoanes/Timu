@@ -398,6 +398,15 @@ describe('Regreso de la pasarela', () => {
     expect(asignar).not.toHaveBeenCalled()
   })
 
+  it.each(['por_aprobar', 'rechazada', 'error'])('con el pago recibido (%s) la manada dice «Pagaste», no «Por pagar»', async (estado) => {
+    // Revisor, 2026-12-05: a una familia rechazada le decía que debía lo que ya pagó.
+    window.sessionStorage.setItem('timu-registro', TOKEN)
+    consulta({ ...REGISTRO_PAGADO, estado })
+    abrir()
+    expect(await screen.findByText('Pagaste')).toBeInTheDocument()
+    expect(screen.queryByText('Por pagar')).not.toBeInTheDocument()
+  })
+
   it('un registro cerrado sin pago no dice que se recibió', async () => {
     window.sessionStorage.setItem('timu-registro', TOKEN)
     consulta({ ...REGISTRO_PAGADO, estado: 'cancelada', estado_pago: 'anulado' })

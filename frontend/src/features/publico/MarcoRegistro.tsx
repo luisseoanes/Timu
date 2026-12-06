@@ -29,7 +29,9 @@ const nombreEspecie = (codigo: string) => ESPECIES_REGISTRO.find((e) => e.codigo
 
 /** La manada que eligió la familia, con cada plan en su color y lo que paga o pagó. */
 export function ManadaPagada({ registro }: { registro: RegistroRead }) {
-  const pagada = registro.estado === 'pagada' || registro.estado === 'completada'
+  // Solo falta pagar mientras espera la pasarela; cerrado sin pago no se pagó. Todo lo demás (por
+  // aprobar, rechazada o con los datos por revisar) ya recibió el pago (revisor, 2026-12-05).
+  const pagada = registro.estado !== 'pendiente_pago' && registro.estado !== 'cancelada'
   return (
     <aside className="registro-resumen registro-resumen-quieto" aria-label="Tu afiliación">
       <h2 className="registro-resumen-titulo">Tu manada en {registro.ciudad}</h2>
