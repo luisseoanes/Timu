@@ -624,11 +624,14 @@ def operar_dias(c: Cliente, medicos: dict[str, tuple[Cliente, str]], hoy: date) 
             if familia["afiliada_desde"] > dia:
                 continue
             # La API dice si se puede (plan vigente, cartera al dia, cupo): si no, la siguiente.
+            # Para la hora de la cita: quien pago estando congelada espera 24 horas habiles a que
+            # vuelva la cobertura (unidad 64), y la operacion agenda en el dia de reserva, despues.
             if not c.get(
                 "/servicios/elegibilidad",
                 familia_id=familia["id"],
                 mascota_id=mascota["id"],
                 tipo_codigo="consulta_domiciliaria",
+                para=horas[0],
             )["elegible"]:
                 continue
             nuevo = c.post(
@@ -712,6 +715,7 @@ def agendar_preventivo(
                 familia_id=familia["id"],
                 mascota_id=mascota["id"],
                 tipo_codigo=tipo,
+                para=cupos[-1]["inicio"],
             )["elegible"]
         ):
             continue
@@ -788,6 +792,7 @@ def citas_en_clinica(
                     familia_id=familia["id"],
                     mascota_id=mascota["id"],
                     tipo_codigo=tipo,
+                    para=cupos[0]["inicio"],
                 )["elegible"]
             ):
                 continue
