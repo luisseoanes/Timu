@@ -5,6 +5,7 @@ import { Icono } from '@/components/Icono'
 import { moneda } from '@/lib/formato'
 import type { PlanPublico } from '@/types'
 
+import { AvisoMunicipio } from './AvisoMunicipio'
 import { desdeMensual, enlaceAfiliacion } from './portada'
 import { useCiudadesRegistro } from './registro'
 
@@ -86,6 +87,7 @@ export function ArmaTuPlan({
           ))}
         </select>
       </div>
+      <AvisoMunicipio ciudad={manada.ciudad} />
       <div className="arma-contadores">
         <Contador etiqueta="Perros" valor={manada.perros} minimo={manada.gatos ? 0 : 1} onCambio={(perros) => onCambio({ ...manada, perros })} />
         <Contador etiqueta="Gatos" valor={manada.gatos} minimo={manada.perros ? 0 : 1} onCambio={(gatos) => onCambio({ ...manada, gatos })} />

@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { mensajeError } from '@/lib/errores'
 import { moneda } from '@/lib/formato'
 
+import { AvisoMunicipio } from './AvisoMunicipio'
 import { MarcoPublico } from './MarcoPublico'
 import { codigoDeRuta, enlaceAfiliacion, useDatosTimu } from './portada'
 import { useCiudadesRegistro, usePlanesRegistro } from './registro'
@@ -137,6 +138,7 @@ export function PlanPage() {
                     ))}
                   </select>
                 </div>
+                <AvisoMunicipio ciudad={ciudad} />
                 <dl className="plan-precio-filas">
                   {plan.tarifas.map((t) => (
                     <div key={t.peludos}>

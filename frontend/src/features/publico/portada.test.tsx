@@ -5,6 +5,7 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sinSesion, USUARIO_ADMIN } from '@/test/handlers'
+import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { AliadaPublica, DatosTimuRead, PlanPublico } from '@/types'
@@ -96,6 +97,11 @@ const DATOS: DatosTimuRead = {
   politica_datos_url: 'https://timu.com.co/datos.pdf',
 }
 
+const ATENCION_EN_CASA = [
+  { ciudad: 'Copacabana', modo_atencion: 'zona_centrica', texto: 'En Copacabana vamos a domicilio solo en la zona céntrica, con cita programada. Si vives fuera de ella, escríbenos antes de agendar.' },
+  { ciudad: 'Girardota', modo_atencion: 'sin_domicilio', texto: 'En Girardota no tenemos atención a domicilio: lo que tu plan da en casa se atiende en una veterinaria cerca de ti, por reembolso. Antes de ir, escríbenos para autorizarlo.' },
+]
+
 let pedidas: string[]
 
 beforeEach(() => {
@@ -104,7 +110,8 @@ beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, pathname: '/', assign: vi.fn() })
   server.use(
     sinSesion,
-    http.get(`${REGISTRO}/ciudades`, () => HttpResponse.json(['Bogotá', 'Medellín'])),
+    http.get(`${REGISTRO}/ciudades`, () => HttpResponse.json(['Bogotá', 'Copacabana', 'Girardota', 'Medellín'])),
+    http.get(`${REGISTRO}/atencion-en-casa`, () => HttpResponse.json(ATENCION_EN_CASA)),
     http.get(`${REGISTRO}/planes`, ({ request }) => {
       pedidas.push(new URL(request.url).searchParams.get('ciudad') ?? '')
       return HttpResponse.json(PLANES)
@@ -218,6 +225,20 @@ describe('Portada (R3-PUB-04)', () => {
     renderizar(<PortadaPage />)
     const linea = await screen.findByRole('list', { name: 'Estaciones de la red TIMU' })
     expect(await within(linea).findByText(/Consulta domiciliaria en Colita Feliz/)).toBeInTheDocument()
+  })
+
+  it('al elegir un municipio sin domicilio lo dice bajo la ciudad y la red no sale a casa', obligacion('6.5-06', 'la atención según el municipio'), async () => {
+    const domicilio = { ...PLANES[0]!.beneficios[0]!, tipo_servicio_codigo: 'consulta_domiciliaria', nombre: 'Consulta domiciliaria' }
+    server.use(http.get(`${REGISTRO}/planes`, () => HttpResponse.json([{ ...PLANES[0], beneficios: [domicilio] }, PLANES[1]])))
+    const user = userEvent.setup()
+    renderizar(<PortadaPage />)
+    const arma = await screen.findByRole('form', { name: 'Arma tu plan' })
+    const linea = await screen.findByRole('list', { name: 'Estaciones de la red TIMU' })
+    expect(await within(linea).findByText(/Consulta domiciliaria en Colita Feliz/)).toBeInTheDocument()
+    expect(within(arma).queryByText(/no tenemos atención a domicilio/)).not.toBeInTheDocument()
+    await user.selectOptions(within(arma).getByLabelText('¿Dónde vives?'), 'Girardota')
+    expect(await within(arma).findByText('En Girardota no tenemos atención a domicilio: lo que tu plan da en casa se atiende en una veterinaria cerca de ti, por reembolso. Antes de ir, escríbenos para autorizarlo.')).toBeInTheDocument()
+    await waitFor(() => expect(within(linea).queryByText('Tu casa')).not.toBeInTheDocument())
   })
 
   it('dice quiénes son con lo que escribe Administración, y calla lo que falta', async () => {
@@ -342,6 +363,14 @@ describe('Página de un plan', () => {
     await screen.findByRole('heading', { level: 1, name: 'Colita Feliz' })
     await user.selectOptions(screen.getByLabelText('Ciudad'), 'Bogotá')
     await waitFor(() => expect(pedidas).toContain('Bogotá'))
+  })
+
+  it('en la página del plan, la ciudad con zona céntrica lo dice bajo el selector', obligacion('6.5-06', 'la atención según el municipio'), async () => {
+    const user = userEvent.setup()
+    abrir('/planes/colita-feliz')
+    await screen.findByRole('heading', { level: 1, name: 'Colita Feliz' })
+    await user.selectOptions(screen.getByLabelText('Ciudad'), 'Copacabana')
+    expect(await screen.findByText('En Copacabana vamos a domicilio solo en la zona céntrica, con cita programada. Si vives fuera de ella, escríbenos antes de agendar.')).toBeInTheDocument()
   })
 
   it('un plan que no se vende lo dice y lleva a los planes', async () => {

@@ -90,3 +90,10 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 - **Material**: las fotos reales de TIMU (equipo, recortes y fotos de los PDF de piezas, plegable y
   carnet) y, del `.ai`, las variantes del logo con animales y los patrones de siluetas en vector. No
   se usan las imágenes del tema de WordPress de la web actual.
+
+## Atención en casa según el municipio (unidad 70, 2026-12-06)
+
+Bajo el selector de ciudad (en la portada, el registro y la página del plan) va la misma nota
+`AvisoMunicipio`, con el texto que da el backend, donde no se va a domicilio o solo a la zona
+céntrica; elegido por el usuario («Bajo el selector de ciudad»). En la red de la portada, sin
+domicilio, no sale el ramal «Tu casa».

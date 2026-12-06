@@ -91,6 +91,11 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
+const ATENCION_EN_CASA = [
+  { ciudad: 'Copacabana', modo_atencion: 'zona_centrica', texto: 'En Copacabana vamos a domicilio solo en la zona céntrica, con cita programada. Si vives fuera de ella, escríbenos antes de agendar.' },
+  { ciudad: 'Girardota', modo_atencion: 'sin_domicilio', texto: 'En Girardota no tenemos atención a domicilio: lo que tu plan da en casa se atiende en una veterinaria cerca de ti, por reembolso. Antes de ir, escríbenos para autorizarlo.' },
+]
+
 describe('Registro en línea', () => {
   function catalogo(planes: unknown[] = PLANES) {
     const cotizaciones: unknown[] = []
@@ -98,6 +103,7 @@ describe('Registro en línea', () => {
       sinSesion,
       CONTACTO,
       http.get(`${REGISTRO}/ciudades`, () => HttpResponse.json(['Bogotá', 'Medellín'])),
+      http.get(`${REGISTRO}/atencion-en-casa`, () => HttpResponse.json(ATENCION_EN_CASA)),
       http.get(`${REGISTRO}/planes`, () => HttpResponse.json(planes)),
       http.post(`${REGISTRO}/cotizacion`, async ({ request }) => {
         cotizaciones.push(await request.json())
@@ -115,6 +121,18 @@ describe('Registro en línea', () => {
     await user.click(await screen.findByRole('button', { name: 'Confirmo que solo voy a afiliar perros o gatos' }))
     return screen.findByRole('region', { name: /^Peludo 1/ })
   }
+
+  it('al elegir un municipio sin domicilio lo dice bajo la ciudad', obligacion('6.5-06', 'la atención según el municipio'), async () => {
+    catalogo()
+    server.use(http.get(`${REGISTRO}/ciudades`, () => HttpResponse.json(['Bogotá', 'Girardota', 'Medellín'])))
+    const user = userEvent.setup()
+    renderizar(<RegistroPage />, { ruta: '/afiliacion' })
+    await screen.findByRole('option', { name: 'Girardota' })
+    await user.selectOptions(screen.getByLabelText('¿En qué ciudad vives?'), 'Girardota')
+    expect(await screen.findByText('En Girardota no tenemos atención a domicilio: lo que tu plan da en casa se atiende en una veterinaria cerca de ti, por reembolso. Antes de ir, escríbenos para autorizarlo.')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('¿En qué ciudad vives?'), 'Medellín')
+    await waitFor(() => expect(screen.queryByText(/no tenemos atención a domicilio/)).not.toBeInTheDocument())
+  })
 
   async function pagar(user: ReturnType<typeof userEvent.setup>) {
     await user.type(screen.getByLabelText('Tu nombre'), 'Ana Ruiz')

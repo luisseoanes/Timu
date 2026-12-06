@@ -7,6 +7,7 @@ import { mensajeError } from '@/lib/errores'
 import { moneda } from '@/lib/formato'
 import type { CotizacionRead, Periodicidad, PlanPublico } from '@/types'
 
+import { AvisoMunicipio } from './AvisoMunicipio'
 import { FichaPeludo } from './FichaPeludo'
 import { MarcoRegistro } from './MarcoRegistro'
 import { PagoRegistro } from './PagoRegistro'
@@ -197,6 +198,7 @@ function Ciudad({ ciudad, onElegir }: { ciudad: string; onElegir: (ciudad: strin
           <option value="otra">Otra ciudad</option>
         </select>
       </div>
+      <AvisoMunicipio ciudad={elegida} />
       {ciudades.isError && (
         <p className="aviso-error" role="alert">
           <Icono nombre="alerta" size={16} /> {mensajeError(ciudades.error, 'No pudimos cargar las ciudades.')}

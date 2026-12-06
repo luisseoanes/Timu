@@ -21,7 +21,7 @@ import { ContactoPortada } from './ContactoPortada'
 import { MarcoPublico } from './MarcoPublico'
 import { useAliadasPublicas, useDatosTimu, rutaDePlan } from './portada'
 import { RedTimu } from './RedTimu'
-import { tarifaCon, useCiudadesRegistro, usePlanesRegistro } from './registro'
+import { tarifaCon, useAtencionEnCasa, useCiudadesRegistro, usePlanesRegistro } from './registro'
 
 /** Una foto del álbum: dos anchos para el celular y el escritorio, con su pie en pastilla. */
 function Foto({
@@ -99,6 +99,8 @@ export function PortadaPage() {
   // Hasta que la familia elija, la ciudad es la de la clínica de TIMU si se vende allí.
   const ciudad = manada.ciudad || (ciudades.data?.includes(datos.data?.clinica_ciudad ?? '') ? datos.data!.clinica_ciudad! : (ciudades.data?.[0] ?? ''))
   const planes = usePlanesRegistro(ciudad)
+  // Donde no se va a domicilio (unidad 70), la red no saca el ramal a casa.
+  const sinDomicilio = useAtencionEnCasa().data?.some((a) => a.ciudad === ciudad && a.modo_atencion === 'sin_domicilio') ?? false
   const lista = planes.data ?? []
   const peludos = Math.max(manada.perros + manada.gatos, 1)
 
@@ -210,7 +212,7 @@ export function PortadaPage() {
           <RedTimu
             aliadas={aliadas.data}
             datos={datos.data}
-            aDomicilio={lista.filter((p) => p.beneficios.some((b) => b.tipo_servicio_codigo === 'consulta_domiciliaria')).map((p) => p.nombre)}
+            aDomicilio={sinDomicilio ? [] : lista.filter((p) => p.beneficios.some((b) => b.tipo_servicio_codigo === 'consulta_domiciliaria')).map((p) => p.nombre)}
           />
         )}
       </section>

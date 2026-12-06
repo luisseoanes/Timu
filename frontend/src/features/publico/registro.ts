@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
 import type {
+  AtencionEnCasa,
   ContactoPublico,
   CotizacionRead,
   InicioRegistro,
@@ -108,6 +109,16 @@ export function useCiudadesRegistro() {
   return useQuery({
     queryKey: ['registro', 'ciudades'],
     queryFn: async () => (await api.get<string[]>(`${REGISTRO}/ciudades`)).data,
+  })
+}
+
+/** Los municipios donde no se va a domicilio, o solo a la zona céntrica, con lo que lee la familia
+ * (unidad 70). Cambia poco: se pide una vez por visita. */
+export function useAtencionEnCasa() {
+  return useQuery({
+    queryKey: ['registro', 'atencion-en-casa'],
+    queryFn: async () => (await api.get<AtencionEnCasa[]>(`${REGISTRO}/atencion-en-casa`)).data,
+    staleTime: Infinity,
   })
 }
 
