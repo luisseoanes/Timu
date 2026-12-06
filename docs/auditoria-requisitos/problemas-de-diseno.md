@@ -381,6 +381,7 @@ suyos o amplía los que ya están.
       de cobertura niega el domicilio donde no hay personal, Copacabana avisa a quien agenda (la zona
       céntrica la juzga él; no se le pregunta a TIMU), y el registro y el portal lo dicen de frente. El
       reembolso sigue siendo AD-01. **TIMU lo confirmó el 2026-12-05** («efectivamente es así»).
+      **Hecha el 2026-12-06** (unidad 70; lo que queda, en [lo que falta en el código](../pendiente-en-el-codigo.md)).
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).
