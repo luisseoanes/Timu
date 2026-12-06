@@ -55,8 +55,9 @@ del panel no reinicia la API.
 - **Adjuntos** en el bucket de Railway del proyecto (`STORAGE_*`); `inicializar` comprueba que exista.
 - **Respaldos**: el volumen del `Postgres` tiene la copia diaria propia de Railway desde el 2026-12-06
   (en el panel, *Backups* del servicio; se restaura desde allí, y esa restauración no se prueba en el
-  CI). El respaldo propio (`infra/respaldos`, base y archivos, con restauración probada) es la unidad 55
-  y aún no corre aquí; los adjuntos no tienen copia.
+  CI). El respaldo propio (base y archivos, con restauración probada) es la unidad 55,
+  que espera al acceso a Google Cloud y no se montará aquí (decidido el 2026-12-06); los adjuntos no
+  tienen copia. **Por eso en staging no entra ningún dato real**: solo los de `datos_demo`.
 - **WhatsApp por 360dialog** (unidad 63): staging arranca sin él, porque sus variables solo las exige
   producción. Para probarlo con el entorno de pruebas de 360dialog (una clave que se pide escribiendo
   `START` a su número, con un solo destinatario y 25 peticiones), en las variables de `api` y de

@@ -83,7 +83,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 52 | Los días bloqueados y el pago manual de un registro | 6.5, 6.12 | 1 |
 | 53 | La Routes API y los topes de Maps en Administración | I-20 a I-22, P-01 a P-03 | 26 |
 | 54 | El mapa de las rutas | 6.7-10, I-26 | 53 |
-| 55 | El respaldo de la base y de los archivos, para perder como máximo un día (respuesta 45). Decidido con el usuario el 2026-12-06: listo en código, desacoplado del proveedor (cualquier almacenamiento S3: Railway o Google Cloud); la base y los archivos una vez al día, con 30 días de retención y su restauración en el CI; y la constancia del último respaldo correcto en `/health` y el Inicio del administrador, para que la 56 solo vigile `/health` | 11-04, 11-05, 11-17 | — |
+| 55 | El respaldo de la base y de los archivos, para perder como máximo un día (respuesta 45). Decidido con el usuario el 2026-12-06: listo en código, desacoplado del proveedor (cualquier almacenamiento S3: Railway o Google Cloud); la base y los archivos una vez al día, con 30 días de retención y su restauración en el CI; y la constancia del último respaldo correcto en `/health` y el Inicio del administrador, para que la 56 solo vigile `/health`. **Aplazada el mismo día hasta tener acceso a Google Cloud** (ver el orden) | 11-04, 11-05, 11-17 | El acceso a Google Cloud; antes del primer dato real |
 | 56 | Las alertas de caída y Sentry en staging, para volver en 2 a 3 horas (respuesta 45) | 4-03 | — |
 | 57 | Producción preparada en Google Cloud (respuesta 42): lista de seguridad, reversa y traspaso | 11-08, 11-12 | — |
 | 58 | «Estado de la plataforma» para TIMU y su guarda | 3-08, 3-10, 4-10, 8-21, 11-01 a 11-03, 13-07, 13-09 | 1 |
@@ -113,7 +113,7 @@ dos números, el saldo por número, el teléfono de urgencias y el bot en el ún
 donde TIMU no tiene personal. **Después, la 59**, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
 que cuelga de ellas (24, 27, 28, 36 a 38, 43, 44 y 47). Luego la 5, de la 6 a la 9 y la 13, la 18 (que
 depende de la 6, la 17 y la 64) y después la 10, la 11, la 22, la 23 y la 35. La 65, después de la 63; la 71, con la 53 y la 54;
-la 67 después de la 9, y la 68 y la 69 después de lo que pide el documento. 55 puede ir en cualquier momento y conviene pronto. 58 se
+la 67 después de la 9, y la 68 y la 69 después de lo que pide el documento. **La 55 espera al acceso a Google Cloud** (decidido con el usuario el 2026-12-06): Cloud SQL y Cloud Storage traen copias, recuperación a un punto en el tiempo, versionado, ciclo de vida y bloqueo de retención que Railway no tiene, y el proyecto de Railway desaparece. Tres condiciones: ningún dato real entra en staging ni en producción antes de la 55; la 55 va antes de salir a producción, con la 57; y al abrirla se revisan las decisiones 1 y 3 del 2026-12-06, tomadas para un job propio. La 56 no espera: vigila `/health`, y la 55 le añadirá los respaldos sin cambiar el monitor. 58 se
 entrega antes de la validación de staging. Una unidad que resulte grande al abrirla se parte, y lo dice.
 
 ## Lo que espera a TIMU o a un tercero

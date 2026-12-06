@@ -5,8 +5,10 @@
 > Se decidió respaldarlos (problema de diseño 15 de la
 > [auditoría](../../docs/auditoria-requisitos/problemas-de-diseno.md)); hasta entonces, el bucket se
 > protege aparte. Y hoy no corre en ningún entorno desplegado: el Postgres de staging solo tiene la copia
-> diaria propia de Railway (desde el 2026-12-06), sin restauración probada. Las decisiones para
-> terminarlo (unidad 55) están en [lo que falta en el código](../../docs/pendiente-en-el-codigo.md).
+> diaria propia de Railway (desde el 2026-12-06), sin restauración probada. La unidad 55, que lo termina,
+> espera al acceso a Google Cloud (decidido el 2026-12-06): allí puede que la base y los archivos se
+> respalden con lo nativo y este contenedor quede para la copia en otro proveedor. Las decisiones, en
+> [lo que falta en el código](../../docs/pendiente-en-el-codigo.md).
 
 El servicio `respaldos` de `docker-compose.yml` corre `respaldar.sh` todos los días a las
 2:00 a.m. (hora de Colombia):

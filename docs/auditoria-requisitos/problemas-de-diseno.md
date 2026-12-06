@@ -519,6 +519,11 @@ suyos o amplía los que ya están.
       que recuperar en 2 a 3 horas a cualquier hora exige que alguien responda a esa hora, qué se
       recupera solo y en cuánto, y se le pregunta el horario de respuesta humana (pregunta 64). El repositorio
       sigue público.
+    - **Decidido con el usuario el 2026-12-06**: el respaldo ya no va «en staging ya». La unidad 55 espera
+      al acceso a Google Cloud, porque allí lo nativo (Cloud SQL y Cloud Storage) hace lo que en Railway
+      exigía un job propio, y el proyecto de Railway desaparece. Mientras, staging solo tiene datos de
+      demostración y la copia diaria de Railway del Postgres; ningún dato real entra en staging ni en
+      producción antes de la 55, y la 55 va antes de salir a producción.
 16. **Lo que se le dice a TIMU no se comprueba contra el código.** La propuesta, el documento de
     integraciones y algunos textos de la propia plataforma prometen lo que no hace. La tabla B da
     por cumplidos los 23 requisitos de la Sección 6, y ninguno cumple entero; cuatro de sus
