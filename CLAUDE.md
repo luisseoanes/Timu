@@ -165,7 +165,8 @@ CI de ese commit sale en verde («Wait for CI»). Configuración de cada servici
 - **Tras empujar se comprueba el despliegue** de los servicios que el cambio toca (`railway deployment
   list -p <proyecto> -s <servicio> -e staging --json`, con el id del proyecto de `despliegue-staging.md`:
   sin `-p` responde «No linked project found»; o el panel de Railway). Uno fallido deja staging en la
-  versión anterior sin que el CI lo diga.
+  versión anterior sin que el CI lo diga. `api` y `web` pueden salir como `SLEEPING`: Railway las
+  duerme sin tráfico; están desplegadas, no fallidas.
 
 ## Estándares de calidad (Secciones 3 y 4)
 
@@ -240,7 +241,9 @@ encadenado con `&&` antes de `git push`. Con mucho trabajo sin commit, los commi
 worktree aparte, con sus trampas ([`CONTRIBUTING.md` §2](CONTRIBUTING.md#tamaño)). Para fundir un
 `--fixup` sin editor: `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --autostash origin/main`.
 Para corregir el mensaje de uno sin empujar, sin editor: `GIT_SEQUENCE_EDITOR="sed -i 's/^pick <sha>/reword <sha>/'"
-GIT_EDITOR="sed -i 's/<mal>/<bien>/'" git rebase -i <sha>~1`.
+GIT_EDITOR="sed -i 's/<mal>/<bien>/'" git rebase -i <sha>~1`. El mensaje va con `git commit -F - <<'EOF'`
+(delimitador entre comillas): sin ellas, bash ejecuta las comillas invertidas de los identificadores y el
+cuerpo sale con huecos.
 
 ## Convenciones de escritura
 

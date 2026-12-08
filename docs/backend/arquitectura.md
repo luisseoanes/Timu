@@ -112,6 +112,15 @@ Reglas que atraviesan todo el backend:
   `conectar_entrantes`; sin conectar, un entrante falla en lugar de quedar sin respuesta. Lo que
   pasa cuando el equipo escribe desde la app de WhatsApp (coexistencia: la conversación pasa a
   un asesor y el bot calla) se lo conecta igual, con `conectar_copias`.
+- **Cada `turno.decir` del bot es un mensaje de WhatsApp aparte** (`comercial/conversacion.py`): cuenta
+  en 360dialog y en las pruebas que esperan un número de respuestas
+  (`test_los_webhooks_se_procesan_uno_tras_otro_en_el_orden_en_que_llegan`). Lo que va junto, como la
+  lista de ciudades con dónde no se va a domicilio, se une en un solo `decir` (unidad 70, 2026-12-06:
+  con un `decir` por aviso salían tres mensajes de más).
+- **La atención en casa de cada municipio se le dice a la familia con un solo texto**,
+  `catalogos.atencion_en_casa(ciudad, modo)` (unidad 70, respuesta 63): lo usan el plan del portal, la
+  ruta pública del registro, el bot y el contrato con su modelo. Escrito aparte en el panel o en un PDF,
+  los textos se separan; el panel lo recibe de la API.
 - **La traza de mensajes tapa los tokens de un solo uso.** `MensajeRead` cambia `?token=…` y
   `/encuesta/<token>` por `[oculto]` al responder (lo leía el equipo en Campañas y en la API). Un script
   que necesite uno, como `datos_demo` para activar la cuenta de Ana, lo lee de la base con

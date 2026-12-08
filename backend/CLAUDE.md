@@ -52,19 +52,13 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   `cartera/contratos.py`.
 - **Un schema que leen dos routers va en `<dominio>/schemas.py`**, con sus `Literal` (al revés se
   cierra un import circular).
-- **Inyecciones entre dominios** (el de abajo no importa al de arriba; el de arriba le conecta al
-  importarse, y sin conectar falla; detalle en [arquitectura](../docs/backend/arquitectura.md)):
-  `comunicaciones` solo depende de `archivos`, donde guarda los de WhatsApp (63e);
-  `app/workers/tasks/comunicaciones.py` le da `conectar_entrantes` y `conectar_copias`, que calla
-  al bot cuando el equipo escribe desde la app; `tareas` ← `servicios` (`conectar_servicios`, para nombrar cada tarea);
-  `servicios` ← `preventivos` y `rutas` (`conectar_al_cambiar_estado`, ver
-  `docs/flujo-de-la-visita.md`); `cartera` ← `aliadas` y `servicios` (`conectar_al_cancelar`:
-  cortan la vigencia de las remisiones por usar y cancelan lo que no ha empezado);
-  `catalogos` ← `clinica` (`conectar_campos_de_la_consulta`, `lo_registra_la_consulta`); `reglas` ←
-  `planes` (`conectar_planes` da los planes al editor de reglas y a su validación); `familias` ←
-  `cartera` (`conectar_orden`, el orden `urgencia` del listado por días de mora); `tareas` ←
-  `reglas` (`conectar_origenes`, para decir qué regla creó cada tarea; sin conectar no falla: la
-  bandeja sale sin el nombre de la regla).
+- **Inyecciones entre dominios**: el de abajo no importa al de arriba; el de arriba le conecta su
+  función al importarse (`conectar_*`), y sin conectar falla. Cuáles hay y qué hace cada una, en
+  [arquitectura](../docs/backend/arquitectura.md); una nueva se añade allí.
+- **Cada `turno.decir` del bot es un mensaje de WhatsApp** (cuenta en 360dialog y en las pruebas de
+  orden): lo que va junto se une en un solo `decir`.
+- **Lo que se le dice a la familia de la atención en casa sale de `catalogos.atencion_en_casa`**
+  (portal, web pública, bot y contrato): nunca escrito en el panel ni en un documento.
 - **La traza de mensajes tapa los tokens de un solo uso** (`MensajeRead`); un script que necesite uno
   lo lee de la base con `sesion_worker`.
 - **Cada evento de reglas declara lo que da y lo que admite**: su contexto es una dataclass en
@@ -236,3 +230,5 @@ servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, 
 - `POST /auth/restablecer` abre la sesión de quien activa: un script lo llama sin cookies.
 - Los scripts de datos no escriben por debajo de la API, salvo las dos excepciones con su motivo en el
   código (el token de activación de `datos_demo` y las fechas al pasado de `operacion_demo`).
+- Los Datos de TIMU de la base de pruebas están vacíos: una prueba que agenda en la clínica fija
+  `clinica_ciudad` (su agenda es la de esa ciudad), como `_clinica` en `test_agenda_clinica.py`.
