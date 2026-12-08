@@ -80,7 +80,7 @@ export const PLAN: PlanRead = {
 }
 
 export const CIUDADES: CiudadRead[] = [
-  { codigo: '11001', nombre: 'Bogotá', departamento: 'Bogotá D.C.', latitud: null, longitud: null, activa: true, modo_atencion: 'a_domicilio' },
+  { codigo: '11001', nombre: 'Bogotá', departamento: 'Bogotá D.C.', latitud: null, longitud: null, activa: true, modo_atencion: 'a_domicilio', a_la_clinica: false },
 ]
 
 export const ESPECIES: EspecieRead[] = [

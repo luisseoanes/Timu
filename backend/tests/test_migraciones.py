@@ -1018,3 +1018,37 @@ def test_0077_deja_sin_domicilio_girardota_y_barbosa_y_copacabana_en_su_zona_cen
             )
         ).scalar_one()
     assert columnas == 0
+
+
+@pytest.fixture
+def base_en_0077():
+    yield from _base_en("0077")
+
+
+def test_0078_las_familias_del_valle_de_aburra_van_a_la_clinica(base_en_0077):
+    """La clinica de TIMU esta en Medellin (Laureles), y sus franjas eran de la ciudad de la
+    familia: Envigado no veia sus cupos. Van a ella los diez municipios del Valle de Aburra donde
+    TIMU afilia (respuesta 53); Bogota no, porque TIMU no ha dicho que tenga clinica alli.
+    Provisional hasta que TIMU lo confirme. Se buscan por el codigo DANE."""
+    cfg, engine = base_en_0077
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO ciudades (codigo, nombre, departamento, activa, modo_atencion)"
+                " SELECT c, n, d, a, 'a_domicilio' FROM (VALUES ('05001', 'Medellín', 'Antioquia',"
+                " true), ('05266', 'Envigado', 'Antioquia', true), ('05079', 'Barbosa',"
+                " 'Antioquia', true), ('11001', 'Bogotá', 'Bogotá D.C.', true), ('76001', 'Cali',"
+                " 'Valle del Cauca', false)) AS v (c, n, d, a)"
+            )
+        )
+    command.upgrade(cfg, "0078")
+    with engine.connect() as conn:
+        van = dict(conn.execute(text("SELECT nombre, a_la_clinica FROM ciudades")).all())
+    assert van == {
+        "Medellín": True,
+        "Envigado": True,
+        "Barbosa": True,
+        "Bogotá": False,
+        "Cali": False,
+    }
+    command.downgrade(cfg, "0077")

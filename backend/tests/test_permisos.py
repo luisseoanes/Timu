@@ -180,6 +180,7 @@ MATRIZ = {
     "GET /catalogos/tipos-servicio": "AGCTOMF",
     "PATCH /catalogos/{catalogo}/{codigo}/activo": "A",
     "PATCH /catalogos/ciudades/{codigo}/modo": "A",
+    "PATCH /catalogos/ciudades/{codigo}/clinica": "A",
     "GET /clinica/adjuntos/{adjunto_id}/url": "M",
     "GET /clinica/borradores": "M",
     "POST /clinica/historias": "M",

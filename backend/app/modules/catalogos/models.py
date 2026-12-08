@@ -31,6 +31,9 @@ class Ciudad(Base, UUIDMixin, TimestampMixin):
     modo_atencion: Mapped[ModoAtencion] = mapped_column(
         EnumDb(ModoAtencion), default=ModoAtencion.A_DOMICILIO
     )
+    # 6.5 Sus familias pueden ir a la clinica de TIMU (Datos de TIMU, `clinica_ciudad`): su
+    # consulta en la clinica se agenda con la agenda de la clinica, no con la de su ciudad.
+    a_la_clinica: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class Especie(Base, UUIDMixin, TimestampMixin):

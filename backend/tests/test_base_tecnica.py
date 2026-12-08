@@ -362,7 +362,10 @@ async def test_volver_a_cargar_los_catalogos_no_pisa_el_modo_de_atencion(db):
     girardota = await db.scalar(select(Ciudad).where(Ciudad.nombre == "Girardota"))
     assert girardota.modo_atencion == ModoAtencion.SIN_DOMICILIO
     girardota.modo_atencion = ModoAtencion.A_DOMICILIO
+    assert girardota.a_la_clinica is True
+    girardota.a_la_clinica = False
     await db.flush()
     await db.run_sync(catalogos.cargar)
     await db.refresh(girardota)
     assert girardota.modo_atencion == ModoAtencion.A_DOMICILIO
+    assert girardota.a_la_clinica is False

@@ -136,6 +136,7 @@ export interface CiudadRead {
   longitud: number | null
   activa: boolean
   modo_atencion: ModoAtencion
+  a_la_clinica: boolean
 }
 
 export interface ModoCambiado {

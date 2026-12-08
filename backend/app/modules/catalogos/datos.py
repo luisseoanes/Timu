@@ -27,6 +27,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.2442,
         "longitud": -75.5812,
+        "a_la_clinica": True,  # Valle de Aburra: la clinica de Laureles
     },
     {
         "codigo": "76001",
@@ -139,6 +140,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.3373,
         "longitud": -75.5580,
+        "a_la_clinica": True,  # Valle de Aburra: la clinica de Laureles
     },
     {
         "codigo": "05266",
@@ -147,6 +149,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.1759,
         "longitud": -75.5917,
+        "a_la_clinica": True,  # Valle de Aburra: la clinica de Laureles
     },
     {
         "codigo": "05360",
@@ -155,6 +158,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.1846,
         "longitud": -75.5991,
+        "a_la_clinica": True,  # Valle de Aburra: la clinica de Laureles
     },
     # R3-PUB-04 El resto del Valle de Aburrá, donde hay aliadas de TIMU (la red de la portada).
     {
@@ -164,6 +168,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.1515,
         "longitud": -75.6166,
+        "a_la_clinica": True,  # Valle de Aburra: la clinica de Laureles
     },
     {
         "codigo": "05380",
@@ -172,6 +177,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.1576,
         "longitud": -75.643,
+        "a_la_clinica": True,  # Valle de Aburra: la clinica de Laureles
     },
     {
         "codigo": "05129",
@@ -180,6 +186,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.0911,
         "longitud": -75.6357,
+        "a_la_clinica": True,  # Valle de Aburra: la clinica de Laureles
     },
     {
         "codigo": "05212",
@@ -188,6 +195,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.3487,
         "longitud": -75.5089,
+        "a_la_clinica": True,  # Valle de Aburra: la clinica de Laureles
         "modo_atencion": "zona_centrica",  # respuesta 63
     },
     {
@@ -197,6 +205,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.3772,
         "longitud": -75.4446,
+        "a_la_clinica": True,  # Valle de Aburra: la clinica de Laureles
         "modo_atencion": "sin_domicilio",  # respuesta 63
     },
     {
@@ -206,6 +215,7 @@ CIUDADES: list[dict[str, Any]] = [
         "departamento": "Antioquia",
         "latitud": 6.4386,
         "longitud": -75.333,
+        "a_la_clinica": True,  # Valle de Aburra: la clinica de Laureles
         "modo_atencion": "sin_domicilio",  # respuesta 63
     },
     {

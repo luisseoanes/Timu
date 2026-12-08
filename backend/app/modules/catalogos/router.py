@@ -28,6 +28,11 @@ class CiudadRead(BaseModel):
     longitud: float | None
     activa: bool
     modo_atencion: ModoAtencion
+    a_la_clinica: bool
+
+
+class ClinicaIn(BaseModel):
+    a_la_clinica: bool
 
 
 class ModoIn(BaseModel):
@@ -211,6 +216,13 @@ async def cambiar_modo(db: DbSession, codigo: str, data: ModoIn) -> ModoCambiado
     ve cuantas visitas en casa quedan, para que Operaciones decida (decidido el 2026-12-06)."""
     ciudad, quedan = await db.run_sync(service.cambiar_modo, codigo, data.modo_atencion)
     return ModoCambiado(ciudad=CiudadRead.model_validate(ciudad), visitas_en_casa_agendadas=quedan)
+
+
+@router.patch("/ciudades/{codigo}/clinica", response_model=CiudadRead, dependencies=[ADMIN])
+async def cambiar_clinica(db: DbSession, codigo: str, data: ClinicaIn) -> Ciudad:
+    """6.5 Si las familias del municipio van a la clinica de TIMU: su consulta en la clinica se
+    agenda con la agenda de la clinica. Lo ya agendado sigue."""
+    return await db.run_sync(service.cambiar_clinica, codigo, data.a_la_clinica)
 
 
 _ACTIVABLES: dict[str, tuple[type[Any], str]] = {

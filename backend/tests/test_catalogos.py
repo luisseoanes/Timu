@@ -98,3 +98,25 @@ async def test_al_cambiar_el_modo_dice_cuantas_visitas_en_casa_quedan_agendadas(
     )
     assert resp.status_code == 200, resp.text
     assert resp.json()["visitas_en_casa_agendadas"] == len(PENDIENTES) + 1
+
+
+async def test_cada_ciudad_dice_si_sus_familias_van_a_la_clinica(client: AsyncClient, headers):
+    ciudades = (await client.get(f"{API}/ciudades", headers=headers)).json()
+    van = {c["nombre"]: c["a_la_clinica"] for c in ciudades}
+    assert van["Medellín"] and van["Envigado"] and van["Girardota"]
+    assert van["Bogotá"] is False
+
+
+async def test_administracion_dice_que_municipios_van_a_la_clinica(
+    client: AsyncClient, headers, equipo
+):
+    resp = await client.patch(
+        f"{API}/ciudades/11001/clinica", json={"a_la_clinica": True}, headers=headers
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["a_la_clinica"] is True
+    operaciones = await login(client, equipo[Rol.OPERACIONES].email)
+    resp = await client.patch(
+        f"{API}/ciudades/11001/clinica", json={"a_la_clinica": False}, headers=operaciones
+    )
+    assert resp.status_code == 403

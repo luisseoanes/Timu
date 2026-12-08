@@ -27,7 +27,7 @@ CATALOGOS: list[tuple[type[Any], list[dict[str, Any]]]] = [
 
 # Campos de los datos de arranque que solo valen al crear la fila: despues los decide el
 # administrador desde el panel, y volver a cargar los catalogos no los pisa.
-SOLO_AL_CREAR = {"activa", "modo_atencion"}
+SOLO_AL_CREAR = {"activa", "modo_atencion", "a_la_clinica"}
 
 
 def _upsert(db: Session, modelo: type[Any], filas: list[dict[str, Any]]) -> dict[str, int]:
@@ -61,6 +61,16 @@ def cambiar_modo(db: Session, codigo: str, modo: ModoAtencion) -> tuple[Ciudad, 
     db.flush()
     quedan = db.scalar(text("SELECT visitas_en_casa_agendadas(:c)"), {"c": ciudad.nombre})
     return ciudad, int(quedan or 0)
+
+
+def cambiar_clinica(db: Session, codigo: str, a_la_clinica: bool) -> Ciudad:
+    """Si las familias del municipio van a la clinica de TIMU (6.5)."""
+    ciudad = db.scalar(select(Ciudad).where(Ciudad.codigo == codigo))
+    if ciudad is None:
+        raise NoEncontrado("Ciudad no encontrada")
+    ciudad.a_la_clinica = a_la_clinica
+    db.flush()
+    return ciudad
 
 
 def modo_atencion(db: Session, ciudad: str) -> ModoAtencion:
