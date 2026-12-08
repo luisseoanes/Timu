@@ -190,6 +190,14 @@ día** (el texto final, en `entregas-timu/mensajes/`) y **respondida ese mismo d
   ¿conserva el plan y el precio que tenía o entra con la tarifa vigente? ¿Sus peludos vuelven a tener
   carencia? ¿Lo que se debía al fallecer se le cobra?
 
+**Pregunta 67**, preparada el 2026-12-08 al arreglar la agenda de la clínica, **sin enviar** (el texto, en
+`entregas-timu/mensajes/`). Se buscó antes en todo lo recibido y lo entregado: nunca se habló de dónde se
+atiende la consulta en la clínica ni de una clínica en Bogotá.
+
+- **67.** ¿Agendan la consulta en la clínica de Laureles las familias de los diez municipios del Valle de
+  Aburrá donde afilian? ¿Y las de Bogotá: tienen una clínica TIMU, se atienden en una aliada, o sus planes
+  no incluyen la consulta en la clínica?
+
 Se prepararon otras cuatro y se retiraron al repasar lo recibido (2026-12-05): si el sábado es hábil (lo
 respondió la 48 el 2026-12-02: «el sábado, domingo y los días festivos no se consideran hábiles»); dónde
 quedan las urgencias con un solo número (la 54 dice que las atiende el de Comercial, y la 61 habla de qué
@@ -268,3 +276,4 @@ y respuesta 53).
 | 64 | 4-03, 11-09 |
 | 65 | 6.7-03 |
 | 66 | 6.23-05 |
+| 67 | 6.5-10, 6.5-12, pendientes externos |
