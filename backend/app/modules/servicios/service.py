@@ -104,7 +104,7 @@ def _segun_el_municipio(
     return None, None
 
 
-def _sin_la_clinica(db: Session, ciudad: str) -> str | None:
+def sin_la_clinica(db: Session, ciudad: str) -> str | None:
     """6.5 Por que una familia de `ciudad` no tiene consulta en la clinica de TIMU, o None si la
     tiene: su municipio no va a ella, o no se sabe donde esta la clinica."""
     if not db.scalar(select(Ciudad.a_la_clinica).where(Ciudad.nombre == ciudad)):
@@ -120,7 +120,7 @@ def _agenda(db: Session, ciudad: str, modalidad: str) -> str | None:
     demas. None si no tiene esa agenda."""
     if modalidad != TipoServicio.CLINICO:
         return ciudad
-    if _sin_la_clinica(db, ciudad):
+    if sin_la_clinica(db, ciudad):
         return None
     return institucional.ciudad_de_la_clinica(db)
 
@@ -207,7 +207,7 @@ def elegibilidad(
     if sin_domicilio:
         motivos.append(sin_domicilio)
     if tipo.modalidad == TipoServicio.CLINICO and (
-        sin_clinica := _sin_la_clinica(db, familia.ciudad)
+        sin_clinica := sin_la_clinica(db, familia.ciudad)
     ):
         motivos.append(sin_clinica)
     return Elegibilidad(not motivos, motivos, [aviso] if aviso else [])
@@ -451,7 +451,7 @@ def _reservar(
     # La consulta en la clinica, en la agenda de la clinica (2026-12-08).
     agenda = _agenda(db, ciudad, tipo.modalidad)
     if agenda is None:
-        raise ReglaNegocio(_sin_la_clinica(db, ciudad) or "No hay agenda para ese tipo de servicio")
+        raise ReglaNegocio(sin_la_clinica(db, ciudad) or "No hay agenda para ese tipo de servicio")
     ciudad = agenda
     fin = local + timedelta(minutes=tipo.duracion_min)
     bloqueo = _bloqueado(db, local.date(), ciudad, tipo.modalidad)

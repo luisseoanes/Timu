@@ -151,10 +151,13 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
         )
     # 6.5 Respuesta 63 (unidad 70): sin domicilio no se ofrece lo que va a casa, y se dice por que.
     modo = catalogos.modo_atencion(db, familia.ciudad)
+    # Y la consulta en la clinica, solo si su municipio va a ella (2026-12-08).
+    sin_clinica = servicios.sin_la_clinica(db, familia.ciudad)
     modalidades = tuple(
         m
         for m in MODALIDADES_AUTOGESTION
         if not (modo == ModoAtencion.SIN_DOMICILIO and m in MODALIDADES_EN_CASA)
+        and not (sin_clinica and m == TipoServicio.CLINICO)
     )
     return {
         "mascotas": peludos,

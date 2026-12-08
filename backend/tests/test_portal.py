@@ -21,6 +21,7 @@ from app.modules.cartera.models import Contrato, Pago, PeriodoSinCobertura
 from app.modules.clinica import service as clinica
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
 from app.modules.familias.models import Familia, Mascota
+from app.modules.institucional.models import DatosTimu
 from app.modules.portal import service as servicio_portal
 from app.modules.preventivos.models import EventoPreventivo
 from app.modules.servicios.models import Franja
@@ -76,12 +77,23 @@ async def portal(client: AsyncClient, db):
     return {**datos, "headers": await login(client, "ana@correo.co")}
 
 
+async def _clinica_en_medellin(db) -> None:
+    """La clinica de TIMU en Medellin, como en los Datos de TIMU de la portada."""
+    datos = await db.scalar(select(DatosTimu))
+    datos.clinica_ciudad = "Medellín"
+
+
 # --- Seccion 14 Datos y plan --------------------------------------------------------------
 
 
 @pytest.mark.obligacion("14-03", "A-02", "B-24")
-async def test_ve_su_plan_y_estado_de_cuenta(client, portal):
+async def test_ve_su_plan_y_estado_de_cuenta(client, db, portal):
     h = portal["headers"]
+    # En un municipio que va a la clinica de TIMU (la familia de la fabrica vive en Cali, que no).
+    familia = await db.get(Familia, portal["familia_id"])
+    familia.ciudad = "Medellín"
+    await _clinica_en_medellin(db)
+    await db.commit()
     plan = (await client.get("/api/v1/portal/plan", headers=h)).json()
     assert plan["estado"] == "activa"
     assert [m["color"] for m in plan["mascotas"]] == ["verde"]
@@ -101,6 +113,7 @@ async def test_sin_domicilio_el_plan_no_ofrece_visitas_en_casa_y_dice_por_que(cl
     ofrece lo que va a casa y le dice a la familia, de frente, que es por reembolso."""
     familia = await db.get(Familia, portal["familia_id"])
     familia.ciudad = "Girardota"
+    await _clinica_en_medellin(db)
     await db.commit()
     plan = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()
     assert {t["modalidad"] for t in plan["tipos_agendables"]} == {"clinico"}
@@ -116,6 +129,7 @@ async def test_en_la_zona_centrica_el_plan_avisa_y_deja_agendar_en_casa(client, 
     con el aviso; si esta fuera de la zona centrica, escribe antes."""
     familia = await db.get(Familia, portal["familia_id"])
     familia.ciudad = "Copacabana"
+    await _clinica_en_medellin(db)
     await db.commit()
     plan = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()
     assert {t["modalidad"] for t in plan["tipos_agendables"]} == {
@@ -128,6 +142,16 @@ async def test_en_la_zona_centrica_el_plan_avisa_y_deja_agendar_en_casa(client, 
         "En Copacabana vamos a domicilio solo en la zona céntrica, con cita programada. Si vives"
         " fuera de ella, escríbenos antes de agendar."
     )
+
+
+@pytest.mark.obligacion("6.5-10", "6.5-12")
+async def test_quien_no_va_a_la_clinica_no_la_agenda_desde_el_portal(client, db, portal):
+    """Bogota no va a la clinica de TIMU (2026-12-08, provisional): el portal no la ofrece."""
+    familia = await db.get(Familia, portal["familia_id"])
+    familia.ciudad = "Bogotá"
+    await db.commit()
+    plan = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()
+    assert {t["modalidad"] for t in plan["tipos_agendables"]} == {"domiciliario", "preventivo"}
 
 
 async def test_a_domicilio_el_plan_no_dice_nada_del_municipio(client, portal):
