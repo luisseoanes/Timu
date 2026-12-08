@@ -137,6 +137,33 @@ describe('Portal de la familia', () => {
     expect(await screen.findByRole('dialog', { name: 'Agendar una cita' })).toBeInTheDocument()
   })
 
+  it('sin domicilio, los preventivos vencidos no se agendan: se piden por WhatsApp para el reembolso', obligacion('6.5-06', 'la atención según el municipio'), async () => {
+    server.use(
+      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', nombre: 'Ana Ruiz' })),
+      http.get(`${API}/portal/mi-familia`, () => HttpResponse.json({ ...FAMILIA, ciudad: 'Girardota' })),
+      http.get(`${API}/portal/plan`, () =>
+        HttpResponse.json({
+          ...plan('activa'),
+          modo_atencion: 'sin_domicilio',
+          atencion_en_casa: 'En Girardota no tenemos atención a domicilio.',
+          tipos_agendables: [{ codigo: 'consulta_clinica', nombre: 'Consulta clínica', modalidad: 'clinico' }],
+        }),
+      ),
+      http.get(`${API}/portal/estado-cuenta`, () => HttpResponse.json({ saldo_pendiente: '0.00', saldo_vencido: '0.00', cuotas: [], pagos: [] })),
+      http.get(`${API}/portal/servicios`, () => HttpResponse.json([])),
+      http.get(`${API}/portal/linea`, () =>
+        HttpResponse.json(linea([estacion(-8, 'vencida', 'Vacuna', { tipo: 'preventivo', mascota: 'Luna', mascota_id: LUNA_ID })])),
+      ),
+    )
+    renderizar(<PortalInicio />)
+    const pedir = await screen.findByRole('link', { name: 'Escríbenos para autorizarlo' })
+    expect(pedir).toHaveClass('btn-primario')
+    expect(pedir.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/573001234567\?text=/)
+    expect(decodeURIComponent(pedir.getAttribute('href')!.split('text=')[1]!)).toContain('reembolso')
+    expect(screen.getByText('En Girardota se aplican en una veterinaria cerca de ti, por reembolso.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agendar' })).not.toBeInTheDocument()
+  })
+
   it('pinta lo hecho plegado, lo que viene con su estado y paga la próxima cuota', async () => {
     server.use(
       ...comoFamilia,

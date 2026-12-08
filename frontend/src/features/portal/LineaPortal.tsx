@@ -9,6 +9,7 @@ import { colorDeEstacion, type ColorLinea } from '@/features/familias'
 import type { EstacionRead, EstadoCuenta, PlanDeFamiliaRead, ServicioPortalRead } from '@/types'
 
 import { usePagarPortal } from './api'
+import { BotonWhatsApp } from './Contacto'
 import { accionPrincipal, meses, PROXIMO_COBRO, type Elemento } from './linea'
 
 interface Props {
@@ -23,6 +24,9 @@ interface Props {
   /** Por qué no se puede agendar ahora, o null si se puede. */
   sinAgendar: string | null
   onAgendar: () => void
+  /** El municipio de la familia si allí no hay domicilio (unidad 70): los preventivos, que van a casa,
+   * no se agendan; se piden por WhatsApp para el reembolso. */
+  sinDomicilioEn?: string | null
   etiqueta: string
   /** Qué dice la línea cuando no hay nada después de hoy. */
   fin: string
@@ -35,7 +39,7 @@ interface Props {
  * plegado arriba, lo vencido agrupado con su acción, la marca de hoy y lo que viene. Cada
  * estación dice en palabras qué es y qué hacer: la familia no tiene por qué leer un diagrama.
  */
-export function LineaPortal({ elementos, hoy, color, planes = [], cuenta, servicios, sinAgendar, onAgendar, etiqueta, fin, dePeludo = false }: Props) {
+export function LineaPortal({ elementos, hoy, color, planes = [], cuenta, servicios, sinAgendar, onAgendar, sinDomicilioEn = null, etiqueta, fin, dePeludo = false }: Props) {
   const pagar = usePagarPortal()
   const [desplegado, setDesplegado] = useState(false)
   const idHechas = useId()
@@ -157,6 +161,17 @@ export function LineaPortal({ elementos, hoy, color, planes = [], cuenta, servic
                 )}
                 {sinAgendar ? (
                   <p>{sinAgendar}</p>
+                ) : sinDomicilioEn ? (
+                  <>
+                    <p>En {sinDomicilioEn} se aplican en una veterinaria cerca de ti, por reembolso.</p>
+                    <div className="parada-portal-acciones">
+                      <BotonWhatsApp
+                        className={boton(principal === 'agendar-preventivos')}
+                        texto="Escríbenos para autorizarlo"
+                        mensaje={`Hola, quiero autorizar por reembolso los preventivos vencidos de ${e.porMascota.map((m) => m.mascota).join(' y ')}.`}
+                      />
+                    </div>
+                  </>
                 ) : (
                   <div className="parada-portal-acciones">
                     <button className={boton(principal === 'agendar-preventivos')} type="button" onClick={onAgendar}>

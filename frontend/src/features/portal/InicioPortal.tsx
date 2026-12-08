@@ -131,6 +131,7 @@ export function PortalInicio() {
                 servicios={servicios.data ?? []}
                 sinAgendar={sinAgendar}
                 onAgendar={() => setAgendando(true)}
+                sinDomicilioEn={plan.data?.modo_atencion === 'sin_domicilio' ? (familia.data?.ciudad ?? null) : null}
                 etiqueta="Tu línea: lo vencido, hoy y lo que viene"
               />
             )}

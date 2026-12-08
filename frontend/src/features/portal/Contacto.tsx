@@ -20,6 +20,18 @@ export function EnlaceWhatsApp({ texto = 'Escríbenos por WhatsApp' }: { texto?:
   )
 }
 
+/** Una acción que abre el WhatsApp de TIMU con el mensaje ya escrito; sin número guardado, nada (quien
+ * la usa dice antes, en palabras, que hay que escribir). */
+export function BotonWhatsApp({ texto, mensaje, className }: { texto: string; mensaje: string; className: string }) {
+  const numero = useContactoTimu().data?.whatsapp
+  if (!numero) return null
+  return (
+    <a className={className} href={`${enlaceWhatsApp(numero)}?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noreferrer">
+      {texto}
+    </a>
+  )
+}
+
 const CONTACTO = /([Ee]scríbenos por WhatsApp)/
 
 /** Un texto (también los del backend) con cada «escríbenos por WhatsApp» convertido en enlace. */
