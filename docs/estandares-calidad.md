@@ -97,6 +97,12 @@ que pasó. Comprobado el 2026-11-18 en planes, aliadas y familias. Se cierra con
 `backend/CLAUDE.md` (el schema no admite `None` en lo obligatorio, o el servicio lo ignora), como
 ya hace `editar_plantilla`.
 
+**Deuda**: el respaldo diario es solo de la base y no corre en ningún entorno desplegado. Los archivos
+del almacenamiento no se respaldan, y el Postgres de staging solo tiene la copia diaria propia de Railway,
+sin restauración probada (desde el 2026-12-06). Lo cierra la unidad 55, que espera al acceso a Google
+Cloud y va antes de salir a producción (decidido con el usuario el 2026-12-06; las condiciones, en
+[lo que falta en el código](pendiente-en-el-codigo.md)).
+
 ## Trazabilidad
 
 | Regla | Guarda |

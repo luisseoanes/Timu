@@ -107,7 +107,9 @@ Y lo aprendido con la portada (`R3-PUB-04`):
 ## El script
 
 Vive en el scratchpad y se copia a `frontend/` solo para ejecutarlo (`eslint .` lo recogería y
-`verificar` fallaría); se borra al terminar. Como `/tmp` se vacía al reiniciar, este es el que se usó
+`verificar` fallaría); se borra al terminar. Sin copiarlo: escrito como CommonJS (`.cjs`, con
+`require('@playwright/test')`), corre desde el scratchpad con `NODE_PATH=<repo>/frontend/node_modules
+node <script>.cjs`; un `.mjs` no lee `NODE_PATH` (así se tomaron las capturas de la unidad 70). Como `/tmp` se vacía al reiniciar, este es el que se usó
 para Aliadas y Administración. Los lotes van en un JSON aparte (`{"lote": [entradas]}`), un lote por
 usuario y tanda:
 

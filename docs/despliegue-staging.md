@@ -53,6 +53,10 @@ del panel no reinicia la API.
 - **`beat` no tiene despliegue**: el programador va dentro del `worker` (`-B`, con un solo proceso).
   En staging alcanza; con más de una réplica del worker habría que volver a separarlo.
 - **Adjuntos** en el bucket de Railway del proyecto (`STORAGE_*`); `inicializar` comprueba que exista.
+- **`api` y `web` duermen sin tráfico**: Railway las detiene y su último despliegue sale como `SLEEPING`
+  (en `railway deployment list` y en el panel); están desplegadas, no fallidas, y la primera petición
+  las despierta en unos segundos. Visto el 2026-12-06. Un monitor externo que consulte `/health` cada
+  pocos minutos (unidad 56) las mantendría despiertas, y eso se paga.
 - **Respaldos**: el volumen del `Postgres` tiene la copia diaria propia de Railway desde el 2026-12-06
   (en el panel, *Backups* del servicio; se restaura desde allí, y esa restauración no se prueba en el
   CI). El respaldo propio (base y archivos, con restauración probada) es la unidad 55,
