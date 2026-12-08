@@ -5,11 +5,13 @@ from datetime import date, datetime, time, timedelta
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from app.core.tiempo import hoy
 from app.modules.afiliaciones import documento
 from app.modules.afiliaciones import service as afiliaciones
 from app.modules.cartera import contratos
+from app.modules.institucional.models import DatosTimu
 from app.modules.planes import service as planes
 from app.modules.servicios.models import Franja
 from tests import fabricas
@@ -23,12 +25,15 @@ def _hora(h: int, dia: date = DIA) -> str:
 
 
 async def _familia_en(db, ciudad: str, telefono: str):
-    """Afiliada en `ciudad`, con agenda a domicilio, preventiva y en la clinica ese dia: la
-    franja existe, asi que lo unico que puede impedir agendar es el modo del municipio."""
+    """Afiliada en `ciudad`, con agenda a domicilio y preventiva ese dia, y la de la clinica de
+    TIMU en Medellin: la franja existe, asi que lo unico que puede impedir agendar es el modo
+    del municipio."""
+    datos = await db.scalar(select(DatosTimu))
+    datos.clinica_ciudad = "Medellín"
     for modalidad in ("domiciliario", "preventivo", "clinico"):
         db.add(
             Franja(
-                ciudad=ciudad,
+                ciudad="Medellín" if modalidad == "clinico" else ciudad,
                 modalidad=modalidad,
                 dia_semana=DIA.weekday(),
                 hora_inicio=time(8),

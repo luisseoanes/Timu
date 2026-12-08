@@ -23,6 +23,12 @@ def actualizar(db: Session, cambios: dict[str, Any]) -> DatosTimu:
     return datos
 
 
+def ciudad_de_la_clinica(db: Session) -> str | None:
+    """Donde esta la clinica de TIMU: su agenda es la de esa ciudad (6.5). None si no la han
+    escrito."""
+    return obtener(db).clinica_ciudad
+
+
 def whatsapp(db: Session) -> str | None:
     """El numero de contacto publico, o None si TIMU no lo ha escrito."""
     return obtener(db).whatsapp

@@ -19,6 +19,7 @@ from app.modules.cartera.models import Contrato
 from app.modules.catalogos.models import Ciudad, TipoServicioCatalogo
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias.models import Familia, Mascota
+from app.modules.institucional import service as institucional
 from app.modules.planes import service as planes
 from app.modules.planes.models import Beneficio
 from app.modules.reglas import service as reglas
@@ -103,6 +104,27 @@ def _segun_el_municipio(
     return None, None
 
 
+def _sin_la_clinica(db: Session, ciudad: str) -> str | None:
+    """6.5 Por que una familia de `ciudad` no tiene consulta en la clinica de TIMU, o None si la
+    tiene: su municipio no va a ella, o no se sabe donde esta la clinica."""
+    if not db.scalar(select(Ciudad.a_la_clinica).where(Ciudad.nombre == ciudad)):
+        return f"Las familias de {ciudad} no tienen consulta en la clínica de TIMU"
+    if not institucional.ciudad_de_la_clinica(db):
+        return "La clínica de TIMU no tiene ciudad en los Datos de TIMU: la escribe Administración"
+    return None
+
+
+def _agenda(db: Session, ciudad: str, modalidad: str) -> str | None:
+    """La ciudad cuya agenda atiende `modalidad` a una familia de `ciudad`: la de la clinica para
+    la consulta en la clinica, que es una sola con su capacidad (2026-12-08), y la suya para lo
+    demas. None si no tiene esa agenda."""
+    if modalidad != TipoServicio.CLINICO:
+        return ciudad
+    if _sin_la_clinica(db, ciudad):
+        return None
+    return institucional.ciudad_de_la_clinica(db)
+
+
 def elegibilidad(
     db: Session,
     familia: Familia,
@@ -184,6 +206,10 @@ def elegibilidad(
     sin_domicilio, aviso = _segun_el_municipio(db, familia, tipo)
     if sin_domicilio:
         motivos.append(sin_domicilio)
+    if tipo.modalidad == TipoServicio.CLINICO and (
+        sin_clinica := _sin_la_clinica(db, familia.ciudad)
+    ):
+        motivos.append(sin_clinica)
     return Elegibilidad(not motivos, motivos, [aviso] if aviso else [])
 
 
@@ -388,6 +414,12 @@ class Cupo:
 
 
 def disponibilidad(db: Session, dia: date, ciudad: str, tipo: TipoServicioCatalogo) -> list[Cupo]:
+    """Los cupos del dia para una familia de `ciudad`; la consulta en la clinica, en la agenda de
+    la clinica."""
+    agenda = _agenda(db, ciudad, tipo.modalidad)
+    if agenda is None:
+        return []
+    ciudad = agenda
     if _bloqueado(db, dia, ciudad, tipo.modalidad):
         return []
     duracion = timedelta(minutes=tipo.duracion_min)
@@ -416,6 +448,11 @@ def _reservar(
     local = _local(inicio)
     if local <= ahora():
         raise ReglaNegocio("No se puede agendar en el pasado")
+    # La consulta en la clinica, en la agenda de la clinica (2026-12-08).
+    agenda = _agenda(db, ciudad, tipo.modalidad)
+    if agenda is None:
+        raise ReglaNegocio(_sin_la_clinica(db, ciudad) or "No hay agenda para ese tipo de servicio")
+    ciudad = agenda
     fin = local + timedelta(minutes=tipo.duracion_min)
     bloqueo = _bloqueado(db, local.date(), ciudad, tipo.modalidad)
     if bloqueo:
