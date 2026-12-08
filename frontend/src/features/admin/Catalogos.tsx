@@ -7,7 +7,7 @@ import { MODO_EN_FRASE, MODOS_ATENCION, NOMBRE_MODO_ATENCION, nombreModalidad, u
 import { mensajeError } from '@/lib/errores'
 import type { EsquemaPreventivoRead, ModoAtencion, ModoCambiado } from '@/types'
 
-import { useActivarCatalogo, useCambiarModoAtencion, useCiudadesTodas, useEsquemas } from './api'
+import { useActivarCatalogo, useCambiarClinica, useCambiarModoAtencion, useCiudadesTodas, useEsquemas } from './api'
 
 type Catalogo = 'ciudades' | 'tipos-servicio' | 'esquemas-preventivos'
 
@@ -43,14 +43,15 @@ export function Catalogos() {
   const especies = useEspecies()
   const activar = useActivarCatalogo()
   const cambiarModo = useCambiarModoAtencion()
+  const cambiarClinica = useCambiarClinica()
   const [apagando, setApagando] = useState<Apagando | null>(null)
   const nombreEspecie = (codigo: string) => especies.data?.find((e) => e.codigo === codigo)?.nombre ?? codigo
 
   return (
     <div className="pila">
-      {(activar.isError || cambiarModo.isError) && (
+      {(activar.isError || cambiarModo.isError || cambiarClinica.isError) && (
         <p className="error" role="alert">
-          {mensajeError(activar.error ?? cambiarModo.error, 'No fue posible actualizar el catálogo.')}
+          {mensajeError(activar.error ?? cambiarModo.error ?? cambiarClinica.error, 'No fue posible actualizar el catálogo.')}
         </p>
       )}
       <div className="dos-columnas">
@@ -67,7 +68,8 @@ export function Catalogos() {
           </div>
           <p className="admin-nota">
             {AL_APAGAR.ciudades} La atención en casa dice dónde va TIMU a domicilio: sin domicilio no se agendan visitas
-            en casa, y en la zona céntrica se avisa a quien agenda.
+            en casa, y en la zona céntrica se avisa a quien agenda. «Clínica» marca si sus familias agendan la consulta en
+            la clínica de TIMU.
           </p>
           <Consulta consulta={ciudades} cargando="Cargando las ciudades…" error="No fue posible cargar las ciudades.">
             {(d) =>
@@ -92,6 +94,18 @@ export function Catalogos() {
                         </option>
                       ))}
                     </select>
+                  )}
+                  {c.activa && (
+                    <label className="catalogo-clinica">
+                      <input
+                        type="checkbox"
+                        checked={c.a_la_clinica}
+                        disabled={cambiarClinica.isPending}
+                        onChange={(e) => cambiarClinica.mutate({ codigo: c.codigo, a_la_clinica: e.target.checked })}
+                        aria-label={`Las familias de ${c.nombre} van a la clínica`}
+                      />
+                      Clínica
+                    </label>
                   )}
                   <Interruptor nombre={c.nombre} activo={c.activa} pendiente={activar.isPending} onApagar={() => setApagando({ catalogo: 'ciudades', codigo: c.codigo, nombre: c.nombre })} onEncender={() => activar.mutate({ catalogo: 'ciudades', codigo: c.codigo, activo: true })} />
                 </div>

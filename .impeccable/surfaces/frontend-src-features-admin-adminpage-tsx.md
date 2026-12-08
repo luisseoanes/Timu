@@ -25,6 +25,9 @@ R2-PAN-10, tiene su propio contrato.
   ciudad activa, junto a su estado, elegido por el usuario («Selector en la fila»); al cambiarlo, una
   nota bajo la lista dice cuántas visitas en casa siguen agendadas. En una ciudad apagada no hay
   selector.
+- Si sus familias van a la clínica de TIMU (2026-12-08): una casilla «Clínica» junto al selector, en
+  cada ciudad activa (decidido por el usuario: «junto al modo de atención»). La fila no cabe en una
+  línea en la tarjeta de 560 px: el estado baja y va a la derecha, como en las ciudades apagadas.
 - Restricciones: roles de color del manual, una sola acción verde por vista, controles de 44 px en
   táctil, tablas apilables, WCAG 2.2 AA, Radix para lo interactivo. El panel no copia reglas del
   backend: la API agrupa a los usuarios y dice cada regla en palabras.

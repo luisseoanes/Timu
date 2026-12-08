@@ -297,6 +297,27 @@ describe('Administración: dónde va TIMU a casa', () => {
   })
 })
 
+describe('Administración: quién va a la clínica', () => {
+  it('marca si las familias de un municipio agendan en la clínica de TIMU', obligacion(['6.5-10', '6.5-12']), async () => {
+    let cambio: unknown = null
+    const bogota = { codigo: '11001', nombre: 'Bogotá', departamento: 'Bogotá D.C.', latitud: null, longitud: null, activa: true, modo_atencion: 'a_domicilio', a_la_clinica: false }
+    server.use(
+      ...base,
+      http.get(`${API}/catalogos/ciudades`, () => HttpResponse.json([bogota])),
+      http.get(`${API}/catalogos/esquemas-preventivos`, () => HttpResponse.json([])),
+      http.patch(`${API}/catalogos/ciudades/11001/clinica`, async ({ request }) => {
+        cambio = await request.json()
+        return HttpResponse.json({ ...bogota, a_la_clinica: true })
+      }),
+    )
+    const user = await abrirPestana('Catálogos')
+    const casilla = await screen.findByRole('checkbox', { name: 'Las familias de Bogotá van a la clínica' })
+    expect(casilla).not.toBeChecked()
+    await user.click(casilla)
+    await waitFor(() => expect(cambio).toEqual({ a_la_clinica: true }))
+  })
+})
+
 describe('Administración: catálogos apagados', () => {
   it('encender es directo y el estado se lee escrito', async () => {
     let cambio: unknown = null

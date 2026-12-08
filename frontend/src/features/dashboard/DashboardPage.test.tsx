@@ -375,6 +375,16 @@ describe('La línea del día', () => {
 describe('Inicio del administrador', () => {
   beforeEach(() => server.use(sesionDe('admin')))
 
+  it('pide la ciudad de la clínica, de la que sale su agenda', async () => {
+    server.use(
+      http.get(`${API}/reglas/plantillas-faltantes`, () => HttpResponse.json([])),
+      http.get(`${API}/institucional`, () => HttpResponse.json({ ...DATOS_COMPLETOS, clinica_ciudad: null })),
+      http.get(`${API}/auth/usuarios/recuentos`, () => HttpResponse.json({ equipo: 6, aliadas: 1, familias: 2, inactivos: 0 })),
+    )
+    renderizar(<DashboardPage />)
+    expect(await screen.findByText('Datos de TIMU: falta la ciudad de la clínica')).toBeInTheDocument()
+  })
+
   it('dice lo que falta configurar, con todas las acciones iguales', async () => {
     server.use(
       http.get(`${API}/reglas/plantillas-faltantes`, () =>

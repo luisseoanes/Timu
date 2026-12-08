@@ -1728,7 +1728,11 @@
    estado bajan bajo el nombre en vez de apretarlo. */
 .catalogo-ciudad { flex-wrap: wrap; }
 .catalogo-ciudad .fila-cuerpo { flex-basis: 6rem; }
+/* Si el estado no cabe y baja, va a la derecha, como en las ciudades apagadas. */
+.catalogo-ciudad .catalogo-estado { margin-left: auto; }
 .catalogo-modo { width: auto; min-width: 11rem; }
+/* Si sus familias van a la clínica de TIMU (2026-12-08): una casilla con su palabra, del alto táctil. */
+.catalogo-clinica { display: inline-flex; align-items: center; gap: var(--e1); min-height: 44px; font-size: var(--t-menor); color: var(--texto); cursor: pointer; }
 
 /* ===== Mi clínica (R3-ALI-01): el espacio de la clínica aliada como un mostrador =====
    Contrato en .impeccable/surfaces: la estructura del portal (barra marina y cuenta, sin

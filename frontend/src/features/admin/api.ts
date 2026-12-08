@@ -346,6 +346,15 @@ export function useCambiarModoAtencion() {
   )
 }
 
+/** 6.5 Si las familias de un municipio agendan la consulta en la clínica de TIMU (2026-12-08). */
+export function useCambiarClinica() {
+  return useMutacion(
+    async ({ codigo, a_la_clinica }: { codigo: string; a_la_clinica: boolean }) =>
+      (await api.patch<CiudadRead>(`/catalogos/ciudades/${codigo}/clinica`, { a_la_clinica })).data,
+    'catalogos',
+  )
+}
+
 export function useCrearPrompt() {
   return useMutacion(
     async (datos: { codigo: string; sistema: string; nota?: string }) => (await api.post<PromptRead>('/ia/prompts', datos)).data,

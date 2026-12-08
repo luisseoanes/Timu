@@ -16,6 +16,8 @@ const DATOS_NECESARIOS: [keyof DatosTimuRead, string][] = [
   ['whatsapp', 'el WhatsApp'],
   ['correo', 'el correo'],
   ['clinica_direccion', 'la dirección de la clínica'],
+  // Su agenda es la de esa ciudad: sin ella, nadie agenda la consulta en la clínica (2026-12-08).
+  ['clinica_ciudad', 'la ciudad de la clínica'],
   ['horario_atencion', 'el horario de atención'],
   ['politica_datos_url', 'la política de datos'],
 ]
