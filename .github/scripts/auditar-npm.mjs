@@ -51,6 +51,10 @@ const EXCEPCIONES_POR_PAQUETE = {
     // 2026-12-05. Uno mas del mismo tar (se corrige en 8.0.0), por la misma razon: npm 12.2.3, el
     // ultimo publicado ese dia, sigue llevando tar ^7.5.22.
     'GHSA-9239-v992-p74f': MOTIVO_TAR,
+    // 2026-12-08. Dos mas del mismo tar (se corrigen en 8.0.0), por la misma razon: npm 12.2.3, el
+    // ultimo publicado ese dia, sigue llevando tar ^7.5.22.
+    'GHSA-5qxq-cgm8-6j7r': MOTIVO_TAR,
+    'GHSA-343g-5v7x-x325': MOTIVO_TAR,
   },
 }
 
