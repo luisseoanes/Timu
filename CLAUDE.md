@@ -57,6 +57,11 @@ su respuesta 57 (2026-12-04), y cada proceso se acuerda antes de construirlo
   repositorio es público. El texto literal se queda en `entregas-timu/`.
 - **Lo que TIMU pide fuera del documento se hace sin costo** (2026-12-01), y no se construye sin acordar
   antes qué incluye: [`docs/alcance-adicional.md`](docs/alcance-adicional.md).
+- **Nombres de los perfiles** (unidad 59, 2026-12-08): `administracion` es la Administración de TIMU
+  (cartera, cobro, estados, agenda y rutas; antes se llamaba Operaciones); `admin` es el «Administrador
+  de la plataforma», que solo configura, y su módulo es «Configuración». En lo escrito antes de esa
+  fecha, «Administración» es casi siempre `admin`. El detalle, en [perfiles y
+  permisos](docs/perfiles-y-permisos.md).
 - **Diseño.** El frontend se rediseñó con la marca real de TIMU por unidades (`R0-…` a `R4-…`, en la
   [hoja de ruta](docs/hoja-de-ruta-rediseno.md)). La identidad está en el
   [manual de marca](docs/manual-de-marca.md), el sistema en [`DESIGN.md`](DESIGN.md) y el producto en
@@ -205,9 +210,11 @@ Reglas que mantienen esto vivo:
   determinista; `e2e-stack/` recorre panel, portal y clínica aliada contra el stack real con los
   usuarios de `scripts.datos_demo`, en el job «Stack con un solo comando». Un recorrido nuevo que
   dependa de datos los crea `datos_demo`, no la prueba. Una sola sesión por perfil (ingreso y renovación
-  comparten un límite de 10 por minuto y por IP; con los ocho perfiles van 9), y un recorrido busca lo que dejó `datos_demo` por su identidad, nunca el
-  primero del listado (la ruta de la médica, con `rutaDemo`; si falla con «datos_demo no dejó ninguna
-  ruta», se vuelve a sembrar hoy). El detalle: [`docs/frontend/e2e-stack.md`](docs/frontend/e2e-stack.md).
+  comparten un límite de 10 por minuto y por IP; un 429 espera `Retry-After` y reintenta), y un
+  recorrido busca lo que dejó `datos_demo` por su identidad, nunca el primero del listado (la ruta de
+  la médica, con `rutaDemo`; si falla con «datos_demo no dejó ninguna ruta», se vuelve a sembrar hoy, y
+  si `datos_demo` avisa «Se agoto el cupo», la base de demostración está gastada: `docker compose down
+  -v` y sembrar de cero). El detalle: [`docs/frontend/e2e-stack.md`](docs/frontend/e2e-stack.md).
 - **Una prueba que no puede pasar se arregla o se borra**, con la razón en el cuerpo del commit. No se
   salta, no se marca `xfail` y no se comenta.
 - **Un tipo de prueba nuevo llega cableado al CI en el mismo cambio** (un runner, una carpeta fuera de

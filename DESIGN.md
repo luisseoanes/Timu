@@ -788,7 +788,7 @@ Firmes y planos; el color dice la jerarquía, no la forma.
 - **Confirmación sin cuerpo:** sin `children`, la ventana es solo título, descripción y pie. El
   título nombra lo que se hace y a quién («Desactivar a Luisa Gómez», «¿Luisa Gómez pasa a
   Comercial?», «Apagar Cali»), la descripción dice su efecto, y el botón de cancelar nombra lo que
-  se conserva («Mantener el acceso», «Dejar en Operaciones», «Dejarlo activo»). Si hace falta un
+  se conserva («Mantener el acceso», «Dejar en Administración», «Dejarlo activo»). Si hace falta un
   dato (el motivo de anular), lleva cuerpo.
 - Por debajo de 600 px es una hoja que sube desde abajo: todo el ancho, hasta el 92 % del alto,
   esquinas de panel solo arriba y relleno para el área segura. `recorridos.spec.ts` comprueba
@@ -889,10 +889,13 @@ Lo que hay por resolver, en una `tabla-apilable` a todo el ancho de un panel bla
   las de consulta («Ver», «Ver la agenda») nunca lo llevan. Una parada de ruta cuya franja ya pasó
   sin empezarse va antes de Hoy como vencida («Su franja terminó a las 9:00 · …»).
 - **Un Inicio por perfil:** Gerencia, el tablero entero (periodo, ciudad, exportar y la franja de
-  seis). Comercial, Atención al cliente y Operaciones, dos o tres cifras de su área, que llenan la
-  fila (`data-cuantas`; en el celular, la tercera baja a lo ancho), y la línea con solo su trabajo,
-  ordenada por lo vencido de su área. El médico, «Tu jornada»: sin cifras, la línea con las
-  consultas sin firmar, sus tareas vencidas y sus paradas (las atrasadas antes de Hoy) y sus tareas.
+  seis). Comercial, Atención al Afiliado y Administración, las cifras de su área, que llenan la
+  fila (`data-cuantas`, pensado para dos o tres; en el celular, la tercera baja a lo ancho), y la
+  línea con solo su trabajo, ordenada por lo vencido de su área. Desde la unidad 59 Atención tiene
+  una cifra y Administración cinco, y la rejilla deja gris lo que sobra: se rehace con el Inicio por
+  pestañas de la 59c. El médico, «Tu jornada»: sin cifras, la línea con las consultas sin firmar,
+  sus tareas vencidas y sus paradas (las atrasadas antes de Hoy) y sus tareas; el auxiliar
+  veterinario, la misma jornada con solo sus paradas.
   El administrador, «Lo que falta configurar».
 - **Lo que falta configurar** (`inicio-config`): una lista de filas con el icono en un cuadrado
   (`fila-icono`), el título y qué deja de pasar en texto suave («Sin ella no sale por WhatsApp…»), y

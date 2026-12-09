@@ -35,6 +35,9 @@ son relativas a `frontend/`. Una trampa nueva se añade aquí.
   `vi.useRealTimers()` en un `finally`.
 - `useNombreTipoServicio` devuelve el código («consulta domiciliaria») hasta que llega el
   catálogo: un nombre que lo incluye se busca con `findBy`, no con `getBy`.
+- Un control que depende de `puede(usuario, …)` no está hasta que llega `/auth/me`: la prueba lo
+  busca con `findBy`, aunque el resto de la pantalla ya esté (el formulario de las bajas de WhatsApp,
+  unidad 59). Con `getBy` falla a veces, según quién conteste antes.
 - `npm run test:e2e` sirve `dist/` con `vite preview` (y en local reutiliza el que ya esté arriba):
   no recompila. Tras cambiar el panel, `npx vite build` antes, o la prueba mira la versión vieja.
 - Para enfocar un campo al abrir un `Modal`, `autoFocus` en el campo: Radix respeta el foco que ya

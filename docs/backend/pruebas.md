@@ -67,9 +67,11 @@ Desde el 2026-11-19 cada perfil del equipo hace lo suyo ([perfiles y permisos](.
 así que ninguna sesión sirve para todo. El fixture `headers` no es una sesión: es una marca que el
 cliente de pruebas cambia, petición a petición, por la cookie del perfil al que la ruta le toca, leído
 de las guardas de la API (`app/api/perfiles.py`, la misma lectura que congela `test_permisos.py`). Si
-varios perfiles la admiten, el primero de `PREFERENCIA_EQUIPO` (Atención, Operaciones, Comercial,
-médico, administrador, Gerencia). El fixture `equipo` da el usuario de cada perfil, para comprobar
-quién hizo algo (`equipo[Rol.ATENCION_CLIENTE].id`).
+varios perfiles la admiten, el primero de `PREFERENCIA_EQUIPO` (Atención, Administración, Comercial,
+médico, administrador, Gerencia, auxiliar). El fixture `equipo` da el usuario de cada perfil, para
+comprobar quién hizo algo (`equipo[Rol.ATENCION_CLIENTE].id`). **Un perfil nuevo va al final** de
+`PREFERENCIA_EQUIPO` y de `PREFERENCIA` en `scripts/datos_demo.py`: delante, las pruebas y la siembra
+que hoy salen con otro perfil pasarían a salir con él.
 
 - Las sesiones se crean con `sesiones.crear`, sin pasar por el ingreso: no gastan el límite de
   ingresos ni repiten el hash de la contraseña en cada prueba.

@@ -132,7 +132,31 @@ El plan completo y su avance están en [`docs/registros/plan-persistencia.md`](.
   efectos: cambiar el estado de un servicio ejecuta reglas configurables que crean tareas y
   mensajes, y quien cambia ese estado tiene esos permisos aunque hoy ninguna regla los use.
   `test_toda_tabla_tiene_rls_y_las_politicas_de_la_matriz` compara cada política con lo que
-  genera hoy la matriz, a través de su comentario. `restringir()` sigue en Python como
+  genera hoy la matriz, a través de su comentario.
+
+  Cómo se escribe esa migración (lo que hicieron la 0079 a la 0081, unidad 59):
+  1. **La lista `CAMBIOS`**: se cargan los dos `permisos_db.py`, el anterior (`git show
+     HEAD:backend/app/core/permisos_db.py` a un fichero aparte) y el nuevo, con
+     `importlib.util.spec_from_file_location` (no importa nada de la app), y se llama a
+     `politicas()` de cada uno con la unión de las tablas de los dos `PERMISOS`. Las que
+     difieren en `USING` o `WITH CHECK` son la lista, con la expresión anterior y la nueva;
+     el `_alterar` de la `0049` las aplica y escribe su comentario. Lo que la base ya tenía es
+     exactamente lo que genera la matriz anterior: lo garantiza la guarda.
+  2. **Mover una ruta de un perfil a otro** (la cartera de Atención a Administración): el
+     registro de accesos anota el perfil que hizo cada petición, así que se lee **por ruta**:
+     las tablas y operaciones de cada ruta que el perfil pasa a admitir (en `test_permisos.py`,
+     `MATRIZ`) son lo que necesita, y las que el otro deja de usar en todas las suyas son
+     candidatas a quitársele. Antes de quitar una, mira los efectos de arriba y las rutas que
+     ninguna prueba recorre (no salen en el registro): la de cuotas se quedó en Atención porque
+     el alta de un peludo puede dejar una cuota de ajuste.
+  3. **Un perfil nuevo** (el auxiliar, 0081): `ALTER TYPE rol ADD VALUE ... AFTER ...` en la
+     misma migración que sus políticas (comparan `app_rol()` como texto); el `downgrade` no
+     quita el valor (choca con las políticas que lo leen, como en la 0072).
+  4. **La prueba de que hacía falta**: sin la matriz y sin la migración (o con el valor del
+     enum y sin sus políticas), la prueba del perfil tiene que fallar: una escritura da 500 y
+     una lectura, menos filas.
+
+  `restringir()` sigue en Python como
   segunda capa y para responder 404, y lo que filtra columnas (la vista por perfil de la
   historia clínica) también sigue en Python: RLS filtra filas.
 - **`publico` solo ve las filas de quien declara la petición.** Es el perfil de toda petición

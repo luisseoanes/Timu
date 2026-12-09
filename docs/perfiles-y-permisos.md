@@ -15,6 +15,12 @@ opinión se verá qué se junta; de inicio queda así.
 > aquí un usuario tiene uno solo). La contabilidad sigue fuera de la plataforma. 12-09 es Parcial
 > desde el 2026-12-03. Lo de abajo es lo que hace hoy la plataforma.
 
+**Nombres** (unidad 59): `administracion` es la Administración de TIMU, que hasta el 2026-12-08 se
+llamaba Operaciones (`operaciones`); `admin` se muestra como «Administrador de la plataforma» y su
+módulo como «Configuración»; `atencion_cliente`, como «Atención al Afiliado». En la documentación
+anterior a esa fecha, «Administración» es casi siempre `admin` y «Operaciones» es la Administración
+de hoy.
+
 Antes de esto el equipo tenía cuatro perfiles que leían casi todo (cada endpoint de lectura admitía a
 `admin`, `comercial`, `operaciones` y `medico`), y solo las escrituras iban por perfil.
 
@@ -139,3 +145,19 @@ Además de qué rutas puede llamar cada perfil:
 - **Base**: la matriz de RLS (`app/core/permisos_db.py`) da a cada perfil solo las tablas que tocan sus
   rutas, derivada con `TIMU_REGISTRO_ACCESOS`, y una migración congela sus políticas.
 - **Panel**: el menú, las pestañas y las acciones salen de `lib/permisos.ts`, el mismo mapa que la API.
+
+## Cómo se añade un perfil
+
+Lo que tocó el auxiliar veterinario (unidad 59, migración 0081). Las guardas fallan si falta casi
+todo; lo que no vigila ninguna va en cursiva.
+
+| Dónde | Qué |
+| --- | --- |
+| `app/core/enums.py` | El valor en `Rol`, en el orden en que la migración lo añade (`ADD VALUE ... AFTER`). |
+| `app/core/permisos_db.py` y su migración | Su fila en `PERMISOS` y su condición de `sesiones` en `CONDICIONES`, con la receta de [persistencia](backend/persistencia.md). |
+| Routers y `app/api/deps.py` | Sus rutas en `requiere(...)`, y `INTERNOS` si es del equipo. |
+| `tests/test_permisos.py` | Una letra en `_LETRAS` y en cada ruta de `MATRIZ`. |
+| `tests/conftest.py` y `scripts/datos_demo.py` | *Al final* de `PREFERENCIA_EQUIPO` y de `PREFERENCIA`, y su usuario de demostración en `EQUIPO`. |
+| `frontend/src/lib/permisos.ts` | `NOMBRE_ROL`, `PERFILES_EQUIPO` y sus acciones en `PERMISOS`; *`PRINCIPALES`* en `AppLayout.tsx` y *su Inicio* en `DashboardPage.tsx`. |
+| `e2e-stack/` | Su sesión en `sesiones.ts`, y su Inicio (y lo que use) en el barrido de `responsive.spec.ts`. |
+| Esta página y la auditoría | Su fila arriba, su columna en «Qué ve cada perfil» y la fila de 12-xx que lo cuente. |

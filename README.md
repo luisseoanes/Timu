@@ -6,10 +6,10 @@ dominios: familias, planes, afiliaciones, cartera, servicios, preventivos, clín
 comunicaciones, comercial, campañas, encuestas, clínicas aliadas, IA, portal, dashboard e
 institucional (los datos de TIMU que dice la portada).
 
-Tres espacios con su propio acceso: el **panel del equipo** (`/panel`: administración,
-comercial, operaciones y médicos), el **portal de familias** y el de la **clínica aliada**, y
-páginas públicas sin sesión: la **portada** de `timu.com.co` (`/`) con una página por plan, el
-registro en línea con pago (`/afiliacion`), las encuestas y la verificación de carnets.
+Tres espacios con su propio acceso: el **panel del equipo** (`/panel`: configuración,
+gerencia, comercial, atención al afiliado, administración, médicos y auxiliares veterinarios), el
+**portal de familias** y el de la **clínica aliada**, y páginas públicas sin sesión: la **portada**
+de `timu.com.co` (`/`) con una página por plan, el registro en línea con pago (`/afiliacion`), las encuestas y la verificación de carnets.
 
 ## Stack
 

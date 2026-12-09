@@ -130,6 +130,10 @@ para dar el mensaje. Una regla nueva entra aquí en una línea y con su detalle 
   ruta: `TIMU_REGISTRO_ACCESOS=<fichero> pytest` (en ese modo
   `test_pedir_asesor_con_contexto_y_el_bot_se_calla` falla siempre y no es un fallo). Guarda:
   `test_toda_tabla_tiene_rls_y_las_politicas_de_la_matriz`.
+- **La migración congela solo las políticas que cambian**: `politicas()` de la matriz anterior (`git show
+  HEAD:backend/app/core/permisos_db.py`) frente a la nueva da su lista `CAMBIOS` (patrón de la 0079 a la
+  0081); al mover una ruta de perfil, el registro de accesos se lee por ruta, no por perfil
+  ([persistencia](../docs/backend/persistencia.md)).
 - **Una lectura que la base filtra no da error: devuelve menos filas.** Vale también para un catálogo:
   un perfil sin la tabla en `PERMISOS` la lee vacía (pasó con `especies` a la aliada, a Gerencia y a
   Operaciones; `test_todo_perfil_del_equipo_lee_los_catalogos_enteros`). Una escritura que la base

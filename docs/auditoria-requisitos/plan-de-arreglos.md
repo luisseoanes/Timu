@@ -87,7 +87,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 56 | Las alertas de caída y Sentry en staging, para volver en 2 a 3 horas (respuesta 45) | 4-03 | — |
 | 57 | Producción preparada en Google Cloud (respuesta 42): lista de seguridad, reversa y traspaso | 11-08, 11-12 | — |
 | 58 | «Estado de la plataforma» para TIMU y su guarda | 3-08, 3-10, 4-10, 8-21, 11-01 a 11-03, 13-07, 13-09 | 1 |
-| 59 | Los perfiles con la organización real de TIMU: Administración con la cartera, Atención al Afiliado, el auxiliar veterinario y varios perfiles por persona | 12-07, 12-09 | 1 |
+| 59 | Los perfiles con la organización real de TIMU: Administración con la cartera, Atención al Afiliado, el auxiliar veterinario y varios perfiles por persona. **Partida** (2026-12-08): 59a, Operaciones pasa a ser Administración y lleva la cartera (hecha); 59b, el auxiliar veterinario (hecha; 12-07 cumple); 59c, una persona con varios perfiles, con el Inicio por pestañas, el tablero de Administración y la franja de cifras | 12-07, 12-09 | 1 |
 | 60 | «Retirado» y «Fallecido» (de la mascota o del titular), con motivos cerrados; si fallece el titular, el plan se cancela y un familiar lo retoma dentro de 30 días con un contrato nuevo que conserva el tiempo de afiliación, la carencia y el precio, a paz y salvo (respuestas 62 y 66) | 6.23-05, 8-10 | 4, 66 |
 | 61 | Cobrar lo que se debe de un contrato cancelado | 6.2-12 | 4 |
 | 62 | La bienvenida con lo que dice TIMU | I-01 | El texto, con TIMU |
@@ -110,7 +110,7 @@ dos números, el saldo por número, el teléfono de urgencias y el bot en el ún
 (los archivos) del 2026-12-04 al 2026-12-05. Falta probar los archivos con la cuenta de TIMU, al conectar.
 **Hecha la 66** (2026-12-05): la afiliación en línea espera a que Comercial la apruebe. **Hecha la 64**
 (2026-12-05): sin cobertura (congelada o en la espera de 24 horas hábiles al reactivar) no hay orientación ni sirve una remisión, y el portal y las condiciones dicen cuándo vuelve. **Hecha la 70** (2026-12-06): donde TIMU no tiene personal ya no se
-agenda a domicilio, y lo dicen el panel, el portal, la web, el bot y el contrato. **Ahora, la 59**, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
+agenda a domicilio, y lo dicen el panel, el portal, la web, el bot y el contrato. **Ahora, la 59** (hechas la 59a y la 59b el 2026-12-08; falta la 59c), antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
 que cuelga de ellas (24, 27, 28, 36 a 38, 43, 44 y 47). Luego la 5, de la 6 a la 9 y la 13, la 18 (que
 depende de la 6, la 17 y la 64) y después la 10, la 11, la 22, la 23 y la 35. La 65, después de la 63; la 71, con la 53 y la 54;
 la 67 después de la 9, y la 68 y la 69 después de lo que pide el documento. **La 55 espera al acceso a Google Cloud** (decidido con el usuario el 2026-12-06): Cloud SQL y Cloud Storage traen copias, recuperación a un punto en el tiempo, versionado, ciclo de vida y bloqueo de retención que Railway no tiene, y el proyecto de Railway desaparece. Tres condiciones: ningún dato real entra en staging ni en producción antes de la 55; la 55 va antes de salir a producción, con la 57; y al abrirla se revisan las decisiones 1 y 3 del 2026-12-06, tomadas para un job propio. La 56 no espera: vigila `/health`, y la 55 le añadirá los respaldos sin cambiar el monitor. 58 se
