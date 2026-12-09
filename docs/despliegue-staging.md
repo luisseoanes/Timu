@@ -149,6 +149,10 @@ ssh_api tail -n 3 /tmp/operacion.log   # ~5 min, hasta «Listo: … rutas, … v
 - **`DEMO_API` va con la URL pública de la API, en HTTPS**: staging tiene `COOKIE_SECURE=true`, y
   contra `http://localhost:8000` el script ingresa pero su cliente no vuelve a mandar la cookie (todo
   da 401).
+- **La primera petición a la API desplegada tras vaciar e `inicializar` da 500**
+  (`InvalidCachedStatementError`: sus planes cacheados son del esquema anterior). SQLAlchemy
+  descarta la caché al fallar, así que basta repetir `datos_demo`; o redesplegar la API antes de
+  sembrar. Pasó el 2026-12-09.
 - **Los planes los crea `datos_demo`**: desplegado, `seed` no los crea (los da de alta
   Administración), y si no hay ninguno el script crea los tres de TIMU por la API, con los valores
   provisionales de `seed.PLANES_TIMU`.
