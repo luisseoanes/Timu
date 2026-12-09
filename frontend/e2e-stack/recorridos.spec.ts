@@ -149,6 +149,10 @@ test.describe('comercial', () => {
     await expect(pestanas.getByRole('tab')).toHaveText(['Comercial', 'Administración', 'Tablero'])
     await expect(page.getByRole('heading', { name: 'Lo comercial de hoy' })).toBeVisible()
     expect((await cifras).status()).toBe(200)
+    // Su línea carga contra la API real: con la simulada pasaba aunque el panel pedía un orden que la
+    // API rechaza desde el 2026-11-23, y el Inicio de Comercial decía «No fue posible revisar el día».
+    await expect(page.getByRole('list', { name: 'El día de la operación' })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
     await pestanas.getByRole('tab', { name: 'Administración' }).click()
     await expect(page.getByRole('heading', { name: 'Hoy en la operación' })).toBeVisible()
     await pestanas.getByRole('tab', { name: 'Tablero' }).click()

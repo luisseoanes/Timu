@@ -187,7 +187,8 @@ export function useComercialHoy(habilitado: boolean) {
     queryFn: async () => {
       const [conversaciones, renovaciones] = await Promise.all([
         api.get<ConversacionRead[]>('/comercial/conversaciones', { params: { estado: 'con_asesor' } }).then((r) => r.data),
-        grupo<ContratoListado>('/cartera/contratos', { por_renovar: true, orden: 'fecha_renovacion' }),
+        // Por renovar ya vienen con la renovación más cercana primero: la API no admite otro orden aquí.
+        grupo<ContratoListado>('/cartera/contratos', { por_renovar: true }),
       ])
       return { conversaciones, renovaciones }
     },
