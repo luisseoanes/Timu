@@ -447,23 +447,24 @@ async def test_quien_devuelve_el_pago_lo_registra_y_cierra_su_tarea(client: Asyn
     await client.post(
         f"/api/v1/afiliaciones/{solicitud_id}/rechazo", json={"motivo": "Datos falsos"}, headers=h
     )
-    await crear_usuario(db, "cartera@timu.co", Rol.ATENCION_CLIENTE)
-    atencion = await login(client, "cartera@timu.co")
+    # Devolver es de Administracion, que lleva el cobro (unidad 59).
+    await crear_usuario(db, "cartera@timu.co", Rol.ADMINISTRACION)
+    cobros = await login(client, "cartera@timu.co")
     familia_id = (await db.get(SolicitudAfiliacion, solicitud_id)).familia_id
     por_devolver = f"/api/v1/cartera/familias/{familia_id}/pagos-por-devolver"
-    [pendiente] = (await client.get(por_devolver, headers=atencion)).json()
+    [pendiente] = (await client.get(por_devolver, headers=cobros)).json()
     assert pendiente["id"] == str(pago_id)
     url = f"/api/v1/cartera/pagos/{pago_id}/devolucion"
-    resp = await client.post(url, json={"nota": "Transferencia Bancolombia 123"}, headers=atencion)
+    resp = await client.post(url, json={"nota": "Transferencia Bancolombia 123"}, headers=cobros)
     assert resp.status_code == 200, resp.text
     pago = await db.get(Pago, pago_id)
     await db.refresh(pago)
     assert pago.estado == "reversado" and "Transferencia Bancolombia 123" in pago.notas
     devolver = await db.scalar(select(Tarea).where(Tarea.titulo.startswith("Devolver el pago")))
     assert devolver.estado == "cerrada"
-    otra = await client.post(url, json={"nota": "otra vez"}, headers=atencion)
+    otra = await client.post(url, json={"nota": "otra vez"}, headers=cobros)
     assert otra.status_code == 422
-    assert (await client.get(por_devolver, headers=atencion)).json() == []
+    assert (await client.get(por_devolver, headers=cobros)).json() == []
 
 
 async def test_el_motivo_del_rechazo_se_borra_al_anonimizar_la_familia(

@@ -46,8 +46,10 @@ familias_router = APIRouter(prefix="/familias", tags=["familias"])
 mascotas_router = APIRouter(prefix="/mascotas", tags=["familias"])
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
 ADMIN = Depends(requiere(Rol.ADMIN))
-ATENCION = Depends(requiere(Rol.ATENCION_CLIENTE))
-Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
+# Unidad 59: los retiros y los fallecidos los registra Administracion (respuesta 51; documento
+# 03, I.1.11).
+ADMINISTRACION = Depends(requiere(Rol.ADMINISTRACION))
+Administracion = Annotated[Usuario, Depends(requiere(Rol.ADMINISTRACION))]
 COMERCIAL = Depends(requiere(Rol.COMERCIAL))
 COMERCIAL_ATENCION_Y_ADMINISTRACION = Depends(
     requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION)
@@ -227,7 +229,9 @@ async def linea_de_familia(db: DbSession, familia_id: UUID) -> LineaFamiliaRead:
     return (await db.run_sync(linea.leer, [familia_id]))[0]
 
 
-@familias_router.post("/{familia_id}/baja", response_model=FamiliaRead, dependencies=[ATENCION])
+@familias_router.post(
+    "/{familia_id}/baja", response_model=FamiliaRead, dependencies=[ADMINISTRACION]
+)
 async def dar_de_baja(db: DbSession, familia_id: UUID, data: Baja) -> Familia:
     """6.1 Baja logica: se conserva toda la informacion y su historial."""
     familia = await db.run_sync(familias.obtener, familia_id)
@@ -261,7 +265,7 @@ async def agregar_mascota(
 
 @mascotas_router.post("/{mascota_id}/baja", response_model=MascotaRead)
 async def dar_de_baja_mascota(
-    db: DbSession, usuario: Atencion, mascota_id: UUID, data: Baja
+    db: DbSession, usuario: Administracion, mascota_id: UUID, data: Baja
 ) -> MascotaRead:
     mascota = await db.run_sync(familias.obtener_mascota, mascota_id)
     mascota = await db.run_sync(ciclo.dar_de_baja_mascota, mascota, data.motivo, usuario.id)

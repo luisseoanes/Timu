@@ -394,8 +394,9 @@ async def test_pendiente_rechazado_no_se_agenda(client: AsyncClient, db, headers
 
 
 async def test_cada_perfil_ve_y_trabaja_las_tareas_de_su_area(client: AsyncClient, db, headers):
-    """Seccion 12: comercial ve las comerciales; atencion al cliente, las de cartera y servicio
-    al cliente; una tarea de otra area no existe para el, ni para trabajarla."""
+    """Seccion 12: comercial ve las comerciales; atencion al afiliado, las de servicio al cliente;
+    Administracion, las de cartera (unidad 59); una tarea de otra area no existe para el, ni para
+    trabajarla."""
     comercial = Tarea(titulo="Cotizar plan", area="comercial")
     cartera = Tarea(titulo="Cobrar la cuota", area="cartera")
     db.add_all([comercial, cartera, Tarea(titulo="Llamar", area="servicio_cliente")])
@@ -407,7 +408,11 @@ async def test_cada_perfil_ve_y_trabaja_las_tareas_de_su_area(client: AsyncClien
     ajena = await client.post(f"/api/v1/tareas/{cartera.id}/iniciar", headers=ventas)
     assert ajena.status_code == 404
     atencion = (await client.get("/api/v1/tareas", headers=headers)).json()["items"]
-    assert {t["titulo"] for t in atencion} == {"Cobrar la cuota", "Llamar"}
+    assert {t["titulo"] for t in atencion} == {"Llamar"}
+    await crear_usuario(db, "cobros@timu.co", Rol.ADMINISTRACION)
+    cobros = await login(client, "cobros@timu.co")
+    administracion = (await client.get("/api/v1/tareas", headers=cobros)).json()["items"]
+    assert {t["titulo"] for t in administracion} == {"Cobrar la cuota"}
 
 
 async def test_iniciar_una_tarea_no_la_saca_de_las_pendientes(client: AsyncClient, db, headers):
@@ -505,7 +510,7 @@ async def test_la_bandeja_dice_que_regla_creo_cada_tarea_automatica(
     client: AsyncClient, db, headers
 ):
     regla = await db.scalar(select(Regla).where(Regla.activa).limit(1))
-    db.add(Tarea(titulo="Llamar por la renovacion", area="cartera", origen=regla.codigo))
+    db.add(Tarea(titulo="Llamar por la renovacion", area="servicio_cliente", origen=regla.codigo))
     await db.commit()
     nombre = regla.nombre
     bandeja = await client.get("/api/v1/tareas", headers=headers)
@@ -562,7 +567,7 @@ async def test_la_bandeja_dice_a_quien_afecta_cada_tarea(client: AsyncClient, db
             servicio_id=servicio_id,
         )
     )
-    db.add(Tarea(titulo="Revisar la auditoria", area="cartera"))
+    db.add(Tarea(titulo="Revisar la auditoria", area="servicio_cliente"))
     await db.commit()
 
     items = (await client.get("/api/v1/tareas", headers=headers)).json()["items"]
@@ -852,11 +857,13 @@ async def test_los_pendientes_de_quien_se_va_salen_del_listado(
 
 
 async def test_la_bandeja_combina_area_estado_asignacion_vencimiento_y_familia(
-    client: AsyncClient, db, equipo, headers, afiliada
+    client: AsyncClient, db, equipo, afiliada
 ):
-    atencion = equipo[Rol.ATENCION_CLIENTE]
+    # Administracion tiene dos areas (operaciones y cartera, unidad 59): con ella se filtra.
+    administracion = equipo[Rol.ADMINISTRACION]
+    headers = await login(client, administracion.email)
 
-    async def crear(titulo: str, area: str = "servicio_cliente", **extra) -> str:
+    async def crear(titulo: str, area: str = "operaciones", **extra) -> str:
         resp = await client.post(
             "/api/v1/tareas", json={"titulo": titulo, "area": area, **extra}, headers=headers
         )
@@ -864,7 +871,7 @@ async def test_la_bandeja_combina_area_estado_asignacion_vencimiento_y_familia(
         return resp.json()["id"]
 
     de_la_familia = await crear("Llamar a la familia", familia_id=str(afiliada.id))
-    await crear("Cobrar la cuota", area="cartera", asignada_a_id=str(atencion.id))
+    await crear("Cobrar la cuota", area="cartera", asignada_a_id=str(administracion.id))
     vencida = await crear("Revisar ruta", vence_en_dias=0)
     tarea = await db.get(Tarea, UUID(vencida))
     tarea.vence_el = hoy() - timedelta(days=2)
@@ -895,7 +902,7 @@ async def test_la_bandeja_combina_area_estado_asignacion_vencimiento_y_familia(
     assert await titulos(vencidas=True) == set(), "una tarea cerrada ya no esta vencida"
     reasignar = await client.patch(
         f"/api/v1/tareas/{vencida}/asignacion",
-        json={"usuario_id": str(atencion.id)},
+        json={"usuario_id": str(administracion.id)},
         headers=headers,
     )
     assert reasignar.status_code == 422 and "cerrada" in reasignar.json()["detail"]

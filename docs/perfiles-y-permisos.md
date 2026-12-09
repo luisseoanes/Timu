@@ -6,14 +6,14 @@ diferenciados de acuerdo con sus funciones». Decidido con el usuario el 2026-11
 lo suyo y nada más**, cerrado en la API y en la base, no solo ocultando el menú. Cuando TIMU dé su
 opinión se verá qué se junta; de inicio queda así.
 
-> **Por cambiar (unidad 59).** TIMU describió su organización (documento 03, y las [respuestas 50 y
+> **En obra (unidad 59).** TIMU describió su organización (documento 03, y las [respuestas 50 y
 > 51](auditoria-requisitos/respuestas-de-timu.md#respuestas-47-a-51-recibidas-el-2026-12-02) del
-> 2026-12-02) y no es esta: Administración lleva la cartera, el cobro, los estados de los afiliados y
-> el registro de retirados y fallecidos; hay Atención al Afiliado, Comercial y Gerencia; en la ruta, un
-> auxiliar veterinario aplica vacunas y desparasitantes, toma muestras y registra lo que aplica, que
-> aquí solo puede el médico; y tres personas comparten Administración y llevan además otra función
-> cada una, cuando aquí un usuario tiene un solo perfil. La contabilidad sigue fuera de la
-> plataforma. 12-07 y 12-09 son Parcial desde el 2026-12-03. Mientras, lo de abajo es lo que hace la
+> 2026-12-02). **Hecho el 2026-12-08**: Operaciones pasó a llamarse Administración, y Administración
+> lleva ya la cartera, el cobro, los estados de los afiliados y el registro de retirados y fallecidos.
+> **Falta**: el auxiliar veterinario, que aplica vacunas y desparasitantes y registra lo que aplica
+> (aquí solo puede el médico), y que una persona tenga varios perfiles (tres comparten Administración
+> y llevan además otra función cada una; aquí un usuario tiene uno solo). La contabilidad sigue fuera
+> de la plataforma. 12-07 y 12-09 son Parcial desde el 2026-12-03. Lo de abajo es lo que hace hoy la
 > plataforma.
 
 Antes de esto el equipo tenía cuatro perfiles que leían casi todo (cada endpoint de lectura admitía a
@@ -26,8 +26,8 @@ Antes de esto el equipo tenía cuatro perfiles que leían casi todo (cada endpoi
 | Administrador de la plataforma | `admin` | Configura la plataforma: usuarios, planes, reglas, catálogos, plantillas de WhatsApp, IA y Datos de TIMU (12, 6.3, 6.5, 6.11, 6.19, 7, 11). **No ve nada operativo.** |
 | Gerencia | `gerencia` | Mide: el tablero de la Sección 8, los exportables, los reportes programados, las encuestas y la liquidación de aliadas como informe (8, 6.20). Solo cifras agregadas; ninguna ficha. |
 | Comercial | `comercial` | Capta, afilia y renueva: interesados y conversaciones, afiliación asistida, renovaciones, campañas y segmentos (6.4, 6.11, 6.12, 6.16, 6.18). |
-| Atención al Afiliado | `atencion_cliente` | La familia afiliada en su día a día: ficha, cartera y pagos, solicitudes y pendientes por autorizar, autorizaciones preventivas, remisiones a aliadas, encuestas con novedad (6.1, 6.2, 6.3, 6.5, 6.6, 6.9, 6.20, 6.21, 6.22). |
-| Administración | `administracion` | Agenda y rutas: franjas, programación de lo autorizado, rutas, red de aliadas y su liquidación (6.5, 6.7, 6.8, 6.22). Hasta el 2026-12-08 se llamaba Operaciones (`operaciones`): en TIMU es Administración quien organiza las rutas (documento 03, I.1.6; unidad 59). |
+| Atención al Afiliado | `atencion_cliente` | La familia afiliada en su día a día: ficha (con sus documentos, contactos y portal), el contrato y el estado de cuenta para informarle (sin cobrar), solicitudes y pendientes por autorizar, autorizaciones preventivas, remisiones a aliadas, encuestas con novedad (6.1, 6.3, 6.5, 6.6, 6.9, 6.20, 6.21, 6.22). |
+| Administración | `administracion` | La cartera y el cobro: pagos, devoluciones, la pasarela, el cambio de plan y el cobro por WhatsApp; los estados de la afiliación y las bajas de familias y peludos (retirados y fallecidos); agenda y rutas: franjas, programación de lo autorizado, rutas, red de aliadas y su liquidación (6.2, 6.3, 6.5, 6.7, 6.8, 6.22, 6.23). Hasta el 2026-12-08 se llamaba Operaciones (`operaciones`), y la cartera era de Atención: en TIMU, Administración organiza las rutas, factura, cobra y lleva los estados (respuesta 51; documento 03, I.1.4 a I.1.11; unidad 59). |
 | Personal médico | `medico` | Atiende: su ruta y sus servicios, historia clínica, atención virtual, validación profesional, pendientes de una atención, aplicación de preventivos (6.5, 6.6, 6.8, 6.14, 6.17). |
 | Familia | `familia` | Su portal (Sección 14). Sin cambios. |
 | Clínica aliada | `aliada` | Valida sus remisiones y reporta la atención (6.22). Sin cambios. |
@@ -36,17 +36,17 @@ Antes de esto el equipo tenía cuatro perfiles que leían casi todo (cada endpoi
 
 | Módulo | Administrador de la plataforma | Gerencia | Comercial | Atención | Administración | Médico |
 | --- | --- | --- | --- | --- | --- | --- |
-| Inicio | estado de la configuración | tablero (Sección 8) y reportes | embudo y renovaciones | mora, autorizaciones y novedades | la operación del día | su jornada |
-| Familias | — | — | para afiliar y renovar | ficha completa, sin historia clínica | datos de la visita | — |
-| Cartera | — | — | renovaciones | ✓, con la pasarela de pagos | — | — |
+| Inicio | estado de la configuración | tablero (Sección 8) y reportes | embudo y renovaciones | autorizaciones y novedades | la mora y la operación del día | su jornada |
+| Familias | — | — | para afiliar y renovar | ficha completa, sin historia clínica ni cobro | la cartera, el estado, las bajas y los datos de la visita | — |
+| Cartera | — | — | renovaciones | en lectura | ✓, con la pasarela de pagos | — |
 | Servicios | — | — | — | solicitudes y pendientes | agenda y franjas | los suyos |
 | Rutas | — | — | — | — | ✓ | la suya |
 | Preventivos | — | — | — | autorizaciones | agendar en ruta | aplicar |
 | Clínica | — | — | — | — | — | ✓, con las respuestas aprobadas |
-| Tareas | — | — | área comercial | áreas cartera y servicio al cliente | área operaciones | área médico |
+| Tareas | — | — | área comercial | área servicio al cliente | áreas operaciones y cartera | área médico |
 | Comercial | — | — | ✓ | — | — | — |
 | Campañas y segmentos | — | — | ✓ | — | — | — |
-| Mensajes y bajas de WhatsApp | — | — | ✓ (da de baja) | ✓ (y quita la baja) | — | — |
+| Mensajes y bajas de WhatsApp | — | — | ✓ (da de baja) | ✓ (y quita la baja) | ✓ (cobra; ve las bajas) | — |
 | Encuestas | configuración | análisis: satisfacción del mes y todas las respuestas | — | respuestas con novedad (entra en las de 3 o menos) | — | — |
 | Aliadas | — | liquidación (informe) | — | remisiones | clínicas, convenios y liquidación | — |
 | Configuración | ✓, con plantillas de WhatsApp y supresión de datos | — | — | — | — | — |
@@ -55,6 +55,7 @@ Decisiones del 2026-11-19, a pregunta del usuario:
 
 - **El Administrador no ve nada operativo**: ni familias, ni cartera, ni historia clínica.
 - **Cartera pasa de Comercial a Atención al Afiliado**; Comercial conserva las renovaciones (6.4).
+  Desde el 2026-12-08 es de Administración (abajo).
 - **La liquidación de aliadas es de Administración**; Gerencia la ve como informe.
 - **Las remisiones las emite y anula Atención al Afiliado**: la remisión depende del estado de pago
   (6.22), que es de Cartera.
@@ -88,6 +89,18 @@ Decisiones del 2026-11-19, a pregunta del usuario:
   cada fila con su pestaña. Las acciones van todas iguales, sin verde (2026-11-20); la plantilla que no
   está registrada se registra desde ahí, con su código y su nombre ya puestos.
 
+Decisiones de la unidad 59 (2026-12-08, propuestas al usuario y confirmadas):
+
+- **Operaciones pasa a ser Administración**, y recibe de Atención la cartera, el cobro (también el
+  de WhatsApp), el cambio de plan, el estado de la afiliación, las bajas de familias y peludos y la
+  cancelación del contrato (respuesta 51; documento 03, I.1.4 a I.1.11). Atención sigue leyendo el
+  contrato y el estado de cuenta, para informar a la familia.
+- **El perfil `admin` sigue configurando y no ve nada operativo**; se muestra como «Administrador de
+  la plataforma» y su módulo como «Configuración», para no chocar con Administración.
+- **Las remisiones siguen en Atención**, y las tareas de cartera (mora, congelamiento) van a
+  Administración. Administración ve las bajas de WhatsApp, pero darlas y quitarlas sigue en Comercial
+  y Atención.
+
 ## Lo que se filtra por fila
 
 Además de qué rutas puede llamar cada perfil:
@@ -95,8 +108,9 @@ Además de qué rutas puede llamar cada perfil:
 - **Médico**: los servicios cuyo `profesional_id` es él y las rutas cuyo `responsable_id` es él. La
   historia clínica la lee de cualquier mascota: la atención virtual necesita los antecedentes de quien
   escribe (6.17).
-- **Tareas**: cada perfil ve las de su área (`comercial` → Comercial; `cartera` y
-  `servicio_cliente` → Atención al Afiliado; `operaciones` → Administración; `medico` → Médico).
+- **Tareas**: cada perfil ve las de su área (`comercial` → Comercial; `servicio_cliente` → Atención
+  al Afiliado; `operaciones` y `cartera` → Administración, que recibe las de mora y congelamiento que
+  crean las reglas; `medico` → Médico).
   Una tarea solo se asigna a quien ve su área. Guarda quién la pidió (o qué regla la creó) y lo dice en
   la bandeja; quien la pide a otra área la sigue en «Pedidas por mí», sin trabajarla (2026-11-20).
 
@@ -104,8 +118,8 @@ Además de qué rutas puede llamar cada perfil:
 
 | Pantalla | Cómo cambia |
 | --- | --- |
-| Ficha de familia | Atención: todas las pestañas. Comercial: datos, mascotas, cartera (contrato y renovación) e historial. Administración: datos y servicios. |
-| La línea de la familia | Solo las estaciones del perfil: cuotas para Atención y Comercial, servicios y preventivos para Atención y Administración. |
+| Ficha de familia | Atención: todas las pestañas; edita el titular, los contactos, los datos y la foto de los peludos y los documentos, y habilita el portal. Administración: datos, mascotas, cartera, servicios, comunicaciones e historial; cobra, cambia el plan, el estado y da de baja a la familia o a un peludo. Comercial: datos, mascotas, cartera (contrato y renovación) e historial; edita el titular y agrega peludos. |
+| La línea de la familia | Solo las estaciones del perfil: cuotas para Comercial, Atención y Administración (solo Administración las cobra), servicios y preventivos para Atención y Administración. |
 | Inicio | Uno por perfil. |
 | Buscador de la barra | Solo para quien tiene Familias. |
 | Configuración (antes Administración) | Pierde «Reportes y pasarela»: los reportes van al Inicio de Gerencia y la pasarela a Cartera. Gana «Plantillas de WhatsApp» y «Supresión de datos». |

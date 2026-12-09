@@ -37,8 +37,8 @@ const TAREA: TareaListado = {
 const pagina = (items: unknown[]) => ({ items, total: items.length, limit: 25, offset: 0 })
 
 describe('TareasPage', () => {
-  // Las tareas de cartera son de Atención al cliente: la bandeja se abre con su perfil.
-  beforeEach(() => server.use(sesionDe('atencion_cliente')))
+  // Las tareas de cartera son de Administración, que cobra (unidad 59): la bandeja se abre con su perfil.
+  beforeEach(() => server.use(sesionDe('administracion')))
 
   it('dice en texto que una tarea está vencida y a quién afecta', async () => {
     server.use(
@@ -105,10 +105,11 @@ describe('TareasPage', () => {
           { id: 'u2', nombre: 'Valentina Ríos', rol: 'comercial' },
           { id: 'u3', nombre: 'Laura Gómez', rol: 'gerencia' },
           { id: 'u4', nombre: 'Dra. Sara Martínez', rol: 'medico' },
+          { id: 'u5', nombre: 'Carlos Peña', rol: 'administracion' },
         ]),
       ),
       http.get(`${API}/tareas`, () =>
-        HttpResponse.json(pagina([TAREA, { ...TAREA, id: 't2', titulo: 'Cotizar plan', area: 'servicio_cliente', asignada_a_id: 'u4' }])),
+        HttpResponse.json(pagina([TAREA, { ...TAREA, id: 't2', titulo: 'Confirmar dirección', area: 'operaciones', asignada_a_id: 'u4' }])),
       ),
     )
     const user = userEvent.setup()
@@ -123,9 +124,9 @@ describe('TareasPage', () => {
       await user.keyboard('{Escape}{Escape}')
       return nombres
     }
-    expect(await asignables('Llamar por cuota vencida')).toEqual(['Sin asignar', 'Mariana Ortiz'])
+    expect(await asignables('Llamar por cuota vencida')).toEqual(['Sin asignar', 'Carlos Peña'])
     // Quien ya la tenía sigue en la lista aunque no sea de su área, para poder pasarla a otro.
-    expect(await asignables('Cotizar plan')).toEqual(['Sin asignar', 'Mariana Ortiz', 'Dra. Sara Martínez'])
+    expect(await asignables('Confirmar dirección')).toEqual(['Sin asignar', 'Dra. Sara Martínez', 'Carlos Peña'])
   })
 
   it('la tarea de una conversación con el asistente lleva a la conversación', async () => {
@@ -147,7 +148,7 @@ describe('TareasPage', () => {
     server.use(
       http.get(`${API}/tareas`, () => HttpResponse.json(pagina([TAREA]))),
       http.get(`${API}/auth/equipo`, () => HttpResponse.json([])),
-      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'atencion_cliente' })),
+      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'administracion' })),
       http.patch(`${API}/tareas/t1/asignacion`, async ({ request }) => {
         asignacion = await request.json()
         return HttpResponse.json({ ...TAREA, asignada_a_id: USUARIO_ADMIN.id })
@@ -299,12 +300,12 @@ describe('TareasPage', () => {
     expect(within(responsable).getAllByRole('option').map((o) => o.textContent)).toEqual(['La toma alguien del área', 'Carlos Peña'])
     await user.selectOptions(responsable, 'u3')
     // Otra área: el responsable de la anterior ya no vale.
-    await user.selectOptions(within(modal).getByLabelText('¿Para qué área?'), 'cartera')
+    await user.selectOptions(within(modal).getByLabelText('¿Para qué área?'), 'servicio_cliente')
     expect(within(modal).getByLabelText('Responsable (opcional)')).toHaveValue('')
     await user.selectOptions(within(modal).getByLabelText('Responsable (opcional)'), 'u1')
     await user.type(within(modal).getByLabelText('Qué hay que hacer'), 'Llamar a Ana')
     await user.click(within(modal).getByRole('button', { name: 'Crear tarea' }))
-    await waitFor(() => expect(creada).toMatchObject({ area: 'cartera', asignada_a_id: 'u1' }))
+    await waitFor(() => expect(creada).toMatchObject({ area: 'servicio_cliente', asignada_a_id: 'u1' }))
   })
 
   it('muestra el error del servidor', async () => {

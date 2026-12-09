@@ -125,8 +125,9 @@ export const CIFRAS: Record<CodigoCifra, DefCifra> = {
  * esas (`INDICADORES_POR_ROL`). */
 export function ordenCifras(rol: Rol | undefined): CodigoCifra[] {
   if (rol === 'comercial') return ['vigentes', 'afiliaciones']
-  if (rol === 'atencion_cliente') return ['recaudo', 'mora', 'satisfaccion']
-  if (rol === 'administracion') return ['rutas', 'satisfaccion', 'servicios']
+  if (rol === 'atencion_cliente') return ['satisfaccion']
+  // Unidad 59: el recaudo y la mora pasan con la cartera a Administración.
+  if (rol === 'administracion') return ['recaudo', 'mora', 'rutas', 'satisfaccion', 'servicios']
   return ['vigentes', 'afiliaciones', 'recaudo', 'mora', 'rutas', 'satisfaccion']
 }
 

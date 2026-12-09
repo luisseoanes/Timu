@@ -17,7 +17,7 @@ export const AREAS: { valor: Area; label: string }[] = [
  * a otro perfil se le perdería, porque no la vería ni en «Mis tareas». */
 export const PERFILES_DEL_AREA: Record<Area, readonly Rol[]> = {
   comercial: ['comercial'],
-  cartera: ['atencion_cliente'],
+  cartera: ['administracion'],
   servicio_cliente: ['atencion_cliente'],
   operaciones: ['administracion'],
   medico: ['medico'],

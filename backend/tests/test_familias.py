@@ -208,17 +208,23 @@ async def test_historial_de_estados(client: AsyncClient, headers):
     ]
 
 
-async def test_operaciones_no_cambia_estado_de_afiliacion(client: AsyncClient, db, headers):
+async def test_el_estado_de_afiliacion_lo_cambia_administracion_y_no_atencion(
+    client: AsyncClient, db, headers
+):
+    """Unidad 59: los estados de los afiliados los lleva Administracion (respuesta 51)."""
     from app.core.enums import Rol
     from tests.conftest import crear_usuario, login
 
     familia = await _crear(client, headers)
-    await crear_usuario(db, "op@timu.co", Rol.ADMINISTRACION)
-    op = await login(client, "op@timu.co")
-    resp = await client.post(
-        f"/api/v1/familias/{familia['id']}/estado", json={"estado": "activa"}, headers=op
-    )
+    url = f"/api/v1/familias/{familia['id']}/estado"
+    await crear_usuario(db, "afiliado@timu.co", Rol.ATENCION_CLIENTE)
+    atencion = await login(client, "afiliado@timu.co")
+    resp = await client.post(url, json={"estado": "activa"}, headers=atencion)
     assert resp.status_code == 403
+    await crear_usuario(db, "adm@timu.co", Rol.ADMINISTRACION)
+    administracion = await login(client, "adm@timu.co")
+    resp = await client.post(url, json={"estado": "activa"}, headers=administracion)
+    assert resp.status_code == 200, resp.text
 
 
 # --- 6.1 Mascotas -----------------------------------------------------------------------

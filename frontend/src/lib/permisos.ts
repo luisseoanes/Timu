@@ -22,10 +22,15 @@ export const PERMISOS = {
   afiliar: ['comercial'],
   /** Renovar un contrato (6.4). */
   renovar: ['comercial'],
-  /** Contratos y renovaciones en Cartera. */
-  verCartera: ['comercial', 'atencion_cliente'],
-  /** Cartera, pagos y estado de la familia: baja, congelamiento, acceso al portal (6.2, 6.23). */
-  cartera: ['atencion_cliente'],
+  /** Contratos y renovaciones en Cartera: Atención los lee para informar a la familia. */
+  verCartera: ['comercial', 'atencion_cliente', 'administracion'],
+  /** El cobro y los estados (6.2, 6.23): pagos, devoluciones, la pasarela, el cambio de plan, el
+   * estado de la afiliación y las bajas de la familia y de sus peludos. Es de Administración, como en
+   * TIMU (respuesta 51; documento 03, I.1.4, I.1.10 y I.1.11; unidad 59). */
+  cartera: ['administracion'],
+  /** Lo que lleva quien atiende la ficha: los datos del peludo y su foto, los contactos, los
+   * documentos y el acceso al portal. */
+  atenderFamilia: ['atencion_cliente'],
   /** Servicios: solicitudes, agenda y los suyos (el médico). */
   servicios: ['atencion_cliente', 'administracion', 'medico'],
   /** Franjas, bloqueos y programación de la agenda. */
@@ -55,8 +60,11 @@ export const PERMISOS = {
   redAliadas: ['administracion'],
   /** La liquidación de los convenios: Administración la gestiona y Gerencia la ve como informe. */
   liquidacion: ['gerencia', 'administracion'],
-  /** Los mensajes de WhatsApp y las bajas (6.19): Comercial y Atención al cliente. */
-  mensajes: ['comercial', 'atencion_cliente'],
+  /** Los mensajes de WhatsApp y las bajas (6.19): Comercial, Atención y Administración, que cobra por
+   * WhatsApp (documento 03, I.1.9 y I.1.10). */
+  mensajes: ['comercial', 'atencion_cliente', 'administracion'],
+  /** Dar de baja un celular de las campañas: Comercial y Atención, a pedido de la familia. */
+  darDeBaja: ['comercial', 'atencion_cliente'],
   /** Quitar una baja: lo pide la familia y lo registra Atención; Comercial da de baja, no reactiva. */
   reactivarEnvios: ['atencion_cliente'],
   /** Las respuestas de las encuestas: Atención las trabaja y Gerencia las analiza (6.20). */

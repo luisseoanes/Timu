@@ -92,22 +92,35 @@ describe('FamiliaDetallePage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Familia no encontrada')
   })
 
-  it('presenta la familia con sus pestañas y las acciones de gestión', async () => {
+  it('presenta la familia con sus pestañas y lo que hace Atención: el portal, no el estado', async () => {
     abrirFicha()
     expect(await screen.findByRole('heading', { name: FAMILIA.titular_nombre })).toBeInTheDocument()
     const pestanas = screen.getByRole('tablist', { name: 'Secciones de la familia' })
-    for (const nombre of ['Datos', 'Mascotas', 'Cartera', 'Servicios', 'Historial']) {
+    for (const nombre of ['Datos', 'Mascotas', 'Cartera', 'Servicios', 'Documentos', 'Historial']) {
       expect(within(pestanas).getByRole('tab', { name: nombre })).toBeInTheDocument()
     }
-    expect(screen.getByRole('button', { name: 'Gestionar afiliación' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Habilitar portal' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gestionar afiliación' })).not.toBeInTheDocument()
+  })
+
+  it('Administración gestiona la afiliación y ve la cartera, sin los documentos ni el portal', obligacion('12-09', 'Administración lleva el estado y la baja de la afiliación'), async () => {
+    // Unidad 59: el estado y la baja los lleva Administración (respuesta 51); el portal y los
+    // documentos, quien atiende la ficha.
+    server.use(sesionDe('administracion'))
+    abrirFicha()
+    expect(await screen.findByRole('button', { name: 'Gestionar afiliación' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Habilitar portal' })).not.toBeInTheDocument()
+    const pestanas = screen.getByRole('tablist', { name: 'Secciones de la familia' })
+    expect(within(pestanas).getByRole('tab', { name: 'Cartera' })).toBeInTheDocument()
+    expect(within(pestanas).queryByRole('tab', { name: 'Documentos' })).not.toBeInTheDocument()
   })
 
   it('oculta las acciones de afiliación a quien no puede ejecutarlas', async () => {
-    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'administracion' })))
+    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial' })))
     abrirFicha()
     await screen.findByRole('heading', { name: FAMILIA.titular_nombre })
     expect(screen.queryByRole('button', { name: 'Gestionar afiliación' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Habilitar portal' })).not.toBeInTheDocument()
   })
 
   it('los datos y los contactos solo se editan con el perfil que la API deja', async () => {
@@ -210,6 +223,7 @@ describe('FamiliaDetallePage', () => {
   })
 
   it('registra un pago manual sobre la cuota elegida', async () => {
+    server.use(sesionDe('administracion')) // el cobro y los estados son de Administración (unidad 59)
     let enviado: unknown = null
     server.use(
       http.get(`${API}/cartera/familias/:id/estado-cuenta`, () => HttpResponse.json(CUENTA)),
@@ -244,6 +258,7 @@ describe('FamiliaDetallePage', () => {
   })
 
   it('una cuota pendiente de la línea se paga desde su estación, con la cuota y el saldo puestos', async () => {
+    server.use(sesionDe('administracion')) // el cobro y los estados son de Administración (unidad 59)
     const cuota = { tipo: 'cuota' as const, referencia_id: 'q1', fecha: '2099-01-05', estado: 'proxima' as const, titulo: 'Cuota septiembre', mascota: null }
     server.use(
       http.get(`${API}/cartera/familias/:id/estado-cuenta`, () => HttpResponse.json(CUENTA)),
@@ -264,6 +279,7 @@ describe('FamiliaDetallePage', () => {
   })
 
   it('una cuota vencida también se paga desde su estación en la línea', async () => {
+    server.use(sesionDe('administracion')) // el cobro y los estados son de Administración (unidad 59)
     // La API la guarda pendiente con días de mora; la línea la marca vencida.
     const cuota = { tipo: 'cuota' as const, referencia_id: 'q1', fecha: '2026-09-05', estado: 'vencida' as const, titulo: 'Cuota septiembre', mascota: null }
     server.use(
@@ -350,6 +366,7 @@ describe('FamiliaDetallePage', () => {
   })
 
   it('pide el motivo y da de baja a la familia', async () => {
+    server.use(sesionDe('administracion')) // el cobro y los estados son de Administración (unidad 59)
     let motivo: unknown = null
     server.use(
       http.post(`${API}/familias/:id/baja`, async ({ request }) => {
@@ -598,6 +615,7 @@ describe('FamiliaDetallePage', () => {
   })
 
   it('cambia el estado con su motivo', async () => {
+    server.use(sesionDe('administracion')) // el cobro y los estados son de Administración (unidad 59)
     let enviado: unknown = null
     server.use(
       http.post(`${API}/familias/:id/estado`, async ({ request }) => {
@@ -654,7 +672,7 @@ describe('FamiliaDetallePage', () => {
       }),
     )
     const user = userEvent.setup()
-    abrirFicha()
+    const vista = abrirFicha()
     await user.click(await screen.findByRole('tab', { name: 'Mascotas' }))
 
     await user.click(await screen.findByRole('button', { name: 'Agregar mascota' }))
@@ -677,8 +695,15 @@ describe('FamiliaDetallePage', () => {
     )
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
+    // La baja de un peludo (un retiro o un fallecimiento) la registra Administración (unidad 59).
+    expect(within(screen.getByRole('table')).queryByRole('button', { name: 'Más acciones de Luna' })).not.toBeInTheDocument()
+    vista.unmount()
+    server.use(sesionDe('administracion'))
+    abrirFicha()
+    await user.click(await screen.findByRole('tab', { name: 'Mascotas' }))
+    expect(screen.queryByRole('button', { name: 'Agregar mascota' })).not.toBeInTheDocument()
     // Dar de baja va en el menú de tres puntos de la fila, en rojo (crítica de R4-CIE-02).
-    const tabla = screen.getByRole('table')
+    const tabla = await screen.findByRole('table')
     expect(within(tabla).queryByRole('button', { name: 'Dar de baja' })).not.toBeInTheDocument()
     await user.click(within(tabla).getByRole('button', { name: 'Más acciones de Luna' }))
     const baja_ = await screen.findByRole('menuitem', { name: 'Dar de baja' })
@@ -1139,6 +1164,7 @@ describe('FamiliaDetallePage', () => {
   })
 
   it('cambia el plan de un peludo desde su ficha', async () => {
+    server.use(sesionDe('administracion')) // el cobro y los estados son de Administración (unidad 59)
     let cambio: unknown = null
     const FIEL = { ...PLAN, id: 'p2', codigo: 'mi_amigo_fiel', nombre: 'Mi Amigo Fiel' }
     server.use(

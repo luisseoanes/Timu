@@ -142,7 +142,7 @@ const RUTAS: Ruta[] = [
     url: async (page) => `/panel/familias/${(await familiaDemo(page)).id}`,
     pestanas: true,
   },
-  { app: 'cartera', perfil: 'atencion', url: '/panel/cartera' },
+  { app: 'cartera', perfil: 'administracion', url: '/panel/cartera' },
   { app: 'servicios', perfil: 'atencion', url: '/panel/servicios', pestanas: true },
   {
     app: 'servicios/:id',

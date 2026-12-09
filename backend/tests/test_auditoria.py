@@ -42,12 +42,13 @@ async def test_alta_y_cambio_de_estado_quedan_auditados(client: AsyncClient, db,
     registros = await _registros(db, familia_id)
     assert [r.accion for r in registros] == ["crear", "cambio_estado"]
     alta, cambio = registros
-    # Lo hizo atencion al cliente: dar de alta y cambiar el estado es lo suyo (Seccion 12).
+    # Cada cosa la hizo su perfil (Seccion 12): el alta, Atencion; el estado, Administracion
+    # (unidad 59).
     assert alta.usuario_id == equipo[Rol.ATENCION_CLIENTE].id
     assert alta.request_id == "peticion-alta-01"
     assert alta.cambios["titular_nombre"] == [None, "Ana"]
     assert cambio.cambios == {"estado": ["prospecto", "activa"]}
-    assert cambio.usuario_id == equipo[Rol.ATENCION_CLIENTE].id
+    assert cambio.usuario_id == equipo[Rol.ADMINISTRACION].id
 
 
 async def test_edicion_sin_cambios_reales_no_deja_rastro(client: AsyncClient, db, headers):

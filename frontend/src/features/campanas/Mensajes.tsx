@@ -168,20 +168,23 @@ export function Mensajes() {
             <h2>Dados de baja</h2>
           </div>
           <p className="apagado">No reciben campañas masivas; los avisos del servicio sí les llegan.</p>
-          <form
-            className="acciones campana-baja"
-            onSubmit={(e) => {
-              e.preventDefault()
-              const fd = new FormData(e.currentTarget)
-              const form = e.currentTarget
-              crearBaja.mutate({ telefono: String(fd.get('telefono')).trim() }, { onSuccess: () => form.reset() })
-            }}
-          >
-            <input className="input" name="telefono" aria-label="Celular a dar de baja" placeholder="Celular" inputMode="tel" required />
-            <button className="btn btn-suave" type="submit" disabled={crearBaja.isPending}>
-              Agregar
-            </button>
-          </form>
+          {/* Dar de baja es de Comercial y Atención; Administración cobra y solo las consulta. */}
+          {puede(usuario, 'darDeBaja') && (
+            <form
+              className="acciones campana-baja"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const fd = new FormData(e.currentTarget)
+                const form = e.currentTarget
+                crearBaja.mutate({ telefono: String(fd.get('telefono')).trim() }, { onSuccess: () => form.reset() })
+              }}
+            >
+              <input className="input" name="telefono" aria-label="Celular a dar de baja" placeholder="Celular" inputMode="tel" required />
+              <button className="btn btn-suave" type="submit" disabled={crearBaja.isPending}>
+                Agregar
+              </button>
+            </form>
+          )}
           {(crearBaja.isError || quitarBaja.isError) && (
             <p className="error" role="alert">
               {mensajeError(crearBaja.error ?? quitarBaja.error, 'No fue posible actualizar las bajas.')}

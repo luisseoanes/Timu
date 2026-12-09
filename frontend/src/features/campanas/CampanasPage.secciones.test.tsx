@@ -11,6 +11,7 @@ import { MensajesPage } from './MensajesPage'
 import { PlantillasWhatsApp } from './PlantillasWhatsApp'
 import { resumenFiltros } from './segmento'
 import { conexionWhatsApp, PLAN as PLAN_TIMU, USUARIO_ADMIN } from '@/test/handlers'
+import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { CampanaRead, MensajeRead, PlanRead } from '@/types'
@@ -683,7 +684,7 @@ describe('mensajes y bajas', () => {
       }),
     )
     const user = await abrirPestana('Mensajes')
-    const celular = screen.getByLabelText('Celular a dar de baja')
+    const celular = await screen.findByLabelText('Celular a dar de baja')
     await user.type(celular, ' 573001112233 ')
     await user.click(screen.getByRole('button', { name: 'Agregar' }))
     await waitFor(() => expect(alta).toEqual({ telefono: '573001112233' }))
@@ -692,11 +693,22 @@ describe('mensajes y bajas', () => {
     await waitFor(() => expect(quitado).toBe('+573009998877'))
   })
 
+  it('Administración, que cobra por WhatsApp, ve los mensajes y las bajas sin darlas ni quitarlas', obligacion('12-09', 'Administración cobra por WhatsApp'), async () => {
+    // Unidad 59: el cobro de las cuotas y de las deudas de servicios va por WhatsApp (documento 03,
+    // I.1.9 y I.1.10); dar de baja un celular es de Comercial y Atención, a pedido de la familia.
+    server.use(como('administracion'))
+    conMensajes([MENSAJE], [{ id: 'b1', destino: '+573009998877', canal: 'whatsapp', motivo: null, created_at: '2026-10-20T10:00:00Z' }])
+    await abrirPestana('Mensajes')
+    expect(await screen.findByText('+57 300 999 8877')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Celular a dar de baja')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Quitar la baja de +57 300 999 8877' })).not.toBeInTheDocument()
+  })
+
   it('explica por qué no se pudo dar de baja', async () => {
     conMensajes([])
     server.use(http.post(`${API}/comunicaciones/bajas`, () => HttpResponse.json({ detail: 'Celular inválido' }, { status: 422 })))
     const user = await abrirPestana('Mensajes')
-    await user.type(screen.getByLabelText('Celular a dar de baja'), '123')
+    await user.type(await screen.findByLabelText('Celular a dar de baja'), '123')
     await user.click(screen.getByRole('button', { name: 'Agregar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Celular inválido')
   })

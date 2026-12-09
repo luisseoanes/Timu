@@ -70,10 +70,18 @@ describe('el saludo y el orden', () => {
   it('Gerencia ve las seis cifras; los demás, solo las de su función (Sección 12)', () => {
     expect(ordenCifras('gerencia')).toEqual(['vigentes', 'afiliaciones', 'recaudo', 'mora', 'rutas', 'satisfaccion'])
     expect(ordenCifras('comercial')).toEqual(['vigentes', 'afiliaciones'])
-    expect(ordenCifras('atencion_cliente')).toEqual(['recaudo', 'mora', 'satisfaccion'])
-    expect(ordenCifras('administracion')).toEqual(['rutas', 'satisfaccion', 'servicios'])
+    // Unidad 59: el recaudo y la mora pasan con la cartera de Atención a Administración.
+    expect(ordenCifras('atencion_cliente')).toEqual(['satisfaccion'])
+    expect(ordenCifras('administracion')).toEqual(['recaudo', 'mora', 'rutas', 'satisfaccion', 'servicios'])
     // Lo que se pide a la API es lo que dibujan, con lo que acompaña en su serie.
-    expect(codigosDe(ordenCifras('administracion'))).toEqual(['cumplimiento_rutas', 'satisfaccion', 'servicios_por_tipo'])
+    expect(codigosDe(ordenCifras('administracion'))).toEqual([
+      'recaudo',
+      'facturado',
+      'mora',
+      'cumplimiento_rutas',
+      'satisfaccion',
+      'servicios_por_tipo',
+    ])
     expect(codigosDe(['afiliaciones', 'recaudo'])).toEqual(['afiliaciones', 'retiros', 'recaudo', 'facturado'])
   })
 })

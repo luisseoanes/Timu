@@ -9,11 +9,11 @@ import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 
 const API = '*/api/v1'
-
+// La pasarela de pagos la revisa Administración, que lleva el cobro, en Cartera (Sección 12; unidad 59).
 // La pasarela de pagos la revisa Atención al cliente, en Cartera (Sección 12, docs/perfiles-y-permisos.md).
 beforeEach(() =>
   server.use(
-    sesionDe('atencion_cliente'),
+    sesionDe('administracion'), // la pasarela la revisa quien cobra (unidad 59)
     http.get(`${API}/cartera/contratos`, () => HttpResponse.json({ items: [], total: 0, limit: 25, offset: 0 })),
     http.get(`${API}/cartera/contratos/recuentos`, () => HttpResponse.json({ en_mora: 0, por_renovar: 0, todos: 0 })),
   ),

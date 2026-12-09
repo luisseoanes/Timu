@@ -35,6 +35,11 @@ mascotas_router = APIRouter(prefix="/mascotas", tags=["familias"])
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
 ADMIN = Depends(requiere(Rol.ADMIN))
 ATENCION = Depends(requiere(Rol.ATENCION_CLIENTE))
+# Unidad 59: los estados de los afiliados los lleva Administracion (respuesta 51).
+ADMINISTRACION = Depends(requiere(Rol.ADMINISTRACION))
+COMERCIAL_ATENCION_Y_ADMINISTRACION = Depends(
+    requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION)
+)
 Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
 # Lectura de la ficha: tambien el portal, acotado por el alcance a su propia familia.
 FICHA = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, Rol.FAMILIA))
@@ -88,7 +93,7 @@ class FamiliaParaSuprimir(BaseModel):
     mascotas: int
     estado: EstadoAfiliacion
     anonimizada: bool
-    # Con un contrato vigente la base no la deja anonimizar: Atencion lo cancela antes.
+    # Con un contrato vigente la base no la deja anonimizar: Administracion lo cancela antes.
     con_contrato_vigente: bool
 
 
@@ -129,7 +134,7 @@ async def actualizar_familia(db: DbSession, familia_id: UUID, data: FamiliaUpdat
     return await db.run_sync(service.actualizar, familia, data)
 
 
-@router.post("/{familia_id}/estado", response_model=FamiliaRead, dependencies=[ATENCION])
+@router.post("/{familia_id}/estado", response_model=FamiliaRead, dependencies=[ADMINISTRACION])
 async def cambiar_estado(db: DbSession, familia_id: UUID, data: CambioEstado) -> Familia:
     """6.23 Cambio manual de estado de afiliacion (queda en el historial)."""
     familia = await db.run_sync(service.obtener, familia_id)
@@ -146,7 +151,7 @@ async def habilitar_portal(db: DbSession, familia_id: UUID) -> Familia:
 @router.get(
     "/{familia_id}/historial",
     response_model=list[CambioHistorial],
-    dependencies=[COMERCIAL_Y_ATENCION],
+    dependencies=[COMERCIAL_ATENCION_Y_ADMINISTRACION],
 )
 async def historial(
     db: DbSession, familia_id: UUID, solo_estado: bool = False

@@ -10,7 +10,7 @@ import { sesion } from './sesiones'
  * sesiones.setup.ts por el formulario real.
  */
 
-test.describe('atención al cliente', () => {
+test.describe('atención al afiliado', () => {
   test.use({ storageState: sesion('atencion') })
 
   test('busca una familia en el panel y abre su ficha con sus mascotas', async ({ page }) => {
@@ -224,9 +224,9 @@ test.describe('atención en servicios', () => {
   })
 })
 
-test.describe('atención en cartera y preventivos', () => {
-  // Atención cobra y pide las autorizaciones a la familia (6.2, 6.9).
-  test.use({ storageState: sesion('atencion') })
+test.describe('Administración en cartera', () => {
+  // Administración cobra (6.2; unidad 59: la cartera es suya, como en TIMU).
+  test.use({ storageState: sesion('administracion') })
 
   test('la cartera abre en lo que se debe y cobra desde la fila con las cuotas de la familia', async ({ page }) => {
     await page.goto('/panel/cartera')
@@ -239,6 +239,11 @@ test.describe('atención en cartera y preventivos', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
+})
+
+test.describe('atención en preventivos', () => {
+  // Atención pide las autorizaciones a la familia (6.9).
+  test.use({ storageState: sesion('atencion') })
 
   test('los preventivos se piden a cada familia de una vez y en «Todos» dicen su estado', async ({ page }) => {
     await page.goto('/panel/preventivos')

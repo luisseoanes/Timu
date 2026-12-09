@@ -142,7 +142,7 @@ describe('El pago de una afiliación rechazada', () => {
   it('cartera registra cómo lo devolvió', obligacion('6.12-01', 'la aprobación de Comercial antes de activar'), async () => {
     const devoluciones: unknown[] = []
     server.use(
-      sesionDe('atencion_cliente'),
+      sesionDe('administracion'), // devolver es de Administración, que lleva el cobro (unidad 59)
       http.get(`${API}/cartera/familias/:id/pagos-por-devolver`, () => HttpResponse.json([PAGO])),
       http.post(`${API}/cartera/pagos/:id/devolucion`, async ({ params, request }) => {
         devoluciones.push({ pago: params.id, ...((await request.json()) as object) })

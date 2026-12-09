@@ -9,8 +9,9 @@ import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { ContratoListado, EstadoCuenta } from '@/types'
 
-// Sección 12: esta pantalla se prueba con el perfil que la usa (docs/perfiles-y-permisos.md).
-beforeEach(() => server.use(sesionDe('atencion_cliente')))
+// Sección 12: esta pantalla se prueba con el perfil que la usa (docs/perfiles-y-permisos.md): la
+// cartera la lleva Administración (unidad 59).
+beforeEach(() => server.use(sesionDe('administracion')))
 
 const CONTRATO: ContratoListado = {
   id: 'c1',
@@ -200,7 +201,8 @@ describe('CarteraPage', () => {
 
   it('a quien no gestiona la cartera no le ofrece pagar ni renovar', async () => {
     server.use(
-      http.get('*/api/v1/auth/me', () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'administracion' })),
+      // Atención al Afiliado la lee para informar a la familia, pero no cobra (unidad 59).
+      http.get('*/api/v1/auth/me', () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'atencion_cliente' })),
       http.get(RUTA, () => pagina([CONTRATO, POR_RENOVAR])),
     )
     renderizar(<CarteraPage />)

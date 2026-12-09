@@ -28,7 +28,9 @@ router = APIRouter(prefix="/planes", tags=["planes"])
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
 ADMIN = Depends(requiere(Rol.ADMIN))
 COMERCIAL = Depends(requiere(Rol.COMERCIAL))
-COMERCIAL_Y_ATENCION = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE))
+COMERCIAL_ATENCION_Y_ADMINISTRACION = Depends(
+    requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION)
+)
 EQUIPO = Depends(requiere(*INTERNOS))
 
 
@@ -208,7 +210,9 @@ async def listar(
 
 
 @router.post(
-    "/cotizacion", response_model=list[CotizacionRead], dependencies=[COMERCIAL_Y_ATENCION]
+    "/cotizacion",
+    response_model=list[CotizacionRead],
+    dependencies=[COMERCIAL_ATENCION_Y_ADMINISTRACION],
 )
 async def cotizacion(db: DbSession, data: CotizacionIn) -> list[CotizacionRead]:
     """6.2 / 6.3 Precio de una afiliacion con cada periodicidad: cada peludo con su plan."""

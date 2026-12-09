@@ -93,7 +93,7 @@ function Ficha({
   const cuenta = useEstadoCuenta(f.id, puede(usuario, 'verCartera'))
   const abiertas = cuenta.data?.cuotas.filter((q) => q.estado !== 'pagada' && q.estado !== 'anulada') ?? []
   const planes = linea?.planes ?? []
-  // Cada perfil ve sus estaciones: Administración no ve las cuotas, Comercial no ve los servicios.
+  // Cada perfil ve sus estaciones: Comercial no ve los servicios.
   const estaciones = linea ? estacionesDelPerfil(linea.estaciones, usuario) : []
   const proxima = estaciones.find((e) => e.estado === 'proxima')
 
@@ -153,7 +153,7 @@ function Ficha({
               {proxima.mascota ? ` de ${proxima.mascota}` : ''}
             </button>
           )}
-          {puede(usuario, 'cartera') && <AccionesFamilia familia={f} />}
+          {(puede(usuario, 'cartera') || puede(usuario, 'atenderFamilia')) && <AccionesFamilia familia={f} />}
         </div>
       </header>
       {f.dada_de_baja_en && (
@@ -207,11 +207,11 @@ function Ficha({
             ),
           },
           // Cada perfil, sus pestañas (Sección 12, docs/perfiles-y-permisos.md): Atención las ve todas,
-          // Comercial lo que necesita para afiliar y renovar, y Administración lo de la visita.
+          // Comercial lo que necesita para afiliar y renovar, y Administración la cartera y lo de la visita.
           puede(usuario, 'verCartera') && { valor: 'mascotas', titulo: 'Mascotas', contenido: <MascotasFamilia familia={f} /> },
           puede(usuario, 'verCartera') && { valor: 'cartera', titulo: 'Cartera', contenido: <CarteraFamilia familia={f} /> },
           puede(usuario, 'servicios') && { valor: 'servicios', titulo: 'Servicios', contenido: <ServiciosFamilia familia={f} /> },
-          puede(usuario, 'cartera') && { valor: 'documentos', titulo: 'Documentos', contenido: <DocumentosFamilia familia={f} /> },
+          puede(usuario, 'atenderFamilia') && { valor: 'documentos', titulo: 'Documentos', contenido: <DocumentosFamilia familia={f} /> },
           puede(usuario, 'verCartera') && {
             valor: 'comunicaciones',
             titulo: 'Comunicaciones',

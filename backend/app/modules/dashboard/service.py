@@ -332,8 +332,17 @@ INDICADORES: dict[str, Indicador] = {
 INDICADORES_POR_ROL: dict[Rol, tuple[str, ...]] = {
     Rol.GERENCIA: tuple(INDICADORES),
     Rol.COMERCIAL: ("vigentes", "afiliaciones", "retiros"),
-    Rol.ATENCION_CLIENTE: ("recaudo", "facturado", "recaudo_del_facturado", "mora", "satisfaccion"),
-    Rol.ADMINISTRACION: ("cumplimiento_rutas", "satisfaccion", "servicios_por_tipo"),
+    Rol.ATENCION_CLIENTE: ("satisfaccion",),
+    # Unidad 59: el recaudo y la mora pasan con la cartera a Administracion.
+    Rol.ADMINISTRACION: (
+        "recaudo",
+        "facturado",
+        "recaudo_del_facturado",
+        "mora",
+        "cumplimiento_rutas",
+        "satisfaccion",
+        "servicios_por_tipo",
+    ),
 }
 
 

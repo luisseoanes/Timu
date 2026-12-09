@@ -215,7 +215,9 @@ type Vencido = 'mora' | 'preventivos' | 'tareas'
 /** Lo vencido que pide cada perfil: solo lo que es suyo y puede leer. */
 function gruposDe(rol: Rol | undefined): GruposVencidos {
   const atencion = rol === 'atencion_cliente'
-  return { mora: atencion, preventivos: atencion, tareas: rol === 'comercial' || atencion || rol === 'administracion' }
+  const administracion = rol === 'administracion'
+  // La mora es de Administración, que lleva la cartera (unidad 59); Atención autoriza con la familia.
+  return { mora: administracion, preventivos: atencion, tareas: rol === 'comercial' || atencion || administracion }
 }
 
 const TITULO_PERFIL: Partial<Record<Rol, string>> = {
@@ -253,9 +255,10 @@ function InicioPerfil({ rol }: { rol: Rol | undefined }) {
   )
 }
 
-/** Cada perfil ve primero lo vencido de su área. */
-function ordenVencidos(rol: Rol | undefined): Vencido[] {
-  return rol === 'administracion' ? ['preventivos', 'tareas', 'mora'] : ['mora', 'tareas', 'preventivos']
+/** Lo vencido, en el mismo orden para todos; cada perfil solo pide lo suyo (`gruposDe`). La mora va
+ * primero: Administración cobra cada día (documento 03, I.1.10). */
+function ordenVencidos(): Vencido[] {
+  return ['mora', 'tareas', 'preventivos']
 }
 
 function LineaEquipo({ rol }: { rol: Rol | undefined }) {
@@ -300,7 +303,7 @@ function LineaEquipo({ rol }: { rol: Rol | undefined }) {
             })
           }
         }
-        for (const clave of ordenVencidos(rol)) {
+        for (const clave of ordenVencidos()) {
           if (clave === 'mora' && mora.total > 0) {
             antes.push({
               clave,

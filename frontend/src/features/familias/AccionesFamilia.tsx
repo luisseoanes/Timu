@@ -3,7 +3,9 @@ import { useState } from 'react'
 
 import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
+import { useAuth } from '@/features/auth'
 import { mensajeError } from '@/lib/errores'
+import { puede } from '@/lib/permisos'
 import type { EstadoAfiliacion, FamiliaRead } from '@/types'
 
 import { useCambiarEstado, useDarDeBaja, useHabilitarPortal } from './api'
@@ -16,22 +18,26 @@ const ESTADOS_MANUALES: { valor: EstadoAfiliacion; label: string }[] = [
   { valor: 'cancelada', label: 'Cancelada' },
 ]
 
-/** Acciones de afiliación: sólo las ve quien puede ejecutarlas (admin y comercial). */
+/** Acciones de la familia: cada una solo para quien puede ejecutarla. El portal lo habilita quien
+ * atiende la ficha; el estado y la baja, Administración (unidad 59). */
 export function AccionesFamilia({ familia }: { familia: FamiliaRead }) {
   const [modal, setModal] = useState<'estado' | 'baja' | null>(null)
   const portal = useHabilitarPortal(familia.id)
   const dadaDeBaja = Boolean(familia.dada_de_baja_en)
+  const { usuario } = useAuth()
+  const habilita = puede(usuario, 'atenderFamilia')
+  const gestiona = puede(usuario, 'cartera')
 
   return (
     <>
-      {!familia.usuario_portal_id && !dadaDeBaja && (
+      {habilita && !familia.usuario_portal_id && !dadaDeBaja && (
         <button className="btn btn-suave" type="button" disabled={portal.isPending} onClick={() => portal.mutate()}>
           {portal.isPending ? 'Habilitando…' : 'Habilitar portal'}
         </button>
       )}
       {/* Cambiar el estado y dar de baja son raros y uno es destructivo: van en un menú, no
           junto a la acción principal. */}
-      {!dadaDeBaja && (
+      {gestiona && !dadaDeBaja && (
         <Menu.Root modal={false}>
           <Menu.Trigger className="btn btn-suave">
             Gestionar afiliación

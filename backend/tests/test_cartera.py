@@ -1059,15 +1059,65 @@ async def test_contrato_por_api_se_crea_renueva_y_cancela(client: AsyncClient, d
         await client.get(f"/api/v1/cartera/contratos/{uuid4()}", headers=headers)
     ).status_code == 404
 
-    # Seccion 12: Administracion (antes Operaciones) no ve la cartera; atencion la ve pero no
+    # Seccion 12: Administracion lleva la cartera (unidad 59) y atencion la ve; ninguna de las dos
     # renueva (es de comercial).
     await crear_usuario(db, "ops@timu.co", Rol.ADMINISTRACION)
     ops = await login(client, "ops@timu.co")
-    assert (await client.get(url, headers=ops)).status_code == 403
+    assert (await client.get(url, headers=ops)).status_code == 200
+    assert (await client.post(f"{url}/renovar", headers=ops)).status_code == 403
     await crear_usuario(db, "mostrador@timu.co", Rol.ATENCION_CLIENTE)
     atencion = await login(client, "mostrador@timu.co")
     assert (await client.get(url, headers=atencion)).status_code == 200
     assert (await client.post(f"{url}/renovar", headers=atencion)).status_code == 403
+
+
+@pytest.mark.obligacion(
+    "12-09", parte="Administración lleva la cartera, el cobro y los estados, no Atención"
+)
+async def test_administracion_cobra_cancela_y_da_de_baja_y_atencion_ya_no(client: AsyncClient, db):
+    """Unidad 59. En TIMU, Administracion lleva el cobro de las cuotas, los estados de los
+    afiliados y los retiros y fallecidos (respuesta 51; documento 03, I.1.10 y I.1.11).
+    Atencion al Afiliado sigue viendo el contrato, para informar a la familia, pero no cobra."""
+    from app.core.enums import Rol
+    from tests.conftest import crear_usuario, login
+
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=40))
+    mascota_id, familia_id = familia.mascotas[0].id, familia.id
+    await crear_usuario(db, "cobros@timu.co", Rol.ADMINISTRACION)
+    await crear_usuario(db, "afiliado@timu.co", Rol.ATENCION_CLIENTE)
+    await db.commit()
+    administracion = await login(client, "cobros@timu.co")
+    atencion = await login(client, "afiliado@timu.co")
+    contrato_url = f"/api/v1/cartera/contratos/{contrato.id}"
+    pago = {"familia_id": str(familia_id), "valor": "1000", "medio": "efectivo"}
+
+    assert (await client.get(contrato_url, headers=atencion)).status_code == 200
+    for metodo, url, cuerpo in (
+        ("POST", "/api/v1/cartera/pagos", {**pago, "referencia": "AT-1"}),
+        ("POST", f"{contrato_url}/cancelar", {"motivo": "Se muda"}),
+        ("POST", f"/api/v1/familias/{familia_id}/estado", {"estado": "congelada"}),
+        ("POST", f"/api/v1/mascotas/{mascota_id}/baja", {"motivo": "Falleció"}),
+        ("POST", f"/api/v1/familias/{familia_id}/baja", {"motivo": "Se retira"}),
+    ):
+        negado = await client.request(metodo, url, json=cuerpo, headers=atencion)
+        assert negado.status_code == 403, url
+
+    cobrado = await client.post(
+        "/api/v1/cartera/pagos", json={**pago, "referencia": "AD-1"}, headers=administracion
+    )
+    assert cobrado.status_code == 201, cobrado.text
+    cuenta = await client.get(
+        f"/api/v1/cartera/familias/{familia_id}/estado-cuenta", headers=administracion
+    )
+    assert cuenta.status_code == 200
+    cancelado = await client.post(
+        f"{contrato_url}/cancelar", json={"motivo": "Se muda"}, headers=administracion
+    )
+    assert cancelado.json()["estado"] == "cancelada", cancelado.text
+    retirada = await client.post(
+        f"/api/v1/familias/{familia_id}/baja", json={"motivo": "Se retira"}, headers=administracion
+    )
+    assert retirada.status_code == 200, retirada.text
 
 
 async def test_medio_de_pago_por_api_se_registra_y_se_revoca(

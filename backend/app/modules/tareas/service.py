@@ -72,8 +72,10 @@ def desde_accion(db: Session, accion: dict[str, Any], regla: str, **vinculos: An
 # Seccion 12 Cada perfil ve y trabaja las tareas de su area (docs/perfiles-y-permisos.md).
 AREAS_POR_ROL: dict[str, tuple[str, ...]] = {
     Rol.COMERCIAL: (AreaTarea.COMERCIAL,),
-    Rol.ATENCION_CLIENTE: (AreaTarea.CARTERA, AreaTarea.SERVICIO_CLIENTE),
-    Rol.ADMINISTRACION: (AreaTarea.OPERACIONES,),
+    Rol.ATENCION_CLIENTE: (AreaTarea.SERVICIO_CLIENTE,),
+    # Unidad 59: la cartera es de Administracion (respuesta 51), y con ella las tareas de mora
+    # y de congelamiento que crean las reglas.
+    Rol.ADMINISTRACION: (AreaTarea.OPERACIONES, AreaTarea.CARTERA),
     Rol.MEDICO: (AreaTarea.MEDICO,),
 }
 

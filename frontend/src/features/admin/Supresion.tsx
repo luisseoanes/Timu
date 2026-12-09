@@ -66,7 +66,7 @@ export function Supresion() {
                 </span>
                 {/* La base no anonimiza con un contrato vigente: no se ofrece lo que acabaría en error. */}
                 {!f.anonimizada && f.con_contrato_vigente && (
-                  <span>Tiene un contrato vigente: Atención al cliente lo cancela antes de anonimizar.</span>
+                  <span>Tiene un contrato vigente: Administración lo cancela antes de anonimizar.</span>
                 )}
               </div>
               {f.anonimizada ? (

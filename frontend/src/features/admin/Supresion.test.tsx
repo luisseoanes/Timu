@@ -50,7 +50,7 @@ describe('Supresión de datos', () => {
     renderizar(<Supresion />)
     await user.type(screen.getByLabelText('Documento del titular'), '1020304050')
     await user.click(screen.getByRole('button', { name: 'Buscar' }))
-    expect(await screen.findByText(/Atención al cliente lo cancela antes de anonimizar/)).toBeInTheDocument()
+    expect(await screen.findByText(/Administración lo cancela antes de anonimizar/)).toBeInTheDocument()
     expect(screen.getByText('Contrato vigente')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Anonimizar' })).not.toBeInTheDocument()
   })

@@ -39,9 +39,11 @@ export function FichaMascotaModal({
 }) {
   const actualizar = useActualizarMascota()
   const { usuario } = useAuth()
-  // Solo quien puede cambiarla (Sección 12): la API le niega a Comercial editar el peludo, su foto
-  // y su plan, aunque vea la ficha para afiliar.
-  const editable = Boolean(mascota?.activa) && !familia.dada_de_baja_en && puede(usuario, 'cartera')
+  // Solo quien puede cambiarla (Sección 12): los datos y la foto, quien atiende la ficha; el plan,
+  // Administración, que lleva el cobro (unidad 59). Comercial la ve para afiliar.
+  const vigente = Boolean(mascota?.activa) && !familia.dada_de_baja_en
+  const editable = vigente && puede(usuario, 'atenderFamilia')
+  const cambiaPlan = vigente && puede(usuario, 'cartera')
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -80,7 +82,7 @@ export function FichaMascotaModal({
       {mascota && (
         <div className="pila">
           <FotoMascota mascota={mascota} editable={editable} />
-          <PlanYServicios familia={familia} mascota={mascota} editable={editable} />
+          <PlanYServicios familia={familia} mascota={mascota} cambiaPlan={cambiaPlan} />
           {/* Solo lo que el perfil puede abrir: la historia es del médico; el carnet, de Atención y
               del médico (Sección 12). */}
           {(puede(usuario, 'clinico') || puede(usuario, 'verCarnet')) && (
@@ -161,11 +163,11 @@ function FotoMascota({ mascota, editable }: { mascota: MascotaRead; editable: bo
 function PlanYServicios({
   familia,
   mascota,
-  editable,
+  cambiaPlan,
 }: {
   familia: FamiliaRead
   mascota: MascotaRead
-  editable: boolean
+  cambiaPlan: boolean
 }) {
   const cuenta = useEstadoCuenta(familia.id)
   const servicios = useResumenServicios(familia.id, { ...mesEnCurso(), mascota_id: mascota.id })
@@ -191,7 +193,7 @@ function PlanYServicios({
         <p>{plan}</p>
         <p className="apagado">{delMes}</p>
       </div>
-      {editable && vigente && afiliada && (
+      {cambiaPlan && vigente && afiliada && (
         <CambioDePlan
           contratoId={vigente.contrato.id}
           familia={familia}

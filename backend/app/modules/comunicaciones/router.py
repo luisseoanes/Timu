@@ -33,13 +33,16 @@ router = APIRouter(prefix="/comunicaciones", tags=["comunicaciones"])
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
 ADMIN = Depends(requiere(Rol.ADMIN))
 ATENCION = Depends(requiere(Rol.ATENCION_CLIENTE))
-ADMIN_COMERCIAL_Y_ATENCION = Depends(requiere(Rol.ADMIN, Rol.COMERCIAL, Rol.ATENCION_CLIENTE))
-COMERCIAL_Y_ATENCION = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE))
-
-
-@router.get(
-    "/plantillas", response_model=list[PlantillaRead], dependencies=[ADMIN_COMERCIAL_Y_ATENCION]
+ADMIN_Y_MENSAJERIA = Depends(
+    requiere(Rol.ADMIN, Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION)
 )
+COMERCIAL_Y_ATENCION = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE))
+# Unidad 59: Administracion cobra por WhatsApp las cuotas y las deudas de servicios (documento
+# 03, I.1.9 y I.1.10): manda mensajes y ve las bajas; darlas y quitarlas no es suyo.
+MENSAJERIA = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION))
+
+
+@router.get("/plantillas", response_model=list[PlantillaRead], dependencies=[ADMIN_Y_MENSAJERIA])
 async def listar_plantillas(db: DbSession, nombre: str | None = None) -> list[PlantillaWhatsApp]:
     stmt = select(PlantillaWhatsApp).order_by(
         PlantillaWhatsApp.nombre, PlantillaWhatsApp.version.desc()
@@ -84,7 +87,7 @@ async def sincronizar_plantillas(db: DbSession) -> dict[str, int]:
     return {"actualizadas": await db.run_sync(service.sincronizar_plantillas)}
 
 
-@router.get("/whatsapp", response_model=ConexionWhatsApp, dependencies=[ADMIN_COMERCIAL_Y_ATENCION])
+@router.get("/whatsapp", response_model=ConexionWhatsApp, dependencies=[ADMIN_Y_MENSAJERIA])
 async def conexion_whatsapp(db: DbSession) -> ConexionWhatsApp:
     """Si hay conexion con 360dialog (con ella, la aprobacion de las plantillas la trae Meta) y si
     se acabo su saldo: a cero no sale ningun mensaje, tampoco los avisos de la operacion."""
@@ -108,7 +111,7 @@ async def conexion_whatsapp(db: DbSession) -> ConexionWhatsApp:
     )
 
 
-@router.get("/mensajes", response_model=Page[MensajeRead], dependencies=[COMERCIAL_Y_ATENCION])
+@router.get("/mensajes", response_model=Page[MensajeRead], dependencies=[MENSAJERIA])
 async def listar_mensajes(
     db: DbSession,
     params: ParamsListado,
@@ -163,7 +166,7 @@ async def listar_mensajes(
     "/mensajes/plantilla",
     response_model=MensajeRead,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[COMERCIAL_Y_ATENCION],
+    dependencies=[MENSAJERIA],
 )
 async def enviar_plantilla(db: DbSession, data: EnvioPlantilla) -> Mensaje:
     return await db.run_sync(
@@ -179,7 +182,7 @@ async def enviar_plantilla(db: DbSession, data: EnvioPlantilla) -> Mensaje:
     "/mensajes/texto",
     response_model=MensajeRead,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[COMERCIAL_Y_ATENCION],
+    dependencies=[MENSAJERIA],
 )
 async def enviar_texto(db: DbSession, data: EnvioTexto) -> Mensaje:
     """Texto libre: solo dentro de las 24 horas desde el ultimo mensaje de la persona."""
@@ -188,7 +191,7 @@ async def enviar_texto(db: DbSession, data: EnvioTexto) -> Mensaje:
     )
 
 
-@router.get("/bajas", response_model=list[BajaRead], dependencies=[COMERCIAL_Y_ATENCION])
+@router.get("/bajas", response_model=list[BajaRead], dependencies=[MENSAJERIA])
 async def listar_bajas(db: DbSession) -> list[BajaComunicaciones]:
     return list(
         await db.scalars(

@@ -215,12 +215,14 @@ describe('Inicio de Gerencia', () => {
   })
 })
 
-// Comercial, Atención al cliente y Administración: la línea de hoy con solo su trabajo.
+// Comercial, Atención al Afiliado y Administración: la línea de hoy con solo su trabajo.
 describe('La línea del día', () => {
   beforeEach(() => server.use(sesionDe('atencion_cliente')))
 
   it('agrupa lo vencido con su ejemplo y solo la primera estación lleva el verde', async () => {
+    // La mora es de Administración, que cobra (unidad 59): va primero en su línea.
     server.use(
+      sesionDe('administracion'),
       http.get(`${API}/cartera/contratos`, () =>
         HttpResponse.json(pagina([{ id: 'c1', titular: 'Ana Ruiz', dias_mora: 84 }], 5)),
       ),
@@ -235,7 +237,8 @@ describe('La línea del día', () => {
     renderizar(<DashboardPage />)
     const linea = await screen.findByRole('list', { name: 'El día de la operación' })
     expect(await within(linea).findByText('5 contratos con cuotas vencidas')).toBeInTheDocument()
-    expect(within(linea).getByText('15 preventivos por autorizar')).toBeInTheDocument()
+    // Autorizar con la familia es de Atención: Administración no lo ve en su línea.
+    expect(within(linea).queryByText(/preventivos por autorizar/)).not.toBeInTheDocument()
     expect(within(linea).getByText('El más atrasado: Ana Ruiz, 84 días')).toBeInTheDocument()
     expect(within(linea).getByText('Llamar a Jorge · venció el 5 nov')).toBeInTheDocument()
     expect(within(linea).getByRole('link', { name: 'Ver las vencidas' })).toHaveClass('btn-primario')
@@ -313,13 +316,15 @@ describe('La línea del día', () => {
   })
 
   it('avisa si no puede revisar el día', async () => {
-    server.use(http.get(`${API}/cartera/contratos`, () => HttpResponse.json({ detail: 'Caído' }, { status: 503 })))
+    server.use(
+      sesionDe('administracion'),
+      http.get(`${API}/cartera/contratos`, () => HttpResponse.json({ detail: 'Caído' }, { status: 503 })),
+    )
     renderizar(<DashboardPage />)
     expect(await screen.findByText(/No fue posible revisar el día/)).toBeInTheDocument()
   })
 
-  it('Administración no ve la mora ni lo que se autoriza con la familia: solo servicios y sus tareas', obligacion('12-06'), async () => {
-    const pedidas: string[] = []
+  it('Administración ve la mora, sus servicios y sus tareas, no lo que se autoriza con la familia', obligacion('12-06'), async () => {
     const series: string[][] = []
     server.use(
       sesionDe('administracion'),
@@ -327,25 +332,45 @@ describe('La línea del día', () => {
         series.push(new URL(request.url).searchParams.getAll('codigos'))
         return HttpResponse.json(EVOLUCION)
       }),
-      http.get(`${API}/cartera/contratos`, ({ request }) => {
-        pedidas.push(new URL(request.url).pathname)
-        return HttpResponse.json(pagina([]))
-      }),
+      http.get(`${API}/cartera/contratos`, () => HttpResponse.json(pagina([{ id: 'c1', titular: 'Ana Ruiz', dias_mora: 12 }], 2))),
       http.get(`${API}/tareas`, () => HttpResponse.json(pagina([{ id: 't1', titulo: 'Revisar la ruta', vence_el: '2026-11-05' }], 1))),
     )
     renderizar(<DashboardPage />)
     const linea = await screen.findByRole('list', { name: 'El día de la operación' })
     expect(await within(linea).findByText('1 tarea vencida')).toBeInTheDocument()
-    expect(within(linea).queryByText(/en mora/)).not.toBeInTheDocument()
-    expect(pedidas).toEqual([])
-    // Encima, sus tres cifras (Sección 12), y la serie pide solo lo suyo: la API rechaza lo ajeno.
+    expect(within(linea).getByText('2 contratos con cuotas vencidas')).toBeInTheDocument()
+    expect(within(linea).queryByText(/por autorizar/)).not.toBeInTheDocument()
+    // Encima, sus cifras (Sección 12): las de la operación y, con la cartera, el recaudo y la mora
+    // (unidad 59). La serie pide solo lo suyo: la API rechaza lo ajeno.
     const franja = screen.getByRole('list', { name: 'Cifras del período' })
     expect(within(franja).getAllByRole('listitem').map((c) => c.querySelector('.inicio-cifra-titulo')?.textContent)).toEqual([
+      'Recaudo',
+      'En mora',
       'Rutas',
       'Satisfacción',
       'Servicios',
     ])
-    await waitFor(() => expect(series).toEqual([['cumplimiento_rutas', 'satisfaccion', 'servicios_por_tipo']]))
+    await waitFor(() =>
+      expect(series).toEqual([['recaudo', 'facturado', 'mora', 'cumplimiento_rutas', 'satisfaccion', 'servicios_por_tipo']]),
+    )
+  })
+
+  it('Atención ya no ve la mora: su línea es lo que espera a la familia', obligacion('12-09', 'la mora sale del Inicio de Atención'), async () => {
+    const pedidas: string[] = []
+    server.use(
+      http.get(`${API}/cartera/contratos`, ({ request }) => {
+        pedidas.push(new URL(request.url).pathname)
+        return HttpResponse.json(pagina([]))
+      }),
+    )
+    renderizar(<DashboardPage />)
+    const linea = await screen.findByRole('list', { name: 'El día de la operación' })
+    expect(await within(linea).findByText(/No hay nada más por ahora/)).toBeInTheDocument()
+    expect(pedidas).toEqual([])
+    const franja = screen.getByRole('list', { name: 'Cifras del período' })
+    expect(within(franja).getAllByRole('listitem').map((c) => c.querySelector('.inicio-cifra-titulo')?.textContent)).toEqual([
+      'Satisfacción',
+    ])
   })
 
   it('Comercial ve las conversaciones que esperan a un asesor y las renovaciones', obligacion('6.4-02'), async () => {
