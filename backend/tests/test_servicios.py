@@ -503,7 +503,7 @@ async def test_quien_sale_a_campo_y_lleva_administracion_ve_la_agenda_y_atiende_
     assert valorar.status_code == 403
 
 
-@pytest.mark.obligacion("12-09", "2-05")
+@pytest.mark.obligacion("12-09", "2-05", "P-09")
 async def test_quien_lleva_comercial_y_administracion_trabaja_las_tareas_de_las_dos_areas(
     client: AsyncClient, db
 ):

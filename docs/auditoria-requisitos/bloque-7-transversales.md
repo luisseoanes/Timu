@@ -148,8 +148,10 @@ Parcial.
   la matriz ruta por ruta; la base da a cada perfil solo las tablas que tocan sus rutas (RLS); y
   el menú, las pestañas y las acciones del panel salen del mismo mapa. Además se filtra por fila:
   el médico solo ve sus servicios y su ruta, y cada perfil solo las tareas de su área.
-- **Cada usuario tiene un solo perfil**, que la administración da al crearlo y puede cambiar, y
-  sus sesiones se cierran al cambiarlo. Una persona con dos funciones necesita dos cuentas.
+- **Una persona puede tener varios perfiles** (desde el 2026-12-09, unidad 59; hasta entonces, uno
+  solo): tiene la unión de sus permisos, y uno es el principal, que abre su Inicio. La
+  administración los da al crearla y los cambia, y sus sesiones se cierran al cambiarlos. El
+  Administrador de la plataforma, la familia y la clínica aliada van solos.
 - **Los perfiles y sus permisos están en el código**: un perfil nuevo, o un permiso que se mueve
   de uno a otro, es un valor del enum, una migración con sus políticas y su fila en la matriz.
 

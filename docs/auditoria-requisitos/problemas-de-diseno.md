@@ -563,7 +563,7 @@ las Secciones 2 y 5, que resumen, ni las filas B, que toman el veredicto de su r
 8-03, 8-05, 8-06, 8-07, 8-14, 8-19, 8-20, 8-21, 9-01, 9-11, 10-02, 10-04, 10-06, 11-01, 11-02,
 11-03, 11-06, 11-08, 11-09, 11-13, 11-14, 11-16, 11-17, 13-01, 13-02, 13-04, 13-07, 13-09, C-06,
 C-08, D-01, D-04, D-05, E-01, E-02, E-03, I-05, I-15, I-20, I-21, I-22, I-24, I-26, I-29, M-01,
-M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-13, P-15, P-18 y R-01.
+M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-11, P-13, P-15, P-18 y R-01.
 
 **Decidido el 2026-11-30**, con el usuario:
 - **Ya resueltas por otra decisión**: 6.9-02 y 6.13-07 (problema 3), 6.10-11 (2), 6.23-05 (1 y la
@@ -593,7 +593,7 @@ M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-13, P-15, P-18 y R-01.
 - **Capacitación** (E-01 a E-03, 13-01 y 13-02): con los arreglos hechos y el visto bueno de TIMU.
 - **C-06 pasa a Decidido**: Wompi, elegida el 2026-11-16; la promesa decía «Wompi o PayU».
 - **Lo prometido el 2026-12-01** (P-07, P-09, P-11, P-13 y P-15): el [alcance
-  adicional](../alcance-adicional.md), la unidad 59 (perfiles), la 62 (bienvenida), y con Maps y Gemini,
+  adicional](../alcance-adicional.md), la unidad 59 (perfiles; P-09 cumple desde el 2026-12-09), la 62 (bienvenida), y con Maps y Gemini,
   las 53 y 54 y el conector. P-08, P-10, P-12, P-16 y P-17, en sus problemas.
 - **P-18** (añadida el 2026-12-02, cuando TIMU eligió 360dialog y dejó de ser Externo): la pregunta por
   escrito a 360dialog, antes de que TIMU contrate.

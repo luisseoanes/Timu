@@ -6,14 +6,14 @@ diferenciados de acuerdo con sus funciones». Decidido con el usuario el 2026-11
 lo suyo y nada más**, cerrado en la API y en la base, no solo ocultando el menú. Cuando TIMU dé su
 opinión se verá qué se junta; de inicio queda así.
 
-> **En obra (unidad 59).** TIMU describió su organización (documento 03, y las [respuestas 50 y
+> **Unidad 59, hecha.** TIMU describió su organización (documento 03, y las [respuestas 50 y
 > 51](auditoria-requisitos/respuestas-de-timu.md#respuestas-47-a-51-recibidas-el-2026-12-02) del
-> 2026-12-02). **Hecho el 2026-12-08**: Operaciones pasó a llamarse Administración, que lleva ya la
-> cartera, el cobro, los estados de los afiliados y el registro de retirados y fallecidos; y está el
-> auxiliar veterinario, que sale a la ruta y aplica vacunas y desparasitantes. **Falta** que una
-> persona tenga varios perfiles (tres comparten Administración y llevan además otra función cada una;
-> aquí un usuario tiene uno solo). La contabilidad sigue fuera de la plataforma. 12-09 es Parcial
-> desde el 2026-12-03. Lo de abajo es lo que hace hoy la plataforma.
+> 2026-12-02). El 2026-12-08, Operaciones pasó a llamarse Administración, que lleva la cartera, el
+> cobro, los estados de los afiliados y el registro de retirados y fallecidos, y llegó el auxiliar
+> veterinario, que sale a la ruta y aplica vacunas y desparasitantes. El 2026-12-09, **una persona
+> puede tener varios perfiles** (tres comparten Administración y llevan además otra función cada
+> una): abajo, «Una persona con varios perfiles». La contabilidad sigue fuera de la plataforma. 12-09
+> cumple desde el 2026-12-09.
 
 **Nombres** (unidad 59): `administracion` es la Administración de TIMU, que hasta el 2026-12-08 se
 llamaba Operaciones (`operaciones`); `admin` se muestra como «Administrador de la plataforma» y su
@@ -42,7 +42,7 @@ Antes de esto el equipo tenía cuatro perfiles que leían casi todo (cada endpoi
 
 | Módulo | Administrador de la plataforma | Gerencia | Comercial | Atención | Administración | Médico | Auxiliar |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Inicio | estado de la configuración | tablero (Sección 8) y reportes | embudo y renovaciones | autorizaciones y novedades | la mora y la operación del día | su jornada | su jornada |
+| Inicio | estado de la configuración | tablero (Sección 8) y reportes | embudo y renovaciones | autorizaciones y novedades | la mora y la operación del día, y su tablero | su jornada | su jornada |
 | Familias | — | — | para afiliar y renovar | ficha completa, sin historia clínica ni cobro | la cartera, el estado, las bajas y los datos de la visita | — | — |
 | Cartera | — | — | renovaciones | en lectura | ✓, con la pasarela de pagos | — | — |
 | Servicios | — | — | — | solicitudes y pendientes | agenda y franjas | los suyos | los suyos (preventivos) |
@@ -112,6 +112,31 @@ Decisiones de la unidad 59 (2026-12-08, propuestas al usuario y confirmadas):
   Administración. Administración ve las bajas de WhatsApp, pero darlas y quitarlas sigue en Comercial
   y Atención.
 
+## Una persona con varios perfiles
+
+Decidido con el usuario el 2026-12-08 y el 2026-12-09 (unidad 59, 12-09; respuesta 51: tres personas
+llevan Administración y además otra función cada una):
+
+- **Tiene la unión de sus perfiles**, no un perfil activo que se cambia. `usuarios.perfiles` guarda
+  todos; `rol` es el principal, que abre su pestaña del Inicio y su barra del celular. La base exige
+  el principal entre ellos, sin repetidos, y que el Administrador de la plataforma, la familia y la
+  aliada vayan solos: el primero no ve nada operativo, y las otras dos solo sus filas.
+- **Se cumple en las tres capas**: la base da la unión (`app_roles()`, [persistencia](backend/persistencia.md)),
+  `requiere` deja pasar con cualquiera de ellos, y el panel muestra lo de todos (`tienePerfil`).
+  Autorizar con el principal (`usuario.rol`) lo vigila
+  `test_los_permisos_miran_todos_los_perfiles_y_no_solo_el_principal`.
+- **Lo que se filtra por fila** usa también todos: las tareas de sus áreas, las cifras de cada
+  perfil, y «solo lo suyo» de quien sale a campo, que se aplica salvo que lleve otro perfil que esa
+  ruta admita y no salga a campo (abajo).
+- **En Usuarios**, la fila dice el principal y los demás, y «Cambiar perfiles» abre una ventana con
+  una casilla por perfil y cuál es el principal. Cambiarlos cierra sus sesiones.
+- **Su Inicio** tiene una pestaña por perfil, abierta en el principal (`?perfil=`), y quien lleva
+  Administración tiene además la pestaña «Tablero», con sus cifras, sin exportar ni reportes, que
+  siguen siendo de Gerencia.
+- **Los usuarios de demostración** son como las personas de TIMU: `comercial@timu.co` lleva Comercial
+  y Administración, `atencion@timu.co` Atención y Administración, y `administracion@timu.co`
+  Administración sola ([datos de demostración](datos-de-demostracion.md)).
+
 ## Lo que se filtra por fila
 
 Además de qué rutas puede llamar cada perfil:
@@ -137,7 +162,7 @@ Además de qué rutas puede llamar cada perfil:
 | --- | --- |
 | Ficha de familia | Atención: todas las pestañas; edita el titular, los contactos, los datos y la foto de los peludos y los documentos, y habilita el portal. Administración: datos, mascotas, cartera, servicios, comunicaciones e historial; cobra, cambia el plan, el estado y da de baja a la familia o a un peludo. Comercial: datos, mascotas, cartera (contrato y renovación) e historial; edita el titular y agrega peludos. |
 | La línea de la familia | Solo las estaciones del perfil: cuotas para Comercial, Atención y Administración (solo Administración las cobra), servicios y preventivos para Atención y Administración. |
-| Inicio | Uno por perfil. |
+| Inicio | Uno por perfil; con varios, una pestaña por perfil y, con Administración, su tablero. |
 | Buscador de la barra | Solo para quien tiene Familias. |
 | Configuración (antes Administración) | Pierde «Reportes y pasarela»: los reportes van al Inicio de Gerencia y la pasarela a Cartera. Gana «Plantillas de WhatsApp» y «Supresión de datos». |
 | Campañas | Pierde «Encuestas» (a Atención y Gerencia) y «Plantillas de WhatsApp» (a Administración). |

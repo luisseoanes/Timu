@@ -550,7 +550,7 @@ _ALTA_DOBLE = {
 }
 
 
-@pytest.mark.obligacion("12-09")
+@pytest.mark.obligacion("12-09", "P-09")
 async def test_una_persona_con_dos_perfiles_usa_las_rutas_de_los_dos_y_no_otras(
     client: AsyncClient, headers
 ):
