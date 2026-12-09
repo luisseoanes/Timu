@@ -872,6 +872,27 @@ describe('FamiliaDetallePage', () => {
     expect(within(modal).queryByRole('link', { name: 'Carnet preventivo' })).not.toBeInTheDocument()
   })
 
+  it('Comercial no recibe lo que la API le niega: ni editar la mascota, ni su baja, ni el cambio de plan', async () => {
+    server.use(
+      sesionDe('comercial'),
+      http.get(`${API}/servicios/resumen`, () => HttpResponse.json(resumen())),
+      http.get(`${API}/cartera/familias/:id/estado-cuenta`, () =>
+        HttpResponse.json({ ...CUENTA, mascotas: [{ ...CUENTA.mascotas[0]!, mascota_id: LUNA.id }] }),
+      ),
+    )
+    const { user, modal } = await abrirFichaDeLuna()
+    expect(within(modal).getByLabelText('Nombre')).toBeDisabled()
+    expect(within(modal).queryByRole('button', { name: 'Guardar cambios' })).not.toBeInTheDocument()
+    expect(within(modal).queryByLabelText('Cambiar de plan')).not.toBeInTheDocument()
+    expect(within(modal).queryByRole('button', { name: /foto/i })).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    const tabla = screen.getByRole('table')
+    expect(within(tabla).queryByRole('button', { name: 'Más acciones de Luna' })).not.toBeInTheDocument()
+    // Agregar una mascota sí es suyo (6.1, la afilia Comercial).
+    expect(screen.getByRole('button', { name: 'Agregar mascota' })).toBeInTheDocument()
+  })
+
   it('dice si la familia no tiene plan y corrige los datos de la mascota', obligacion(['6.1-18', '6.1-20']), async () => {
     let enviado: unknown = null
     server.use(

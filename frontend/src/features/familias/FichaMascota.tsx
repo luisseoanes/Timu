@@ -39,7 +39,9 @@ export function FichaMascotaModal({
 }) {
   const actualizar = useActualizarMascota()
   const { usuario } = useAuth()
-  const editable = Boolean(mascota?.activa) && !familia.dada_de_baja_en
+  // Solo quien puede cambiarla (Sección 12): la API le niega a Comercial editar el peludo, su foto
+  // y su plan, aunque vea la ficha para afiliar.
+  const editable = Boolean(mascota?.activa) && !familia.dada_de_baja_en && puede(usuario, 'cartera')
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()

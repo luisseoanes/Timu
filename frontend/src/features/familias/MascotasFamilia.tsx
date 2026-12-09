@@ -5,10 +5,12 @@ import { Link } from 'react-router-dom'
 import { Insignia } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
+import { useAuth } from '@/features/auth'
 import { useEstadoCuenta } from '@/features/cartera'
 import { useEspecies } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
 import { fecha, peso } from '@/lib/formato'
+import { puede } from '@/lib/permisos'
 import type { FamiliaRead, MascotaRead } from '@/types'
 
 import { useAgregarMascota, useBajaMascota, type NuevaMascota } from './api'
@@ -22,6 +24,7 @@ export function MascotasFamilia({ familia }: { familia: FamiliaRead }) {
   const [deBaja, setDeBaja] = useState<MascotaRead | null>(null)
   // Solo el id: los datos se leen de la familia, que se recarga al guardar.
   const [abiertaId, setAbiertaId] = useState<string | null>(null)
+  const { usuario } = useAuth()
   const especies = useEspecies()
   const mascotas = familia.mascotas ?? []
   const nombreEspecie = (codigo: string) => especies.data?.find((e) => e.codigo === codigo)?.nombre ?? codigo
@@ -30,7 +33,7 @@ export function MascotasFamilia({ familia }: { familia: FamiliaRead }) {
     <section className="tarjeta">
       <div className="tarjeta-cabeza">
         <h3>Mascotas</h3>
-        {!familia.dada_de_baja_en && (
+        {!familia.dada_de_baja_en && puede(usuario, 'altaFamilia') && (
           <button className="btn btn-suave" type="button" onClick={() => setAgregando(true)}>
             Agregar mascota
           </button>
@@ -80,7 +83,7 @@ export function MascotasFamilia({ familia }: { familia: FamiliaRead }) {
                     </Link>
                     {/* Lo destructivo va en el menú, no junto a lo que se usa a diario: a 1280 la tabla
                         dejaba «Dar de baja» fuera de la vista (crítica de R4-CIE-02). */}
-                    {m.activa && (
+                    {m.activa && puede(usuario, 'cartera') && (
                       <Menu.Root modal={false}>
                         <Menu.Trigger className="btn btn-plano btn-icono" aria-label={`Más acciones de ${m.nombre}`}>
                           <Icono nombre="puntos" size={18} />
