@@ -31,25 +31,27 @@ export const PERMISOS = {
   /** Lo que lleva quien atiende la ficha: los datos del peludo y su foto, los contactos, los
    * documentos y el acceso al portal. */
   atenderFamilia: ['atencion_cliente'],
-  /** Servicios: solicitudes, agenda y los suyos (el médico). */
-  servicios: ['atencion_cliente', 'administracion', 'medico'],
+  /** Servicios: solicitudes, agenda y los suyos (el médico y el auxiliar veterinario). */
+  servicios: ['atencion_cliente', 'administracion', 'medico', 'auxiliar'],
   /** Franjas, bloqueos y programación de la agenda. */
   gestionarAgenda: ['administracion'],
   /** La bandeja de preventivos. */
-  preventivos: ['atencion_cliente', 'administracion', 'medico'],
+  preventivos: ['atencion_cliente', 'administracion', 'medico', 'auxiliar'],
   /** Autorizar con la familia (6.6, 6.9). */
   autorizarConLaFamilia: ['atencion_cliente'],
   /** Historia clínica, atención virtual, respuestas aprobadas y plantillas de consulta. */
   clinico: ['medico'],
   /** El carnet de vacunas de una mascota (6.15): lo emite Atención a la familia y lo consulta el
    * médico. Administración agenda desde la bandeja (decidido con el usuario el 2026-11-20). */
-  verCarnet: ['atencion_cliente', 'medico'],
+  verCarnet: ['atencion_cliente', 'medico', 'auxiliar'],
   /** Lo que firma un profesional. */
   medico: ['medico'],
   /** Planear, iniciar y cancelar rutas. */
   planearRutas: ['administracion'],
-  /** Avanzar paradas en campo. */
-  campo: ['administracion', 'medico'],
+  /** El módulo de Rutas: Administración las planea y quien sale a campo recorre la suya. */
+  verRutas: ['administracion', 'medico', 'auxiliar'],
+  /** Avanzar paradas en campo: el médico y el auxiliar veterinario (respuesta 50; unidad 59). */
+  campo: ['medico', 'auxiliar'],
   /** La bandeja de tareas, cada perfil con las de su área. */
   tareas: ['comercial', 'atencion_cliente', 'administracion', 'medico'],
   /** El módulo de Aliadas, con lo que cada perfil ve de él. */
@@ -89,7 +91,7 @@ export function puede(usuario: Usuario | null | undefined, accion: Accion): bool
 
 /** Los perfiles del equipo (Sección 12), en el orden en que se ofrecen: entran al panel y el
  * administrador los crea y los cambia en Usuarios. Un perfil nuevo se añade aquí. */
-export const PERFILES_EQUIPO: readonly Rol[] = ['admin', 'gerencia', 'comercial', 'atencion_cliente', 'administracion', 'medico']
+export const PERFILES_EQUIPO: readonly Rol[] = ['admin', 'gerencia', 'comercial', 'atencion_cliente', 'administracion', 'medico', 'auxiliar']
 
 export const NOMBRE_ROL: Record<Rol, string> = {
   admin: 'Administrador de la plataforma',
@@ -98,6 +100,7 @@ export const NOMBRE_ROL: Record<Rol, string> = {
   atencion_cliente: 'Atención al Afiliado',
   administracion: 'Administración',
   medico: 'Médico veterinario',
+  auxiliar: 'Auxiliar veterinario',
   familia: 'Familia afiliada',
   aliada: 'Clínica aliada',
 }

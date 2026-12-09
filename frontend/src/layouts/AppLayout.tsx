@@ -31,7 +31,7 @@ const NAV: ItemNav[] = [
   { to: '/panel/familias', label: 'Familias', icono: 'familias', titulo: 'Familias y mascotas', sub: 'Afiliaciones, titulares y mascotas', permiso: 'verFamilias' },
   { to: '/panel/cartera', label: 'Cartera', icono: 'cartera', titulo: 'Cartera', sub: 'Cuotas, mora y renovaciones', permiso: 'verCartera' },
   { to: '/panel/servicios', label: 'Servicios', icono: 'servicios', titulo: 'Servicios', sub: 'Agenda, autorizaciones y pendientes', permiso: 'servicios' },
-  { to: '/panel/rutas', label: 'Rutas', icono: 'rutas', titulo: 'Rutas', sub: 'Visitas domiciliarias del día', permiso: 'campo' },
+  { to: '/panel/rutas', label: 'Rutas', icono: 'rutas', titulo: 'Rutas', sub: 'Visitas domiciliarias del día', permiso: 'verRutas' },
   { to: '/panel/clinica', label: 'Clínica', icono: 'clinica', titulo: 'Clínica', sub: 'Historia clínica y atención virtual', permiso: 'clinico' },
   { to: '/panel/preventivos', label: 'Preventivos', icono: 'preventivos', titulo: 'Preventivos', sub: 'Calendario, autorizaciones y carnet', permiso: 'preventivos' },
   { to: '/panel/tareas', label: 'Tareas', icono: 'tareas', titulo: 'Tareas', sub: 'Lo que tu área tiene por resolver', permiso: 'tareas' },
@@ -51,6 +51,7 @@ const PRINCIPALES: Partial<Record<Rol, string[]>> = {
   atencion_cliente: ['/panel', '/panel/familias', '/panel/cartera', '/panel/servicios'],
   administracion: ['/panel', '/panel/servicios', '/panel/rutas', '/panel/preventivos'],
   medico: ['/panel', '/panel/rutas', '/panel/servicios', '/panel/clinica'],
+  auxiliar: ['/panel', '/panel/rutas', '/panel/servicios', '/panel/preventivos'],
 }
 
 // Cuántos módulos caben en la barra superior según el ancho. Con 0 la navegación pasa a la

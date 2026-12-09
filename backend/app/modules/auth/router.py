@@ -22,7 +22,7 @@ from app.api.deps import (
     require_roles,
 )
 from app.core.config import settings
-from app.core.enums import Rol
+from app.core.enums import PERFILES_DE_CAMPO, Rol
 from app.modules.auth import service, sesiones
 from app.modules.auth.models import Usuario
 from app.modules.auth.schemas import (
@@ -45,7 +45,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
 OPERATIVO = Depends(
-    require_roles(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, Rol.MEDICO)
+    require_roles(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, *PERFILES_DE_CAMPO)
 )
 # Cualquier sesion valida, la de una clinica aliada incluida: sin /me ni /logout esa cuenta
 # podia ingresar pero el panel no la reconocia ni podia cerrarla.

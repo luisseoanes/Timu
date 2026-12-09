@@ -190,6 +190,32 @@ async def test_flujo_http_autorizar_y_aplicar(client: AsyncClient, db, headers, 
     assert aplicado.json()["aplicado_por_nombre"] == equipo[Rol.MEDICO].nombre
 
 
+@pytest.mark.obligacion("12-07")
+async def test_el_auxiliar_aplica_y_el_carne_dice_que_lo_hizo_el(client: AsyncClient, db, headers):
+    """Unidad 59 (respuesta 50): lo aplicado lo registra en el carne quien lo hizo, el auxiliar o
+    el medico. El auxiliar no escribe historia clinica."""
+    _, mascota = await _cachorro(db)
+    mascota_id = mascota.id
+    evento_id = (await _eventos(db, mascota, "can_rabia"))[0].id
+    auxiliar = await crear_usuario(db, "auxiliar@timu.co", Rol.AUXILIAR)
+    auxiliar.nombre = "Tomás Pardo"
+    await db.commit()
+    url = f"/api/v1/preventivos/{evento_id}"
+    await client.post(f"{url}/autorizacion", json={"medio": "whatsapp"}, headers=headers)
+    campo = await login(client, "auxiliar@timu.co")
+    aplicado = await client.post(
+        f"{url}/aplicacion",
+        json={"fecha": str(HOY), "producto": "Rabisin", "lote": "R-1"},
+        headers=campo,
+    )
+    assert aplicado.status_code == 200, aplicado.text
+    assert aplicado.json()["aplicado_por_nombre"] == "Tomás Pardo"
+    carnet = await client.get(f"/api/v1/preventivos/mascotas/{mascota_id}/carnet", headers=campo)
+    assert carnet.status_code == 200, carnet.text
+    historia = await client.get(f"/api/v1/clinica/mascotas/{mascota_id}/historia", headers=campo)
+    assert historia.status_code == 403
+
+
 @pytest.mark.obligacion("6.8-09")
 @pytest.mark.parametrize("peso", [0, -3, 150])
 async def test_un_peso_imposible_no_se_registra(client: AsyncClient, db, headers, peso):

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AdminPage } from './AdminPage'
 import { PLAN, USUARIO_ADMIN } from '@/test/handlers'
+import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 
@@ -117,9 +118,18 @@ describe('AdminPage', () => {
     await waitFor(() => expect(cambios).toEqual([{ activo: false }, { activo: true }]))
   })
 
-  it('gestiona a todo el equipo: en la fila y al crear se ofrecen los seis perfiles', async () => {
-    // Sección 12: Gerencia y Atención al cliente también se crean y se cambian desde aquí.
-    const PERFILES = ['Administrador de la plataforma', 'Gerencia', 'Comercial', 'Atención al Afiliado', 'Administración', 'Médico veterinario']
+  it('gestiona a todo el equipo: en la fila y al crear se ofrecen los siete perfiles', obligacion('12-07'), async () => {
+    // Sección 12: Gerencia y Atención también se crean y se cambian desde aquí, y el auxiliar
+    // veterinario (unidad 59).
+    const PERFILES = [
+      'Administrador de la plataforma',
+      'Gerencia',
+      'Comercial',
+      'Atención al Afiliado',
+      'Administración',
+      'Médico veterinario',
+      'Auxiliar veterinario',
+    ]
     const ATENCION = { ...OPERADOR, id: 'u3', nombre: 'Mariana Ortiz', rol: 'atencion_cliente' }
     let cambio: unknown = null
     server.use(

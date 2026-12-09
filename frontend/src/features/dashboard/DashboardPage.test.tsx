@@ -481,6 +481,41 @@ describe('Inicio del administrador', () => {
   })
 })
 
+describe('Inicio del auxiliar veterinario', () => {
+  it('su jornada es su ruta: sin consultas por firmar ni tareas', obligacion('12-07'), async () => {
+    // Unidad 59 (respuesta 50): aplica vacunas y desparasitantes; no firma consultas.
+    const pedidas: string[] = []
+    server.use(
+      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, nombre: 'Tomás Pardo', rol: 'auxiliar' })),
+      http.get(`${API}/clinica/borradores`, ({ request }) => {
+        pedidas.push(new URL(request.url).pathname)
+        return HttpResponse.json([])
+      }),
+      http.get(`${API}/tareas`, ({ request }) => {
+        pedidas.push(new URL(request.url).pathname)
+        return HttpResponse.json(pagina([]))
+      }),
+      http.get(`${API}/rutas`, () =>
+        HttpResponse.json([
+          {
+            id: 'r1',
+            estado: 'planificada',
+            paradas: [
+              { id: 'p1', orden: 1, estado: 'pendiente', tipo_codigo: 'vacunacion', llegada_estimada: '2999-11-13T14:30:00Z', familia: { titular_nombre: 'Laura Gómez', barrio: 'Laureles' }, mascota: { nombre: 'Nala' } },
+            ],
+          },
+        ]),
+      ),
+    )
+    renderizar(<DashboardPage />)
+    const linea = await screen.findByRole('list', { name: 'Tu jornada' })
+    expect(await within(linea).findByText(/· Nala$/)).toBeInTheDocument()
+    expect(within(linea).getByRole('link', { name: 'Abrir mi ruta' })).toHaveClass('btn-primario')
+    expect(screen.queryByRole('heading', { name: /tareas/i })).not.toBeInTheDocument()
+    expect(pedidas).toEqual([])
+  })
+})
+
 describe('Inicio del médico', () => {
   beforeEach(() => {
     server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, nombre: 'Dra. Sara Díaz', rol: 'medico' })))

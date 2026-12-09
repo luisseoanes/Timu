@@ -437,7 +437,7 @@ async def test_los_usuarios_se_ven_por_grupo_con_su_recuento(client: AsyncClient
 
     recuentos = (await client.get("/api/v1/auth/usuarios/recuentos", headers=headers)).json()
     # El equipo de la prueba (un usuario por perfil, con el administrador) tambien cuenta.
-    assert recuentos == {"equipo": 7, "aliadas": 0, "familias": 1, "inactivos": 1}
+    assert recuentos == {"equipo": 8, "aliadas": 0, "familias": 1, "inactivos": 1}
 
     async def correos(**params) -> set[str]:
         resp = await client.get("/api/v1/auth/usuarios", params=params, headers=headers)

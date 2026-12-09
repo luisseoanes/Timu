@@ -101,8 +101,9 @@ def test_ninguna_ruta_interna_admite_al_portal():
 
 # Perfiles de cada ruta del equipo, de docs/perfiles-y-permisos.md (Seccion 12: "cada perfil
 # debera contar con permisos diferenciados de acuerdo con sus funciones"). Letras: A admin,
-# G gerencia, C comercial, T atencion al afiliado, D administracion, M medico, F familia. El portal,
-# la clinica aliada y las rutas publicas tienen sus propias pruebas arriba y en test_alcance.py.
+# G gerencia, C comercial, T atencion al afiliado, D administracion, M medico, X auxiliar
+# veterinario, F familia. El portal, la clinica aliada y las rutas publicas tienen sus propias
+# pruebas arriba y en test_alcance.py.
 _LETRAS = {
     "A": Rol.ADMIN,
     "G": Rol.GERENCIA,
@@ -110,6 +111,7 @@ _LETRAS = {
     "T": Rol.ATENCION_CLIENTE,
     "D": Rol.ADMINISTRACION,
     "M": Rol.MEDICO,
+    "X": Rol.AUXILIAR,
     "F": Rol.FAMILIA,
     "L": Rol.ALIADA,
 }
@@ -138,10 +140,10 @@ MATRIZ = {
     "POST /aliadas/{clinica_id}/convenios": "D",
     "DELETE /aliadas/{clinica_id}/logo": "D",
     "PUT /aliadas/{clinica_id}/logo": "D",
-    "GET /auth/equipo": "CTDM",
-    "POST /auth/logout": "AGCTDMFL",
-    "POST /auth/logout-todas": "AGCTDMFL",
-    "GET /auth/me": "AGCTDMFL",
+    "GET /auth/equipo": "CTDMX",
+    "POST /auth/logout": "AGCTDMXFL",
+    "POST /auth/logout-todas": "AGCTDMXFL",
+    "GET /auth/me": "AGCTDMXFL",
     "GET /auth/usuarios": "A",
     "POST /auth/usuarios": "A",
     "GET /auth/usuarios/recuentos": "A",
@@ -172,12 +174,12 @@ MATRIZ = {
     "GET /cartera/familias/{familia_id}/pagos-por-devolver": "D",
     "POST /cartera/transacciones/{transaccion_id}/recuperar": "D",
     "POST /catalogos/cargar": "A",
-    "GET /catalogos/ciudades": "AGCTDMF",
-    "GET /catalogos/especies": "AGCTDMF",
-    "GET /catalogos/esquemas-preventivos": "AGCTDMF",
+    "GET /catalogos/ciudades": "AGCTDMXF",
+    "GET /catalogos/especies": "AGCTDMXF",
+    "GET /catalogos/esquemas-preventivos": "AGCTDMXF",
     "POST /catalogos/esquemas-preventivos": "A",
     "PATCH /catalogos/esquemas-preventivos/{codigo}": "A",
-    "GET /catalogos/tipos-servicio": "AGCTDMF",
+    "GET /catalogos/tipos-servicio": "AGCTDMXF",
     "PATCH /catalogos/{catalogo}/{codigo}/activo": "A",
     "PATCH /catalogos/ciudades/{codigo}/modo": "A",
     "PATCH /catalogos/ciudades/{codigo}/clinica": "A",
@@ -273,34 +275,34 @@ MATRIZ = {
     "POST /ia/prompts/{prompt_id}/activacion": "A",
     "POST /ia/prompts/{prompt_id}/evaluacion": "A",
     "PUT /institucional": "A",
-    "GET /mascotas/{mascota_id}": "CTDM",
+    "GET /mascotas/{mascota_id}": "CTDMX",
     "PATCH /mascotas/{mascota_id}": "T",
     "POST /mascotas/{mascota_id}/baja": "D",
     "DELETE /mascotas/{mascota_id}/foto": "T",
     "PUT /mascotas/{mascota_id}/foto": "T",
-    "GET /pendientes": "TDM",
+    "GET /pendientes": "TDMX",
     "POST /pendientes/{pendiente_id}/autorizacion": "T",
     "POST /pendientes/{pendiente_id}/avance": "TD",
-    "GET /planes": "AGCTDM",
+    "GET /planes": "AGCTDMX",
     "POST /planes": "A",
     "POST /planes/contratos/{contrato_id}/cambio": "D",
     "POST /planes/cotizacion": "CTD",
     "GET /planes/recomendacion": "C",
-    "GET /planes/{plan_id}": "AGCTDM",
+    "GET /planes/{plan_id}": "AGCTDMX",
     "PATCH /planes/{plan_id}": "A",
     "PUT /planes/{plan_id}/adicionales": "A",
     "PUT /planes/{plan_id}/beneficios": "A",
     "PUT /planes/{plan_id}/ciudades": "A",
     "PUT /planes/{plan_id}/tarifas": "A",
-    "GET /preventivos": "TDM",
+    "GET /preventivos": "TDMX",
     "POST /preventivos/autorizaciones": "T",
-    "GET /preventivos/bandeja": "TDM",
-    "GET /preventivos/bandeja/recuentos": "TDM",
+    "GET /preventivos/bandeja": "TDMX",
+    "GET /preventivos/bandeja/recuentos": "TDMX",
     "POST /preventivos/mascotas/{mascota_id}/calendario": "TM",
-    "GET /preventivos/mascotas/{mascota_id}/carnet": "TM",
+    "GET /preventivos/mascotas/{mascota_id}/carnet": "TMX",
     "POST /preventivos/mascotas/{mascota_id}/carnet/pdf": "TM",
     "POST /preventivos/{evento_id}/agendar": "TD",
-    "POST /preventivos/{evento_id}/aplicacion": "M",
+    "POST /preventivos/{evento_id}/aplicacion": "MX",
     "POST /preventivos/{evento_id}/autorizacion": "T",
     "POST /preventivos/{evento_id}/cancelacion": "T",
     "GET /reglas": "A",
@@ -310,31 +312,31 @@ MATRIZ = {
     "POST /reglas/probar": "A",
     "GET /reglas/plantillas-faltantes": "A",
     "PATCH /reglas/{regla_id}": "A",
-    "GET /rutas": "DM",
-    "POST /rutas/paradas/{parada_id}/en-camino": "DM",
-    "POST /rutas/paradas/{parada_id}/llegada": "DM",
-    "POST /rutas/paradas/{parada_id}/omision": "DM",
-    "POST /rutas/paradas/{parada_id}/salida": "DM",
+    "GET /rutas": "DMX",
+    "POST /rutas/paradas/{parada_id}/en-camino": "MX",
+    "POST /rutas/paradas/{parada_id}/llegada": "MX",
+    "POST /rutas/paradas/{parada_id}/omision": "MX",
+    "POST /rutas/paradas/{parada_id}/salida": "MX",
     "POST /rutas/planificaciones": "D",
     "GET /rutas/planificaciones/{planificacion_id}": "D",
     "GET /rutas/por-rutear": "D",
-    "GET /rutas/{ruta_id}": "DM",
+    "GET /rutas/{ruta_id}": "DMX",
     "POST /rutas/{ruta_id}/cancelacion": "D",
-    "POST /rutas/{ruta_id}/inicio": "DM",
+    "POST /rutas/{ruta_id}/inicio": "MX",
     "POST /rutas/{ruta_id}/paradas": "D",
     "GET /segmentos": "C",
     "POST /segmentos": "C",
     "POST /segmentos/previsualizacion": "C",
     "GET /segmentos/{segmento_id}/conteo": "C",
-    "GET /servicios": "TDM",
+    "GET /servicios": "TDMX",
     "POST /servicios": "TD",
     "GET /servicios/elegibilidad": "TD",
-    "GET /servicios/resumen": "TDM",
-    "GET /servicios/{servicio_id}": "TDM",
+    "GET /servicios/resumen": "TDMX",
+    "GET /servicios/{servicio_id}": "TDMX",
     "POST /servicios/{servicio_id}/autorizar": "M",
-    "POST /servicios/{servicio_id}/estado": "TDM",
-    "GET /servicios/{servicio_id}/pasos": "TDM",
-    "PUT /servicios/{servicio_id}/pasos/{paso_codigo}": "M",
+    "POST /servicios/{servicio_id}/estado": "TDMX",
+    "GET /servicios/{servicio_id}/pasos": "TDMX",
+    "PUT /servicios/{servicio_id}/pasos/{paso_codigo}": "MX",
     "POST /servicios/{servicio_id}/pendientes": "M",
     "POST /servicios/{servicio_id}/reprogramar": "TD",
     "GET /tareas": "CTDM",
@@ -345,8 +347,7 @@ MATRIZ = {
 }
 
 
-@pytest.mark.obligacion("12-01", "12-02", "12-03", "12-04", "12-05", "12-06")
-@pytest.mark.obligacion("12-07", parte="el médico, sin el auxiliar veterinario")
+@pytest.mark.obligacion("12-01", "12-02", "12-03", "12-04", "12-05", "12-06", "12-07")
 @pytest.mark.obligacion("12-09", parte="cada ruta admite exactamente sus perfiles")
 def test_cada_ruta_del_equipo_admite_exactamente_sus_perfiles():
     """Un perfil de mas en una ruta es informacion o una accion que no le toca; uno de menos,
@@ -429,7 +430,7 @@ async def test_todo_perfil_del_equipo_lee_los_catalogos_enteros(client: AsyncCli
     catalogos = [
         f"/api/v1{ruta.split(' ', 1)[1]}"
         for ruta, letras in MATRIZ.items()
-        if ruta.startswith("GET /catalogos/") and "{" not in ruta and letras == "AGCTDMF"
+        if ruta.startswith("GET /catalogos/") and "{" not in ruta and letras == "AGCTDMXF"
     ]
     assert "/api/v1/catalogos/especies" in catalogos
     admin = await login(client, equipo[Rol.ADMIN].email)

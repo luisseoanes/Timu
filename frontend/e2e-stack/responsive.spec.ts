@@ -135,6 +135,8 @@ const RUTAS: Ruta[] = [
   { app: 'index:panel', perfil: 'gerencia', url: '/panel' },
   { app: 'index:panel', perfil: 'comercial', url: '/panel' },
   { app: 'index:panel', perfil: 'administracion', url: '/panel' },
+  // El auxiliar veterinario (unidad 59): su jornada, sin consultas ni tareas.
+  { app: 'index:panel', perfil: 'auxiliar', url: '/panel' },
   { app: 'familias', perfil: 'atencion', url: '/panel/familias' },
   {
     app: 'familias/:id',
@@ -365,7 +367,7 @@ async function cargarConDatos(page: Page, fallos: FalloApi[], cargar: (reintento
   ).toEqual([])
 }
 
-for (const perfil of [null, 'atencion', 'admin', 'gerencia', 'comercial', 'administracion', 'medico', 'familia', 'aliada'] as const) {
+for (const perfil of [null, 'atencion', 'admin', 'gerencia', 'comercial', 'administracion', 'medico', 'auxiliar', 'familia', 'aliada'] as const) {
   test.describe(perfil ? `responsive y accesibilidad · ${perfil}` : 'responsive y accesibilidad · público', () => {
     test.use({ storageState: perfil ? sesion(perfil) : { cookies: [], origins: [] } })
 

@@ -8,13 +8,15 @@ condicionan cómo se escribe un recorrido. Las rutas son relativas a `frontend/`
 
 - **Un usuario por perfil** (Sección 12, [perfiles y permisos](../perfiles-y-permisos.md)): cada
   pantalla y cada recorrido van con el perfil que la usa (`atencion`, `admin`, `gerencia`,
-  `comercial`, `administracion`, `medico`, `familia` y `aliada`, en `e2e-stack/sesiones.ts`). El Inicio
+  `comercial`, `administracion`, `medico`, `auxiliar`, `familia` y `aliada`, en `e2e-stack/sesiones.ts`). El Inicio
   se mide con cada perfil del equipo, porque cada uno es otra pantalla.
 - **Ingresos** (login y renovación comparten un límite de 10 por minuto y por IP): la suite
   ingresa una vez por perfil (`e2e-stack/sesiones.setup.ts`), porque una que ingresa en cada
   prueba se bloquea a sí misma. Solo Atención al Afiliado ingresa por el formulario, que gasta dos
-  (renovación y ingreso); el resto, por la API: 2 + 7 = 9 de 10. Un perfil nuevo no cabe sin
-  repartir los ingresos. En local, dos ejecuciones seguidas ya lo agotan: espera un minuto.
+  (renovación y ingreso); el resto, por la API: 2 + 8 = 10 de 10. Un ingreso que recibe un 429
+  (un perfil más, o una ejecución anterior en el mismo minuto) espera lo que diga `Retry-After` y
+  reintenta, hasta tres veces (unidad 59): la preparación tarda un minuto más, pero no falla. No se
+  sube el límite para la prueba: es una defensa de la Sección 11.
 - **Cupo de la API** (120 peticiones por minuto y por usuario): repartido entre los perfiles, ninguno
   va al borde. `datos_demo` y `operacion_demo` hablan con la API con los mismos usuarios (cada ruta
   con el perfil que la admite), así que el barrido justo después puede recibir algún 429: espera a

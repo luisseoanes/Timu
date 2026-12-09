@@ -9,8 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 
 from app.api.deps import DbSession, requiere
-from app.core.enums import EstadoServicio, Rol
-from app.core.errores import NoEncontrado, ReglaNegocio
+from app.core.enums import MODALIDADES_DEL_AUXILIAR, PERFILES_DE_CAMPO, EstadoServicio, Rol
+from app.core.errores import NoEncontrado, Prohibido, ReglaNegocio
 from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.modules.auth.models import Usuario
 from app.modules.catalogos import service as catalogos
@@ -30,15 +30,17 @@ router = APIRouter(prefix="/servicios", tags=["servicios"])
 agenda_router = APIRouter(prefix="/agenda", tags=["servicios"])
 pendientes_router = APIRouter(prefix="/pendientes", tags=["servicios"])
 
-# Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
-ATENCION_ADMINISTRACION_Y_MEDICO = Depends(
-    requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, Rol.MEDICO)
+# Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md). Quien sale a campo, el medico
+# y el auxiliar veterinario (unidad 59), solo ve y mueve lo suyo (`_de_quien_sale`).
+ATENCION_ADMINISTRACION_Y_CAMPO = Depends(
+    requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, *PERFILES_DE_CAMPO)
 )
-AtencionAdministracionYMedico = Annotated[Usuario, ATENCION_ADMINISTRACION_Y_MEDICO]
+AtencionAdministracionYCampo = Annotated[Usuario, ATENCION_ADMINISTRACION_Y_CAMPO]
 ATENCION_Y_ADMINISTRACION = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION))
 Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
 MEDICO = Depends(requiere(Rol.MEDICO))
 Medico = Annotated[Usuario, Depends(requiere(Rol.MEDICO))]
+Campo = Annotated[Usuario, Depends(requiere(*PERFILES_DE_CAMPO))]
 ADMINISTRACION = Depends(requiere(Rol.ADMINISTRACION))
 
 
@@ -293,18 +295,27 @@ async def elegibilidad(
     )
 
 
-def _del_medico(usuario: Usuario, servicio: Servicio) -> Servicio:
-    """Seccion 12 El medico solo ve y mueve sus servicios (los que tiene asignados, tambien por
-    su ruta): para el, uno ajeno no existe."""
-    if usuario.rol == Rol.MEDICO and servicio.profesional_id != usuario.id:
+def _de_quien_sale(usuario: Usuario, servicio: Servicio) -> Servicio:
+    """Seccion 12 Quien sale a campo (el medico y el auxiliar) solo ve y mueve sus servicios (los
+    que tiene asignados, tambien por su ruta): para el, uno ajeno no existe."""
+    if usuario.rol in PERFILES_DE_CAMPO and servicio.profesional_id != usuario.id:
         raise NoEncontrado("Servicio no encontrado")
+    return servicio
+
+
+def _lo_atiende(usuario: Usuario, servicio: Servicio) -> Servicio:
+    """Unidad 59 (respuesta 50): el auxiliar aplica vacunas y desparasitantes; una consulta la
+    atiende un medico, aunque por error quedara a nombre del auxiliar."""
+    _de_quien_sale(usuario, servicio)
+    if usuario.rol == Rol.AUXILIAR and servicio.tipo not in MODALIDADES_DEL_AUXILIAR:
+        raise Prohibido("Este servicio lo atiende un medico: el auxiliar no hace consultas")
     return servicio
 
 
 @router.get("", response_model=Page[ServicioListado])
 async def listar(
     db: DbSession,
-    usuario: AtencionAdministracionYMedico,
+    usuario: AtencionAdministracionYCampo,
     params: ParamsListado,
     familia_id: UUID | None = None,
     mascota_id: UUID | None = None,
@@ -315,7 +326,7 @@ async def listar(
     abiertos: bool = Query(False, description="Solo los que no se completaron ni cancelaron"),
 ) -> Page[ServicioListado]:
     stmt = select(Servicio)
-    if usuario.rol == Rol.MEDICO:
+    if usuario.rol in PERFILES_DE_CAMPO:
         stmt = stmt.where(Servicio.profesional_id == usuario.id)
     if abiertos:
         stmt = stmt.where(
@@ -367,7 +378,7 @@ async def listar(
 
 
 @router.get(
-    "/resumen", response_model=ResumenServiciosRead, dependencies=[ATENCION_ADMINISTRACION_Y_MEDICO]
+    "/resumen", response_model=ResumenServiciosRead, dependencies=[ATENCION_ADMINISTRACION_Y_CAMPO]
 )
 async def resumen(
     db: DbSession,
@@ -419,19 +430,19 @@ async def agendar(db: DbSession, data: ServicioCreate) -> Servicio:
 
 @router.get("/{servicio_id}", response_model=ServicioRead)
 async def obtener(
-    db: DbSession, usuario: AtencionAdministracionYMedico, servicio_id: UUID
+    db: DbSession, usuario: AtencionAdministracionYCampo, servicio_id: UUID
 ) -> Servicio:
-    return _del_medico(usuario, await db.run_sync(service.obtener, servicio_id))
+    return _de_quien_sale(usuario, await db.run_sync(service.obtener, servicio_id))
 
 
 @router.post("/{servicio_id}/estado", response_model=ServicioRead)
 async def cambiar_estado(
-    db: DbSession, usuario: AtencionAdministracionYMedico, servicio_id: UUID, data: Transicion
+    db: DbSession, usuario: AtencionAdministracionYCampo, servicio_id: UUID, data: Transicion
 ) -> Servicio:
     """6.10 Transicion validada, auditada y con sus disparadores."""
     return await db.run_sync(
         service.cambiar_estado,
-        _del_medico(usuario, await db.run_sync(service.obtener, servicio_id)),
+        _lo_atiende(usuario, await db.run_sync(service.obtener, servicio_id)),
         data.estado,
         data.motivo,
     )
@@ -460,9 +471,9 @@ async def autorizar(db: DbSession, usuario: Medico, servicio_id: UUID) -> Servic
 
 @router.get("/{servicio_id}/pasos", response_model=list[PasoRead])
 async def pasos(
-    db: DbSession, usuario: AtencionAdministracionYMedico, servicio_id: UUID
+    db: DbSession, usuario: AtencionAdministracionYCampo, servicio_id: UUID
 ) -> list[ServicioPaso]:
-    _del_medico(usuario, await db.run_sync(service.obtener, servicio_id))
+    _de_quien_sale(usuario, await db.run_sync(service.obtener, servicio_id))
     return list(
         await db.scalars(
             select(ServicioPaso)
@@ -474,10 +485,10 @@ async def pasos(
 
 @router.put("/{servicio_id}/pasos/{paso_codigo}", response_model=PasoRead)
 async def completar_paso(
-    db: DbSession, usuario: Medico, servicio_id: UUID, paso_codigo: str, data: PasoIn
+    db: DbSession, usuario: Campo, servicio_id: UUID, paso_codigo: str, data: PasoIn
 ) -> ServicioPaso:
     """6.5 Registra un paso del flujo configurado para el tipo de servicio."""
-    servicio = _del_medico(usuario, await db.run_sync(service.obtener, servicio_id))
+    servicio = _lo_atiende(usuario, await db.run_sync(service.obtener, servicio_id))
     return await db.run_sync(service.completar_paso, servicio, paso_codigo, data.datos, usuario.id)
 
 
@@ -490,14 +501,14 @@ async def crear_pendiente(
     db: DbSession, usuario: Medico, servicio_id: UUID, data: PendienteIn
 ) -> Pendiente:
     """6.6 Pendiente derivado de la atencion (examen, control, procedimiento)."""
-    servicio = _del_medico(usuario, await db.run_sync(service.obtener, servicio_id))
+    servicio = _de_quien_sale(usuario, await db.run_sync(service.obtener, servicio_id))
     return await db.run_sync(
         service.crear_pendiente, servicio, data.descripcion, data.requiere_autorizacion
     )
 
 
 @pendientes_router.get(
-    "", response_model=list[PendienteRead], dependencies=[ATENCION_ADMINISTRACION_Y_MEDICO]
+    "", response_model=list[PendienteRead], dependencies=[ATENCION_ADMINISTRACION_Y_CAMPO]
 )
 async def listar_pendientes(
     db: DbSession, estado: str | None = None, servicio_id: UUID | None = None

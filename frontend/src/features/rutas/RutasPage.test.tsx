@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RutasPage } from './RutasPage'
 import { hoyISO } from '@/lib/formato'
 import { sesionDe, USUARIO_ADMIN } from '@/test/handlers'
+import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { ParadaRead, PorRutearRead, RutaRead } from '@/types'
@@ -462,7 +463,7 @@ describe('las rutas del día para quien coordina', () => {
     expect(pedido.porRutear.get('ciudad')).toBe('Bogotá')
   })
 
-  it('abre una ruta por su enlace: su línea a la derecha, y la de otra persona no le quita a planear la acción principal', async () => {
+  it('abre una ruta por su enlace: su línea a la derecha, y planear sigue siendo la acción principal', async () => {
     conRutas([ruta([parada(1, 'completada'), parada(2, 'en_sitio')])])
     server.use(http.get(`${API}/servicios/s2/pasos`, () => HttpResponse.json(PASOS_HECHOS)))
     renderizar(<RutasPage />, { ruta: '/panel/rutas?ruta=r1' })
@@ -472,19 +473,12 @@ describe('las rutas del día para quien coordina', () => {
     expect(within(abierta).getByText('1 de 2 paradas · 13,8 km · 1 h 22 min')).toBeInTheDocument()
     expect(within(abierta).getByRole('heading', { name: 'Carrera 7 # 120-45' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Dra. Sara' })).toHaveAttribute('aria-current', 'page')
-    // Una sola acción verde llena por vista: quien coordina puede avanzar la parada de otra
-    // persona, pero su principal es planear.
+    // Una sola acción verde llena por vista: la de quien coordina es planear. Las paradas las avanza
+    // quien sale a campo, el médico o el auxiliar (unidad 59), no Administración.
     expect(screen.getByRole('button', { name: /planear rutas/i })).toHaveClass('btn-primario')
-    expect(await within(abierta).findByRole('button', { name: 'Terminar visita' })).toHaveClass('btn-secundario')
+    await within(abierta).findByRole('heading', { name: 'Carrera 7 # 120-45' })
+    expect(within(abierta).queryByRole('button', { name: 'Terminar visita' })).not.toBeInTheDocument()
     expect(within(abierta).getByRole('link', { name: 'Volver a las rutas' })).toHaveAttribute('href', '/panel/rutas')
-  })
-
-  it('con su propia ruta abierta, la acción principal es la de su parada y planear pasa a suave', async () => {
-    conRutas([ruta([parada(1, 'en_camino')], { responsable_id: USUARIO_ADMIN.id })])
-    renderizar(<RutasPage />, { ruta: '/panel/rutas?ruta=r1' })
-    expect(await screen.findByRole('button', { name: 'Llegué' })).toHaveClass('btn-primario')
-    expect(screen.getByRole('button', { name: /planear rutas/i })).toHaveClass('btn-suave')
-    expect(screen.getByText(/tu ruta/)).toBeInTheDocument()
   })
 
   it('quien coordina no arranca la ruta de otra persona', async () => {
@@ -576,6 +570,35 @@ describe('las rutas del día para quien coordina', () => {
     expect(pedido).toMatchObject({ fecha: hoyISO(), ciudad: 'Bogotá', responsables: ['m1'] })
     await user.click(within(modal).getByRole('button', { name: 'Ver las rutas' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('ofrece al auxiliar veterinario y dice cuándo una consulta quedó esperando a un médico', obligacion('12-07'), async () => {
+    // Unidad 59 (respuesta 50): el auxiliar lleva los preventivos; una consulta es del médico.
+    conRutas([], [POR_RUTEAR])
+    server.use(
+      http.get(`${API}/auth/equipo`, () =>
+        HttpResponse.json([
+          { id: 'x1', nombre: 'Tomás Pardo', rol: 'auxiliar' },
+          { id: 'a1', nombre: 'Carlos Peña', rol: 'administracion' },
+        ]),
+      ),
+      http.post(`${API}/rutas/planificaciones`, () => HttpResponse.json({ id: 'pl3', estado: 'pendiente', resultado: {}, error: null })),
+      http.get(`${API}/rutas/planificaciones/pl3`, () =>
+        HttpResponse.json({ id: 'pl3', estado: 'lista', resultado: { rutas: 1, asignados: 1, sin_asignar: [{ servicio_id: 's9', motivo: 'requiere_medico' }] }, error: null }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderizar(<RutasPage />)
+    await user.click(await screen.findByRole('button', { name: /planear rutas/i }))
+    const modal = await screen.findByRole('dialog', { name: 'Planear rutas' })
+    const salen = within(modal).getByRole('group', { name: 'Quiénes salen a campo' })
+    expect(await within(salen).findByRole('checkbox', { name: 'Tomás Pardo (auxiliar)' })).toBeInTheDocument()
+    // Administración planea; no sale a campo.
+    expect(within(salen).queryByRole('checkbox', { name: /Carlos Peña/ })).not.toBeInTheDocument()
+    await within(modal).findByLabelText('Ciudad')
+    await user.click(within(salen).getByRole('checkbox', { name: 'Tomás Pardo (auxiliar)' }))
+    await user.click(within(modal).getByRole('button', { name: 'Planear rutas' }))
+    expect(await within(modal).findByText(/1 servicio quedó sin ruta: es una consulta y no sale ningún médico/, {}, { timeout: 5000 })).toBeInTheDocument()
   })
 
   it('si el optimizador falla, lo dice con su causa', async () => {

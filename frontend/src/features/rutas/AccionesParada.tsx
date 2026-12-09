@@ -30,9 +30,8 @@ export function AccionesParada({ ruta, parada, actual }: { ruta: RutaRead; parad
   const enCurso = ruta.estado === 'en_curso'
   const ocupada = ruteo.isPending || avanzar.isPending
   const { familia, mascota } = parada
-  // La acción de estado es la principal (verde) solo para quien hace la ruta. Quien coordina
-  // también puede avanzarla (para cerrar el día si alguien olvidó marcar), pero en su vista la
-  // acción principal es planear.
+  // La acción de estado es la principal (verde) solo para quien hace la ruta. Administración, que
+  // planea, ya no la avanza (unidad 59): eso es de quien sale a campo.
   const estado = ruta.responsable_id === usuario?.id ? 'btn btn-primario' : 'btn btn-secundario'
 
   return (

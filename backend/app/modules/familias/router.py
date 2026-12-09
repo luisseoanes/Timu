@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from pydantic import BaseModel
 
 from app.api.deps import AlcanceActual, DbSession, requiere
-from app.core.enums import EstadoAfiliacion, Rol
+from app.core.enums import PERFILES_DE_CAMPO, EstadoAfiliacion, Rol
 from app.core.errores import ReglaNegocio
 from app.modules.archivos import service as archivos
 from app.modules.auth.models import Usuario
@@ -44,7 +44,9 @@ Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
 # Lectura de la ficha: tambien el portal, acotado por el alcance a su propia familia.
 FICHA = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, Rol.FAMILIA))
 COMERCIAL_Y_ATENCION = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE))
-OPERATIVO = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, Rol.MEDICO))
+OPERATIVO = Depends(
+    requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, *PERFILES_DE_CAMPO)
+)
 
 
 class CambioEstado(BaseModel):

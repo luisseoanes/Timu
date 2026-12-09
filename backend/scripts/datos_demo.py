@@ -283,6 +283,7 @@ EQUIPO = [
     ("atencion@timu.co", "Mariana Ortiz", "atencion_cliente"),
     ("administracion@timu.co", "Carlos Peña", "administracion"),
     ("medico@timu.co", "Dra. Sara Martínez", "medico"),
+    ("auxiliar@timu.co", "Tomás Pardo", "auxiliar"),
 ]
 CLAVE_EQUIPO = "demo12345"
 
@@ -363,6 +364,7 @@ PREFERENCIA = (
     Rol.MEDICO,
     Rol.ADMIN,
     Rol.GERENCIA,
+    Rol.AUXILIAR,
 )
 
 

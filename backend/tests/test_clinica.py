@@ -767,7 +767,7 @@ async def test_la_consulta_no_se_enlaza_al_servicio_de_otra_mascota(client, db, 
     assert resp.json()["detail"] == "El servicio no es de esta mascota"
 
 
-@pytest.mark.obligacion("12-07", parte="el médico, sin el auxiliar veterinario")
+@pytest.mark.obligacion("12-07")
 async def test_cada_profesional_ve_sus_borradores(client, equipo, mascota_id):
     """El trabajo pendiente de quien abre Clinica: sus consultas sin firmar, no las de otros."""
     propia = await _entrada(client, equipo, mascota_id)

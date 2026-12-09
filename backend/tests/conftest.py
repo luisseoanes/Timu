@@ -499,6 +499,7 @@ PREFERENCIA_EQUIPO = (
     Rol.MEDICO,
     Rol.ADMIN,
     Rol.GERENCIA,
+    Rol.AUXILIAR,
 )
 _MARCA_EQUIPO = "x-prueba-equipo"
 _HASH_PRUEBAS = hash_password(PASSWORD)

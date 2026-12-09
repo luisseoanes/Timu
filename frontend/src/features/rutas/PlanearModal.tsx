@@ -11,6 +11,7 @@ import { usePlanificacion, usePlanificar, type ResultadoPlanificacion } from './
 const MOTIVOS_SIN_ASIGNAR: Record<string, string> = {
   sin_ubicacion: 'la familia no tiene ubicación',
   no_cabe_en_la_jornada: 'no cabe en la jornada',
+  requiere_medico: 'es una consulta y no sale ningún médico',
 }
 
 /**
@@ -26,7 +27,8 @@ export function PlanearModal({ dia, ciudadSugerida, onCerrar }: { dia: string; c
   const [elegidos, setElegidos] = useState<string[]>([])
   const activas = (ciudades.data ?? []).filter((c) => c.activa)
   const ciudad = elegida || activas[0]?.nombre || ''
-  const campo = (equipo.data ?? []).filter((m) => m.rol === 'medico' || m.rol === 'administracion')
+  // Salen a campo el médico y el auxiliar veterinario, que lleva los preventivos (unidad 59).
+  const campo = (equipo.data ?? []).filter((m) => m.rol === 'medico' || m.rol === 'auxiliar')
   const resultado = plan.data?.resultado as ResultadoPlanificacion | undefined
   const sinRuta = resultado?.sin_asignar ?? []
 
@@ -72,7 +74,7 @@ export function PlanearModal({ dia, ciudadSugerida, onCerrar }: { dia: string; c
           </label>
           <fieldset className="ancho">
             <legend>Quiénes salen a campo</legend>
-            {campo.length === 0 && <p className="apagado">No hay médicos ni personal de Administración activos. Créalos en Configuración → Usuarios.</p>}
+            {campo.length === 0 && <p className="apagado">No hay médicos ni auxiliares activos. Créalos en Configuración → Usuarios.</p>}
             {campo.map((m) => (
               <label key={m.id} className="acciones">
                 <input
@@ -80,7 +82,7 @@ export function PlanearModal({ dia, ciudadSugerida, onCerrar }: { dia: string; c
                   checked={elegidos.includes(m.id)}
                   onChange={(e) => setElegidos((a) => (e.target.checked ? [...a, m.id] : a.filter((x) => x !== m.id)))}
                 />
-                {m.nombre} <span className="apagado">({m.rol === 'medico' ? 'médico' : 'Administración'})</span>
+                {m.nombre} <span className="apagado">({m.rol === 'medico' ? 'médico' : 'auxiliar'})</span>
               </label>
             ))}
           </fieldset>

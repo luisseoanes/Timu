@@ -8,13 +8,12 @@ opinión se verá qué se junta; de inicio queda así.
 
 > **En obra (unidad 59).** TIMU describió su organización (documento 03, y las [respuestas 50 y
 > 51](auditoria-requisitos/respuestas-de-timu.md#respuestas-47-a-51-recibidas-el-2026-12-02) del
-> 2026-12-02). **Hecho el 2026-12-08**: Operaciones pasó a llamarse Administración, y Administración
-> lleva ya la cartera, el cobro, los estados de los afiliados y el registro de retirados y fallecidos.
-> **Falta**: el auxiliar veterinario, que aplica vacunas y desparasitantes y registra lo que aplica
-> (aquí solo puede el médico), y que una persona tenga varios perfiles (tres comparten Administración
-> y llevan además otra función cada una; aquí un usuario tiene uno solo). La contabilidad sigue fuera
-> de la plataforma. 12-07 y 12-09 son Parcial desde el 2026-12-03. Lo de abajo es lo que hace hoy la
-> plataforma.
+> 2026-12-02). **Hecho el 2026-12-08**: Operaciones pasó a llamarse Administración, que lleva ya la
+> cartera, el cobro, los estados de los afiliados y el registro de retirados y fallecidos; y está el
+> auxiliar veterinario, que sale a la ruta y aplica vacunas y desparasitantes. **Falta** que una
+> persona tenga varios perfiles (tres comparten Administración y llevan además otra función cada una;
+> aquí un usuario tiene uno solo). La contabilidad sigue fuera de la plataforma. 12-09 es Parcial
+> desde el 2026-12-03. Lo de abajo es lo que hace hoy la plataforma.
 
 Antes de esto el equipo tenía cuatro perfiles que leían casi todo (cada endpoint de lectura admitía a
 `admin`, `comercial`, `operaciones` y `medico`), y solo las escrituras iban por perfil.
@@ -29,27 +28,28 @@ Antes de esto el equipo tenía cuatro perfiles que leían casi todo (cada endpoi
 | Atención al Afiliado | `atencion_cliente` | La familia afiliada en su día a día: ficha (con sus documentos, contactos y portal), el contrato y el estado de cuenta para informarle (sin cobrar), solicitudes y pendientes por autorizar, autorizaciones preventivas, remisiones a aliadas, encuestas con novedad (6.1, 6.3, 6.5, 6.6, 6.9, 6.20, 6.21, 6.22). |
 | Administración | `administracion` | La cartera y el cobro: pagos, devoluciones, la pasarela, el cambio de plan y el cobro por WhatsApp; los estados de la afiliación y las bajas de familias y peludos (retirados y fallecidos); agenda y rutas: franjas, programación de lo autorizado, rutas, red de aliadas y su liquidación (6.2, 6.3, 6.5, 6.7, 6.8, 6.22, 6.23). Hasta el 2026-12-08 se llamaba Operaciones (`operaciones`), y la cartera era de Atención: en TIMU, Administración organiza las rutas, factura, cobra y lleva los estados (respuesta 51; documento 03, I.1.4 a I.1.11; unidad 59). |
 | Personal médico | `medico` | Atiende: su ruta y sus servicios, historia clínica, atención virtual, validación profesional, pendientes de una atención, aplicación de preventivos (6.5, 6.6, 6.8, 6.14, 6.17). |
+| Auxiliar veterinario | `auxiliar` | Sale a la ruta: recorre la suya, atiende sus vacunas y desparasitaciones, las aplica y lo registra en el carné; sin historia clínica, consultas ni validación profesional (6.7, 6.8, 6.15; respuesta 50, unidad 59). |
 | Familia | `familia` | Su portal (Sección 14). Sin cambios. |
 | Clínica aliada | `aliada` | Valida sus remisiones y reporta la atención (6.22). Sin cambios. |
 
 ## Qué ve cada perfil del equipo
 
-| Módulo | Administrador de la plataforma | Gerencia | Comercial | Atención | Administración | Médico |
-| --- | --- | --- | --- | --- | --- | --- |
-| Inicio | estado de la configuración | tablero (Sección 8) y reportes | embudo y renovaciones | autorizaciones y novedades | la mora y la operación del día | su jornada |
-| Familias | — | — | para afiliar y renovar | ficha completa, sin historia clínica ni cobro | la cartera, el estado, las bajas y los datos de la visita | — |
-| Cartera | — | — | renovaciones | en lectura | ✓, con la pasarela de pagos | — |
-| Servicios | — | — | — | solicitudes y pendientes | agenda y franjas | los suyos |
-| Rutas | — | — | — | — | ✓ | la suya |
-| Preventivos | — | — | — | autorizaciones | agendar en ruta | aplicar |
-| Clínica | — | — | — | — | — | ✓, con las respuestas aprobadas |
-| Tareas | — | — | área comercial | área servicio al cliente | áreas operaciones y cartera | área médico |
-| Comercial | — | — | ✓ | — | — | — |
-| Campañas y segmentos | — | — | ✓ | — | — | — |
-| Mensajes y bajas de WhatsApp | — | — | ✓ (da de baja) | ✓ (y quita la baja) | ✓ (cobra; ve las bajas) | — |
-| Encuestas | configuración | análisis: satisfacción del mes y todas las respuestas | — | respuestas con novedad (entra en las de 3 o menos) | — | — |
-| Aliadas | — | liquidación (informe) | — | remisiones | clínicas, convenios y liquidación | — |
-| Configuración | ✓, con plantillas de WhatsApp y supresión de datos | — | — | — | — | — |
+| Módulo | Administrador de la plataforma | Gerencia | Comercial | Atención | Administración | Médico | Auxiliar |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Inicio | estado de la configuración | tablero (Sección 8) y reportes | embudo y renovaciones | autorizaciones y novedades | la mora y la operación del día | su jornada | su jornada |
+| Familias | — | — | para afiliar y renovar | ficha completa, sin historia clínica ni cobro | la cartera, el estado, las bajas y los datos de la visita | — | — |
+| Cartera | — | — | renovaciones | en lectura | ✓, con la pasarela de pagos | — | — |
+| Servicios | — | — | — | solicitudes y pendientes | agenda y franjas | los suyos | los suyos (preventivos) |
+| Rutas | — | — | — | — | las planea; no las recorre | la suya | la suya |
+| Preventivos | — | — | — | autorizaciones | agendar en ruta | aplicar | aplicar |
+| Clínica | — | — | — | — | — | ✓, con las respuestas aprobadas | — |
+| Tareas | — | — | área comercial | área servicio al cliente | áreas operaciones y cartera | área médico | — |
+| Comercial | — | — | ✓ | — | — | — | — |
+| Campañas y segmentos | — | — | ✓ | — | — | — | — |
+| Mensajes y bajas de WhatsApp | — | — | ✓ (da de baja) | ✓ (y quita la baja) | ✓ (cobra; ve las bajas) | — | — |
+| Encuestas | configuración | análisis: satisfacción del mes y todas las respuestas | — | respuestas con novedad (entra en las de 3 o menos) | — | — | — |
+| Aliadas | — | liquidación (informe) | — | remisiones | clínicas, convenios y liquidación | — | — |
+| Configuración | ✓, con plantillas de WhatsApp y supresión de datos | — | — | — | — | — | — |
 
 Decisiones del 2026-11-19, a pregunta del usuario:
 
@@ -97,6 +97,11 @@ Decisiones de la unidad 59 (2026-12-08, propuestas al usuario y confirmadas):
   contrato y el estado de cuenta, para informar a la familia.
 - **El perfil `admin` sigue configurando y no ve nada operativo**; se muestra como «Administrador de
   la plataforma» y su módulo como «Configuración», para no chocar con Administración.
+- **El auxiliar veterinario** (respuesta 50): recorre su ruta, atiende y aplica vacunas y
+  desparasitantes y lo registra en el carné; el médico hace además lo suyo. Administración planea
+  las rutas y ya no las recorre. Su Inicio es su jornada, sin consultas por firmar ni tareas (no
+  tiene bandeja de tareas). La toma de muestras queda fuera: no tiene dónde registrarse, ni para el
+  médico.
 - **Las remisiones siguen en Atención**, y las tareas de cartera (mora, congelamiento) van a
   Administración. Administración ve las bajas de WhatsApp, pero darlas y quitarlas sigue en Comercial
   y Atención.
@@ -105,9 +110,11 @@ Decisiones de la unidad 59 (2026-12-08, propuestas al usuario y confirmadas):
 
 Además de qué rutas puede llamar cada perfil:
 
-- **Médico**: los servicios cuyo `profesional_id` es él y las rutas cuyo `responsable_id` es él. La
-  historia clínica la lee de cualquier mascota: la atención virtual necesita los antecedentes de quien
-  escribe (6.17).
+- **Médico y auxiliar** (quien sale a campo, `PERFILES_DE_CAMPO`): los servicios cuyo
+  `profesional_id` es él y las rutas cuyo `responsable_id` es él. El médico lee la historia clínica
+  de cualquier mascota: la atención virtual necesita los antecedentes de quien escribe (6.17). El
+  auxiliar solo atiende lo preventivo (`MODALIDADES_DEL_AUXILIAR`): una consulta a su nombre no la
+  puede empezar ni completar, y al planear las rutas una consulta solo va a la de un médico.
 - **Tareas**: cada perfil ve las de su área (`comercial` → Comercial; `servicio_cliente` → Atención
   al Afiliado; `operaciones` y `cartera` → Administración, que recibe las de mora y congelamiento que
   crean las reglas; `medico` → Médico).

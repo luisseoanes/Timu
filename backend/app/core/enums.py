@@ -12,9 +12,17 @@ class Rol(StrEnum):
     # Unidad 59: lo que TIMU llama Administracion (respuesta 51, documento 03 I.1.5 a I.1.11).
     ADMINISTRACION = "administracion"
     MEDICO = "medico"
+    # Unidad 59 El auxiliar veterinario (tecnico): sale a la ruta, aplica vacunas y
+    # desparasitantes y lo registra en el carne; no hace consultas (respuesta 50).
+    AUXILIAR = "auxiliar"
     FAMILIA = "familia"  # portal de usuarios
     # 6.22 Clinica aliada: valida remisiones de SU clinica y reporta la atencion.
     ALIADA = "aliada"
+
+
+# Unidad 59 Quienes salen a campo, y para quienes solo existe lo suyo: los servicios que tienen
+# asignados y la ruta de la que son responsables.
+PERFILES_DE_CAMPO = (Rol.MEDICO, Rol.AUXILIAR)
 
 
 class EstadoAfiliacion(StrEnum):
@@ -50,6 +58,9 @@ class TipoServicio(StrEnum):
 
 # Lo que se atiende en la casa de la familia: va en ruta (6.7) y necesita domicilio (unidad 70).
 MODALIDADES_EN_CASA = (TipoServicio.DOMICILIARIO, TipoServicio.PREVENTIVO)
+# Lo que atiende el auxiliar veterinario: vacunas y desparasitantes (respuesta 50). Una consulta
+# es del medico, que tambien hace lo del auxiliar (unidad 59).
+MODALIDADES_DEL_AUXILIAR = (TipoServicio.PREVENTIVO,)
 
 
 class ModoAtencion(StrEnum):

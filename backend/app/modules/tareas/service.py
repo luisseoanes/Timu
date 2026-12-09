@@ -140,6 +140,7 @@ _NOMBRE_ROL = {
     Rol.ATENCION_CLIENTE: "Atención al Afiliado",
     Rol.ADMINISTRACION: "Administración",
     Rol.MEDICO: "Médico veterinario",
+    Rol.AUXILIAR: "Auxiliar veterinario",
 }
 
 

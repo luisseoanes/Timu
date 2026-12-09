@@ -9,7 +9,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.enums import MODALIDADES_EN_CASA, EstadoServicio, Rol
+from app.core.enums import (
+    MODALIDADES_DEL_AUXILIAR,
+    MODALIDADES_EN_CASA,
+    PERFILES_DE_CAMPO,
+    EstadoServicio,
+    Rol,
+)
 from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.eventos import EventoDominio, declarar_evento
 from app.core.outbox import publicar
@@ -68,13 +74,13 @@ def solicitar(
         raise ReglaNegocio("Indique al menos un responsable para las rutas")
     # Solo en una ciudad que el administrador tiene habilitada (catalogo de ciudades activas).
     ciudad = catalogos.ciudad_valida(db, ciudad)
-    # Quienes salen a campo: el medico y Administracion, como ofrece el panel.
+    # Quienes salen a campo: el medico y el auxiliar veterinario (unidad 59), como ofrece el panel.
     activos = set(
         db.scalars(
             select(Usuario.id).where(
                 Usuario.id.in_(responsables),
                 Usuario.activo.is_(True),
-                Usuario.rol.in_((Rol.MEDICO, Rol.ADMINISTRACION)),
+                Usuario.rol.in_(PERFILES_DE_CAMPO),
             )
         )
     )
@@ -124,16 +130,24 @@ def _duracion(db: Session, servicio: Servicio) -> int:
     return (minutos or 30) * 60
 
 
-def _visita(db: Session, servicio: Servicio) -> Visita:
+def _visita(db: Session, servicio: Servicio, medicos: tuple[int, ...] | None = None) -> Visita:
     """6.7 La atencion empieza dentro de la ventana acordada con la familia: desde
-    la hora agendada hasta RUTA_VENTANA_LLEGADA_MIN despues."""
+    la hora agendada hasta RUTA_VENTANA_LLEGADA_MIN despues. `medicos`, si viene, son los unicos
+    responsables que pueden atenderla (una consulta, unidad 59)."""
     assert servicio.programado_para is not None
     inicio = _segundos(servicio.programado_para)
     return Visita(
         inicio_min=inicio,
         inicio_max=inicio + settings.RUTA_VENTANA_LLEGADA_MIN * 60,
         duracion=_duracion(db, servicio),
+        vehiculos=medicos,
     )
+
+
+def _lo_atiende_un_auxiliar(servicio: Servicio) -> bool:
+    """Unidad 59 (respuesta 50): el auxiliar aplica vacunas y desparasitantes; lo demas, un
+    medico."""
+    return servicio.tipo in MODALIDADES_DEL_AUXILIAR
 
 
 def planificar(db: Session, planificacion_id: UUID) -> PlanificacionRuta:
@@ -147,6 +161,19 @@ def planificar(db: Session, planificacion_id: UUID) -> PlanificacionRuta:
         return planificacion
 
     pendientes = por_rutear(db, planificacion.fecha, planificacion.ciudad)
+    # Unidad 59: una consulta solo va a la ruta de un medico; el auxiliar lleva los preventivos.
+    roles = dict(
+        db.execute(
+            select(Usuario.id, Usuario.rol).where(
+                Usuario.id.in_([UUID(r) for r in planificacion.responsables])
+            )
+        )
+        .tuples()
+        .all()
+    )
+    medicos = tuple(
+        i for i, r in enumerate(planificacion.responsables) if roles.get(UUID(r)) == Rol.MEDICO
+    )
     sin_asignar: list[dict[str, str]] = []
     ubicables: list[tuple[Servicio, Familia]] = []
     for servicio in pendientes:
@@ -154,6 +181,8 @@ def planificar(db: Session, planificacion_id: UUID) -> PlanificacionRuta:
         assert familia is not None
         if familia.latitud is None or familia.longitud is None:
             sin_asignar.append({"servicio_id": str(servicio.id), "motivo": "sin_ubicacion"})
+        elif not medicos and not _lo_atiende_un_auxiliar(servicio):
+            sin_asignar.append({"servicio_id": str(servicio.id), "motivo": "requiere_medico"})
         else:
             ubicables.append((servicio, familia))
 
@@ -162,7 +191,7 @@ def planificar(db: Session, planificacion_id: UUID) -> PlanificacionRuta:
     metros, segundos = distancias.matriz(db, puntos)
     plan = optimizar(
         segundos,
-        [_visita(db, s) for s, _ in ubicables],
+        [_visita(db, s, None if _lo_atiende_un_auxiliar(s) else medicos) for s, _ in ubicables],
         vehiculos=len(planificacion.responsables),
         capacidad=settings.RUTA_MAX_ATENCIONES,
         jornada=(_hora(settings.RUTA_JORNADA_INICIO), _hora(settings.RUTA_JORNADA_FIN)),
@@ -495,6 +524,10 @@ def agregar(db: Session, ruta: Ruta, servicio_id: UUID) -> ParadaRuta:
         or con_zona(servicio.programado_para).astimezone(ZONA_NEGOCIO).date() != ruta.fecha
     ):
         raise ReglaNegocio("El servicio no es de la fecha de la ruta")
+    responsable = db.get(Usuario, ruta.responsable_id)
+    if responsable is not None and responsable.rol == Rol.AUXILIAR:
+        if not _lo_atiende_un_auxiliar(servicio):
+            raise ReglaNegocio("Ese servicio lo atiende un medico: la ruta es de un auxiliar")
     activas = [p for p in ruta.paradas if p.estado != "omitida"]
     if len(activas) >= settings.RUTA_MAX_ATENCIONES:
         raise ReglaNegocio("La ruta ya tiene el maximo de atenciones del tecnico")

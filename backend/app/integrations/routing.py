@@ -36,6 +36,9 @@ class Visita:
     inicio_min: int
     inicio_max: int
     duracion: int
+    # Quienes pueden atenderla (indices de vehiculo); None, cualquiera. Una consulta solo va a
+    # un medico, no al auxiliar (unidad 59).
+    vehiculos: tuple[int, ...] | None = None
 
 
 @dataclass
@@ -83,6 +86,8 @@ def optimizar(
         dim_tiempo.CumulVar(manager.NodeToIndex(nodo)).SetRange(
             visita.inicio_min, visita.inicio_max
         )
+        if visita.vehiculos is not None:
+            routing.SetAllowedVehiclesForIndex(list(visita.vehiculos), manager.NodeToIndex(nodo))
     for v in range(vehiculos):
         dim_tiempo.CumulVar(routing.Start(v)).SetRange(*jornada)
         dim_tiempo.CumulVar(routing.End(v)).SetRange(*jornada)

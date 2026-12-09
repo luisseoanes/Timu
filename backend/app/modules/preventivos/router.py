@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import DbSession, publico, requiere
-from app.core.enums import Rol
+from app.core.enums import PERFILES_DE_CAMPO, Rol
 from app.core.tiempo import hoy
 from app.modules.archivos import service as archivos
 from app.modules.archivos.models import Archivo
@@ -22,17 +22,20 @@ verificacion_router = APIRouter(prefix="/verificacion", tags=["preventivos"])
 
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
 ATENCION = Depends(requiere(Rol.ATENCION_CLIENTE))
-ATENCION_ADMINISTRACION_Y_MEDICO = Depends(
-    requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, Rol.MEDICO)
+ATENCION_ADMINISTRACION_Y_CAMPO = Depends(
+    requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, *PERFILES_DE_CAMPO)
 )
+# El carnet lo emite Atencion y lo consulta quien aplica: el medico y el auxiliar (unidad 59).
+ATENCION_Y_CAMPO = Depends(requiere(Rol.ATENCION_CLIENTE, *PERFILES_DE_CAMPO))
 ATENCION_Y_MEDICO = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.MEDICO))
 Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
 AtencionYMedico = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE, Rol.MEDICO))]
 AtencionYAdministracion = Annotated[
     Usuario, Depends(requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION))
 ]
-Medico = Annotated[Usuario, Depends(requiere(Rol.MEDICO))]
-# Aplicar un preventivo es un acto clinico.
+# Aplicar un preventivo lo hace el medico o el auxiliar veterinario, que lo registra en el carne
+# (respuesta 50; unidad 59).
+Campo = Annotated[Usuario, Depends(requiere(*PERFILES_DE_CAMPO))]
 
 ORDEN = {
     "fecha_programada": EventoPreventivo.fecha_programada,
@@ -131,7 +134,7 @@ class CarnetEmitidoRead(BaseModel):
     sha256: str
 
 
-@router.get("", response_model=Page[EventoRead], dependencies=[ATENCION_ADMINISTRACION_Y_MEDICO])
+@router.get("", response_model=Page[EventoRead], dependencies=[ATENCION_ADMINISTRACION_Y_CAMPO])
 async def listar(
     db: DbSession,
     params: ParamsListado,
@@ -159,7 +162,7 @@ async def listar(
 
 
 @router.get(
-    "/bandeja", response_model=Page[FamiliaBandeja], dependencies=[ATENCION_ADMINISTRACION_Y_MEDICO]
+    "/bandeja", response_model=Page[FamiliaBandeja], dependencies=[ATENCION_ADMINISTRACION_Y_CAMPO]
 )
 async def bandeja(
     db: DbSession,
@@ -200,7 +203,7 @@ async def bandeja(
 @router.get(
     "/bandeja/recuentos",
     response_model=RecuentosBandeja,
-    dependencies=[ATENCION_ADMINISTRACION_Y_MEDICO],
+    dependencies=[ATENCION_ADMINISTRACION_Y_CAMPO],
 )
 async def recuentos_bandeja(
     db: DbSession, ciudad: str | None = None, q: str | None = None
@@ -241,7 +244,7 @@ async def autorizar(
 
 @router.post("/{evento_id}/aplicacion", response_model=EventoRead)
 async def aplicar(
-    db: DbSession, usuario: Medico, evento_id: UUID, data: AplicacionIn
+    db: DbSession, usuario: Campo, evento_id: UUID, data: AplicacionIn
 ) -> EventoPreventivo:
     """6.8 Registra la aplicacion y programa la siguiente dosis o refuerzo."""
     evento = await db.run_sync(service.obtener, evento_id)
@@ -277,7 +280,7 @@ async def cancelar(db: DbSession, evento_id: UUID, data: CancelacionIn) -> Event
     return await db.run_sync(service.cancelar, evento, data.motivo)
 
 
-@router.get("/mascotas/{mascota_id}/carnet", dependencies=[ATENCION_Y_MEDICO])
+@router.get("/mascotas/{mascota_id}/carnet", dependencies=[ATENCION_Y_CAMPO])
 async def carnet(db: DbSession, mascota_id: UUID) -> dict[str, Any]:
     """6.15 Lo aplicado, lo vencido y lo proximo."""
     return await db.run_sync(service.carnet, mascota_id)

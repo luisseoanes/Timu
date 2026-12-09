@@ -62,7 +62,7 @@ describe('AppLayout en escritorio', () => {
     expect(textos(within(mas).getAllByRole('menuitem'))).toEqual(['Aliadas'])
   })
 
-  it('un médico ve solo lo suyo: ni familias, ni cartera, ni comercial, ni administración', obligacion('12-07', 'el médico, sin el auxiliar veterinario'), async () => {
+  it('un médico ve solo lo suyo: ni familias, ni cartera, ni comercial, ni administración', obligacion('12-07'), async () => {
     comoMedico()
     abrir()
     const nav = await screen.findByRole('navigation', { name: 'Módulos' })
@@ -70,7 +70,16 @@ describe('AppLayout en escritorio', () => {
     expect(screen.queryByRole('button', { name: 'Más' })).not.toBeInTheDocument()
   })
 
-  it('el administrador solo configura: Inicio y Administración, sin buscador de familias', async () => {
+  it('el auxiliar veterinario ve su ruta, sus servicios y los preventivos: ni la clínica ni las tareas', obligacion('12-07'), async () => {
+    // Unidad 59 (respuesta 50): aplica vacunas y desparasitantes, no hace consultas.
+    server.use(sesionDe('auxiliar'))
+    abrir()
+    const nav = await screen.findByRole('navigation', { name: 'Módulos' })
+    expect(textos(within(nav).getAllByRole('link'))).toEqual(['Inicio', 'Servicios', 'Rutas', 'Preventivos'])
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('el administrador solo configura: Inicio y Configuración, sin buscador de familias', async () => {
     server.use(sesionDe('admin'))
     abrir()
     const nav = await screen.findByRole('navigation', { name: 'Módulos' })

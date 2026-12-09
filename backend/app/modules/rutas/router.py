@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import DbSession, requiere
-from app.core.enums import EstadoParada, EstadoRuta, Rol
+from app.core.enums import PERFILES_DE_CAMPO, EstadoParada, EstadoRuta, Rol
 from app.core.errores import NoEncontrado
 from app.modules.archivos import service as archivos
 from app.modules.auth.models import Usuario
@@ -22,13 +22,15 @@ router = APIRouter(prefix="/rutas", tags=["rutas"])
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
 ADMINISTRACION = Depends(requiere(Rol.ADMINISTRACION))
 Administracion = Annotated[Usuario, ADMINISTRACION]
-AdministracionYMedico = Annotated[Usuario, Depends(requiere(Rol.ADMINISTRACION, Rol.MEDICO))]
+# Administracion planea y ve todas las rutas; las recorre quien sale a campo, el medico o el
+# auxiliar veterinario (unidad 59), y para el solo existe la suya.
+Lectura = Annotated[Usuario, Depends(requiere(Rol.ADMINISTRACION, *PERFILES_DE_CAMPO))]
+Campo = Annotated[Usuario, Depends(requiere(*PERFILES_DE_CAMPO))]
 
 
 def _propia(usuario: Usuario, ruta: Ruta) -> Ruta:
-    """Seccion 12 El medico solo ve y recorre su ruta: para el, una ajena no existe.
-    Administracion puede marcar las paradas de cualquiera (lo hace por el medico)."""
-    if usuario.rol == Rol.MEDICO and ruta.responsable_id != usuario.id:
+    """Seccion 12 Quien sale a campo solo ve y recorre su ruta: para el, una ajena no existe."""
+    if usuario.rol in PERFILES_DE_CAMPO and ruta.responsable_id != usuario.id:
         raise NoEncontrado("Ruta no encontrada")
     return ruta
 
@@ -173,7 +175,7 @@ async def por_rutear(db: DbSession, fecha: date, ciudad: str | None = None) -> l
 @router.get("", response_model=list[RutaRead])
 async def listar(
     db: DbSession,
-    usuario: AdministracionYMedico,
+    usuario: Lectura,
     fecha: date,
     ciudad: str | None = None,
     responsable_id: UUID | None = None,
@@ -182,7 +184,7 @@ async def listar(
     stmt = select(Ruta).where(Ruta.fecha == fecha)
     if ciudad:
         stmt = stmt.where(Ruta.ciudad == ciudad)
-    if usuario.rol == Rol.MEDICO:
+    if usuario.rol in PERFILES_DE_CAMPO:
         responsable_id = usuario.id
     if responsable_id:
         stmt = stmt.where(Ruta.responsable_id == responsable_id)
@@ -193,7 +195,7 @@ async def listar(
 
 
 @router.get("/{ruta_id}", response_model=RutaRead)
-async def obtener(db: DbSession, usuario: AdministracionYMedico, ruta_id: UUID) -> dict[str, Any]:
+async def obtener(db: DbSession, usuario: Lectura, ruta_id: UUID) -> dict[str, Any]:
     return await db.run_sync(
         lambda s: service.presentar(s, _propia(usuario, service.obtener(s, ruta_id)))
     )
@@ -210,16 +212,14 @@ async def cancelar(db: DbSession, _: Administracion, ruta_id: UUID) -> dict[str,
 
 
 @router.post("/{ruta_id}/inicio", response_model=RutaRead)
-async def iniciar(db: DbSession, usuario: AdministracionYMedico, ruta_id: UUID) -> dict[str, Any]:
+async def iniciar(db: DbSession, usuario: Campo, ruta_id: UUID) -> dict[str, Any]:
     return await db.run_sync(
         lambda s: service.presentar(s, service.iniciar(s, service.obtener(s, ruta_id), usuario.id))
     )
 
 
 @router.post("/paradas/{parada_id}/en-camino", response_model=RutaRead)
-async def en_camino(
-    db: DbSession, usuario: AdministracionYMedico, parada_id: UUID
-) -> dict[str, Any]:
+async def en_camino(db: DbSession, usuario: Campo, parada_id: UUID) -> dict[str, Any]:
     """El servicio pasa a en ruta y la familia recibe el aviso de que el tecnico va."""
     return await db.run_sync(
         lambda s: service.presentar(
@@ -229,7 +229,7 @@ async def en_camino(
 
 
 @router.post("/paradas/{parada_id}/llegada", response_model=RutaRead)
-async def llegada(db: DbSession, usuario: AdministracionYMedico, parada_id: UUID) -> dict[str, Any]:
+async def llegada(db: DbSession, usuario: Campo, parada_id: UUID) -> dict[str, Any]:
     return await db.run_sync(
         lambda s: service.presentar(
             s, service.llegada(s, _parada(s, usuario, parada_id), usuario.id).ruta
@@ -240,7 +240,7 @@ async def llegada(db: DbSession, usuario: AdministracionYMedico, parada_id: UUID
 @router.post("/paradas/{parada_id}/salida", response_model=RutaRead)
 async def salida(
     db: DbSession,
-    usuario: AdministracionYMedico,
+    usuario: Campo,
     parada_id: UUID,
     nota: Annotated[str | None, Form(max_length=2000)] = None,
     evidencia: Annotated[UploadFile | None, File(description="Foto o PDF de la visita")] = None,
@@ -266,9 +266,7 @@ async def salida(
 
 
 @router.post("/paradas/{parada_id}/omision", response_model=RutaRead)
-async def omitir(
-    db: DbSession, usuario: AdministracionYMedico, parada_id: UUID, data: OmisionIn
-) -> dict[str, Any]:
+async def omitir(db: DbSession, usuario: Campo, parada_id: UUID, data: OmisionIn) -> dict[str, Any]:
     """Saca la parada; el resto se renumera y se reestima sin rehacer la ruta."""
     return await db.run_sync(
         lambda s: service.presentar(

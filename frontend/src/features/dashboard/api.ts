@@ -211,9 +211,12 @@ export interface Borrador {
 }
 
 /** Lo pendiente del médico: sus consultas sin firmar y sus tareas vencidas y abiertas. */
-export function useMisPendientes() {
+/** Las consultas sin firmar y las tareas de quien atiende. El auxiliar veterinario no tiene ni lo
+ * uno ni lo otro (unidad 59): no lo pide. */
+export function useMisPendientes(activo = true) {
   return useQuery({
     queryKey: ['dashboard', 'mis-pendientes'],
+    enabled: activo,
     queryFn: async () => {
       const [borradores, vencidas, abiertas] = await Promise.all([
         api.get<Borrador[]>('/clinica/borradores').then((r) => r.data),

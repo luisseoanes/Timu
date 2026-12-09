@@ -83,14 +83,14 @@ function Todas({ consultas, cargando, error, children }: { consultas: UseQueryRe
 
 
 /** Un Inicio por perfil (Sección 12, docs/perfiles-y-permisos.md): Gerencia, el tablero de la
- * Sección 8; el administrador, lo que falta configurar; el médico, su jornada; y Comercial,
- * Atención al cliente y Administración, la línea de hoy con solo su trabajo. */
+ * Sección 8; el administrador, lo que falta configurar; el médico y el auxiliar, su jornada; y
+ * Comercial, Atención al Afiliado y Administración, la línea de hoy con solo su trabajo. */
 export function DashboardPage() {
   const { usuario } = useAuth()
   // Sin saber aún quién es, no se pide nada: las cifras dependen del perfil.
   if (!usuario) return null
   if (usuario.rol === 'admin') return <InicioAdmin />
-  if (usuario.rol === 'medico') return <InicioMedico />
+  if (usuario.rol === 'medico' || usuario.rol === 'auxiliar') return <InicioMedico medico={usuario.rol === 'medico'} />
   if (puede(usuario, 'verIndicadores')) return <InicioEquipo rol={usuario.rol} />
   return <InicioPerfil rol={usuario.rol} />
 }
@@ -427,7 +427,9 @@ function ServiciosPorTipo({ valores }: { valores: ValoresIndicadores }) {
 
 // --- Médico: su jornada ------------------------------------------------------------------------
 
-function InicioMedico() {
+/** La jornada de quien sale a campo. El auxiliar veterinario no firma consultas ni tiene tareas
+ * (unidad 59): su jornada es su ruta. */
+function InicioMedico({ medico }: { medico: boolean }) {
   return (
     <div className="inicio">
       <Saludo resumen="tu jornada" />
@@ -436,25 +438,25 @@ function InicioMedico() {
           <h2 id="inicio-dia-titulo" className="inicio-panel-titulo">
             Tu jornada
           </h2>
-          <LineaMedico />
+          <LineaMedico medico={medico} />
         </section>
-        <MisTareas />
+        {medico && <MisTareas />}
       </div>
     </div>
   )
 }
 
-function LineaMedico() {
+function LineaMedico({ medico }: { medico: boolean }) {
   const { usuario } = useAuth()
   const hoy = hoyISO()
-  const pendientes = useMisPendientes()
+  const pendientes = useMisPendientes(medico)
   const rutas = useRutas(hoy, { responsable: usuario?.id })
   const nombreTipo = useNombreTipoServicio()
 
   return (
-    <Todas consultas={[pendientes, rutas]} cargando="Revisando tu jornada…" error="No fue posible revisar tu jornada.">
+    <Todas consultas={medico ? [pendientes, rutas] : [rutas]} cargando="Revisando tu jornada…" error="No fue posible revisar tu jornada.">
       {() => {
-        const { borradores, vencidas } = pendientes.data!
+        const { borradores, vencidas } = pendientes.data ?? { borradores: [], vencidas: { total: 0, primero: undefined } }
         const antes: Estacion[] = []
         if (borradores.length > 0) {
           const antigua = borradores.map((b) => b.fecha).sort()[0]

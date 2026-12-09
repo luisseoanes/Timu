@@ -16,6 +16,7 @@ export const USUARIOS = {
   comercial: { email: 'comercial@timu.co', clave: 'demo12345' },
   administracion: { email: 'administracion@timu.co', clave: 'demo12345' },
   medico: { email: 'medico@timu.co', clave: 'demo12345' },
+  auxiliar: { email: 'auxiliar@timu.co', clave: 'demo12345' },
   familia: { email: 'ana@example.com', clave: 'demo12345' },
   aliada: { email: 'aliada@timu.co', clave: 'demo12345' },
 } as const

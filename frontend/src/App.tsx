@@ -131,7 +131,7 @@ export default function App() {
                   <Route path="clinica/mascotas/:mascotaId" element={<HistoriaMascotaPage />} />
                   <Route path="clinica/historias/:id" element={<EntradaPage />} />
                 </Route>
-                <Route element={<ProtectedRoute roles={[...PERMISOS.campo]} />}>
+                <Route element={<ProtectedRoute roles={[...PERMISOS.verRutas]} />}>
                   <Route path="rutas" element={<RutasPage />} />
                 </Route>
                 <Route element={<ProtectedRoute roles={[...PERMISOS.mercadeo]} />}>

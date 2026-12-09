@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 
 from app.core.config import settings
 from app.core.enums import EstadoServicio, Rol
+from app.core.errores import ReglaNegocio
 from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.integrations import mapas
 from app.integrations.routing import Visita, insertar_mas_barato, optimizar
@@ -428,6 +429,65 @@ async def test_agregar_inserta_donde_menos_cuesta(db, agenda, tecnico):
     orden = [p.servicio_id for p in sorted(ruta.paradas, key=lambda p: p.orden)]
     assert orden == [s1.id, nuevo.id, s3.id]
     assert parada.llegada_estimada is not None and nuevo.ruta_id == ruta.id
+
+
+async def _vacunacion(db, casa, hora: int, telefono: str) -> Servicio:
+    """Un preventivo agendado ese dia, en casa: se inserta ya agendado (la prueba no reserva
+    una franja preventiva)."""
+    familia, _ = await fabricas.afiliada(db, hoy(), telefono=telefono)
+    familia.latitud, familia.longitud = casa
+    inicio = datetime.combine(DIA, time(hora), ZONA_NEGOCIO)
+    servicio = Servicio(
+        familia_id=familia.id,
+        mascota_id=familia.mascotas[0].id,
+        tipo_codigo="vacunacion",
+        tipo="preventivo",
+        estado="agendado",
+        ciudad="Cali",
+        programado_para=inicio,
+        termina_en=inicio + timedelta(minutes=20),
+    )
+    db.add(servicio)
+    await db.flush()
+    return servicio
+
+
+@pytest.mark.obligacion("12-07")
+async def test_el_auxiliar_sale_con_los_preventivos_y_la_consulta_espera_a_un_medico(
+    db, dia_con_servicios, tecnico
+):
+    """Unidad 59 (respuesta 50): el auxiliar aplica vacunas y desparasitantes y no hace
+    consultas. Al planear, una consulta solo va a la ruta de un medico; si nadie sale como
+    medico, queda sin asignar con su motivo, en vez de caerle al auxiliar."""
+    auxiliar = await crear_usuario(db, "auxiliar@timu.co", Rol.AUXILIAR)
+    vacuna = await _vacunacion(db, CASAS[3], 10, "+573001000005")
+    solo = await _planificar(db, [auxiliar.id])
+    assert solo.resultado["asignados"] == 1
+    sin = {s["servicio_id"]: s["motivo"] for s in solo.resultado["sin_asignar"]}
+    assert {sin[str(s.id)] for s in dia_con_servicios[:3]} == {"requiere_medico"}
+    (ruta,) = list(await db.scalars(select(Ruta)))
+    assert [p.servicio_id for p in ruta.paradas] == [vacuna.id]
+    assert vacuna.profesional_id == auxiliar.id
+
+    await db.run_sync(service.cancelar, ruta)
+    juntos = await _planificar(db, [auxiliar.id, tecnico.id])
+    assert juntos.resultado["asignados"] == 4
+    for servicio in dia_con_servicios[:3]:
+        assert servicio.profesional_id == tecnico.id
+
+
+@pytest.mark.obligacion("12-07")
+async def test_una_consulta_no_se_agrega_a_la_ruta_de_un_auxiliar(db, agenda):
+    auxiliar = await crear_usuario(db, "auxiliar@timu.co", Rol.AUXILIAR)
+    await _vacunacion(db, CASAS[0], 9, "+573001000001")
+    await _planificar(db, [auxiliar.id])
+    ruta = await db.scalar(select(Ruta))
+    consulta = await _servicio(db, CASAS[1], 11, "+573001000002")
+    with pytest.raises(ReglaNegocio, match="medico"):
+        await db.run_sync(service.agregar, ruta, consulta.id)
+    otra = await _vacunacion(db, CASAS[2], 13, "+573001000003")
+    await db.run_sync(service.agregar, ruta, otra.id)
+    assert otra.profesional_id == auxiliar.id
 
 
 async def test_agregar_respeta_la_capacidad(db, dia_con_servicios, tecnico, monkeypatch):

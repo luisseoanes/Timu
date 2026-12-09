@@ -291,6 +291,61 @@ async def test_un_paso_se_corrige_en_atencion_y_queda_fijo_al_completar(
     assert "durante la atencion" in despues.json()["detail"]
 
 
+@pytest.mark.obligacion("12-07")
+async def test_el_auxiliar_atiende_su_vacunacion_y_no_una_consulta(
+    client: AsyncClient, db, headers, afiliada
+):
+    """Unidad 59 (respuesta 50): el auxiliar sale a la ruta y completa la aplicacion de lo que
+    tiene asignado; una consulta es del medico, aunque por error quedara a su nombre, y
+    autorizar un servicio (la validacion profesional) tampoco es suyo."""
+    vacuna = (await _agendar(client, headers, afiliada, tipo="vacunacion")).json()
+    url = f"/api/v1/servicios/{vacuna['id']}"
+    await client.post(f"{url}/autorizar", headers=headers)
+    consulta = (await _agendar(client, headers, afiliada)).json()
+    # La agenda de la prueba tiene un cupo por modalidad: el ajeno se inserta ya agendado.
+    inicio = datetime.combine(DIA, time(11), ZONA_NEGOCIO)
+    ajeno = Servicio(
+        familia_id=afiliada.id,
+        mascota_id=afiliada.mascota_id,
+        tipo_codigo="vacunacion",
+        tipo="preventivo",
+        estado="agendado",
+        ciudad="Cali",
+        programado_para=inicio,
+        termina_en=inicio + timedelta(minutes=20),
+    )
+    db.add(ajeno)
+    await db.commit()
+    ajeno_id = str(ajeno.id)
+    auxiliar = await crear_usuario(db, "auxiliar@timu.co", Rol.AUXILIAR)
+    await del_medico(db, vacuna["id"], auxiliar)
+    await del_medico(db, consulta["id"], auxiliar)
+    campo = await login(client, "auxiliar@timu.co")
+
+    suyos = (await client.get("/api/v1/servicios", headers=campo)).json()["items"]
+    assert {s["id"] for s in suyos} == {vacuna["id"], consulta["id"]}
+    assert (await client.get(f"/api/v1/servicios/{ajeno_id}", headers=campo)).status_code == 404
+
+    await client.post(f"{url}/estado", json={"estado": "en_atencion"}, headers=campo)
+    aplicado = await client.put(
+        f"{url}/pasos/aplicacion",
+        json={"datos": {"producto": "Nobivac", "lote": "A12"}},
+        headers=campo,
+    )
+    assert aplicado.status_code == 200, aplicado.text
+    completado = await client.post(f"{url}/estado", json={"estado": "completado"}, headers=campo)
+    assert completado.json()["estado"] == "completado"
+
+    otra = f"/api/v1/servicios/{consulta['id']}"
+    atender = await client.post(f"{otra}/estado", json={"estado": "en_atencion"}, headers=campo)
+    assert atender.status_code == 403
+    valorar = await client.put(
+        f"{otra}/pasos/valoracion", json={"datos": {"hallazgos": "x"}}, headers=campo
+    )
+    assert valorar.status_code == 403
+    assert (await client.post(f"{otra}/autorizar", headers=campo)).status_code == 403
+
+
 async def test_transicion_invalida(client: AsyncClient, headers, afiliada):
     servicio = (await _agendar(client, headers, afiliada)).json()
     resp = await client.post(
