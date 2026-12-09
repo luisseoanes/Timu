@@ -16,7 +16,7 @@ from app.schemas.common import Page, ParamsListado, paginar
 
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md): los cuatro perfiles operativos,
 # cada uno con las tareas de su area (TAREAS_POR_ROL en el servicio).
-_OPERATIVOS = (Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.OPERACIONES, Rol.MEDICO)
+_OPERATIVOS = (Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, Rol.MEDICO)
 Operativo = Annotated[Usuario, Depends(requiere(*_OPERATIVOS))]
 router = APIRouter(
     prefix="/tareas", tags=["tareas"], dependencies=[Depends(requiere(*_OPERATIVOS))]

@@ -38,7 +38,7 @@ async def test_administracion_cambia_el_modo_de_un_municipio(client: AsyncClient
 
 
 async def test_solo_administracion_cambia_el_modo(client: AsyncClient, equipo):
-    cabeceras = await login(client, equipo[Rol.OPERACIONES].email)
+    cabeceras = await login(client, equipo[Rol.ADMINISTRACION].email)
     resp = await client.patch(
         f"{API}/ciudades/05308/modo", json={"modo_atencion": "a_domicilio"}, headers=cabeceras
     )
@@ -115,8 +115,8 @@ async def test_administracion_dice_que_municipios_van_a_la_clinica(
     )
     assert resp.status_code == 200, resp.text
     assert resp.json()["a_la_clinica"] is True
-    operaciones = await login(client, equipo[Rol.OPERACIONES].email)
+    administracion = await login(client, equipo[Rol.ADMINISTRACION].email)
     resp = await client.patch(
-        f"{API}/ciudades/11001/clinica", json={"a_la_clinica": False}, headers=operaciones
+        f"{API}/ciudades/11001/clinica", json={"a_la_clinica": False}, headers=administracion
     )
     assert resp.status_code == 403

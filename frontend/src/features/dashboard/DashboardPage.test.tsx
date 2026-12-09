@@ -215,7 +215,7 @@ describe('Inicio de Gerencia', () => {
   })
 })
 
-// Comercial, Atención al cliente y Operaciones: la línea de hoy con solo su trabajo.
+// Comercial, Atención al cliente y Administración: la línea de hoy con solo su trabajo.
 describe('La línea del día', () => {
   beforeEach(() => server.use(sesionDe('atencion_cliente')))
 
@@ -257,12 +257,12 @@ describe('La línea del día', () => {
     expect(within(linea).getByRole('link', { name: 'Autorizar' })).toHaveClass('btn-primario')
   })
 
-  it('sin nada vencido ni agendado, la línea dice qué aparecerá: la agenda solo a Operaciones', async () => {
+  it('sin nada vencido ni agendado, la línea dice qué aparecerá: la agenda solo a Administración', async () => {
     renderizar(<DashboardPage />)
     let linea = await screen.findByRole('list', { name: 'El día de la operación' })
     expect(await within(linea).findByText(/No hay nada más por ahora/)).toBeInTheDocument()
     cleanup()
-    server.use(sesionDe('operaciones'))
+    server.use(sesionDe('administracion'))
     renderizar(<DashboardPage />)
     linea = await screen.findByRole('list', { name: 'El día de la operación' })
     expect(await within(linea).findByText(/No hay servicios agendados desde hoy/)).toBeInTheDocument()
@@ -274,7 +274,7 @@ describe('La línea del día', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-13T13:00:00Z')) // 8:00 a. m. en Colombia
     server.use(
-      sesionDe('operaciones'),
+      sesionDe('administracion'),
       http.get(`${API}/auth/equipo`, () => HttpResponse.json([{ id: 'm1', nombre: 'Sara Díaz', rol: 'medico' }])),
       http.get(`${API}/servicios`, () =>
         HttpResponse.json({
@@ -318,11 +318,11 @@ describe('La línea del día', () => {
     expect(await screen.findByText(/No fue posible revisar el día/)).toBeInTheDocument()
   })
 
-  it('Operaciones no ve la mora ni lo que se autoriza con la familia: solo servicios y sus tareas', obligacion('12-06'), async () => {
+  it('Administración no ve la mora ni lo que se autoriza con la familia: solo servicios y sus tareas', obligacion('12-06'), async () => {
     const pedidas: string[] = []
     const series: string[][] = []
     server.use(
-      sesionDe('operaciones'),
+      sesionDe('administracion'),
       http.get(`${API}/dashboard/evolucion`, ({ request }) => {
         series.push(new URL(request.url).searchParams.getAll('codigos'))
         return HttpResponse.json(EVOLUCION)
@@ -500,7 +500,7 @@ describe('Inicio del médico', () => {
   })
 
   it('la parada cuya franja ya pasó va antes de Hoy, sin atender, con su ruta en verde', async () => {
-    // R4-CIE-02: Operaciones la veía «sin atender» y la médica, como lo siguiente.
+    // R4-CIE-02: Administración la veía «sin atender» y la médica, como lo siguiente.
     server.use(
       http.get(`${API}/rutas`, () =>
         HttpResponse.json([

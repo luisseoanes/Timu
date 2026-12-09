@@ -71,9 +71,9 @@ describe('el saludo y el orden', () => {
     expect(ordenCifras('gerencia')).toEqual(['vigentes', 'afiliaciones', 'recaudo', 'mora', 'rutas', 'satisfaccion'])
     expect(ordenCifras('comercial')).toEqual(['vigentes', 'afiliaciones'])
     expect(ordenCifras('atencion_cliente')).toEqual(['recaudo', 'mora', 'satisfaccion'])
-    expect(ordenCifras('operaciones')).toEqual(['rutas', 'satisfaccion', 'servicios'])
+    expect(ordenCifras('administracion')).toEqual(['rutas', 'satisfaccion', 'servicios'])
     // Lo que se pide a la API es lo que dibujan, con lo que acompaña en su serie.
-    expect(codigosDe(ordenCifras('operaciones'))).toEqual(['cumplimiento_rutas', 'satisfaccion', 'servicios_por_tipo'])
+    expect(codigosDe(ordenCifras('administracion'))).toEqual(['cumplimiento_rutas', 'satisfaccion', 'servicios_por_tipo'])
     expect(codigosDe(['afiliaciones', 'recaudo'])).toEqual(['afiliaciones', 'retiros', 'recaudo', 'facturado'])
   })
 })

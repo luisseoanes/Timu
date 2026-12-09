@@ -84,7 +84,7 @@ function Todas({ consultas, cargando, error, children }: { consultas: UseQueryRe
 
 /** Un Inicio por perfil (Sección 12, docs/perfiles-y-permisos.md): Gerencia, el tablero de la
  * Sección 8; el administrador, lo que falta configurar; el médico, su jornada; y Comercial,
- * Atención al cliente y Operaciones, la línea de hoy con solo su trabajo. */
+ * Atención al cliente y Administración, la línea de hoy con solo su trabajo. */
 export function DashboardPage() {
   const { usuario } = useAuth()
   // Sin saber aún quién es, no se pide nada: las cifras dependen del perfil.
@@ -215,16 +215,16 @@ type Vencido = 'mora' | 'preventivos' | 'tareas'
 /** Lo vencido que pide cada perfil: solo lo que es suyo y puede leer. */
 function gruposDe(rol: Rol | undefined): GruposVencidos {
   const atencion = rol === 'atencion_cliente'
-  return { mora: atencion, preventivos: atencion, tareas: rol === 'comercial' || atencion || rol === 'operaciones' }
+  return { mora: atencion, preventivos: atencion, tareas: rol === 'comercial' || atencion || rol === 'administracion' }
 }
 
 const TITULO_PERFIL: Partial<Record<Rol, string>> = {
   comercial: 'Lo comercial de hoy',
   atencion_cliente: 'Hoy con las familias',
-  operaciones: 'Hoy en la operación',
+  administracion: 'Hoy en la operación',
 }
 
-// --- Comercial, Atención al cliente y Operaciones: la línea de hoy de cada uno -------------------
+// --- Comercial, Atención al cliente y Administración: la línea de hoy de cada uno -------------------
 
 function InicioPerfil({ rol }: { rol: Rol | undefined }) {
   const [abierta, setAbierta] = useState<CodigoCifra | null>(null)
@@ -255,14 +255,14 @@ function InicioPerfil({ rol }: { rol: Rol | undefined }) {
 
 /** Cada perfil ve primero lo vencido de su área. */
 function ordenVencidos(rol: Rol | undefined): Vencido[] {
-  return rol === 'operaciones' ? ['preventivos', 'tareas', 'mora'] : ['mora', 'tareas', 'preventivos']
+  return rol === 'administracion' ? ['preventivos', 'tareas', 'mora'] : ['mora', 'tareas', 'preventivos']
 }
 
 function LineaEquipo({ rol }: { rol: Rol | undefined }) {
   const hoy = hoyISO()
   const vencidos = useVencidos(gruposDe(rol))
-  // La agenda es de Operaciones (docs/perfiles-y-permisos.md): Atención no la ve en su Inicio.
-  const conServicios = rol === 'operaciones'
+  // La agenda es de Administración (docs/perfiles-y-permisos.md): Atención no la ve en su Inicio.
+  const conServicios = rol === 'administracion'
   const servicios = useProximosServicios(hoy, conServicios)
   const comercial = useComercialHoy(rol === 'comercial')
   const nombreTipo = useNombreTipoServicio()
@@ -477,7 +477,7 @@ function LineaMedico() {
           .flatMap((r) => r.paradas)
           .sort((a, b) => a.orden - b.orden)
         const faltan = paradas.filter((p) => p.estado !== 'completada' && p.estado !== 'omitida')
-        // Una parada cuya franja ya pasó va antes de Hoy, como Operaciones la ve: sin atender.
+        // Una parada cuya franja ya pasó va antes de Hoy, como Administración la ve: sin atender.
         const atrasadas = faltan.filter((p) => atrasada(p))
         const siguientes = faltan.filter((p) => !atrasada(p))
         const estacion = (p: (typeof faltan)[number]) => ({

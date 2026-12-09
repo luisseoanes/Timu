@@ -24,7 +24,7 @@ import { sesion, type Perfil } from './sesiones'
  * (`familias/:id#Cartera@375:desborde`). Cada pantalla rediseñada la activa al cerrarse. Una ruta
  * con `fichas` se mide además con cada ficha que abre desde la URL (`admin?plan@375:desborde`):
  * en el celular es lo que se ve al tocar una fila, y no es una ruta propia (R4-CIE-01). Una ruta
- * con `secciones` (un índice, como Administración desde DEU-76) se mide con cada sección abierta
+ * con `secciones` (un índice, como Configuración desde DEU-76) se mide con cada sección abierta
  * desde su dirección (`admin?pestana=ia@375:desborde`).
  *
  * Una medida solo vale si la pantalla cargó sus datos. Con un 429 (el límite de la API es por
@@ -134,7 +134,7 @@ const RUTAS: Ruta[] = [
   { app: 'index:panel', perfil: 'admin', url: '/panel' },
   { app: 'index:panel', perfil: 'gerencia', url: '/panel' },
   { app: 'index:panel', perfil: 'comercial', url: '/panel' },
-  { app: 'index:panel', perfil: 'operaciones', url: '/panel' },
+  { app: 'index:panel', perfil: 'administracion', url: '/panel' },
   { app: 'familias', perfil: 'atencion', url: '/panel/familias' },
   {
     app: 'familias/:id',
@@ -181,8 +181,8 @@ const RUTAS: Ruta[] = [
       return { ruta: `${url}${url.includes('?') ? '&' : '?'}ruta=${ruta!.id}` }
     },
   },
-  // El planificador de rutas: lo que ve Operaciones (el médico ve su ruta, arriba).
-  { app: 'rutas', perfil: 'operaciones', url: '/panel/rutas' },
+  // El planificador de rutas: lo que ve Administración (el médico ve su ruta, arriba).
+  { app: 'rutas', perfil: 'administracion', url: '/panel/rutas' },
   {
     app: 'campanas',
     perfil: 'comercial',
@@ -190,11 +190,11 @@ const RUTAS: Ruta[] = [
     pestanas: true,
     fichas: async (page) => ({ campana: `/panel/campanas?campana=${(await deDatosDemo(page, '/campanas', 'Renovaciones del mes')).id}` }),
   },
-  // Atención emite las remisiones; Operaciones lleva la red y su liquidación.
+  // Atención emite las remisiones; Administración lleva la red y su liquidación.
   { app: 'aliadas', perfil: 'atencion', url: '/panel/aliadas' },
   {
     app: 'aliadas',
-    perfil: 'operaciones',
+    perfil: 'administracion',
     url: '/panel/aliadas',
     pestanas: true,
     fichas: async (page) => {
@@ -365,7 +365,7 @@ async function cargarConDatos(page: Page, fallos: FalloApi[], cargar: (reintento
   ).toEqual([])
 }
 
-for (const perfil of [null, 'atencion', 'admin', 'gerencia', 'comercial', 'operaciones', 'medico', 'familia', 'aliada'] as const) {
+for (const perfil of [null, 'atencion', 'admin', 'gerencia', 'comercial', 'administracion', 'medico', 'familia', 'aliada'] as const) {
   test.describe(perfil ? `responsive y accesibilidad · ${perfil}` : 'responsive y accesibilidad · público', () => {
     test.use({ storageState: perfil ? sesion(perfil) : { cookies: [], origins: [] } })
 
@@ -386,7 +386,7 @@ for (const perfil of [null, 'atencion', 'admin', 'gerencia', 'comercial', 'opera
         for (const pestana of pestanas.length > 0 ? pestanas : [null]) {
           if (pestana) {
             // Cada pestaña se mide a cuatro anchos con axe (unos 5 s): como las fichas, suma su
-            // tiempo. Con el límite fijo, Administración (nueve pestañas) iba a 28 s de 30 en el CI.
+            // tiempo. Con el límite fijo, Configuración (nueve pestañas) iba a 28 s de 30 en el CI.
             test.info().setTimeout(test.info().timeout + 8_000)
             await page.setViewportSize({ width: ANCHOS[ANCHOS.length - 1], height: ALTO })
             await cargarConDatos(page, fallosApi, async (reintento) => {

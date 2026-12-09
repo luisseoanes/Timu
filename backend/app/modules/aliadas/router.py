@@ -26,11 +26,11 @@ router = APIRouter(prefix="/aliadas", tags=["aliadas"])
 
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
 ATENCION = Depends(requiere(Rol.ATENCION_CLIENTE))
-ATENCION_Y_OPERACIONES = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.OPERACIONES))
+ATENCION_Y_ADMINISTRACION = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION))
 Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
-GERENCIA_Y_OPERACIONES = Depends(requiere(Rol.GERENCIA, Rol.OPERACIONES))
-OPERACIONES = Depends(requiere(Rol.OPERACIONES))
-Operaciones = Annotated[Usuario, OPERACIONES]
+GERENCIA_Y_ADMINISTRACION = Depends(requiere(Rol.GERENCIA, Rol.ADMINISTRACION))
+ADMINISTRACION = Depends(requiere(Rol.ADMINISTRACION))
+Administracion = Annotated[Usuario, ADMINISTRACION]
 Aliada = Annotated[Usuario, Depends(requiere(Rol.ALIADA))]
 
 
@@ -267,7 +267,7 @@ async def _leida(db: DbSession, clinica: ClinicaAliada) -> ClinicaRead:
     )
 
 
-@router.get("", response_model=list[ClinicaRead], dependencies=[ATENCION_Y_OPERACIONES])
+@router.get("", response_model=list[ClinicaRead], dependencies=[ATENCION_Y_ADMINISTRACION])
 async def listar(
     db: DbSession, ciudad: str | None = None, incluir_inactivas: bool = False
 ) -> list[ClinicaRead]:
@@ -302,7 +302,10 @@ async def publicas(db: DbSession) -> list[AliadaPublica]:
 
 
 @router.post(
-    "", response_model=ClinicaRead, status_code=status.HTTP_201_CREATED, dependencies=[OPERACIONES]
+    "",
+    response_model=ClinicaRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[ADMINISTRACION],
 )
 async def crear(db: DbSession, data: ClinicaIn) -> ClinicaRead:
     datos = data.model_dump()
@@ -313,7 +316,7 @@ async def crear(db: DbSession, data: ClinicaIn) -> ClinicaRead:
     return await _leida(db, clinica)
 
 
-@router.patch("/{clinica_id}", response_model=ClinicaRead, dependencies=[OPERACIONES])
+@router.patch("/{clinica_id}", response_model=ClinicaRead, dependencies=[ADMINISTRACION])
 async def actualizar(db: DbSession, clinica_id: UUID, data: ClinicaUpdate) -> ClinicaRead:
     clinica = await db.run_sync(service.obtener_clinica, clinica_id)
     for campo, valor in data.model_dump(exclude_unset=True).items():
@@ -325,7 +328,7 @@ async def actualizar(db: DbSession, clinica_id: UUID, data: ClinicaUpdate) -> Cl
 @router.put("/{clinica_id}/logo", response_model=ClinicaRead)
 async def subir_logo(
     db: DbSession,
-    usuario: Operaciones,
+    usuario: Administracion,
     clinica_id: UUID,
     logo: Annotated[UploadFile, File(description="JPG, PNG o WEBP de hasta 2 MB")],
 ) -> ClinicaRead:
@@ -335,7 +338,7 @@ async def subir_logo(
     return await _leida(db, clinica)
 
 
-@router.delete("/{clinica_id}/logo", response_model=ClinicaRead, dependencies=[OPERACIONES])
+@router.delete("/{clinica_id}/logo", response_model=ClinicaRead, dependencies=[ADMINISTRACION])
 async def quitar_logo(db: DbSession, clinica_id: UUID) -> ClinicaRead:
     clinica = await db.run_sync(service.obtener_clinica, clinica_id)
     return await _leida(db, await db.run_sync(service.quitar_logo, clinica))
@@ -344,7 +347,7 @@ async def quitar_logo(db: DbSession, clinica_id: UUID) -> ClinicaRead:
 @router.get(
     "/{clinica_id}/convenios",
     response_model=list[ConvenioRead],
-    dependencies=[ATENCION_Y_OPERACIONES],
+    dependencies=[ATENCION_Y_ADMINISTRACION],
 )
 async def convenios(db: DbSession, clinica_id: UUID) -> list[ConvenioAliada]:
     return list(
@@ -360,7 +363,7 @@ async def convenios(db: DbSession, clinica_id: UUID) -> list[ConvenioAliada]:
     "/{clinica_id}/convenios",
     response_model=ConvenioRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[OPERACIONES],
+    dependencies=[ADMINISTRACION],
 )
 async def crear_convenio(db: DbSession, clinica_id: UUID, data: ConvenioIn) -> ConvenioAliada:
     clinica = await db.run_sync(service.obtener_clinica, clinica_id)
@@ -481,7 +484,7 @@ async def reportar_atencion(
 # --- 6.22 Liquidacion --------------------------------------------------------------------
 
 
-@router.get("/liquidacion", dependencies=[GERENCIA_Y_OPERACIONES], response_model=None)
+@router.get("/liquidacion", dependencies=[GERENCIA_Y_ADMINISTRACION], response_model=None)
 async def liquidacion(
     db: DbSession,
     desde: date,

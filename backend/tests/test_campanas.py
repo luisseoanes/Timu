@@ -177,7 +177,7 @@ async def test_previsualizacion_con_exclusiones(client, db, base, headers):
 
 @pytest.mark.obligacion("6.18-01", "12-04")
 async def test_solo_comercial_o_admin_crean_campanas(client, db, base):
-    await crear_usuario(db, "op@timu.co", Rol.OPERACIONES)
+    await crear_usuario(db, "op@timu.co", Rol.ADMINISTRACION)
     resp = await _campana(client, await login(client, "op@timu.co"))
     assert resp.status_code == 403
 

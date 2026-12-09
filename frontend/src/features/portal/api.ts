@@ -83,7 +83,7 @@ export function useMiFamilia() {
 }
 
 /** Sin contrato vigente la familia aún no tiene plan: 404 no es un error aquí. */
-/** Cómo se llega a TIMU (Administración → Datos de TIMU): el WhatsApp y los teléfonos. Es público. */
+/** Cómo se llega a TIMU (Configuración → Datos de TIMU): el WhatsApp y los teléfonos. Es público. */
 export function useContactoTimu() {
   return useQuery({
     queryKey: ['institucional'],

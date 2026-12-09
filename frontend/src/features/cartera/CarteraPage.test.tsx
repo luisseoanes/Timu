@@ -200,7 +200,7 @@ describe('CarteraPage', () => {
 
   it('a quien no gestiona la cartera no le ofrece pagar ni renovar', async () => {
     server.use(
-      http.get('*/api/v1/auth/me', () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'operaciones' })),
+      http.get('*/api/v1/auth/me', () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'administracion' })),
       http.get(RUTA, () => pagina([CONTRATO, POR_RENOVAR])),
     )
     renderizar(<CarteraPage />)

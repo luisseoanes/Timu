@@ -1059,8 +1059,9 @@ async def test_contrato_por_api_se_crea_renueva_y_cancela(client: AsyncClient, d
         await client.get(f"/api/v1/cartera/contratos/{uuid4()}", headers=headers)
     ).status_code == 404
 
-    # Seccion 12: operaciones ya no ve la cartera; atencion la ve pero no renueva (es de comercial).
-    await crear_usuario(db, "ops@timu.co", Rol.OPERACIONES)
+    # Seccion 12: Administracion (antes Operaciones) no ve la cartera; atencion la ve pero no
+    # renueva (es de comercial).
+    await crear_usuario(db, "ops@timu.co", Rol.ADMINISTRACION)
     ops = await login(client, "ops@timu.co")
     assert (await client.get(url, headers=ops)).status_code == 403
     await crear_usuario(db, "mostrador@timu.co", Rol.ATENCION_CLIENTE)

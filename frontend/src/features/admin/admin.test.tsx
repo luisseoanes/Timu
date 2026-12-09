@@ -10,7 +10,7 @@ import { renderizar } from '@/test/utils'
 
 const API = '*/api/v1'
 
-const OPERADOR = { id: 'u2', email: 'op@timu.co', telefono: null, nombre: 'Carlos Peña', rol: 'operaciones', activo: true }
+const OPERADOR = { id: 'u2', email: 'op@timu.co', telefono: null, nombre: 'Carlos Peña', rol: 'administracion', activo: true }
 const RECUENTOS = { equipo: 2, aliadas: 0, familias: 5, inactivos: 1 }
 
 beforeEach(() => {
@@ -119,7 +119,7 @@ describe('AdminPage', () => {
 
   it('gestiona a todo el equipo: en la fila y al crear se ofrecen los seis perfiles', async () => {
     // Sección 12: Gerencia y Atención al cliente también se crean y se cambian desde aquí.
-    const PERFILES = ['Administración', 'Gerencia', 'Comercial', 'Atención al cliente', 'Operaciones', 'Médico veterinario']
+    const PERFILES = ['Administrador de la plataforma', 'Gerencia', 'Comercial', 'Atención al Afiliado', 'Administración', 'Médico veterinario']
     const ATENCION = { ...OPERADOR, id: 'u3', nombre: 'Mariana Ortiz', rol: 'atencion_cliente' }
     let cambio: unknown = null
     server.use(

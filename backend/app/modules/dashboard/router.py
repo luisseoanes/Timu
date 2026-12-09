@@ -19,9 +19,10 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
 GERENCIA = Depends(requiere(Rol.GERENCIA))
-# Las cifras: Gerencia todas; Comercial, Atencion y Operaciones las de su funcion.
+# Las cifras: Gerencia todas; Comercial, Atencion y Administracion las de su funcion.
 ConCifras = Annotated[
-    Usuario, Depends(requiere(Rol.GERENCIA, Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.OPERACIONES))
+    Usuario,
+    Depends(requiere(Rol.GERENCIA, Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION)),
 ]
 
 

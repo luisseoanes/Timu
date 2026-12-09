@@ -254,8 +254,8 @@ describe('remisiones', () => {
 })
 
 describe('clínicas y convenios', () => {
-  // La red de aliadas la lleva Operaciones.
-  beforeEach(() => server.use(como('operaciones')))
+  // La red de aliadas la lleva Administración.
+  beforeEach(() => server.use(como('administracion')))
 
   async function abrirClinica() {
     const user = userEvent.setup()
@@ -276,11 +276,11 @@ describe('clínicas y convenios', () => {
     expect(within(convenio).getByText(/^80 %\shasta\s\$\s200\.000$/)).toBeInTheDocument()
     expect(within(convenio).getByText('Todos los planes')).toBeInTheDocument()
     expect(within(convenio).getByText('Desde el 1 ene')).toBeInTheDocument()
-    // Las remisiones son de Atención al cliente: la ficha de Operaciones no las pide (Sección 12).
+    // Las remisiones son de Atención al cliente: la ficha de Administración no las pide (Sección 12).
     expect(within(ficha).queryByRole('heading', { name: 'Remisiones' })).not.toBeInTheDocument()
   })
 
-  it('Operaciones desactiva una clínica desde el menú', async () => {
+  it('Administración desactiva una clínica desde el menú', async () => {
     let activa = true
     let cambio: unknown = null
     server.use(
@@ -299,7 +299,7 @@ describe('clínicas y convenios', () => {
     expect(within(ficha).getByRole('button', { name: /nuevo convenio/i })).toBeDisabled()
   })
 
-  it('Operaciones registra un convenio con su plan', async () => {
+  it('Administración registra un convenio con su plan', async () => {
     let enviado: unknown = null
     server.use(
       http.get(`${API}/planes`, () => HttpResponse.json([{ id: 'p1', nombre: 'Plan Familiar' }])),
@@ -397,7 +397,7 @@ describe('clínicas y convenios', () => {
     expect(screen.queryByRole('tab', { name: 'Liquidación' })).not.toBeInTheDocument()
   })
 
-  it('Operaciones ve también las inactivas', async () => {
+  it('Administración ve también las inactivas', async () => {
     const pedidas: (string | null)[] = []
     server.use(
       http.get(`${API}/aliadas`, ({ request }) => {
@@ -419,7 +419,7 @@ describe('clínicas y convenios', () => {
 })
 
 describe('liquidación', () => {
-  beforeEach(() => server.use(como('operaciones')))
+  beforeEach(() => server.use(como('administracion')))
 
   const FILA = {
     clinica_id: 'cl1',

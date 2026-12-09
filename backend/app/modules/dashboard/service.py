@@ -333,7 +333,7 @@ INDICADORES_POR_ROL: dict[Rol, tuple[str, ...]] = {
     Rol.GERENCIA: tuple(INDICADORES),
     Rol.COMERCIAL: ("vigentes", "afiliaciones", "retiros"),
     Rol.ATENCION_CLIENTE: ("recaudo", "facturado", "recaudo_del_facturado", "mora", "satisfaccion"),
-    Rol.OPERACIONES: ("cumplimiento_rutas", "satisfaccion", "servicios_por_tipo"),
+    Rol.ADMINISTRACION: ("cumplimiento_rutas", "satisfaccion", "servicios_por_tipo"),
 }
 
 

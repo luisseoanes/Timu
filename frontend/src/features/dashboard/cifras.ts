@@ -126,7 +126,7 @@ export const CIFRAS: Record<CodigoCifra, DefCifra> = {
 export function ordenCifras(rol: Rol | undefined): CodigoCifra[] {
   if (rol === 'comercial') return ['vigentes', 'afiliaciones']
   if (rol === 'atencion_cliente') return ['recaudo', 'mora', 'satisfaccion']
-  if (rol === 'operaciones') return ['rutas', 'satisfaccion', 'servicios']
+  if (rol === 'administracion') return ['rutas', 'satisfaccion', 'servicios']
   return ['vigentes', 'afiliaciones', 'recaudo', 'mora', 'rutas', 'satisfaccion']
 }
 

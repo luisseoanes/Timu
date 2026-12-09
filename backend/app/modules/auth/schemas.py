@@ -13,7 +13,7 @@ class UsuarioCreate(BaseModel):
     telefono: TelefonoCO | None = None
     nombre: str = Field(min_length=2, max_length=160)
     password: str = Field(min_length=8, max_length=128)
-    rol: Rol = Rol.OPERACIONES
+    rol: Rol = Rol.ADMINISTRACION
     clinica_aliada_id: UUID | None = None
 
     @model_validator(mode="after")

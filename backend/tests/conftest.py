@@ -494,7 +494,7 @@ async def admin(usuario_admin: Usuario) -> Usuario:
 # con el suyo (`login`).
 PREFERENCIA_EQUIPO = (
     Rol.ATENCION_CLIENTE,
-    Rol.OPERACIONES,
+    Rol.ADMINISTRACION,
     Rol.COMERCIAL,
     Rol.MEDICO,
     Rol.ADMIN,

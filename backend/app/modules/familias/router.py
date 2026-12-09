@@ -37,9 +37,9 @@ ADMIN = Depends(requiere(Rol.ADMIN))
 ATENCION = Depends(requiere(Rol.ATENCION_CLIENTE))
 Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
 # Lectura de la ficha: tambien el portal, acotado por el alcance a su propia familia.
-FICHA = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.OPERACIONES, Rol.FAMILIA))
+FICHA = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, Rol.FAMILIA))
 COMERCIAL_Y_ATENCION = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE))
-OPERATIVO = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.OPERACIONES, Rol.MEDICO))
+OPERATIVO = Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, Rol.MEDICO))
 
 
 class CambioEstado(BaseModel):

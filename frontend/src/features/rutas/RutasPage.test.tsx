@@ -11,7 +11,7 @@ import { renderizar } from '@/test/utils'
 import type { ParadaRead, PorRutearRead, RutaRead } from '@/types'
 
 // Sección 12: esta pantalla se prueba con el perfil que la usa (docs/perfiles-y-permisos.md).
-beforeEach(() => server.use(sesionDe('operaciones')))
+beforeEach(() => server.use(sesionDe('administracion')))
 
 const API = '*/api/v1'
 const MEDICA = { id: 'm1', nombre: 'Dra. Sara', rol: 'medico' }
@@ -193,7 +193,7 @@ describe('la ruta de quien sale a campo', () => {
   })
 
   it('la parada que nadie empezó y cuya franja ya pasó se dice atrasada, no próxima', async () => {
-    // R4-CIE-02: a las 9:15 la médica veía «Próxima» la visita de las 8:00 que Operaciones ya veía sin atender.
+    // R4-CIE-02: a las 9:15 la médica veía «Próxima» la visita de las 8:00 que Administración ya veía sin atender.
     conRutas([ruta([parada(1, 'pendiente'), parada(2, 'pendiente')], { estado: 'planificada' })])
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-10-24T17:00:00Z'))
@@ -388,7 +388,7 @@ describe('la ruta de quien sale a campo', () => {
   it('sin ruta dice por qué y qué hacer', async () => {
     conRutas([])
     renderizar(<RutasPage />)
-    expect(await screen.findByText(/No tienes ruta para hoy\. Operaciones la planea/)).toBeInTheDocument()
+    expect(await screen.findByText(/No tienes ruta para hoy\. Administración la planea/)).toBeInTheDocument()
   })
 
   it('con dos rutas el mismo día las muestra por separado y suma su avance', async () => {

@@ -49,8 +49,8 @@ ADMIN = Depends(requiere(Rol.ADMIN))
 ATENCION = Depends(requiere(Rol.ATENCION_CLIENTE))
 Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
 COMERCIAL = Depends(requiere(Rol.COMERCIAL))
-COMERCIAL_ATENCION_Y_OPERACIONES = Depends(
-    requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.OPERACIONES)
+COMERCIAL_ATENCION_Y_ADMINISTRACION = Depends(
+    requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION)
 )
 Comercial = Annotated[Usuario, Depends(requiere(Rol.COMERCIAL))]
 ComercialYAtencion = Annotated[Usuario, Depends(requiere(Rol.COMERCIAL, Rol.ATENCION_CLIENTE))]
@@ -148,7 +148,7 @@ async def afiliacion_asistida(
 @router.get(
     "/lineas",
     response_model=list[LineaFamiliaRead],
-    dependencies=[COMERCIAL_ATENCION_Y_OPERACIONES],
+    dependencies=[COMERCIAL_ATENCION_Y_ADMINISTRACION],
 )
 async def lineas_de_familias(
     db: DbSession,
@@ -218,7 +218,7 @@ async def rechazar(
 @familias_router.get(
     "/{familia_id}/linea",
     response_model=LineaFamiliaRead,
-    dependencies=[COMERCIAL_ATENCION_Y_OPERACIONES],
+    dependencies=[COMERCIAL_ATENCION_Y_ADMINISTRACION],
 )
 async def linea_de_familia(db: DbSession, familia_id: UUID) -> LineaFamiliaRead:
     """R2-PAN-02 Cuotas, preventivos y servicios de la familia en una sola linea por fecha:

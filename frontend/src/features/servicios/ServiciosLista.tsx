@@ -82,7 +82,7 @@ export function ServiciosLista({ seleccionado, nuevoInicial = false }: { selecci
           Servicios <span className="apagado numero">{(servicios.data?.total ?? 0) + totalAtrasados}</span>
         </h2>
         {/* Una sola acción verde llena por vista: con un servicio abierto, la principal es la suya. */}
-        {/* Agendan Atención y Operaciones; el médico ve los suyos (Sección 12). */}
+        {/* Agendan Atención y Administración; el médico ve los suyos (Sección 12). */}
         {agenda && (
           <button className={`btn ${seleccionado ? 'btn-suave' : 'btn-primario'}`} type="button" onClick={() => setNuevo(true)}>
             <Icono nombre="mas" size={16} />

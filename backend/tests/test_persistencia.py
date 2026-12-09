@@ -125,10 +125,10 @@ async def test_el_contexto_se_aplica_en_cada_transaccion_y_no_se_filtra():
 
 async def test_cambiar_el_contexto_aplica_en_la_transaccion_abierta(db: AsyncSession):
     assert (await _ajustes(db))["rol"] == "sistema"
-    otro = ContextoDb(rol=Rol.OPERACIONES, usuario_id=uuid4())
+    otro = ContextoDb(rol=Rol.ADMINISTRACION, usuario_id=uuid4())
     await db.run_sync(fijar_contexto, otro)
     assert await _ajustes(db) == {
-        "rol": "operaciones",
+        "rol": "administracion",
         "usuario_id": str(otro.usuario_id),
         "familia_id": "",
         "clinica_id": "",
@@ -537,7 +537,7 @@ async def test_la_base_no_admite_una_cuota_pagada_sin_cubrir(db: AsyncSession):
         ),
         (
             "INSERT INTO usuarios (nombre, hashed_password, rol, activo)"
-            " VALUES ('x', 'h', 'operaciones', true)",
+            " VALUES ('x', 'h', 'administracion', true)",
             "ck_usuarios_con_identificador",
         ),
         (

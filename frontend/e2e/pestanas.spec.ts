@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 // DEU-66: en el celular la tira de pestañas se desplaza en su fila. Si no cabe, el borde por el
 // que sigue se desvanece (`data-desborda`), para que la última pestaña cortada no parezca un
 // rótulo roto. jsdom no mide el desbordamiento: se prueba aquí. La ficha de familia, con sus siete
-// pestañas, es la tira que no cabe a 390 px (Administración pasó a un índice en DEU-76).
+// pestañas, es la tira que no cabe a 390 px (Configuración pasó a un índice en DEU-76).
 
 test.use({ viewport: { width: 390, height: 844 } })
 

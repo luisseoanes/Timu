@@ -172,7 +172,7 @@ test.describe('administración en reglas', () => {
 
   test('una regla nueva se escribe por campos y la API la dice en palabras antes de guardar', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    // A 390 px el índice de Administración es un selector: la sección se abre por su dirección.
+    // A 390 px el índice de Configuración es un selector: la sección se abre por su dirección.
     await page.goto('/panel/admin?pestana=reglas')
     await page.getByRole('button', { name: 'Nueva regla' }).click()
     const ventana = page.getByRole('dialog', { name: 'Nueva regla' })
@@ -371,8 +371,8 @@ test.describe('médico en clínica', () => {
   })
 })
 
-test.describe('operaciones en rutas', () => {
-  test.use({ storageState: sesion('operaciones') })
+test.describe('Administración en rutas', () => {
+  test.use({ storageState: sesion('administracion') })
 
   test('ve las rutas del día y abre una con sus paradas', async ({ page }) => {
     const { url } = await rutaDemo(page.request)
@@ -488,7 +488,7 @@ test.describe('una familia que se afilia', () => {
     await arma.getByLabel('¿Dónde vives?').selectOption('Medellín')
     await arma.getByRole('button', { name: 'Un gato más' }).click()
     await expect(arma.getByText(/^2 peludos, desde/)).toBeVisible()
-    // La red sale de Administración → Aliadas, con la clínica de TIMU en su estación.
+    // La red sale de Configuración → Aliadas, con la clínica de TIMU en su estación.
     await expect(page.getByRole('list', { name: 'Estaciones de la red TIMU' }).getByText("The Dog's Club", { exact: true })).toBeAttached()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
 

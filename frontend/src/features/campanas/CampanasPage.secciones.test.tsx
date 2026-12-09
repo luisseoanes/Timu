@@ -83,7 +83,7 @@ async function abrirDetalle() {
 }
 
 // Lo que salió de Campañas (Sección 12, docs/perfiles-y-permisos.md): las encuestas y los mensajes
-// tienen su módulo, y la configuración de las encuestas y las plantillas viven en Administración.
+// tienen su módulo, y la configuración de las encuestas y las plantillas viven en Configuración.
 const MUDADAS: Record<string, () => ReactElement> = {
   Encuestas: () => (
     <>
@@ -130,9 +130,9 @@ describe('campañas', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No fue posible cargar las campañas. Sin conexión')
   })
 
-  it('operaciones ve las campañas pero no las crea, programa ni gestiona plantillas', async () => {
+  it('administración ve las campañas pero no las crea, programa ni gestiona plantillas', async () => {
     detalle()
-    server.use(como('operaciones'))
+    server.use(como('administracion'))
     const { modal } = await abrirDetalle()
     expect(screen.queryByRole('button', { name: /nueva campaña/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'Plantillas de WhatsApp' })).not.toBeInTheDocument()
@@ -443,8 +443,8 @@ describe('segmentos', () => {
     expect(await within(modal).findByText('Nombre repetido')).toBeInTheDocument()
   })
 
-  it('operaciones no crea segmentos', async () => {
-    server.use(como('operaciones'))
+  it('administración no crea segmentos', async () => {
+    server.use(como('administracion'))
     await abrirPestana('Segmentos')
     await screen.findByText(/los crea mercadeo/)
     expect(screen.queryByRole('button', { name: /nuevo segmento/i })).not.toBeInTheDocument()

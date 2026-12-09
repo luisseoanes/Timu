@@ -389,7 +389,7 @@ def mascota_read(db: Session, mascota: Mascota) -> MascotaRead:
 
 def geocodificar(db: Session, familia_id: UUID) -> str | None:
     """Ubica la direccion; si el proveedor no la encuentra, usa el centro de la ciudad
-    marcado como aproximado para que operaciones sepa que debe confirmarla."""
+    marcado como aproximado para que Administracion sepa que debe confirmarla."""
     familia = db.get(Familia, familia_id)
     if familia is None or not familia.direccion or familia.geo_precision == "manual":
         return None

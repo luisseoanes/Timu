@@ -234,8 +234,8 @@ describe('PreventivosPage', () => {
     expect(await screen.findByRole('link', { name: 'Página de verificación' })).toHaveAttribute('href', '/verificar/ABC234')
   })
 
-  it('Operaciones agenda desde la bandeja: no ve el carnet', async () => {
-    server.use(sesionDe('operaciones'))
+  it('Administración agenda desde la bandeja: no ve el carnet', async () => {
+    server.use(sesionDe('administracion'))
     renderizar(<PreventivosPage />, { ruta: `/panel/preventivos?mascota=${LUNA.id}` })
     expect(await screen.findByRole('tab', { name: 'Por hacer', selected: true })).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'Carnet por mascota' })).not.toBeInTheDocument()

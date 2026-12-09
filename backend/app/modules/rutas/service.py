@@ -68,13 +68,13 @@ def solicitar(
         raise ReglaNegocio("Indique al menos un responsable para las rutas")
     # Solo en una ciudad que el administrador tiene habilitada (catalogo de ciudades activas).
     ciudad = catalogos.ciudad_valida(db, ciudad)
-    # Quienes salen a campo: el medico y Operaciones, como ofrece el panel.
+    # Quienes salen a campo: el medico y Administracion, como ofrece el panel.
     activos = set(
         db.scalars(
             select(Usuario.id).where(
                 Usuario.id.in_(responsables),
                 Usuario.activo.is_(True),
-                Usuario.rol.in_((Rol.MEDICO, Rol.OPERACIONES)),
+                Usuario.rol.in_((Rol.MEDICO, Rol.ADMINISTRACION)),
             )
         )
     )

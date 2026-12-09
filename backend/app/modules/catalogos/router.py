@@ -213,7 +213,7 @@ async def editar_esquema(
 @router.patch("/ciudades/{codigo}/modo", response_model=ModoCambiado, dependencies=[ADMIN])
 async def cambiar_modo(db: DbSession, codigo: str, data: ModoIn) -> ModoCambiado:
     """6.5 Donde va TIMU a casa (respuesta 63, unidad 70). Lo ya agendado sigue: Administracion
-    ve cuantas visitas en casa quedan, para que Operaciones decida (decidido el 2026-12-06)."""
+    ve cuantas visitas en casa quedan, para que Administracion decida (decidido el 2026-12-06)."""
     ciudad, quedan = await db.run_sync(service.cambiar_modo, codigo, data.modo_atencion)
     return ModoCambiado(ciudad=CiudadRead.model_validate(ciudad), visitas_en_casa_agendadas=quedan)
 

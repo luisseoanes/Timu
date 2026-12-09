@@ -9,7 +9,7 @@ lo aprendido al cerrar Familias, Rutas, Clínica, el portal, el Inicio y Servici
 ## Qué se captura
 
 - **Una carpeta por superficie**: `.impeccable/review/<superficie>/` (ignorada por git), con el
-  nombre `perfil-estado-ancho.png` (`operaciones-abierto-1440.png`). Las de Familias están
+  nombre `perfil-estado-ancho.png` (`administracion-abierto-1440.png`). Las de Familias están
   sueltas en `.impeccable/review/`.
 - **Los cuatro anchos**: 1440, 1180, 900 y 390 px (alto 900, o 844 a 390), con cada perfil que
   usa la pantalla. El barrido responsive mide 375, 768, 900 y 1280 (el de 900 desde el 2026-11-16);

@@ -73,7 +73,7 @@ def desde_accion(db: Session, accion: dict[str, Any], regla: str, **vinculos: An
 AREAS_POR_ROL: dict[str, tuple[str, ...]] = {
     Rol.COMERCIAL: (AreaTarea.COMERCIAL,),
     Rol.ATENCION_CLIENTE: (AreaTarea.CARTERA, AreaTarea.SERVICIO_CLIENTE),
-    Rol.OPERACIONES: (AreaTarea.OPERACIONES,),
+    Rol.ADMINISTRACION: (AreaTarea.OPERACIONES,),
     Rol.MEDICO: (AreaTarea.MEDICO,),
 }
 
@@ -132,11 +132,11 @@ _NOMBRE_AREA = {
     AreaTarea.MEDICO: "Médica",
 }
 _NOMBRE_ROL = {
-    Rol.ADMIN: "Administración",
+    Rol.ADMIN: "Administrador de la plataforma",
     Rol.GERENCIA: "Gerencia",
     Rol.COMERCIAL: "Comercial",
-    Rol.ATENCION_CLIENTE: "Atención al cliente",
-    Rol.OPERACIONES: "Operaciones",
+    Rol.ATENCION_CLIENTE: "Atención al Afiliado",
+    Rol.ADMINISTRACION: "Administración",
     Rol.MEDICO: "Médico veterinario",
 }
 

@@ -110,7 +110,10 @@ def sin_la_clinica(db: Session, ciudad: str) -> str | None:
     if not db.scalar(select(Ciudad.a_la_clinica).where(Ciudad.nombre == ciudad)):
         return f"Las familias de {ciudad} no tienen consulta en la clínica de TIMU"
     if not institucional.ciudad_de_la_clinica(db):
-        return "La clínica de TIMU no tiene ciudad en los Datos de TIMU: la escribe Administración"
+        return (
+            "La clínica de TIMU no tiene ciudad en los Datos de TIMU: "
+            "la escribe el administrador de la plataforma"
+        )
     return None
 
 
@@ -586,7 +589,7 @@ def conectar_al_cambiar_estado(dominio: str, seguir: AlCambiarEstado) -> None:
 
 
 # Problema de diseno 1: al cancelarse el contrato, lo que no ha empezado se cancela y lo que esta
-# en curso no se toca: se avisa a Operaciones para que decida.
+# en curso no se toca: se avisa a Administracion (area de operaciones) para que decida.
 SIN_EMPEZAR = (
     EstadoServicio.SOLICITADO,
     EstadoServicio.PENDIENTE_AUTORIZACION,
@@ -599,7 +602,7 @@ EN_CURSO = (EstadoServicio.EN_RUTA, EstadoServicio.EN_ATENCION)
 def _seguir_cancelacion(db: Session, contrato: Contrato, motivo: str) -> None:
     """6.23-07 Un contrato cancelado no deja visitas por hacer: lo que no ha empezado se cancela
     con su motivo (y sale de su ruta, `rutas._seguir_servicio`), y lo que esta en ruta o en
-    atencion deja una tarea a Operaciones. Lo de una clinica aliada lo sigue aliadas: corta la
+    atencion deja una tarea a Administracion. Lo de una clinica aliada lo sigue aliadas: corta la
     vigencia de la remision, lo atendido hasta ese dia se sigue reportando (decidido con el
     usuario el 2026-11-16) y, si no se usa, el proceso diario la vence y cancela su servicio."""
     abiertos = db.scalars(

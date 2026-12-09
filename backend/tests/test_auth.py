@@ -91,7 +91,7 @@ async def test_logout_no_afecta_otras_sesiones(client: AsyncClient, admin):
 
 
 async def test_desactivar_usuario_cierra_sus_sesiones(client: AsyncClient, db, headers):
-    operador = await crear_usuario(db, "op@timu.co", Rol.OPERACIONES)
+    operador = await crear_usuario(db, "op@timu.co", Rol.ADMINISTRACION)
     sesion = await _login(client, operador.email)
     resp = await client.patch(
         f"/api/v1/auth/usuarios/{operador.id}", json={"activo": False}, headers=headers
@@ -103,7 +103,7 @@ async def test_desactivar_usuario_cierra_sus_sesiones(client: AsyncClient, db, h
 
 async def test_admin_no_puede_quitarse_su_propio_perfil(client: AsyncClient, admin, headers):
     resp = await client.patch(
-        f"/api/v1/auth/usuarios/{admin.id}", json={"rol": "operaciones"}, headers=headers
+        f"/api/v1/auth/usuarios/{admin.id}", json={"rol": "administracion"}, headers=headers
     )
     assert resp.status_code == 422
 
@@ -366,11 +366,11 @@ async def test_el_equipo_lo_consulta_cualquier_interno_sin_datos_de_contacto(
 ):
     from tests.conftest import login
 
-    await crear_usuario(db, "operaciones@timu.co", Rol.OPERACIONES)
+    await crear_usuario(db, "administracion@timu.co", Rol.ADMINISTRACION)
     await crear_usuario(db, "sara@timu.co", Rol.MEDICO)
     await crear_usuario(db, "inactivo@timu.co", Rol.MEDICO, activo=False)
     await crear_usuario(db, "familia@timu.co", Rol.FAMILIA)
-    cabecera = await login(client, "operaciones@timu.co")
+    cabecera = await login(client, "administracion@timu.co")
 
     resp = await client.get("/api/v1/auth/equipo", params={"rol": "medico"}, headers=cabecera)
     assert resp.status_code == 200
@@ -378,7 +378,7 @@ async def test_el_equipo_lo_consulta_cualquier_interno_sin_datos_de_contacto(
     assert set(resp.json()[0]) == {"id", "nombre", "rol"}
 
     todos = await client.get("/api/v1/auth/equipo", headers=cabecera)
-    assert {m["rol"] for m in todos.json()} <= {"admin", "comercial", "operaciones", "medico"}
+    assert {m["rol"] for m in todos.json()} <= {"admin", "comercial", "administracion", "medico"}
 
 
 async def test_una_familia_no_ve_el_equipo(client: AsyncClient, db):
@@ -455,7 +455,7 @@ async def test_los_usuarios_se_ven_por_grupo_con_su_recuento(client: AsyncClient
 
 
 async def test_solo_la_administracion_da_de_alta_usuarios(client: AsyncClient, db):
-    await crear_usuario(db, "ops@timu.co", Rol.OPERACIONES)
+    await crear_usuario(db, "ops@timu.co", Rol.ADMINISTRACION)
     ops = await login(client, "ops@timu.co")
     nuevo = {"email": "x@timu.co", "nombre": "Equis", "password": "clave-segura"}
     assert (await client.post("/api/v1/auth/usuarios", json=nuevo, headers=ops)).status_code == 403
@@ -464,7 +464,7 @@ async def test_solo_la_administracion_da_de_alta_usuarios(client: AsyncClient, d
 async def test_un_usuario_interno_no_se_convierte_en_aliado(client: AsyncClient, db, headers):
     from uuid import uuid4
 
-    otro = await crear_usuario(db, "ops@timu.co", Rol.OPERACIONES)
+    otro = await crear_usuario(db, "ops@timu.co", Rol.ADMINISTRACION)
     url = f"/api/v1/auth/usuarios/{otro.id}"
     convertir = await client.patch(url, json={"rol": "aliada"}, headers=headers)
     assert convertir.status_code == 422 and "clinica" in convertir.json()["detail"]
@@ -502,7 +502,7 @@ async def test_sin_plantilla_de_whatsapp_el_enlace_no_rompe_la_peticion(client: 
         Usuario(
             telefono="+573004445566",
             nombre="Solo Celular",
-            rol=Rol.OPERACIONES,
+            rol=Rol.ADMINISTRACION,
             hashed_password="x",
         )
     )

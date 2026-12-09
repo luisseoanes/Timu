@@ -472,7 +472,7 @@ async def test_quien_pide_una_tarea_a_otra_area_la_sigue_y_el_area_la_trabaja(
     """Comercial pide una tarea a Operaciones: le llega sin responsable (la toma alguien del
     area) y diciendo quien la pidio; Comercial la sigue en «Pedidas por mi», sin trabajarla."""
     comercial = await login(client, equipo[Rol.COMERCIAL].email)
-    operaciones = await login(client, equipo[Rol.OPERACIONES].email)
+    administracion = await login(client, equipo[Rol.ADMINISTRACION].email)
     creada = await client.post(
         "/api/v1/tareas",
         json={"titulo": "Revisar la direccion de Ana", "area": "operaciones"},
@@ -485,7 +485,7 @@ async def test_quien_pide_una_tarea_a_otra_area_la_sigue_y_el_area_la_trabaja(
         return [t["titulo"] for t in resp.json()["items"]]
 
     # Operaciones la ve, sin responsable, y sabe quien la pidio.
-    bandeja = await client.get("/api/v1/tareas", headers=operaciones)
+    bandeja = await client.get("/api/v1/tareas", headers=administracion)
     [fila] = [t for t in bandeja.json()["items"] if t["id"] == tarea_id]
     assert fila["asignada_a_id"] is None
     assert fila["creada_por"]["nombre"] == equipo[Rol.COMERCIAL].nombre
@@ -609,8 +609,8 @@ async def test_bandeja_desempata_por_vencimiento_con_las_sin_fecha_al_final(
 # --- Agenda: franjas (6.5) y listados ---------------------------------------------------
 
 
-async def test_operaciones_crea_franjas_con_la_ciudad_del_catalogo(client: AsyncClient, db):
-    await crear_usuario(db, "ops@timu.co", Rol.OPERACIONES)
+async def test_administracion_crea_franjas_con_la_ciudad_del_catalogo(client: AsyncClient, db):
+    await crear_usuario(db, "ops@timu.co", Rol.ADMINISTRACION)
     cabecera = await login(client, "ops@timu.co")
     franja = {
         "modalidad": "domiciliario",
@@ -637,11 +637,11 @@ async def test_operaciones_crea_franjas_con_la_ciudad_del_catalogo(client: Async
     assert al_reves.status_code == 422
 
 
-async def test_la_agenda_la_lleva_operaciones_y_la_consulta_atencion(
+async def test_la_agenda_la_lleva_administracion_y_la_consulta_atencion(
     client: AsyncClient, db, agenda
 ):
     """Seccion 12: atencion al cliente consulta las franjas para proponer opciones (6.5); solo
-    operaciones las administra, y el medico no las ve."""
+    Administracion las administra, y el medico no las ve."""
     await crear_usuario(db, "mostrador@timu.co", Rol.ATENCION_CLIENTE)
     atencion = await login(client, "mostrador@timu.co")
     assert len((await client.get("/api/v1/agenda/franjas", headers=atencion)).json()) == 2

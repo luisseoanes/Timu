@@ -19,7 +19,7 @@ export const PERFILES_DEL_AREA: Record<Area, readonly Rol[]> = {
   comercial: ['comercial'],
   cartera: ['atencion_cliente'],
   servicio_cliente: ['atencion_cliente'],
-  operaciones: ['operaciones'],
+  operaciones: ['administracion'],
   medico: ['medico'],
 }
 

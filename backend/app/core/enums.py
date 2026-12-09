@@ -9,7 +9,8 @@ class Rol(StrEnum):
     GERENCIA = "gerencia"
     COMERCIAL = "comercial"
     ATENCION_CLIENTE = "atencion_cliente"
-    OPERACIONES = "operaciones"
+    # Unidad 59: lo que TIMU llama Administracion (respuesta 51, documento 03 I.1.5 a I.1.11).
+    ADMINISTRACION = "administracion"
     MEDICO = "medico"
     FAMILIA = "familia"  # portal de usuarios
     # 6.22 Clinica aliada: valida remisiones de SU clinica y reporta la atencion.

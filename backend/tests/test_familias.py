@@ -213,7 +213,7 @@ async def test_operaciones_no_cambia_estado_de_afiliacion(client: AsyncClient, d
     from tests.conftest import crear_usuario, login
 
     familia = await _crear(client, headers)
-    await crear_usuario(db, "op@timu.co", Rol.OPERACIONES)
+    await crear_usuario(db, "op@timu.co", Rol.ADMINISTRACION)
     op = await login(client, "op@timu.co")
     resp = await client.post(
         f"/api/v1/familias/{familia['id']}/estado", json={"estado": "activa"}, headers=op

@@ -136,9 +136,9 @@ describe('ServiciosPage', () => {
     expect(within(modal).getByText(aviso)).toBeInTheDocument()
   })
 
-  it('los de operaciones administran las franjas de agenda', async () => {
+  it('los de administración administran las franjas de agenda', async () => {
     server.use(
-      sesionDe('operaciones'),
+      sesionDe('administracion'),
       http.get(`${API}/agenda/franjas`, () =>
         HttpResponse.json([
           { id: 'f1', ciudad: 'Bogotá', modalidad: 'domiciliario', dia_semana: 0, hora_inicio: '08:00:00', hora_fin: '12:00:00', capacidad: 2, activa: true },

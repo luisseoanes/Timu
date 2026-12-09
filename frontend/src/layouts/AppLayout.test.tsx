@@ -74,7 +74,7 @@ describe('AppLayout en escritorio', () => {
     server.use(sesionDe('admin'))
     abrir()
     const nav = await screen.findByRole('navigation', { name: 'Módulos' })
-    expect(textos(within(nav).getAllByRole('link'))).toEqual(['Inicio', 'Administración'])
+    expect(textos(within(nav).getAllByRole('link'))).toEqual(['Inicio', 'Configuración'])
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
 
@@ -104,13 +104,13 @@ describe('AppLayout en escritorio', () => {
     )
     abrir()
     const menu = await abrirMenu(/, cuenta de /)
-    expect(menu).toHaveTextContent('Atención al cliente')
+    expect(menu).toHaveTextContent('Atención al Afiliado')
     await userEvent.setup().click(within(menu).getByRole('menuitem', { name: 'Cerrar sesión' }))
     await vi.waitFor(() => expect(salio).toBe(true))
   })
 
   it('titula la página según el módulo activo', async () => {
-    server.use(sesionDe('operaciones'))
+    server.use(sesionDe('administracion'))
     abrir('/panel/rutas')
     expect(await screen.findByRole('heading', { name: 'Rutas' })).toBeInTheDocument()
   })

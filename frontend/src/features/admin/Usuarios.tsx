@@ -252,7 +252,7 @@ function Desactivar({ usuario, onCerrar }: { usuario: UsuarioRead | null; onCerr
 
 function NuevoUsuario({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
   const crear = useCrearUsuario()
-  const [rol, setRol] = useState<Rol>('operaciones')
+  const [rol, setRol] = useState<Rol>('administracion')
   const clinicas = useClinicas()
 
   return (

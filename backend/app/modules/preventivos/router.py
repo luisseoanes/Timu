@@ -22,11 +22,15 @@ verificacion_router = APIRouter(prefix="/verificacion", tags=["preventivos"])
 
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
 ATENCION = Depends(requiere(Rol.ATENCION_CLIENTE))
-ATENCION_OPERACIONES_Y_MEDICO = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.OPERACIONES, Rol.MEDICO))
+ATENCION_ADMINISTRACION_Y_MEDICO = Depends(
+    requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, Rol.MEDICO)
+)
 ATENCION_Y_MEDICO = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.MEDICO))
 Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
 AtencionYMedico = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE, Rol.MEDICO))]
-AtencionYOperaciones = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE, Rol.OPERACIONES))]
+AtencionYAdministracion = Annotated[
+    Usuario, Depends(requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION))
+]
 Medico = Annotated[Usuario, Depends(requiere(Rol.MEDICO))]
 # Aplicar un preventivo es un acto clinico.
 
@@ -127,7 +131,7 @@ class CarnetEmitidoRead(BaseModel):
     sha256: str
 
 
-@router.get("", response_model=Page[EventoRead], dependencies=[ATENCION_OPERACIONES_Y_MEDICO])
+@router.get("", response_model=Page[EventoRead], dependencies=[ATENCION_ADMINISTRACION_Y_MEDICO])
 async def listar(
     db: DbSession,
     params: ParamsListado,
@@ -155,7 +159,7 @@ async def listar(
 
 
 @router.get(
-    "/bandeja", response_model=Page[FamiliaBandeja], dependencies=[ATENCION_OPERACIONES_Y_MEDICO]
+    "/bandeja", response_model=Page[FamiliaBandeja], dependencies=[ATENCION_ADMINISTRACION_Y_MEDICO]
 )
 async def bandeja(
     db: DbSession,
@@ -196,7 +200,7 @@ async def bandeja(
 @router.get(
     "/bandeja/recuentos",
     response_model=RecuentosBandeja,
-    dependencies=[ATENCION_OPERACIONES_Y_MEDICO],
+    dependencies=[ATENCION_ADMINISTRACION_Y_MEDICO],
 )
 async def recuentos_bandeja(
     db: DbSession, ciudad: str | None = None, q: str | None = None
@@ -258,7 +262,7 @@ async def aplicar(
 
 @router.post("/{evento_id}/agendar", response_model=EventoRead)
 async def agendar(
-    db: DbSession, usuario: AtencionYOperaciones, evento_id: UUID, data: AgendarIn
+    db: DbSession, usuario: AtencionYAdministracion, evento_id: UUID, data: AgendarIn
 ) -> EventoPreventivo:
     """6.8 Convierte el evento en un servicio agendado contra la disponibilidad real."""
     evento = await db.run_sync(service.obtener, evento_id)

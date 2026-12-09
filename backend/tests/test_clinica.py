@@ -30,7 +30,7 @@ async def equipo(client: AsyncClient, db, admin) -> dict[str, dict[str, str]]:
     for email, rol in (
         ("medica@timu.co", Rol.MEDICO),
         ("otro@timu.co", Rol.MEDICO),
-        ("op@timu.co", Rol.OPERACIONES),
+        ("op@timu.co", Rol.ADMINISTRACION),
     ):
         await crear_usuario(db, email, rol)
     return {

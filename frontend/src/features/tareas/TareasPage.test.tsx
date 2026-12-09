@@ -187,7 +187,7 @@ describe('TareasPage', () => {
     await waitFor(() => expect(pedidas.at(-1)).toBe('true'))
     const pedida = (await screen.findByText('Revisar la dirección de Ana')).closest('tr')!
     expect(within(pedida).getByText('Pedida por Valentina Ríos (Comercial)')).toBeInTheDocument()
-    // Es de Operaciones: se sigue, pero ni se toma, ni se cierra, ni se le cambia el responsable.
+    // Es de Administración: se sigue, pero ni se toma, ni se cierra, ni se le cambia el responsable.
     expect(within(pedida).queryByRole('button', { name: 'Tomar' })).not.toBeInTheDocument()
     expect(within(pedida).queryByRole('button', { name: 'Cerrar' })).not.toBeInTheDocument()
     expect(within(pedida).queryByRole('button', { name: /Más acciones/ })).not.toBeInTheDocument()
@@ -281,7 +281,7 @@ describe('TareasPage', () => {
       http.get(`${API}/auth/equipo`, () =>
         HttpResponse.json([
           { id: 'u1', nombre: 'Mariana Ortiz', rol: 'atencion_cliente' },
-          { id: 'u3', nombre: 'Carlos Peña', rol: 'operaciones' },
+          { id: 'u3', nombre: 'Carlos Peña', rol: 'administracion' },
           { id: 'u4', nombre: 'Laura Gómez', rol: 'gerencia' },
         ]),
       ),

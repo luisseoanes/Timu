@@ -26,7 +26,7 @@ export function PlanearModal({ dia, ciudadSugerida, onCerrar }: { dia: string; c
   const [elegidos, setElegidos] = useState<string[]>([])
   const activas = (ciudades.data ?? []).filter((c) => c.activa)
   const ciudad = elegida || activas[0]?.nombre || ''
-  const campo = (equipo.data ?? []).filter((m) => m.rol === 'medico' || m.rol === 'operaciones')
+  const campo = (equipo.data ?? []).filter((m) => m.rol === 'medico' || m.rol === 'administracion')
   const resultado = plan.data?.resultado as ResultadoPlanificacion | undefined
   const sinRuta = resultado?.sin_asignar ?? []
 
@@ -72,7 +72,7 @@ export function PlanearModal({ dia, ciudadSugerida, onCerrar }: { dia: string; c
           </label>
           <fieldset className="ancho">
             <legend>Quiénes salen a campo</legend>
-            {campo.length === 0 && <p className="apagado">No hay médicos ni personal de operaciones activos. Créalos en Administración.</p>}
+            {campo.length === 0 && <p className="apagado">No hay médicos ni personal de Administración activos. Créalos en Configuración → Usuarios.</p>}
             {campo.map((m) => (
               <label key={m.id} className="acciones">
                 <input
@@ -80,7 +80,7 @@ export function PlanearModal({ dia, ciudadSugerida, onCerrar }: { dia: string; c
                   checked={elegidos.includes(m.id)}
                   onChange={(e) => setElegidos((a) => (e.target.checked ? [...a, m.id] : a.filter((x) => x !== m.id)))}
                 />
-                {m.nombre} <span className="apagado">({m.rol === 'medico' ? 'médico' : 'operaciones'})</span>
+                {m.nombre} <span className="apagado">({m.rol === 'medico' ? 'médico' : 'Administración'})</span>
               </label>
             ))}
           </fieldset>

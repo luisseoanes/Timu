@@ -20,7 +20,7 @@ import { dosis } from './preventivo'
 export function PreventivosPage() {
   const [params] = useSearchParams()
   const { usuario } = useAuth()
-  // El carnet solo para quien lo puede leer (la API se lo niega a Operaciones).
+  // El carnet solo para quien lo puede leer (la API se lo niega a Administración).
   const conCarnet = puede(usuario, 'verCarnet')
   // Desde la ficha de una mascota se llega con ?mascota=<id>, directo a su carnet.
   const mascota = params.get('mascota')

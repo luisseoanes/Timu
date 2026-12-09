@@ -1650,7 +1650,7 @@ PENDIENTES = [
 ]
 
 
-# 6.5 / 6.7 La agenda de los proximos dias, sin rutear: Operaciones la planea y el medico la
+# 6.5 / 6.7 La agenda de los proximos dias, sin rutear: Administracion la planea y el medico la
 # recorre mientras se prueba. Las fechas son relativas al dia en que se siembra.
 DIAS_DE_AGENDA = 12
 VISITAS_POR_DIA = {"Bogotá": 3, "Medellín": 2}

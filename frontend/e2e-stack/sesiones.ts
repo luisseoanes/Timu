@@ -9,12 +9,12 @@ import { expect, type Page } from '@playwright/test'
  */
 export const USUARIOS = {
   // Un usuario por perfil del equipo (Sección 12, docs/perfiles-y-permisos.md): cada pantalla se
-  // recorre con el perfil que la usa. Atención al cliente ingresa por el formulario real.
+  // recorre con el perfil que la usa. Atención al Afiliado ingresa por el formulario real.
   atencion: { email: 'atencion@timu.co', clave: 'demo12345' },
   admin: { email: 'admin@timu.co', clave: 'cambiar123' },
   gerencia: { email: 'gerencia@timu.co', clave: 'demo12345' },
   comercial: { email: 'comercial@timu.co', clave: 'demo12345' },
-  operaciones: { email: 'operaciones@timu.co', clave: 'demo12345' },
+  administracion: { email: 'administracion@timu.co', clave: 'demo12345' },
   medico: { email: 'medico@timu.co', clave: 'demo12345' },
   familia: { email: 'ana@example.com', clave: 'demo12345' },
   aliada: { email: 'aliada@timu.co', clave: 'demo12345' },

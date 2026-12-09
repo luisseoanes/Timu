@@ -12,7 +12,7 @@ import { renderizar } from '@/test/utils'
 import type { ServicioRead } from '@/types'
 
 // Sección 12: esta pantalla se prueba con el perfil que la usa (docs/perfiles-y-permisos.md).
-beforeEach(() => server.use(sesionDe('operaciones')))
+beforeEach(() => server.use(sesionDe('administracion')))
 
 const API = '*/api/v1'
 

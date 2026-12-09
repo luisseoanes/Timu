@@ -31,13 +31,15 @@ agenda_router = APIRouter(prefix="/agenda", tags=["servicios"])
 pendientes_router = APIRouter(prefix="/pendientes", tags=["servicios"])
 
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
-ATENCION_OPERACIONES_Y_MEDICO = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.OPERACIONES, Rol.MEDICO))
-AtencionOperacionesYMedico = Annotated[Usuario, ATENCION_OPERACIONES_Y_MEDICO]
-ATENCION_Y_OPERACIONES = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.OPERACIONES))
+ATENCION_ADMINISTRACION_Y_MEDICO = Depends(
+    requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, Rol.MEDICO)
+)
+AtencionAdministracionYMedico = Annotated[Usuario, ATENCION_ADMINISTRACION_Y_MEDICO]
+ATENCION_Y_ADMINISTRACION = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION))
 Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
 MEDICO = Depends(requiere(Rol.MEDICO))
 Medico = Annotated[Usuario, Depends(requiere(Rol.MEDICO))]
-OPERACIONES = Depends(requiere(Rol.OPERACIONES))
+ADMINISTRACION = Depends(requiere(Rol.ADMINISTRACION))
 
 
 class ServicioCreate(BaseModel):
@@ -208,7 +210,7 @@ class PendienteRead(BaseModel):
 
 
 @agenda_router.get(
-    "/disponibilidad", response_model=list[CupoRead], dependencies=[ATENCION_Y_OPERACIONES]
+    "/disponibilidad", response_model=list[CupoRead], dependencies=[ATENCION_Y_ADMINISTRACION]
 )
 async def disponibilidad(db: DbSession, fecha: date, ciudad: str, tipo_codigo: str) -> Any:
     ciudad = await db.run_sync(catalogos.ciudad_valida, ciudad)
@@ -217,7 +219,7 @@ async def disponibilidad(db: DbSession, fecha: date, ciudad: str, tipo_codigo: s
 
 
 @agenda_router.get(
-    "/franjas", response_model=list[FranjaRead], dependencies=[ATENCION_Y_OPERACIONES]
+    "/franjas", response_model=list[FranjaRead], dependencies=[ATENCION_Y_ADMINISTRACION]
 )
 async def franjas(db: DbSession, ciudad: str | None = None) -> list[Franja]:
     stmt = select(Franja).order_by(Franja.ciudad, Franja.dia_semana, Franja.hora_inicio)
@@ -230,7 +232,7 @@ async def franjas(db: DbSession, ciudad: str | None = None) -> list[Franja]:
     "/franjas",
     response_model=FranjaRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[OPERACIONES],
+    dependencies=[ADMINISTRACION],
 )
 async def crear_franja(db: DbSession, data: FranjaIn) -> Franja:
     datos = data.model_dump()
@@ -241,7 +243,9 @@ async def crear_franja(db: DbSession, data: FranjaIn) -> Franja:
     return franja
 
 
-@agenda_router.patch("/franjas/{franja_id}", response_model=FranjaRead, dependencies=[OPERACIONES])
+@agenda_router.patch(
+    "/franjas/{franja_id}", response_model=FranjaRead, dependencies=[ADMINISTRACION]
+)
 async def actualizar_franja(
     db: DbSession, franja_id: UUID, capacidad: int | None = None, activa: bool | None = None
 ) -> Franja:
@@ -257,7 +261,7 @@ async def actualizar_franja(
     return franja
 
 
-@agenda_router.post("/bloqueos", status_code=status.HTTP_201_CREATED, dependencies=[OPERACIONES])
+@agenda_router.post("/bloqueos", status_code=status.HTTP_201_CREATED, dependencies=[ADMINISTRACION])
 async def bloquear(db: DbSession, data: BloqueoIn) -> dict[str, str]:
     db.add(BloqueoAgenda(**data.model_dump()))
     return {"detail": f"Agenda bloqueada el {data.fecha:%d/%m/%Y}"}
@@ -266,7 +270,9 @@ async def bloquear(db: DbSession, data: BloqueoIn) -> dict[str, str]:
 # --- Servicios --------------------------------------------------------------------------------
 
 
-@router.get("/elegibilidad", response_model=ElegibilidadRead, dependencies=[ATENCION_Y_OPERACIONES])
+@router.get(
+    "/elegibilidad", response_model=ElegibilidadRead, dependencies=[ATENCION_Y_ADMINISTRACION]
+)
 async def elegibilidad(
     db: DbSession,
     familia_id: UUID,
@@ -298,7 +304,7 @@ def _del_medico(usuario: Usuario, servicio: Servicio) -> Servicio:
 @router.get("", response_model=Page[ServicioListado])
 async def listar(
     db: DbSession,
-    usuario: AtencionOperacionesYMedico,
+    usuario: AtencionAdministracionYMedico,
     params: ParamsListado,
     familia_id: UUID | None = None,
     mascota_id: UUID | None = None,
@@ -361,7 +367,7 @@ async def listar(
 
 
 @router.get(
-    "/resumen", response_model=ResumenServiciosRead, dependencies=[ATENCION_OPERACIONES_Y_MEDICO]
+    "/resumen", response_model=ResumenServiciosRead, dependencies=[ATENCION_ADMINISTRACION_Y_MEDICO]
 )
 async def resumen(
     db: DbSession,
@@ -385,7 +391,7 @@ async def resumen(
     "",
     response_model=ServicioRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[ATENCION_Y_OPERACIONES],
+    dependencies=[ATENCION_Y_ADMINISTRACION],
 )
 async def agendar(db: DbSession, data: ServicioCreate) -> Servicio:
     """6.5 Agenda contra disponibilidad real; rechaza cupos tomados y familias no
@@ -413,14 +419,14 @@ async def agendar(db: DbSession, data: ServicioCreate) -> Servicio:
 
 @router.get("/{servicio_id}", response_model=ServicioRead)
 async def obtener(
-    db: DbSession, usuario: AtencionOperacionesYMedico, servicio_id: UUID
+    db: DbSession, usuario: AtencionAdministracionYMedico, servicio_id: UUID
 ) -> Servicio:
     return _del_medico(usuario, await db.run_sync(service.obtener, servicio_id))
 
 
 @router.post("/{servicio_id}/estado", response_model=ServicioRead)
 async def cambiar_estado(
-    db: DbSession, usuario: AtencionOperacionesYMedico, servicio_id: UUID, data: Transicion
+    db: DbSession, usuario: AtencionAdministracionYMedico, servicio_id: UUID, data: Transicion
 ) -> Servicio:
     """6.10 Transicion validada, auditada y con sus disparadores."""
     return await db.run_sync(
@@ -432,7 +438,9 @@ async def cambiar_estado(
 
 
 @router.post(
-    "/{servicio_id}/reprogramar", response_model=ServicioRead, dependencies=[ATENCION_Y_OPERACIONES]
+    "/{servicio_id}/reprogramar",
+    response_model=ServicioRead,
+    dependencies=[ATENCION_Y_ADMINISTRACION],
 )
 async def reprogramar(db: DbSession, servicio_id: UUID, data: Reprogramacion) -> Servicio:
     return await db.run_sync(
@@ -452,7 +460,7 @@ async def autorizar(db: DbSession, usuario: Medico, servicio_id: UUID) -> Servic
 
 @router.get("/{servicio_id}/pasos", response_model=list[PasoRead])
 async def pasos(
-    db: DbSession, usuario: AtencionOperacionesYMedico, servicio_id: UUID
+    db: DbSession, usuario: AtencionAdministracionYMedico, servicio_id: UUID
 ) -> list[ServicioPaso]:
     _del_medico(usuario, await db.run_sync(service.obtener, servicio_id))
     return list(
@@ -489,7 +497,7 @@ async def crear_pendiente(
 
 
 @pendientes_router.get(
-    "", response_model=list[PendienteRead], dependencies=[ATENCION_OPERACIONES_Y_MEDICO]
+    "", response_model=list[PendienteRead], dependencies=[ATENCION_ADMINISTRACION_Y_MEDICO]
 )
 async def listar_pendientes(
     db: DbSession, estado: str | None = None, servicio_id: UUID | None = None
@@ -511,7 +519,7 @@ async def autorizar_pendiente(
 
 
 @pendientes_router.post(
-    "/{pendiente_id}/avance", response_model=PendienteRead, dependencies=[ATENCION_Y_OPERACIONES]
+    "/{pendiente_id}/avance", response_model=PendienteRead, dependencies=[ATENCION_Y_ADMINISTRACION]
 )
 async def avanzar_pendiente(db: DbSession, pendiente_id: UUID, data: AvancePendiente) -> Pendiente:
     pendiente = await db.run_sync(service.obtener_pendiente, pendiente_id)

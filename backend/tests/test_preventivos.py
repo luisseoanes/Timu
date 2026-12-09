@@ -159,7 +159,7 @@ async def test_solo_personal_medico_aplica(client: AsyncClient, db, headers):
     _, mascota = await _cachorro(db)
     evento = (await _eventos(db, mascota, "can_rabia"))[0]
     evento_id = evento.id
-    await crear_usuario(db, "op@timu.co", Rol.OPERACIONES)
+    await crear_usuario(db, "op@timu.co", Rol.ADMINISTRACION)
     operaciones = await login(client, "op@timu.co")
     datos = {"fecha": str(HOY), "producto": "Rabisin"}
     resp = await client.post(

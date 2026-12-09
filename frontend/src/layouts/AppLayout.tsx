@@ -40,7 +40,7 @@ const NAV: ItemNav[] = [
   { to: '/panel/mensajes', label: 'Mensajes', icono: 'mensaje', titulo: 'Mensajes', sub: 'WhatsApp y bajas', permiso: 'mensajes' },
   { to: '/panel/encuestas', label: 'Encuestas', icono: 'campanas', titulo: 'Encuestas', sub: 'Satisfacción y seguimiento', permiso: 'encuestas' },
   { to: '/panel/aliadas', label: 'Aliadas', icono: 'aliadas', titulo: 'Clínicas aliadas', sub: 'Convenios, remisiones y liquidación', permiso: 'aliadas' },
-  { to: '/panel/admin', label: 'Administración', icono: 'ajustes', titulo: 'Administración', sub: 'Usuarios, planes, reglas e IA', permiso: 'administrar' },
+  { to: '/panel/admin', label: 'Configuración', icono: 'ajustes', titulo: 'Configuración', sub: 'Usuarios, planes, reglas e IA', permiso: 'administrar' },
 ]
 
 /** Los cuatro módulos que cada perfil usa más: van en la barra inferior del celular. */
@@ -49,7 +49,7 @@ const PRINCIPALES: Partial<Record<Rol, string[]>> = {
   gerencia: ['/panel', '/panel/encuestas', '/panel/aliadas'],
   comercial: ['/panel', '/panel/comercial', '/panel/familias', '/panel/campanas'],
   atencion_cliente: ['/panel', '/panel/familias', '/panel/cartera', '/panel/servicios'],
-  operaciones: ['/panel', '/panel/servicios', '/panel/rutas', '/panel/preventivos'],
+  administracion: ['/panel', '/panel/servicios', '/panel/rutas', '/panel/preventivos'],
   medico: ['/panel', '/panel/rutas', '/panel/servicios', '/panel/clinica'],
 }
 

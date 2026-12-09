@@ -307,7 +307,7 @@ PERMISOS: dict[str, dict[str, str]] = {
         "tipos_servicio": "S",
         "usuarios": "S",
     },
-    "operaciones": {
+    "administracion": {
         "afiliaciones_mascota": "S",
         "archivos": "SI",
         "bajas_comunicaciones": "SI",
@@ -453,7 +453,7 @@ CONDICIONES: dict[str, dict[str, str | dict[str, str]]] = {
     "gerencia": {"sesiones": "usuario_id = app_usuario()"},
     "comercial": {"sesiones": "usuario_id = app_usuario()"},
     "atencion_cliente": {"sesiones": "usuario_id = app_usuario()"},
-    "operaciones": {"sesiones": "usuario_id = app_usuario()"},
+    "administracion": {"sesiones": "usuario_id = app_usuario()"},
     "medico": {"sesiones": "usuario_id = app_usuario()"},
     "aliada": {
         # Su propia clinica: el espacio de la aliada dice en cual esta (R3-ALI-01).

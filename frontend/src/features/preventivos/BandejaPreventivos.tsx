@@ -41,7 +41,7 @@ export function BandejaPreventivos() {
   const [accion, setAccion] = useState<Accion | null>(null)
   const ciudades = useCiudades()
   // Cada perfil, su paso (Sección 12): Atención habla con la familia, autoriza y cancela;
-  // Atención y Operaciones agendan la visita, y el médico aplica.
+  // Atención y Administración agendan la visita, y el médico aplica.
   const clinico = puede(usuario, 'clinico')
   const conLaFamilia = puede(usuario, 'autorizarConLaFamilia')
   const agenda = conLaFamilia || puede(usuario, 'gestionarAgenda')

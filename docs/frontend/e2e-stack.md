@@ -8,11 +8,11 @@ condicionan cómo se escribe un recorrido. Las rutas son relativas a `frontend/`
 
 - **Un usuario por perfil** (Sección 12, [perfiles y permisos](../perfiles-y-permisos.md)): cada
   pantalla y cada recorrido van con el perfil que la usa (`atencion`, `admin`, `gerencia`,
-  `comercial`, `operaciones`, `medico`, `familia` y `aliada`, en `e2e-stack/sesiones.ts`). El Inicio
+  `comercial`, `administracion`, `medico`, `familia` y `aliada`, en `e2e-stack/sesiones.ts`). El Inicio
   se mide con cada perfil del equipo, porque cada uno es otra pantalla.
 - **Ingresos** (login y renovación comparten un límite de 10 por minuto y por IP): la suite
   ingresa una vez por perfil (`e2e-stack/sesiones.setup.ts`), porque una que ingresa en cada
-  prueba se bloquea a sí misma. Solo Atención al cliente ingresa por el formulario, que gasta dos
+  prueba se bloquea a sí misma. Solo Atención al Afiliado ingresa por el formulario, que gasta dos
   (renovación y ingreso); el resto, por la API: 2 + 7 = 9 de 10. Un perfil nuevo no cabe sin
   repartir los ingresos. En local, dos ejecuciones seguidas ya lo agotan: espera un minuto.
 - **Cupo de la API** (120 peticiones por minuto y por usuario): repartido entre los perfiles, ninguno

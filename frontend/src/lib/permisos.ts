@@ -13,7 +13,7 @@ export const PERMISOS = {
   /** El tablero de la Sección 8, sus exportables y los reportes programados. */
   verIndicadores: ['gerencia'],
   /** La ficha de familia, con lo que cada perfil ve de ella. */
-  verFamilias: ['comercial', 'atencion_cliente', 'operaciones'],
+  verFamilias: ['comercial', 'atencion_cliente', 'administracion'],
   /** Interesados, conversaciones, afiliación asistida, campañas y segmentos. */
   mercadeo: ['comercial'],
   /** Dar de alta una familia (la afilia Comercial o la registra Atención al cliente). */
@@ -27,34 +27,34 @@ export const PERMISOS = {
   /** Cartera, pagos y estado de la familia: baja, congelamiento, acceso al portal (6.2, 6.23). */
   cartera: ['atencion_cliente'],
   /** Servicios: solicitudes, agenda y los suyos (el médico). */
-  servicios: ['atencion_cliente', 'operaciones', 'medico'],
+  servicios: ['atencion_cliente', 'administracion', 'medico'],
   /** Franjas, bloqueos y programación de la agenda. */
-  gestionarAgenda: ['operaciones'],
+  gestionarAgenda: ['administracion'],
   /** La bandeja de preventivos. */
-  preventivos: ['atencion_cliente', 'operaciones', 'medico'],
+  preventivos: ['atencion_cliente', 'administracion', 'medico'],
   /** Autorizar con la familia (6.6, 6.9). */
   autorizarConLaFamilia: ['atencion_cliente'],
   /** Historia clínica, atención virtual, respuestas aprobadas y plantillas de consulta. */
   clinico: ['medico'],
   /** El carnet de vacunas de una mascota (6.15): lo emite Atención a la familia y lo consulta el
-   * médico. Operaciones agenda desde la bandeja (decidido con el usuario el 2026-11-20). */
+   * médico. Administración agenda desde la bandeja (decidido con el usuario el 2026-11-20). */
   verCarnet: ['atencion_cliente', 'medico'],
   /** Lo que firma un profesional. */
   medico: ['medico'],
   /** Planear, iniciar y cancelar rutas. */
-  planearRutas: ['operaciones'],
+  planearRutas: ['administracion'],
   /** Avanzar paradas en campo. */
-  campo: ['operaciones', 'medico'],
+  campo: ['administracion', 'medico'],
   /** La bandeja de tareas, cada perfil con las de su área. */
-  tareas: ['comercial', 'atencion_cliente', 'operaciones', 'medico'],
+  tareas: ['comercial', 'atencion_cliente', 'administracion', 'medico'],
   /** El módulo de Aliadas, con lo que cada perfil ve de él. */
-  aliadas: ['gerencia', 'atencion_cliente', 'operaciones'],
+  aliadas: ['gerencia', 'atencion_cliente', 'administracion'],
   /** Emitir y anular remisiones (6.22). */
   remisiones: ['atencion_cliente'],
   /** Clínicas aliadas y sus convenios. */
-  redAliadas: ['operaciones'],
-  /** La liquidación de los convenios: Operaciones la gestiona y Gerencia la ve como informe. */
-  liquidacion: ['gerencia', 'operaciones'],
+  redAliadas: ['administracion'],
+  /** La liquidación de los convenios: Administración la gestiona y Gerencia la ve como informe. */
+  liquidacion: ['gerencia', 'administracion'],
   /** Los mensajes de WhatsApp y las bajas (6.19): Comercial y Atención al cliente. */
   mensajes: ['comercial', 'atencion_cliente'],
   /** Quitar una baja: lo pide la familia y lo registra Atención; Comercial da de baja, no reactiva. */
@@ -81,14 +81,14 @@ export function puede(usuario: Usuario | null | undefined, accion: Accion): bool
 
 /** Los perfiles del equipo (Sección 12), en el orden en que se ofrecen: entran al panel y el
  * administrador los crea y los cambia en Usuarios. Un perfil nuevo se añade aquí. */
-export const PERFILES_EQUIPO: readonly Rol[] = ['admin', 'gerencia', 'comercial', 'atencion_cliente', 'operaciones', 'medico']
+export const PERFILES_EQUIPO: readonly Rol[] = ['admin', 'gerencia', 'comercial', 'atencion_cliente', 'administracion', 'medico']
 
 export const NOMBRE_ROL: Record<Rol, string> = {
-  admin: 'Administración',
+  admin: 'Administrador de la plataforma',
   gerencia: 'Gerencia',
   comercial: 'Comercial',
-  atencion_cliente: 'Atención al cliente',
-  operaciones: 'Operaciones',
+  atencion_cliente: 'Atención al Afiliado',
+  administracion: 'Administración',
   medico: 'Médico veterinario',
   familia: 'Familia afiliada',
   aliada: 'Clínica aliada',

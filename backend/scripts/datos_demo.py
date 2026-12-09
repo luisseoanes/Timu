@@ -281,7 +281,7 @@ EQUIPO = [
     ("gerencia@timu.co", "Laura Gómez", "gerencia"),
     ("comercial@timu.co", "Valentina Ríos", "comercial"),
     ("atencion@timu.co", "Mariana Ortiz", "atencion_cliente"),
-    ("operaciones@timu.co", "Carlos Peña", "operaciones"),
+    ("administracion@timu.co", "Carlos Peña", "administracion"),
     ("medico@timu.co", "Dra. Sara Martínez", "medico"),
 ]
 CLAVE_EQUIPO = "demo12345"
@@ -358,7 +358,7 @@ class Cliente:
 # admiten, el primero de esta lista.
 PREFERENCIA = (
     Rol.ATENCION_CLIENTE,
-    Rol.OPERACIONES,
+    Rol.ADMINISTRACION,
     Rol.COMERCIAL,
     Rol.MEDICO,
     Rol.ADMIN,

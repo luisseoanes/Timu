@@ -18,7 +18,7 @@ import { duracion, enRuta, resumen } from './ruta'
 
 /**
  * La ruta que abrió quien coordina: de quién es, cómo va y su línea. Agregar lo que quedó por
- * rutear y cancelar la ruta antes de que arranque son de operaciones.
+ * rutear y cancelar la ruta antes de que arranque son de Administración.
  */
 export function RutaAbierta({
   ruta,

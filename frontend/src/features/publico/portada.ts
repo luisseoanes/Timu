@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '@/api/client'
 import type { AliadaPublica, DatosTimuRead, PlanPublico } from '@/types'
 
-/** Lo que dice de TIMU la portada (R3-PUB-04): lo escribe Administración → Datos de TIMU. */
+/** Lo que dice de TIMU la portada (R3-PUB-04): lo escribe Configuración → Datos de TIMU. */
 export function useDatosTimu() {
   return useQuery({
     queryKey: ['portada', 'institucional'],

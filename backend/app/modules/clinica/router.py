@@ -1,7 +1,7 @@
 """6.14 / 6.17 Historia clinica, adjuntos, formulas y atencion veterinaria virtual.
 
 6.14 Solo el personal medico escribe. Para leer, cada perfil recibe su vista: el
-medico y el admin la historia completa; comercial y operaciones un resumen (cuando, por
+medico y el admin la historia completa; comercial y administracion un resumen (cuando, por
 que, quien); la familia, desde el portal, todo menos lo de uso interno.
 """
 

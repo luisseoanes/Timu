@@ -10,7 +10,7 @@ import { Liquidacion } from './Liquidacion'
 
 export function AliadasPage() {
   const { usuario } = useAuth()
-  // Cada perfil, su parte (Sección 12): Atención emite las remisiones, Operaciones lleva la red y
+  // Cada perfil, su parte (Sección 12): Atención emite las remisiones, Administración lleva la red y
   // su liquidación, y Gerencia ve la liquidación como informe.
   const pestanas = [
     puede(usuario, 'remisiones') && { valor: 'remisiones', titulo: 'Remisiones', contenido: <Remisiones /> },

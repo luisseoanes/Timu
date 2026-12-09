@@ -63,7 +63,7 @@ describe('Historia clínica de una mascota', () => {
   })
 
   it('el resto del equipo ve el resumen y no puede crear consultas', async () => {
-    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'operaciones' })))
+    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'administracion' })))
     abrir(`/panel/clinica/mascotas/${LUNA.id}`)
     expect(await screen.findByText(/tu perfil ve el resumen/i)).toBeInTheDocument()
     expect(screen.getByText('Esta mascota todavía no tiene consultas registradas.')).toBeInTheDocument()

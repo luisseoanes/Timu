@@ -18,7 +18,7 @@ actualiza lo ya sembrado, así que un stack viejo conserva los datos de cuando s
 
 | Qué | Detalle |
 | --- | --- |
-| Equipo (clave `demo12345`) | Un usuario por perfil ([perfiles y permisos](perfiles-y-permisos.md)): `gerencia@timu.co`, `comercial@timu.co`, `atencion@timu.co`, `operaciones@timu.co` y `medico@timu.co`. Si ya existían con otro perfil (una base sembrada antes del 2026-11-19), pasan al suyo. El administrador `admin@timu.co` / `cambiar123` lo crea `inicializar` (en staging, con `ADMIN_PASSWORD_INICIAL`). |
+| Equipo (clave `demo12345`) | Un usuario por perfil ([perfiles y permisos](perfiles-y-permisos.md)): `gerencia@timu.co`, `comercial@timu.co`, `atencion@timu.co`, `administracion@timu.co` y `medico@timu.co` (hasta el 2026-12-08, `operaciones@timu.co`: una base sembrada antes conserva ese usuario, ya con el perfil de Administración). Si ya existían con otro perfil (una base sembrada antes del 2026-11-19), pasan al suyo. El administrador `admin@timu.co` / `cambiar123` lo crea `inicializar` (en staging, con `ADMIN_PASSWORD_INICIAL`). |
 | Clínica aliada | «Clínica Veterinaria del Norte», con un convenio y el usuario `aliada@timu.co`. |
 | Portal de familias | `ana@example.com`, que debe su primera cuota desde hace una semana (`corte_de_ana`), así que la revisión de mora la congela, y `jorge@example.com`, al día. Las demás familias pagan lo vencido en cada pasada, después de emitir sus cuotas como el beat. |
 | Familias | Cinco, en Bogotá y Medellín, con sus mascotas y contratos (una sin plan). Ninguna vive en Girardota, Barbosa ni Copacabana, ni se vende allí un plan: para ver en local la atención según el municipio (unidad 70) se muda una familia de forma temporal (`UPDATE familias SET ciudad = …`) o se le añade esa ciudad a un plan (`ciudades_plan`), y se deshace al terminar. |
@@ -58,7 +58,7 @@ con historia (decidido con el usuario el 2026-11-16, `DEU-14`). Siembra:
 - **Atenciones de aliadas** (6.22) para la liquidación que ve Gerencia: la Clínica del Norte en
   Bogotá y dos aliadas de Medellín del catálogo, AnesVet y Centro Veterinario Buenos Aires, cada una
   con su convenio y su usuario (`aliada.anesvet@timu.co` y `aliada.buenosaires@timu.co`, clave
-  `demo12345`). Atención al cliente emite cada remisión y la clínica reporta la atención por la API,
+  `demo12345`). Atención al Afiliado emite cada remisión y la clínica reporta la atención por la API,
   repartidas en los últimos tres meses y también en el mes en curso.
 
 - **Lo que ninguna pantalla tenía** (revisión del 2026-11-20, `complementos`): la configuración de
@@ -70,7 +70,7 @@ con historia (decidido con el usuario el 2026-11-16, `DEU-14`). Siembra:
   (6.3), dos registros en línea, uno por pagar y otro pagado por transferencia (6.12), y **la agenda
   de los próximos 12 días** sin rutear: consultas a domicilio mientras las familias tengan cupo y,
   después, preventivos programados que se autorizan y se agendan como en la bandeja (6.5, 6.7, 6.8).
-  Operaciones planea esas rutas y el médico las recorre mientras se prueba.
+  Administración planea esas rutas y el médico las recorre mientras se prueba.
 
 `datos_demo` registra además las plantillas de WhatsApp que envía la plataforma, con texto
 provisional y aprobadas (`PLANTILLAS_DEMO`), salvo «Médico en camino», que queda sin registrar para

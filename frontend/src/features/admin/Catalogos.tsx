@@ -18,14 +18,14 @@ const AL_APAGAR: Record<Catalogo, string> = {
   'esquemas-preventivos': 'Deja de programarse a las mascotas que entran. Lo que ya está programado se conserva.',
 }
 
-/** Lo que deja el cambio de modo (D4, decidido el 2026-12-06): lo agendado sigue, y Operaciones
+/** Lo que deja el cambio de modo (D4, decidido el 2026-12-06): lo agendado sigue, y Administración
  * decide si lo reprograma. Donde se va a domicilio no hay nada que decidir. */
 function trasCambiarModo({ ciudad, visitas_en_casa_agendadas: n }: ModoCambiado): string {
   const queda = `${ciudad.nombre} queda ${MODO_EN_FRASE[ciudad.modo_atencion]}.`
   if (ciudad.modo_atencion === 'a_domicilio') return queda
   if (n === 0) return `${queda} No hay visitas en casa agendadas allí.`
   const visitas = n === 1 ? 'Sigue agendada 1 visita en casa' : `Siguen agendadas ${n} visitas en casa`
-  return `${queda} ${visitas}: Operaciones decide si ${n === 1 ? 'la reprograma' : 'las reprograma'}.`
+  return `${queda} ${visitas}: Administración decide si ${n === 1 ? 'la reprograma' : 'las reprograma'}.`
 }
 
 interface Apagando {

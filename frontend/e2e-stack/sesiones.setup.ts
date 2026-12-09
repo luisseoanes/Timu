@@ -3,7 +3,7 @@ import { expect, test as preparar } from '@playwright/test'
 import { ingresar, sesion, USUARIOS, type Perfil } from './sesiones'
 
 // Guarda la sesión (cookies httpOnly) de cada perfil para que los recorridos empiecen ya
-// autenticados. Atención al cliente ingresa por el formulario real; los demás, directamente por
+// autenticados. Atención al Afiliado ingresa por el formulario real; los demás, directamente por
 // la API. Ingreso y renovación comparten un límite de 10 por minuto y por IP, y el formulario
 // gasta dos (al abrir /login sin sesión, el cliente intenta renovar antes de ingresar). Con los
 // ocho perfiles son 2 + 7 = 9 de 10: un perfil nuevo no cabe sin repartir los ingresos.

@@ -7,7 +7,7 @@ import { useContactoTimu } from './api'
 
 // R4-CIE-02: el portal decía «escríbenos por WhatsApp» en varias frases sin que ninguna fuera un
 // enlace, y la urgencia mandaba a «la línea de emergencias» sin número. El número es el que guarda
-// Administración → Datos de TIMU.
+// Configuración → Datos de TIMU.
 
 /** «Escríbenos por WhatsApp» como enlace a TIMU; sin número guardado, el texto solo. */
 export function EnlaceWhatsApp({ texto = 'Escríbenos por WhatsApp' }: { texto?: string }) {

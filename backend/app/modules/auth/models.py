@@ -33,7 +33,7 @@ class Usuario(Base, UUIDMixin, TimestampMixin, Auditable):
     telefono: Mapped[str | None] = mapped_column(String(32), unique=True, index=True)
     nombre: Mapped[str] = mapped_column(String(160))
     hashed_password: Mapped[str] = mapped_column(String(255))
-    rol: Mapped[Rol] = mapped_column(EnumDb(Rol), default=Rol.OPERACIONES)
+    rol: Mapped[Rol] = mapped_column(EnumDb(Rol), default=Rol.ADMINISTRACION)
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
     # 6.22 Solo para el rol aliada: la clinica cuyas remisiones puede ver.
     clinica_aliada_id: Mapped[UUID | None] = mapped_column(

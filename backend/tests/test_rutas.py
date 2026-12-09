@@ -561,7 +561,7 @@ async def test_cada_parada_dice_a_quien_se_atiende_y_donde(
 
 
 @pytest.mark.obligacion("6.7-01")
-async def test_en_campo_se_omite_una_parada_y_operaciones_agrega_otra(
+async def test_en_campo_se_omite_una_parada_y_administracion_agrega_otra(
     client: AsyncClient, db, headers, dia_con_servicios, tecnico
 ):
     await _planificar(db, [tecnico.id])

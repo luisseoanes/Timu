@@ -66,7 +66,7 @@ describe('AliadasPage', () => {
 
   it('muestra los convenios de la clínica elegida', async () => {
     server.use(
-      sesionDe('operaciones'),
+      sesionDe('administracion'),
       http.get(`${API}/aliadas`, () => HttpResponse.json([CLINICA])),
       http.get(`${API}/aliadas/remisiones`, () => HttpResponse.json([])),
       http.get(`${API}/aliadas/cl1/convenios`, () =>
@@ -80,7 +80,7 @@ describe('AliadasPage', () => {
     expect(await screen.findByText('Hospitalización')).toBeInTheDocument()
   })
 
-  it('la liquidación no la ve Atención: es de Operaciones y Gerencia', async () => {
+  it('la liquidación no la ve Atención: es de Administración y Gerencia', async () => {
     server.use(
       sesionDe('atencion_cliente'),
       http.get(`${API}/aliadas`, () => HttpResponse.json([])),

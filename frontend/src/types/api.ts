@@ -2,7 +2,7 @@
 // No editar a mano: si cambia un schema de Pydantic, se regenera en el mismo cambio.
 // Los decimales llegan como string en JSON; se formatean con lib/formato.ts.
 
-export type Rol = 'admin' | 'gerencia' | 'comercial' | 'atencion_cliente' | 'operaciones' | 'medico' | 'familia' | 'aliada'
+export type Rol = 'admin' | 'gerencia' | 'comercial' | 'atencion_cliente' | 'administracion' | 'medico' | 'familia' | 'aliada'
 
 export type EstadoAfiliacion = 'prospecto' | 'activa' | 'en_mora' | 'congelada' | 'cancelada'
 

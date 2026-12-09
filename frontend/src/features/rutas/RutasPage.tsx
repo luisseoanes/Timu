@@ -127,7 +127,7 @@ function MiRuta({ dia, elegirDia }: { dia: string; elegirDia: React.ReactNode })
           datos.length === 0 ? (
             <section className="ficha-abierta ficha-vacia" aria-label="Tu ruta">
               <p>
-                No tienes ruta para {nombrarDia(dia)}. Operaciones la planea con los domicilios agendados; si esperabas
+                No tienes ruta para {nombrarDia(dia)}. Administración la planea con los domicilios agendados; si esperabas
                 una, avísale.
               </p>
             </section>
@@ -218,7 +218,7 @@ function RutasDelDia({
           vacio={`No hay rutas para ${nombrarDia(dia)}${ciudad ? ` en ${ciudad}` : ''}. ${
             planea
               ? 'Créalas con «Planear rutas»: el optimizador reparte los domicilios del día.'
-              : 'Operaciones las planea con los domicilios agendados.'
+              : 'Administración las planea con los domicilios agendados.'
           }`}
           estaVacio={(d) => d.length === 0}
         >
