@@ -1,7 +1,9 @@
 import { useState } from 'react'
 
+import { useAuth } from '@/features/auth'
 import { useCiudades } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
+import { puede } from '@/lib/permisos'
 import type { FamiliaRead } from '@/types'
 
 import { useActualizarFamilia, type CambiosFamilia } from './api'
@@ -22,6 +24,8 @@ export function DatosFamilia({ familia }: { familia: FamiliaRead }) {
   const [editando, setEditando] = useState(false)
   const actualizar = useActualizarFamilia(familia.id)
   const ciudades = useCiudades()
+  // Corrigen al titular quienes lo dan de alta (Comercial y Atención); el resto solo lo lee.
+  const { usuario } = useAuth()
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -41,9 +45,11 @@ export function DatosFamilia({ familia }: { familia: FamiliaRead }) {
       <section className="tarjeta">
         <div className="tarjeta-cabeza">
           <h3>Titular</h3>
-          <button className="btn btn-suave" type="button" onClick={() => setEditando(true)}>
-            Editar
-          </button>
+          {puede(usuario, 'altaFamilia') && (
+            <button className="btn btn-suave" type="button" onClick={() => setEditando(true)}>
+              Editar
+            </button>
+          )}
         </div>
         <dl className="ficha">
           <div><dt>Documento</dt><dd className="numero">{familia.tipo_documento} {familia.documento}</dd></div>

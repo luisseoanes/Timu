@@ -110,6 +110,21 @@ describe('FamiliaDetallePage', () => {
     expect(screen.queryByRole('button', { name: 'Gestionar afiliación' })).not.toBeInTheDocument()
   })
 
+  it('los datos y los contactos solo se editan con el perfil que la API deja', async () => {
+    // Administración lee la ficha para la visita y no edita al titular ni sus contactos (Sección 12).
+    server.use(sesionDe('administracion'))
+    const { unmount } = abrirFicha()
+    await screen.findByRole('heading', { name: 'Titular' })
+    expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Añadir contacto' })).not.toBeInTheDocument()
+    unmount()
+    // Comercial corrige al titular para afiliarlo, pero los contactos los lleva quien atiende la ficha.
+    server.use(sesionDe('comercial'))
+    abrirFicha()
+    expect(await screen.findByRole('button', { name: 'Editar' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Añadir contacto' })).not.toBeInTheDocument()
+  })
+
   it('lista las mascotas con el nombre de la especie del catálogo', async () => {
     const user = userEvent.setup()
     abrirFicha()

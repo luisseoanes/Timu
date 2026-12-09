@@ -1,7 +1,9 @@
 import { useState } from 'react'
 
 import { Modal } from '@/components/Modal'
+import { useAuth } from '@/features/auth'
 import { mensajeError } from '@/lib/errores'
+import { puede } from '@/lib/permisos'
 import type { ContactoRead, FamiliaRead } from '@/types'
 
 import { useActualizarContacto, useAgregarContacto, useBajaContacto, type DatosContacto } from './api'
@@ -15,7 +17,9 @@ const MAX_CONTACTOS = 3
  */
 export function ContactosFamilia({ familia }: { familia: FamiliaRead }) {
   const contactos = familia.contactos ?? []
-  const editable = !familia.dada_de_baja_en
+  // Los contactos los lleva quien atiende la ficha (la API solo se los deja a ese perfil).
+  const { usuario } = useAuth()
+  const editable = !familia.dada_de_baja_en && puede(usuario, 'cartera')
   const lleno = contactos.length >= MAX_CONTACTOS
   const [editando, setEditando] = useState<ContactoRead | 'nuevo' | null>(null)
   const [quitando, setQuitando] = useState<ContactoRead | null>(null)
