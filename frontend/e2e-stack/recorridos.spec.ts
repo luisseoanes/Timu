@@ -139,6 +139,23 @@ test.describe('comercial', () => {
     expect((await respuesta).status()).toBe(200)
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
+
+  test('lleva además Administración: su Inicio tiene una pestaña por perfil y el tablero, servidos por la API', async ({ page }) => {
+    // Unidad 59 (12-09): como en TIMU (respuesta 51), la persona de Comercial lleva también
+    // Administración (`datos_demo`), y la API le sirve las cifras de los dos perfiles sin un 403.
+    const cifras = page.waitForResponse((r) => r.url().includes('/api/v1/dashboard/indicadores'))
+    await page.goto('/panel')
+    const pestanas = page.getByRole('tablist', { name: 'Tu Inicio por perfil' })
+    await expect(pestanas.getByRole('tab')).toHaveText(['Comercial', 'Administración', 'Tablero'])
+    await expect(page.getByRole('heading', { name: 'Lo comercial de hoy' })).toBeVisible()
+    expect((await cifras).status()).toBe(200)
+    await pestanas.getByRole('tab', { name: 'Administración' }).click()
+    await expect(page.getByRole('heading', { name: 'Hoy en la operación' })).toBeVisible()
+    await pestanas.getByRole('tab', { name: 'Tablero' }).click()
+    await expect(page).toHaveURL(/perfil=tablero/)
+    await expect(page.getByRole('list', { name: 'Cifras del período' }).getByRole('button')).toHaveCount(4)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
 })
 
 test.describe('gerencia en el inicio', () => {

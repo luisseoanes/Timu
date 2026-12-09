@@ -277,13 +277,15 @@ def _clave_beneficio(b: dict[str, Any]) -> tuple[Any, ...]:
 
 # Un usuario por perfil del equipo (Seccion 12, docs/perfiles-y-permisos.md); el administrador,
 # admin@timu.co, lo crea `inicializar`.
+# (email, nombre, perfil principal, otros perfiles). Como las personas de TIMU (respuesta 51): tres
+# llevan Administracion, y dos de ellas ademas Comercial y Atencion al Afiliado (12-09).
 EQUIPO = [
-    ("gerencia@timu.co", "Laura Gómez", "gerencia"),
-    ("comercial@timu.co", "Valentina Ríos", "comercial"),
-    ("atencion@timu.co", "Mariana Ortiz", "atencion_cliente"),
-    ("administracion@timu.co", "Carlos Peña", "administracion"),
-    ("medico@timu.co", "Dra. Sara Martínez", "medico"),
-    ("auxiliar@timu.co", "Tomás Pardo", "auxiliar"),
+    ("gerencia@timu.co", "Laura Gómez", "gerencia", ()),
+    ("comercial@timu.co", "Valentina Ríos", "comercial", ("administracion",)),
+    ("atencion@timu.co", "Mariana Ortiz", "atencion_cliente", ("administracion",)),
+    ("administracion@timu.co", "Carlos Peña", "administracion", ()),
+    ("medico@timu.co", "Dra. Sara Martínez", "medico", ()),
+    ("auxiliar@timu.co", "Tomás Pardo", "auxiliar", ()),
 ]
 CLAVE_EQUIPO = "demo12345"
 
@@ -417,17 +419,27 @@ def equipo() -> Equipo:
     """El administrador y los perfiles del equipo de prueba (crea los que falten)."""
     admin = Cliente()
     existentes = {u["email"]: u for u in admin.get("/auth/usuarios", limit=200)["items"]}
-    for email, nombre, rol in EQUIPO:
+    for email, nombre, rol, otros in EQUIPO:
+        perfiles = [rol, *otros]
         if email not in existentes:
             admin.post(
                 "/auth/usuarios",
-                {"email": email, "nombre": nombre, "rol": rol, "password": CLAVE_EQUIPO},
+                {
+                    "email": email,
+                    "nombre": nombre,
+                    "rol": rol,
+                    "perfiles": perfiles,
+                    "password": CLAVE_EQUIPO,
+                },
             )
-        elif existentes[email]["rol"] != rol:
-            # Una base sembrada antes de los perfiles por funcion: el usuario pasa al suyo.
-            admin.patch(f"/auth/usuarios/{existentes[email]['id']}", {"rol": rol})
+        elif (existentes[email]["rol"], set(existentes[email]["perfiles"])) != (rol, set(perfiles)):
+            # Una base sembrada antes de los perfiles por funcion o de que una persona llevara
+            # varios (unidad 59): el usuario pasa a los suyos.
+            admin.patch(
+                f"/auth/usuarios/{existentes[email]['id']}", {"rol": rol, "perfiles": perfiles}
+            )
     clientes = {Rol.ADMIN: admin}
-    for email, _, rol in EQUIPO:
+    for email, _, rol, _otros in EQUIPO:
         if Rol(rol) not in clientes:
             clientes[Rol(rol)] = Cliente(email, CLAVE_EQUIPO)
     return Equipo(clientes)
@@ -1166,7 +1178,7 @@ def main() -> None:
 
     clave_admin = "ADMIN_PASSWORD_INICIAL" if settings.es_desplegado else clave_inicial(settings)
     print(f"Listo. Ingresa a {settings.FRONTEND_URL} con admin@timu.co / {clave_admin}")
-    print(f"Equipo de prueba (clave {CLAVE_EQUIPO}): " + ", ".join(e for e, _, _ in EQUIPO))
+    print(f"Equipo de prueba (clave {CLAVE_EQUIPO}): " + ", ".join(e for e, *_ in EQUIPO))
     print(
         "Clínica aliada: aliada@timu.co · Portal: ana@example.com (en pausa) y "
         f"jorge@example.com (al día), clave {CLAVE_EQUIPO}"
