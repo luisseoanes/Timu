@@ -81,10 +81,18 @@ CLAVE_CONTEXTO = "contexto_db"
 CLAVE_ROL_CONEXION = "app.rol"
 
 
+# Perfiles que no se suman a otros: el Administrador de la plataforma no ve nada operativo, la
+# familia y la aliada solo ven sus filas (unidas a un perfil del equipo, la base les abriria
+# todo), y `sistema` y `publico` no son personas. Las funciones SQL que comparan `app.rol` con
+# 'admin' o 'sistema' (anonimizar_familia, 0035) cuentan con que van solos.
+SOLOS = frozenset({"admin", "familia", "aliada", "sistema", "publico"})
+
+
 @dataclass(frozen=True)
 class ContextoDb:
     """Quien hace la transaccion. `rol` es un `Rol`, "sistema" (workers, scripts, webhooks
-    validados por firma) o "publico" (peticion sin sesion). `llaves` son los identificadores
+    validados por firma) o "publico" (peticion sin sesion). `ademas` son los otros perfiles de
+    la persona (12-09, respuesta 51): la base le da la union. `llaves` son los identificadores
     sobre los que actua una peticion publica (ver `acotar_publico`)."""
 
     rol: str
@@ -93,6 +101,22 @@ class ContextoDb:
     clinica_id: UUID | None = None
     request_id: str | None = None
     llaves: tuple[tuple[str, str], ...] = ()
+    ademas: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if len(self.perfiles) > 1 and self.perfiles & SOLOS:
+            solos = ", ".join(sorted(self.perfiles & SOLOS))
+            raise ValueError(f"{solos} no se combina con otro perfil")
+
+    @property
+    def perfiles(self) -> frozenset[str]:
+        return frozenset({self.rol, *self.ademas})
+
+    @property
+    def app_rol(self) -> str:
+        """Lo que lee `app_roles()`: los perfiles, ordenados y separados por comas. Con uno solo
+        es su nombre, como antes de la unidad 59."""
+        return ",".join(sorted(self.perfiles))
 
 
 SISTEMA = ContextoDb(rol="sistema")
@@ -147,7 +171,7 @@ def _parametros(contexto: ContextoDb) -> dict[str, str]:
         return "" if valor is None else str(valor)
 
     return {
-        "rol": contexto.rol,
+        "rol": contexto.app_rol,
         "usuario_id": texto(contexto.usuario_id),
         "familia_id": texto(contexto.familia_id),
         "clinica_id": texto(contexto.clinica_id),
@@ -161,7 +185,7 @@ def _aplicar_contexto(session: Session, _: SessionTransaction, conexion: Connect
     contexto = session.info.get(CLAVE_CONTEXTO)
     if contexto is not None:
         conexion.execute(_SQL_CONTEXTO, _parametros(contexto))
-        conexion.info[CLAVE_ROL_CONEXION] = contexto.rol
+        conexion.info[CLAVE_ROL_CONEXION] = contexto.app_rol
 
 
 def fijar_contexto(session: Session, contexto: ContextoDb) -> None:
@@ -171,7 +195,7 @@ def fijar_contexto(session: Session, contexto: ContextoDb) -> None:
     session.info[CLAVE_CONTEXTO] = contexto
     if session.in_transaction():
         session.execute(_SQL_CONTEXTO, _parametros(contexto))
-        session.connection().info[CLAVE_ROL_CONEXION] = contexto.rol
+        session.connection().info[CLAVE_ROL_CONEXION] = contexto.app_rol
 
 
 def contexto_de(session: Session) -> ContextoDb | None:

@@ -1,8 +1,9 @@
 """Permisos por perfil en la base: la matriz de RLS (fase 4 de docs/registros/plan-persistencia.md).
 
-Cada perfil (`app.rol` del contexto de la transaccion) solo ve y escribe las tablas y
-operaciones que tiene aqui; la migracion 0023 genera de esta matriz una politica por tabla y
-operacion. `sistema` (workers, scripts, webhooks validados por firma) tiene todas.
+Cada perfil (`app.rol` del contexto de la transaccion, que `app_roles()` lee como la lista de
+perfiles de la persona) solo ve y escribe las tablas y operaciones que tiene aqui; la migracion
+0023 genera de esta matriz una politica por tabla y operacion. `sistema` (workers, scripts,
+webhooks validados por firma) tiene todas.
 
 Origen: lo que hace cada ruta de la API, observado sentencia a sentencia con la suite
 completa (TIMU_REGISTRO_ACCESOS en tests/conftest.py), repartido entre los perfiles que la
@@ -605,7 +606,8 @@ def _condicion(rol: str, tabla: str, letra: str) -> str | None:
 
 def _expresion(tabla: str, letras: str, operacion: str) -> str:
     """Quien tiene alguna de `letras` sobre `tabla`: `sistema` siempre; el resto, segun la
-    matriz, con la condicion de fila de `operacion`."""
+    matriz, con la condicion de fila de `operacion`. Una persona con varios perfiles (12-09,
+    unidad 59) tiene la union: `app_roles()` son todos los suyos, y basta uno que lo admita."""
     libres = ["sistema"]
     acotados: list[str] = []
     for rol in sorted(PERMISOS):
@@ -613,13 +615,13 @@ def _expresion(tabla: str, letras: str, operacion: str) -> str:
             continue
         condicion = _condicion(rol, tabla, operacion)
         if condicion is not None:
-            acotados.append(f"(app_rol() = '{rol}' AND ({condicion}))")
+            acotados.append(f"('{rol}' = ANY (app_roles()) AND ({condicion}))")
         elif rol in _ACOTADOS and tabla not in CATALOGOS:
             raise ValueError(f"{rol} usa {tabla} sin condicion de fila ni ser catalogo")
         else:
             libres.append(rol)
     lista = ", ".join(f"'{r}'" for r in libres)
-    return " OR ".join([f"app_rol() IN ({lista})", *acotados])
+    return " OR ".join([f"app_roles() && ARRAY[{lista}]", *acotados])
 
 
 def politicas(tablas: list[str]) -> list[tuple[str, str, str, str, str | None, str | None]]:

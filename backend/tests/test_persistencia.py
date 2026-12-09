@@ -983,6 +983,71 @@ async def test_una_aliada_no_alcanza_familias_sin_remision_de_su_clinica(db: Asy
         )
 
 
+_INTERESADO = (
+    "INSERT INTO interesados (telefono, origen, etapa, datos)"
+    " VALUES (:t, 'web', 'nuevo', '{}') RETURNING id"
+)
+_FRANJA = (
+    "INSERT INTO franjas_agenda (ciudad, modalidad, dia_semana, hora_inicio, hora_fin,"
+    " capacidad, activa) VALUES ('Cali', 'domiciliario', :d, '08:00', '12:00', 2, true)"
+    " RETURNING id"
+)
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles tiene la unión, en la base")
+async def test_comercial_y_administracion_escriben_lo_de_los_dos_por_sql(db: AsyncSession):
+    """Respuesta 51: quien lleva Comercial y Administracion capta interesados (solo Comercial)
+    y abre franjas de la agenda (solo Administracion); con uno solo de los dos, no."""
+    las_dos = ContextoDb(rol="administracion", ademas=("comercial",), usuario_id=uuid4())
+    assert await _como(db, las_dos, _INTERESADO, t="+573001119001")
+    assert await _como(db, las_dos, _FRANJA, d=1)
+    # Cada negativa aborta su savepoint, no la transaccion de la prueba.
+    with pytest.raises(Exception, match="row-level security"):
+        async with db.begin_nested():
+            await _como(db, ContextoDb(rol="comercial", usuario_id=uuid4()), _FRANJA, d=2)
+    sola = ContextoDb(rol="administracion", usuario_id=uuid4())
+    with pytest.raises(Exception, match="row-level security"):
+        async with db.begin_nested():
+            await _como(db, sola, _INTERESADO, t="+573001119002")
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles tiene la unión, en la base")
+@pytest.mark.parametrize("otro", ["atencion_cliente", "medico"])
+async def test_administracion_con_otro_perfil_lee_lo_del_otro_por_sql(db: AsyncSession, otro: str):
+    """Atencion al Afiliado y el medico leen la historia clinica; Administracion sola, no. Con
+    los dos perfiles, la persona la lee, y sigue escribiendo lo de Administracion."""
+    familia = await db.run_sync(fabricas.familia)
+    mascota_id = await db.scalar(
+        text("SELECT id FROM mascotas WHERE familia_id = :f"), {"f": familia.id}
+    )
+    medico = await _usuario(db, f"vet-{otro}@timu.co", "medico")
+    await db.execute(
+        text(
+            "INSERT INTO historias_clinicas (mascota_id, familia_id, profesional_id, tipo, fecha,"
+            " motivo, estado, version) VALUES (:m, :f, :p, 'presencial', current_date,"
+            " 'Control', 'borrador', 1)"
+        ),
+        {"m": mascota_id, "f": familia.id, "p": medico},
+    )
+    historias = "SELECT count(*) FROM historias_clinicas"
+    sola = ContextoDb(rol="administracion", usuario_id=uuid4())
+    las_dos = ContextoDb(rol="administracion", ademas=(otro,), usuario_id=uuid4())
+    assert await _como(db, sola, historias) == 0
+    assert await _como(db, las_dos, historias) == 1
+    assert await _como(db, las_dos, _FRANJA, d=3)
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles tiene la unión, en la base")
+@pytest.mark.parametrize("solo", ["admin", "familia", "aliada", "sistema", "publico"])
+def test_los_perfiles_que_van_solos_no_se_combinan_en_el_contexto(solo: str):
+    """El Administrador de la plataforma no ve nada operativo, y la familia y la aliada solo ven
+    sus filas: unidos a un perfil del equipo, la base les abriria todo."""
+    with pytest.raises(ValueError, match="no se combina"):
+        ContextoDb(rol="comercial", ademas=(solo,))
+    with pytest.raises(ValueError, match="no se combina"):
+        ContextoDb(rol=solo, ademas=("comercial",))
+
+
 def _publico(**llaves: object) -> ContextoDb:
     return ContextoDb(rol="publico", llaves=tuple(sorted((k, str(v)) for k, v in llaves.items())))
 

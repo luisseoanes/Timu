@@ -150,11 +150,19 @@ El plan completo y su avance están en [`docs/registros/plan-persistencia.md`](.
      ninguna prueba recorre (no salen en el registro): la de cuotas se quedó en Atención porque
      el alta de un peludo puede dejar una cuota de ajuste.
   3. **Un perfil nuevo** (el auxiliar, 0081): `ALTER TYPE rol ADD VALUE ... AFTER ...` en la
-     misma migración que sus políticas (comparan `app_rol()` como texto); el `downgrade` no
+     misma migración que sus políticas (comparan `app_roles()` como texto); el `downgrade` no
      quita el valor (choca con las políticas que lo leen, como en la 0072).
   4. **La prueba de que hacía falta**: sin la matriz y sin la migración (o con el valor del
      enum y sin sus políticas), la prueba del perfil tiene que fallar: una escritura da 500 y
      una lectura, menos filas.
+
+  5. **Una persona con varios perfiles** (unidad 59, 12-09) tiene la unión: `app.rol` lleva sus
+     perfiles ordenados y separados por comas, `app_roles()` los devuelve como lista y cada
+     política admite a quien tenga uno que la matriz deje (`app_roles() && ARRAY[...]`; la fila
+     de un acotado, `'familia' = ANY (app_roles()) AND …`). `admin`, `familia`, `aliada`,
+     `sistema` y `publico` van solos (`SOLOS`, `ContextoDb` se niega a combinarlos): unidos a un
+     perfil del equipo, sus filas acotadas quedarían abiertas, y `anonimizar_familia()` compara
+     `app.rol` con `'admin'`. El registro de accesos anota la lista entera como perfil.
 
   `restringir()` sigue en Python como
   segunda capa y para responder 404, y lo que filtra columnas (la vista por perfil de la
