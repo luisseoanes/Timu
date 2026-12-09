@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import DbSession, requiere
@@ -96,7 +96,8 @@ async def bandeja(
     db: DbSession,
     usuario: Operativo,
     params: ParamsListado,
-    area: Area | None = None,
+    # Varias: en el Inicio, las de Administracion son de operaciones y de cartera (12-09).
+    area: Annotated[list[Area] | None, Query()] = None,
     estado: Literal["pendiente", "abierta", "en_progreso", "cerrada"] | None = None,
     mias: bool = False,
     sin_asignar: bool = False,
@@ -113,7 +114,7 @@ async def bandeja(
     stmt = service.consulta(
         areas=None if pedidas_por_mi else service.areas_de(usuario),
         creada_por_id=usuario.id if pedidas_por_mi else None,
-        area=area,
+        area=list(area) if area else None,
         estado=estado,
         asignada_a_id=usuario.id if mias else None,
         sin_asignar=sin_asignar,

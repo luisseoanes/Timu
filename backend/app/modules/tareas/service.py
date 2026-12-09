@@ -88,7 +88,7 @@ def areas_de(usuario: Usuario) -> tuple[str, ...]:
 def consulta(
     *,
     areas: tuple[str, ...] | None = None,
-    area: str | None = None,
+    area: list[str] | None = None,
     estado: str | None = None,
     asignada_a_id: UUID | None = None,
     sin_asignar: bool = False,
@@ -101,7 +101,7 @@ def consulta(
     if areas is not None:
         stmt = stmt.where(Tarea.area.in_(areas))
     if area:
-        stmt = stmt.where(Tarea.area == area)
+        stmt = stmt.where(Tarea.area.in_(area))
     if estado == "pendiente":
         # Lo que falta por hacer: abiertas y en progreso (iniciar una no la saca de la vista).
         stmt = stmt.where(Tarea.estado != "cerrada")

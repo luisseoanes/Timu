@@ -585,6 +585,31 @@ async def test_iniciar_una_tarea_no_la_saca_de_las_pendientes(client: AsyncClien
     assert titulos(sin_conversaciones) == {"Llamar"}
 
 
+async def test_la_bandeja_filtra_por_varias_areas(client: AsyncClient, db):
+    """El Inicio de una persona con varios perfiles muestra en cada pestana las tareas de ese
+    perfil (12-09): las de Administracion son de dos areas, operaciones y cartera."""
+    db.add_all(
+        [
+            Tarea(titulo="Cotizar plan", area="comercial"),
+            Tarea(titulo="Cobrar la cuota", area="cartera"),
+            Tarea(titulo="Reprogramar", area="operaciones"),
+        ]
+    )
+    await db.commit()
+    await crear_usuario(
+        db, "laura@timu.co", Rol.COMERCIAL, perfiles=[Rol.COMERCIAL, Rol.ADMINISTRACION]
+    )
+    sesion = await login(client, "laura@timu.co")
+
+    async def titulos(*areas: str) -> set[str]:
+        resp = await client.get("/api/v1/tareas", params={"area": list(areas)}, headers=sesion)
+        assert resp.status_code == 200, resp.text
+        return {t["titulo"] for t in resp.json()["items"]}
+
+    assert await titulos("operaciones", "cartera") == {"Cobrar la cuota", "Reprogramar"}
+    assert await titulos("comercial") == {"Cotizar plan"}
+
+
 @pytest.mark.obligacion("2-05")
 async def test_una_tarea_solo_se_asigna_a_quien_ve_su_area(
     client: AsyncClient, db, equipo, headers
