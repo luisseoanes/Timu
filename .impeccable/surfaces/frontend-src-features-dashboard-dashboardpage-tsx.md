@@ -2,7 +2,7 @@
 version: 1
 slug: "frontend-src-features-dashboard-dashboardpage-tsx"
 primary_target: "frontend/src/features/dashboard/DashboardPage.tsx"
-related_targets: ["frontend/src/features/dashboard/api.ts","frontend/src/features/dashboard/InicioAdmin.tsx","frontend/src/features/dashboard/cifras.ts","frontend/src/features/dashboard/ReportesProgramados.tsx","frontend/src/features/campanas/PlantillasWhatsApp.tsx"]
+related_targets: ["frontend/src/features/dashboard/api.ts","frontend/src/features/dashboard/InicioAdmin.tsx","frontend/src/features/dashboard/cifras.ts","frontend/src/features/dashboard/ReportesProgramados.tsx","frontend/src/features/campanas/PlantillasWhatsApp.tsx","frontend/src/features/dashboard/Saludo.tsx","frontend/src/features/dashboard/enPestana.ts"]
 ---
 
 # Panel del equipo · Inicio (R2-PAN-04)
@@ -107,3 +107,24 @@ administrador dice lo que falta configurar». Sustituye a «Mismo tablero, orden
 ## Pendiente
 
 - Lo que quedó, en las notas de cierre del rediseño (`docs/rediseno/notas-de-cierre.md`, «Lo que quedó del Inicio tras cerrar `R2-PAN-04`»).
+
+
+## Decisiones tomadas (2026-12-09, unidad 59c: una persona con varios perfiles)
+
+Palabras del usuario que fijan la composición (seed: none, pinned): «Su Inicio: una pestaña por
+perfil, abriendo el del perfil principal. El tablero de Administración va como una pestaña más de su
+Inicio», «con las pestañas se arregla la franja de cifras del Inicio», y elegidas por él entre
+opciones: el componente `Pestanas` bajo el saludo con la elegida en `?perfil=`, y el tablero aparte
+con la franja de cada línea en tres cifras como mucho.
+
+- **Con varios perfiles**, el saludo (h1) va arriba con el día y los perfiles de la persona; debajo,
+  una pestaña por perfil (la del principal primero y abierta) y «Tablero» si lleva Administración.
+  Dentro de cada pestaña, el Inicio de ese perfil sin repetir el saludo: lo que resume la pestaña,
+  sin el nombre del perfil, que ya dice la pestaña. Con un solo perfil y sin tablero, sin pestañas.
+- **El tablero de Administración**: período y ciudad, la franja de sus cuatro cifras (recaudo,
+  mora, rutas, satisfacción) con su serie, y sus dos paneles (servicios por tipo, recaudo contra
+  facturado) lado a lado a lo ancho; sin exportar ni reportes, que son de Gerencia.
+- **La franja**: la línea de Administración lleva recaudo, mora y rutas; la de Atención, su única
+  cifra a todo el ancho; cuatro, dos por fila y en el escritorio ancho las cuatro.
+- **Revisión final (2026-12-09)**: `ship` tras una pasada de arreglos: a 390 la tira de pestañas
+  aprieta su relleno, y la tercera ya no queda cortada con un perfil de nombre largo.

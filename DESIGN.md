@@ -890,10 +890,15 @@ Lo que hay por resolver, en una `tabla-apilable` a todo el ancho de un panel bla
   sin empezarse va antes de Hoy como vencida («Su franja terminó a las 9:00 · …»).
 - **Un Inicio por perfil:** Gerencia, el tablero entero (periodo, ciudad, exportar y la franja de
   seis). Comercial, Atención al Afiliado y Administración, las cifras de su área, que llenan la
-  fila (`data-cuantas`, pensado para dos o tres; en el celular, la tercera baja a lo ancho), y la
-  línea con solo su trabajo, ordenada por lo vencido de su área. Desde la unidad 59 Atención tiene
-  una cifra y Administración cinco, y la rejilla deja gris lo que sobra: se rehace con el Inicio por
-  pestañas de la 59c. El médico, «Tu jornada»: sin cifras, la línea con las consultas sin firmar,
+  fila (`data-cuantas`: una ocupa la fila; dos o tres, la fila, y en el celular la tercera baja a
+  lo ancho; cuatro, dos por fila y en el escritorio ancho las cuatro), y la línea con solo su
+  trabajo, ordenada por lo vencido de su área. Administración lleva tres (recaudo, mora y rutas) y
+  el resto en su **Tablero**: período y ciudad, sus cuatro cifras y los dos paneles lado a lado, sin
+  exportar ni reportes. **Una persona con varios perfiles** (unidad 59): el saludo con el día y sus
+  perfiles, y debajo las pestañas subrayadas (`Pestanas`, en `?perfil=`), la de su principal
+  primero y abierta, y «Tablero» si lleva Administración; dentro de cada una, el Inicio de ese
+  perfil sin repetir el saludo ni el nombre del perfil. En el celular, la tira aprieta su relleno
+  para que quepan las tres. El médico, «Tu jornada»: sin cifras, la línea con las consultas sin firmar,
   sus tareas vencidas y sus paradas (las atrasadas antes de Hoy) y sus tareas; el auxiliar
   veterinario, la misma jornada con solo sus paradas.
   El administrador, «Lo que falta configurar».
@@ -1203,10 +1208,15 @@ ella, suaves).
   izquierda; valor, lo que cubre TIMU y lo que paga la familia a la derecha).
 - **Usuarios:** bandeja con «Equipo», «Clínicas aliadas», «Familias» e «Inactivos» (la API agrupa y
   cuenta), buscador y una nota fija encima: cambiar el perfil o desactivar cierra sus sesiones al
-  instante. Cada fila: el nombre con el correo y el teléfono debajo; el perfil como lista que se
-  cambia ahí (solo en el equipo activo) y confirma en una ventana con el verde «Cambiar el perfil»;
-  y «Desactivar» plano en rojo, que confirma con `btn-peligro`. Activar de nuevo es directo, suave.
-  La propia fila lleva la insignia «Tú» y ni lista ni acciones.
+  instante. Cada fila: el nombre con el correo y el teléfono debajo; el perfil principal y, detrás y
+  apagado, «· también …» con los demás de la persona (unidad 59), con «Cambiar perfiles» plano
+  debajo (solo en el equipo activo; en el celular, el bloque a la derecha de su etiqueta); y
+  «Desactivar» plano en rojo, que confirma con `btn-peligro`. Activar de nuevo es directo, suave.
+  La propia fila lleva la insignia «Tú» y ni botón ni acciones. **La ventana «Perfiles de …»**
+  (`perfiles-elegir`): una casilla por perfil del equipo, cada fila del alto táctil y separada por
+  un hilo; en las marcadas, si hay más de una, el radio «Principal» a la derecha. El Administrador
+  de la plataforma y la clínica aliada van solos y el último marcado no se desmarca; «Guardar», el
+  verde, solo se activa con un cambio. «Nuevo usuario» lleva el mismo bloque bajo la contraseña.
 - **Ficha del plan:** el plan como cuadrado y nombre, «Editar plan» como verde y activar o
   desactivar en el menú. Debajo, «Valor mensual por peludo» («1 peludo», «2 peludos (c/u)»… como
   ficha de datos, con la nota de que cuenta la afiliación entera), el pago por período, los beneficios en

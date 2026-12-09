@@ -129,3 +129,23 @@ de Gerencia y la pasarela a Cartera) y gana «Plantillas de WhatsApp», «Guion 
 ## Pendiente
 
 - Lo que quede, en las notas de cierre del rediseño (`docs/rediseno/notas-de-cierre.md`, «Lo que quedó de Aliadas y administración»).
+
+
+## Decisiones tomadas (2026-12-09, unidad 59c: una persona con varios perfiles)
+
+Elegida por el usuario entre opciones (seed: none, pinned): «La fila muestra el principal y los
+demás como distintivos; "Cambiar perfiles" abre el modal actual con una casilla por perfil y cuál es
+el principal. Al crear, lo mismo».
+
+- **En la fila de Usuarios**, el perfil principal y detrás, apagado, «· también …» con los demás; y
+  bajo él, «Cambiar perfiles» (botón plano) para el equipo activo que no es uno mismo.
+- **La ventana «Perfiles de …»**: una casilla por perfil del equipo, en el orden de siempre, cada
+  fila del alto táctil; en las marcadas, si hay más de una, un radio «Principal» a la derecha. El
+  Administrador de la plataforma y la clínica aliada van solos (marcarlos deja solo ese). El último
+  marcado no se desmarca. «Guardar» (la única verde) se activa solo con un cambio; cierra las
+  sesiones de la persona, y la ventana lo dice.
+- **«Nuevo usuario»**: el mismo bloque de perfiles bajo la contraseña, con la clínica aliada como
+  opción más; con ella marcada aparece el selector de su clínica.
+- **Revisión final (2026-12-09)**: `ship` tras una pasada de arreglos: a 390 la celda de perfiles
+  es un solo valor a la derecha de su etiqueta, con el botón debajo, y la ventana ya no repite
+  lo de los permisos en su descripción.
