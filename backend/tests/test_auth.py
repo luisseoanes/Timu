@@ -550,7 +550,7 @@ _ALTA_DOBLE = {
 }
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09")
 async def test_una_persona_con_dos_perfiles_usa_las_rutas_de_los_dos_y_no_otras(
     client: AsyncClient, headers
 ):
@@ -572,7 +572,7 @@ async def test_una_persona_con_dos_perfiles_usa_las_rutas_de_los_dos_y_no_otras(
     assert "Laura" in {m["nombre"] for m in equipo.json()}
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09")
 @pytest.mark.parametrize(
     "rol, perfiles",
     [
@@ -590,7 +590,7 @@ async def test_los_perfiles_que_no_se_combinan_o_sin_su_principal_no_entran(
     assert resp.status_code == 422, resp.text
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09")
 async def test_cambiar_los_perfiles_cierra_las_sesiones_y_da_los_nuevos(
     client: AsyncClient, db, headers
 ):

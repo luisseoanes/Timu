@@ -10,7 +10,10 @@ export interface Usuario {
   id: string
   email: string
   nombre: string
+  /** El perfil principal: abre su pestaña del Inicio y su barra del celular. */
   rol: Rol
+  /** Todos sus perfiles, con el principal (12-09, unidad 59). */
+  perfiles: Rol[]
   activo: boolean
 }
 

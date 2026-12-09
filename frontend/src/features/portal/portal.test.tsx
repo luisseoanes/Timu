@@ -64,7 +64,7 @@ const plan = (estado: string) => ({
 })
 
 const comoFamilia = [
-  http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', nombre: 'Ana Ruiz' })),
+  http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', perfiles: ['familia'], nombre: 'Ana Ruiz' })),
   http.get(`${API}/portal/mi-familia`, () => HttpResponse.json(FAMILIA)),
 ]
 
@@ -139,7 +139,7 @@ describe('Portal de la familia', () => {
 
   it('sin domicilio, los preventivos vencidos no se agendan: se piden por WhatsApp para el reembolso', obligacion('6.5-06', 'la atención según el municipio'), async () => {
     server.use(
-      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', nombre: 'Ana Ruiz' })),
+      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', perfiles: ['familia'], nombre: 'Ana Ruiz' })),
       http.get(`${API}/portal/mi-familia`, () => HttpResponse.json({ ...FAMILIA, ciudad: 'Girardota' })),
       http.get(`${API}/portal/plan`, () =>
         HttpResponse.json({

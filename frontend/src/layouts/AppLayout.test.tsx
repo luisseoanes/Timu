@@ -27,7 +27,7 @@ function abrir(ruta = '/') {
 }
 
 const comoMedico = () =>
-  server.use(http.get('*/api/v1/auth/me', () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico' })))
+  server.use(http.get('*/api/v1/auth/me', () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico', perfiles: ['medico'] })))
 
 /** Simula una pantalla estrecha: ningún corte de ancho de AppLayout se cumple. */
 function enCelular() {
@@ -77,6 +77,19 @@ describe('AppLayout en escritorio', () => {
     const nav = await screen.findByRole('navigation', { name: 'Módulos' })
     expect(textos(within(nav).getAllByRole('link'))).toEqual(['Inicio', 'Servicios', 'Rutas', 'Preventivos'])
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('quien lleva Comercial y Administración ve los módulos de los dos, y la cuenta dice los dos', obligacion('12-09'), async () => {
+    server.use(sesionDe('administracion', 'Laura Gómez', ['administracion', 'comercial']))
+    const user = userEvent.setup()
+    abrir('/panel')
+    const nav = await screen.findByRole('navigation', { name: 'Módulos' })
+    for (const modulo of ['Comercial', 'Cartera']) {
+      expect(await within(nav).findByRole('link', { name: modulo })).toBeInTheDocument()
+    }
+    expect(within(nav).queryByRole('link', { name: 'Clínica' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Laura Gómez/ }))
+    expect(await screen.findByText('Administración · Comercial')).toBeInTheDocument()
   })
 
   it('el administrador solo configura: Inicio y Configuración, sin buscador de familias', async () => {

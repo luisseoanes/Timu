@@ -116,7 +116,7 @@ describe('FamiliaDetallePage', () => {
   })
 
   it('oculta las acciones de afiliación a quien no puede ejecutarlas', async () => {
-    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial' })))
+    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial', perfiles: ['comercial'] })))
     abrirFicha()
     await screen.findByRole('heading', { name: FAMILIA.titular_nombre })
     expect(screen.queryByRole('button', { name: 'Gestionar afiliación' })).not.toBeInTheDocument()

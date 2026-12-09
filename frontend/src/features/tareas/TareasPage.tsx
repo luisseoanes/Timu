@@ -12,7 +12,7 @@ import { useNombreTipoServicio } from '@/features/catalogos'
 import { SelectorFamilia } from '@/features/familias'
 import { mensajeError } from '@/lib/errores'
 import { fechaCortaConDia, hoyISO } from '@/lib/formato'
-import { NOMBRE_ROL, puede } from '@/lib/permisos'
+import { NOMBRE_ROL, puede, tienePerfil } from '@/lib/permisos'
 import type { FamiliaRead, TareaListado, TareaRead } from '@/types'
 
 
@@ -155,7 +155,7 @@ export function TareasPage() {
                     const vencida = t.estado !== 'cerrada' && t.vence_el !== null && t.vence_el < hoyISO()
                     const area = AREAS.find((a) => a.valor === t.area)?.label ?? t.area
                     // Una de otra área (en «Pedidas por mí») se sigue, pero la trabaja su área.
-                    const trabajable = Boolean(usuario && PERFILES_DEL_AREA[t.area as Area]?.includes(usuario.rol))
+                    const trabajable = tienePerfil(usuario, PERFILES_DEL_AREA[t.area as Area] ?? [])
                     const automatica = origenAutomatico(t)
                     return (
                       <tr key={t.id}>
@@ -210,7 +210,7 @@ export function TareasPage() {
                               tarea={t}
                               usuarioId={usuario?.id}
                               equipo={(usuarios.data ?? []).filter(
-                                (u) => PERFILES_DEL_AREA[t.area as Area]?.includes(u.rol) || u.id === t.asignada_a_id,
+                                (u) => tienePerfil(u, PERFILES_DEL_AREA[t.area as Area] ?? []) || u.id === t.asignada_a_id,
                               )}
                               onAsignar={(usuarioId) => asignar.mutate({ id: t.id, usuario_id: usuarioId })}
                               onIniciar={() => iniciar.mutate(t.id)}
@@ -336,7 +336,7 @@ function NuevaTareaModal({ abierto, onCerrar }: { abierto: boolean; onCerrar: ()
   const [familia, setFamilia] = useState<FamiliaRead | null>(null)
   const [area, setArea] = useState<Area>('operaciones')
   // El responsable, solo entre quienes ven el área: a otro se le perdería (Sección 12).
-  const delArea = (equipo.data ?? []).filter((u) => PERFILES_DEL_AREA[area].includes(u.rol))
+  const delArea = (equipo.data ?? []).filter((u) => tienePerfil(u, PERFILES_DEL_AREA[area]))
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()

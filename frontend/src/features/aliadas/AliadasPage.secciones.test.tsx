@@ -12,7 +12,7 @@ import type { ClinicaRead, FamiliaRead, RemisionRead } from '@/types'
 
 const API = '*/api/v1'
 const LUNA = FAMILIA.mascotas![0]!
-const como = (rol: string) => http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol }))
+const como = (rol: string) => http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol, perfiles: [rol] }))
 
 const CLINICA: ClinicaRead = {
   id: 'cl1',

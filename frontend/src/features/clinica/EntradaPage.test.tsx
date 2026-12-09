@@ -12,7 +12,7 @@ import { renderizar } from '@/test/utils'
 
 const API = '*/api/v1'
 const LUNA = FAMILIA.mascotas![0]!
-const comoMedico = http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico' }))
+const comoMedico = http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico', perfiles: ['medico'] }))
 
 const ENTRADA: EntradaHistoria = {
   id: 'h1',

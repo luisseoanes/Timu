@@ -85,13 +85,28 @@ export function inicioDeRol(rol: Rol): string {
   return '/panel'
 }
 
+/** Todos los perfiles de la persona, con el principal (12-09: tres personas de TIMU llevan
+ * Administración y además otra función, respuesta 51). */
+export function perfilesDe(usuario: Pick<Usuario, 'rol' | 'perfiles'>): readonly Rol[] {
+  return usuario.perfiles?.length ? usuario.perfiles : [usuario.rol]
+}
+
+/** Si la persona lleva alguno de esos perfiles: tiene la unión de los suyos, como en la API. */
+export function tienePerfil(usuario: Pick<Usuario, 'rol' | 'perfiles'> | null | undefined, roles: readonly Rol[]): boolean {
+  return Boolean(usuario && perfilesDe(usuario).some((r) => roles.includes(r)))
+}
+
 export function puede(usuario: Usuario | null | undefined, accion: Accion): boolean {
-  return Boolean(usuario && (PERMISOS[accion] as readonly Rol[]).includes(usuario.rol))
+  return tienePerfil(usuario, PERMISOS[accion])
 }
 
 /** Los perfiles del equipo (Sección 12), en el orden en que se ofrecen: entran al panel y el
  * administrador los crea y los cambia en Usuarios. Un perfil nuevo se añade aquí. */
 export const PERFILES_EQUIPO: readonly Rol[] = ['admin', 'gerencia', 'comercial', 'atencion_cliente', 'administracion', 'medico', 'auxiliar']
+
+/** Los que no se combinan con otro (la base lo exige, `ck_usuarios_perfiles_solos`): el
+ * Administrador de la plataforma no ve nada operativo, y la clínica aliada solo sus remisiones. */
+export const PERFILES_SOLOS: readonly Rol[] = ['admin', 'familia', 'aliada']
 
 export const NOMBRE_ROL: Record<Rol, string> = {
   admin: 'Administrador de la plataforma',

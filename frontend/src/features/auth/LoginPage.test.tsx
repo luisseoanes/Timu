@@ -97,7 +97,7 @@ describe('LoginPage', () => {
       }),
       http.post(`${API}/auth/codigo/verificacion`, async ({ request }) => {
         pedidos.push(await request.json())
-        return HttpResponse.json({ usuario: { ...USUARIO_ADMIN, rol: 'familia' } })
+        return HttpResponse.json({ usuario: { ...USUARIO_ADMIN, rol: 'familia', perfiles: ['familia'] } })
       }),
     )
     const user = userEvent.setup()
@@ -138,7 +138,7 @@ describe('LoginPage', () => {
       sinSesion,
       http.post(`${API}/auth/login`, async ({ request }) => {
         cuerpo = await request.text()
-        return HttpResponse.json({ usuario: { ...USUARIO_ADMIN, rol: 'familia' } })
+        return HttpResponse.json({ usuario: { ...USUARIO_ADMIN, rol: 'familia', perfiles: ['familia'] } })
       }),
     )
     const user = userEvent.setup()
@@ -203,7 +203,7 @@ describe('Recuperación de contraseña', () => {
       }),
       http.post(`${API}/auth/restablecer`, async ({ request }) => {
         enviado.push(await request.json())
-        return HttpResponse.json({ usuario: { ...USUARIO_ADMIN, rol: 'familia' } })
+        return HttpResponse.json({ usuario: { ...USUARIO_ADMIN, rol: 'familia', perfiles: ['familia'] } })
       }),
     )
     const user = userEvent.setup()

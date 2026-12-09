@@ -89,7 +89,7 @@ const CUENTA = {
 
 beforeEach(() =>
   server.use(
-    http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', nombre: 'Ana Ruiz' })),
+    http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', perfiles: ['familia'], nombre: 'Ana Ruiz' })),
     http.get(`${API}/portal/mi-familia`, () => HttpResponse.json(FAMILIA_CON_BAJA)),
     http.get(`${API}/portal/servicios`, () => HttpResponse.json([])),
     http.get(`${API}/portal/plan`, () => HttpResponse.json({ detail: 'Sin plan' }, { status: 404 })),

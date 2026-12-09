@@ -316,7 +316,7 @@ async def test_cada_perfil_ve_las_cifras_de_su_funcion(client: AsyncClient, db, 
         assert resp.status_code == 403, (url, extra)
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09")
 async def test_quien_lleva_comercial_y_administracion_ve_las_cifras_de_las_dos(
     client: AsyncClient, db, operacion
 ):

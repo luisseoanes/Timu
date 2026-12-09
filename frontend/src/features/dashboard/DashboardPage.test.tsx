@@ -486,7 +486,7 @@ describe('Inicio del auxiliar veterinario', () => {
     // Unidad 59 (respuesta 50): aplica vacunas y desparasitantes; no firma consultas.
     const pedidas: string[] = []
     server.use(
-      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, nombre: 'Tomás Pardo', rol: 'auxiliar' })),
+      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, nombre: 'Tomás Pardo', rol: 'auxiliar', perfiles: ['auxiliar'] })),
       http.get(`${API}/clinica/borradores`, ({ request }) => {
         pedidas.push(new URL(request.url).pathname)
         return HttpResponse.json([])
@@ -518,7 +518,7 @@ describe('Inicio del auxiliar veterinario', () => {
 
 describe('Inicio del médico', () => {
   beforeEach(() => {
-    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, nombre: 'Dra. Sara Díaz', rol: 'medico' })))
+    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, nombre: 'Dra. Sara Díaz', rol: 'medico', perfiles: ['medico'] })))
   })
 
   it('ve su jornada: consultas sin firmar, Hoy y las paradas que le faltan', async () => {

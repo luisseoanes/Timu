@@ -69,7 +69,7 @@ beforeEach(() => {
   periodos = []
   server.use(
     http.get(`${API}/auth/me`, () =>
-      HttpResponse.json({ ...USUARIO_ADMIN, rol: 'aliada', nombre: 'Recepción Clínica del Norte' }),
+      HttpResponse.json({ ...USUARIO_ADMIN, rol: 'aliada', perfiles: ['aliada'], nombre: 'Recepción Clínica del Norte' }),
     ),
     http.get(`${API}/aliadas/mi-clinica`, () => HttpResponse.json({ nombre: 'Clínica Veterinaria del Norte', ciudad: 'Medellín' })),
     http.get(`${API}/aliadas/mi-clinica/atendidas`, ({ request }) => {

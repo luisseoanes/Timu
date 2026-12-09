@@ -155,7 +155,7 @@ describe('PreventivosPage', () => {
     let enviado: unknown = null
     const autorizado = { ...EVENTO, autorizado: true, siguiente: 'agendar' as const }
     server.use(
-      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico' })),
+      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico', perfiles: ['medico'] })),
       http.get(`${API}/preventivos/bandeja`, () => HttpResponse.json(pagina([grupo([autorizado])]))),
       http.post(`${API}/preventivos/:id/aplicacion`, async ({ request }) => {
         enviado = await request.json()

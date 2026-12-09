@@ -17,7 +17,7 @@ import { renderizar } from '@/test/utils'
 import type { CampanaRead, MensajeRead, PlanRead } from '@/types'
 
 const API = '*/api/v1'
-const como = (rol: string) => http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol }))
+const como = (rol: string) => http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol, perfiles: [rol] }))
 const pagina = (items: unknown[]) => ({ items, total: items.length, limit: 25, offset: 0 })
 
 const CAMPANA: CampanaRead = {

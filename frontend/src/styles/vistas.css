@@ -1722,7 +1722,18 @@
   /* La franja blanca bajo la caja tapa lo que pasa por detrás al desplazar. */
   .regla-en-palabras { position: sticky; top: 0; z-index: var(--capa-elevada); padding-bottom: var(--e3); margin-bottom: calc(var(--e3) * -1); }
 }
-.usuarios-perfil { max-width: 16rem; }
+/* El perfil principal y los demás de la persona (12-09), y debajo el botón que abre la ventana. En el
+   celular, el valor de su etiqueta, a la derecha como los demás. */
+.usuarios-perfil { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e1); }
+.usuarios-cambiar { padding-inline: 0; }
+@container (max-width: 639px) { .usuarios-perfil { align-items: flex-end; text-align: right; } }
+/* Los perfiles de una persona: una casilla por perfil y, en los marcados, cuál es el principal.
+   Cada fila con el alto táctil; el principal a la derecha, en la misma línea. */
+.perfiles-elegir ul { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--borde); }
+.perfiles-elegir li { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 44px; border-bottom: 1px solid var(--borde); }
+.perfiles-elegir-perfil,
+.perfiles-elegir-principal { display: inline-flex; align-items: center; gap: var(--e2); min-height: 44px; cursor: pointer; }
+.perfiles-elegir-principal { font-size: var(--t-menor); color: var(--texto-suave); }
 .catalogo-estado { display: inline-flex; align-items: center; gap: var(--e2); flex-shrink: 0; }
 /* La ciudad con su atención en casa (unidad 70) y su estado: en el celular, el selector y el
    estado bajan bajo el nombre en vez de apretarlo. */

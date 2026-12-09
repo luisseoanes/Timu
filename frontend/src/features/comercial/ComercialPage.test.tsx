@@ -442,7 +442,7 @@ describe('guion del asistente', () => {
   })
 
   it('solo administración lo ve', async () => {
-    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial' })))
+    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial', perfiles: ['comercial'] })))
     renderizar(<ComercialPage />)
     await screen.findByRole('tab', { name: 'Conversaciones' })
     await waitFor(() => expect(screen.queryByRole('tab', { name: 'Guion del asistente' })).not.toBeInTheDocument())

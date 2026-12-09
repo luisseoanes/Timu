@@ -59,7 +59,7 @@ const miPlan = (estado = 'activa', motivo_sin_alta: string | null = null) => ({
 function portal(altas: unknown[] = []) {
   const cotizaciones: unknown[] = []
   server.use(
-    http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', nombre: 'Ana Ruiz' })),
+    http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', perfiles: ['familia'], nombre: 'Ana Ruiz' })),
     http.get(`${API}/portal/plan`, () => HttpResponse.json(miPlan())),
     http.get(`${API}/portal/peludos/altas`, () => HttpResponse.json(altas)),
     http.get(`${API}/portal/peludos/planes`, () =>

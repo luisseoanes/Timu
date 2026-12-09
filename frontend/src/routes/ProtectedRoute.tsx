@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Icono } from '@/components/Icono'
 import { MarcaTimu } from '@/components/MarcaTimu'
 import { useAuth } from '@/features/auth'
-import { inicioDeRol } from '@/lib/permisos'
+import { inicioDeRol, tienePerfil } from '@/lib/permisos'
 import type { Rol } from '@/types'
 
 /**
@@ -52,6 +52,6 @@ export function ProtectedRoute({ roles }: { roles?: readonly Rol[] }) {
   }
   if (!usuario) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   // Sin permiso para esta zona: a la suya, no a «/», que también podría estarle vedada.
-  if (roles && !roles.includes(usuario.rol)) return <Navigate to={inicioDeRol(usuario.rol)} replace />
+  if (roles && !tienePerfil(usuario, roles)) return <Navigate to={inicioDeRol(usuario.rol)} replace />
   return <Outlet />
 }

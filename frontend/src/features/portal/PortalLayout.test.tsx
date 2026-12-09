@@ -28,7 +28,7 @@ function abrir(ruta: string) {
 describe('Portal: navegación y mascotas', () => {
   it('navega entre las secciones del portal', async () => {
     server.use(
-      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia' })),
+      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', perfiles: ['familia'] })),
       http.get(`${API}/portal/mi-familia`, () => HttpResponse.json(FAMILIA)),
       // Al llegar a la ficha de la mascota se pide su carnet.
       http.get(`${API}/portal/mascotas/:id/carnet`, () =>
@@ -46,7 +46,7 @@ describe('Portal: navegación y mascotas', () => {
 
   it('muestra el carnet y la historia de la mascota, y descarga el PDF', async () => {
     server.use(
-      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia' })),
+      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', perfiles: ['familia'] })),
       http.get(`${API}/portal/mi-familia`, () => HttpResponse.json(FAMILIA)),
       http.get(`${API}/portal/mascotas/:id/carnet`, () =>
         HttpResponse.json({
@@ -81,7 +81,7 @@ describe('Portal: una cuenta sin familia activa', () => {
     // Lo vio el recorrido real contra el stack del 2026-12-05: decía «No pudimos cargar tus peludos» y
     // la invitaba a afiliarse.
     server.use(
-      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', nombre: 'Mateo Ruiz' })),
+      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'familia', perfiles: ['familia'], nombre: 'Mateo Ruiz' })),
       http.get(`${API}/portal/mi-familia`, () =>
         HttpResponse.json({ detail: 'La cuenta no esta vinculada a una familia activa' }, { status: 404 }),
       ),

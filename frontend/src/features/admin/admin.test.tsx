@@ -11,7 +11,7 @@ import { renderizar } from '@/test/utils'
 
 const API = '*/api/v1'
 
-const OPERADOR = { id: 'u2', email: 'op@timu.co', telefono: null, nombre: 'Carlos Peña', rol: 'administracion', activo: true }
+const OPERADOR = { id: 'u2', email: 'op@timu.co', telefono: null, nombre: 'Carlos Peña', rol: 'administracion', perfiles: ['administracion'], activo: true }
 const RECUENTOS = { equipo: 2, aliadas: 0, familias: 5, inactivos: 1 }
 
 beforeEach(() => {
@@ -49,23 +49,63 @@ describe('AdminPage', () => {
       http.get(`${API}/auth/usuarios`, () => HttpResponse.json({ items: [{ ...USUARIO_ADMIN, telefono: null }, OPERADOR], total: 2, limit: 25, offset: 0 })),
       http.patch(`${API}/auth/usuarios/u2`, async ({ request }) => {
         cambio = await request.json()
-        return HttpResponse.json({ ...OPERADOR, rol: 'medico' })
+        return HttpResponse.json({ ...OPERADOR, rol: 'medico', perfiles: ['medico'] })
       }),
     )
     const user = userEvent.setup()
     renderizar(<AdminPage />)
-    const perfil = await screen.findByLabelText('Perfil de Carlos Peña')
-    // Una cuenta de clínica aliada necesita su clínica: no se ofrece en la fila.
-    expect(within(perfil).queryByRole('option', { name: 'Clínica aliada' })).not.toBeInTheDocument()
-    await user.selectOptions(perfil, 'medico')
-    // Cambiarlo cierra sus sesiones: nada se envía hasta confirmarlo.
-    const ventana = await screen.findByRole('dialog', { name: '¿Carlos Peña pasa a Médico veterinario?' })
+    await user.click(await screen.findByRole('button', { name: 'Cambiar perfiles de Carlos Peña' }))
+    const ventana = await screen.findByRole('dialog', { name: 'Perfiles de Carlos Peña' })
+    // Una cuenta de clínica aliada necesita su clínica: no se ofrece aquí, solo al crearla.
+    expect(within(ventana).queryByRole('checkbox', { name: 'Clínica aliada' })).not.toBeInTheDocument()
+    const guardar = within(ventana).getByRole('button', { name: 'Guardar' })
+    expect(guardar).toBeDisabled()
+    // Sin ningún perfil no entraría a nada: el último no se desmarca.
+    expect(within(ventana).getByRole('checkbox', { name: 'Administración' })).toBeDisabled()
+    await user.click(within(ventana).getByRole('checkbox', { name: 'Médico veterinario' }))
+    await user.click(within(ventana).getByRole('checkbox', { name: 'Administración' }))
+    // Cambiarlo cierra sus sesiones: nada se envía hasta guardarlo.
     expect(cambio).toBeNull()
-    await user.click(within(ventana).getByRole('button', { name: 'Cambiar el perfil' }))
-    await waitFor(() => expect(cambio).toEqual({ rol: 'medico' }))
+    await user.click(guardar)
+    await waitFor(() => expect(cambio).toEqual({ rol: 'medico', perfiles: ['medico'] }))
     const yo = screen.getByText('Tú').closest('tr')!
-    expect(within(yo).queryByRole('combobox')).not.toBeInTheDocument()
+    expect(within(yo).queryByRole('button', { name: /cambiar perfiles/i })).not.toBeInTheDocument()
     expect(within(yo).queryByRole('button', { name: /desactivar/i })).not.toBeInTheDocument()
+  })
+
+  it('da a una persona varios perfiles y elige el principal', obligacion('12-09'), async () => {
+    // Respuesta 51: tres personas de TIMU llevan Administración y además otra función.
+    let cambio: unknown = null
+    const LAURA = { ...OPERADOR, id: 'u4', nombre: 'Laura Gómez', rol: 'comercial', perfiles: ['comercial', 'administracion'] }
+    server.use(
+      http.get(`${API}/auth/usuarios`, () => HttpResponse.json({ items: [OPERADOR, LAURA], total: 2, limit: 25, offset: 0 })),
+      http.patch(`${API}/auth/usuarios/u2`, async ({ request }) => {
+        cambio = await request.json()
+        return HttpResponse.json(OPERADOR)
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<AdminPage />)
+    // La fila dice el principal y los demás.
+    const fila = (await screen.findByText('Laura Gómez')).closest('tr')!
+    expect(within(fila).getByText(/Comercial/)).toHaveTextContent('Comercial · también Administración')
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar perfiles de Carlos Peña' }))
+    const ventana = await screen.findByRole('dialog', { name: 'Perfiles de Carlos Peña' })
+    // Con un solo perfil no hay principal que elegir.
+    expect(within(ventana).queryByRole('radio')).not.toBeInTheDocument()
+    await user.click(within(ventana).getByRole('checkbox', { name: 'Atención al Afiliado' }))
+    expect(within(ventana).getByRole('radio', { name: 'Administración como perfil principal' })).toBeChecked()
+    await user.click(within(ventana).getByRole('radio', { name: 'Atención al Afiliado como perfil principal' }))
+    // El Administrador de la plataforma va solo: marcarlo deja solo ese, y marcar otro lo quita.
+    await user.click(within(ventana).getByRole('checkbox', { name: 'Administrador de la plataforma' }))
+    expect(within(ventana).getByRole('checkbox', { name: 'Administración' })).not.toBeChecked()
+    await user.click(within(ventana).getByRole('checkbox', { name: 'Administración' }))
+    expect(within(ventana).getByRole('checkbox', { name: 'Administrador de la plataforma' })).not.toBeChecked()
+    await user.click(within(ventana).getByRole('checkbox', { name: 'Atención al Afiliado' }))
+    await user.click(within(ventana).getByRole('radio', { name: 'Atención al Afiliado como perfil principal' }))
+    await user.click(within(ventana).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(cambio).toEqual({ rol: 'atencion_cliente', perfiles: ['administracion', 'atencion_cliente'] }))
   })
 
   it('las vistas llevan su recuento y piden su grupo, con la búsqueda', async () => {
@@ -130,30 +170,28 @@ describe('AdminPage', () => {
       'Médico veterinario',
       'Auxiliar veterinario',
     ]
-    const ATENCION = { ...OPERADOR, id: 'u3', nombre: 'Mariana Ortiz', rol: 'atencion_cliente' }
+    const ATENCION = { ...OPERADOR, id: 'u3', nombre: 'Mariana Ortiz', rol: 'atencion_cliente', perfiles: ['atencion_cliente'] }
     let cambio: unknown = null
     server.use(
       http.get(`${API}/auth/usuarios`, () => HttpResponse.json({ items: [ATENCION], total: 1, limit: 25, offset: 0 })),
       http.patch(`${API}/auth/usuarios/u3`, async ({ request }) => {
         cambio = await request.json()
-        return HttpResponse.json({ ...ATENCION, rol: 'gerencia' })
+        return HttpResponse.json({ ...ATENCION, rol: 'gerencia', perfiles: ['gerencia'] })
       }),
     )
     const user = userEvent.setup()
     renderizar(<AdminPage />)
-    const perfil = await screen.findByLabelText('Perfil de Mariana Ortiz')
-    expect(within(perfil).getAllByRole('option').map((o) => o.textContent)).toEqual(PERFILES)
-    await user.selectOptions(perfil, 'gerencia')
-    const ventana = await screen.findByRole('dialog', { name: '¿Mariana Ortiz pasa a Gerencia?' })
-    await user.click(within(ventana).getByRole('button', { name: 'Cambiar el perfil' }))
-    await waitFor(() => expect(cambio).toEqual({ rol: 'gerencia' }))
+    await user.click(await screen.findByRole('button', { name: 'Cambiar perfiles de Mariana Ortiz' }))
+    const ventana = await screen.findByRole('dialog', { name: 'Perfiles de Mariana Ortiz' })
+    expect(within(ventana).getAllByRole('checkbox').map((c) => c.closest('label')!.textContent)).toEqual(PERFILES)
+    await user.click(within(ventana).getByRole('checkbox', { name: 'Gerencia' }))
+    await user.click(within(ventana).getByRole('checkbox', { name: 'Atención al Afiliado' }))
+    await user.click(within(ventana).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(cambio).toEqual({ rol: 'gerencia', perfiles: ['gerencia'] }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await user.click(screen.getByRole('button', { name: /nuevo usuario/i }))
     const modal = await screen.findByRole('dialog')
-    expect(within(within(modal).getByLabelText('Perfil')).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      ...PERFILES,
-      'Clínica aliada',
-    ])
+    expect(within(modal).getAllByRole('checkbox').map((c) => c.closest('label')!.textContent)).toEqual([...PERFILES, 'Clínica aliada'])
   })
 
   it('crea un usuario de clínica aliada con su clínica', async () => {
@@ -172,13 +210,45 @@ describe('AdminPage', () => {
     const modal = await screen.findByRole('dialog')
     await user.type(within(modal).getByLabelText('Nombre'), 'Recepción Norte')
     await user.type(within(modal).getByLabelText('Correo'), 'norte@aliada.co')
-    await user.selectOptions(within(modal).getByLabelText('Perfil'), 'aliada')
+    // La clínica aliada va sola: marcarla quita Administración, que viene marcada.
+    await user.click(within(modal).getByRole('checkbox', { name: 'Clínica aliada' }))
+    expect(within(modal).getByRole('checkbox', { name: 'Administración' })).not.toBeChecked()
     await user.type(within(modal).getByLabelText('Contraseña inicial'), 'segura1234')
     await waitFor(() => expect(within(modal).getByRole('option', { name: 'Clínica Norte' })).toBeInTheDocument())
-    await user.selectOptions(within(modal).getByLabelText('Clínica aliada'), 'cl1')
+    await user.selectOptions(within(modal).getByRole('combobox', { name: 'Clínica aliada' }), 'cl1')
     await user.click(within(modal).getByRole('button', { name: 'Crear usuario' }))
     await waitFor(() =>
-      expect(creado).toEqual({ nombre: 'Recepción Norte', email: 'norte@aliada.co', rol: 'aliada', password: 'segura1234', clinica_aliada_id: 'cl1' }),
+      expect(creado).toEqual({
+        nombre: 'Recepción Norte',
+        email: 'norte@aliada.co',
+        rol: 'aliada',
+        perfiles: ['aliada'],
+        password: 'segura1234',
+        clinica_aliada_id: 'cl1',
+      }),
+    )
+  })
+
+  it('crea un usuario con dos perfiles', obligacion('12-09'), async () => {
+    let creado: unknown = null
+    server.use(
+      http.post(`${API}/auth/usuarios`, async ({ request }) => {
+        creado = await request.json()
+        return HttpResponse.json({}, { status: 201 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<AdminPage />)
+    await user.click(await screen.findByRole('button', { name: /nuevo usuario/i }))
+    const modal = await screen.findByRole('dialog')
+    await user.type(within(modal).getByLabelText('Nombre'), 'Laura Gómez')
+    await user.type(within(modal).getByLabelText('Correo'), 'laura@timu.co')
+    await user.type(within(modal).getByLabelText('Contraseña inicial'), 'segura1234')
+    await user.click(within(modal).getByRole('checkbox', { name: 'Comercial' }))
+    await user.click(within(modal).getByRole('radio', { name: 'Comercial como perfil principal' }))
+    await user.click(within(modal).getByRole('button', { name: 'Crear usuario' }))
+    await waitFor(() =>
+      expect(creado).toEqual({ nombre: 'Laura Gómez', email: 'laura@timu.co', rol: 'comercial', perfiles: ['administracion', 'comercial'], password: 'segura1234' }),
     )
   })
 

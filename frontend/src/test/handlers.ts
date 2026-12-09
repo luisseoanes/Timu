@@ -7,17 +7,21 @@ export const USUARIO_ADMIN: Usuario = {
   email: 'admin@timu.co',
   nombre: 'Admin',
   rol: 'admin',
+  perfiles: ['admin'],
   activo: true,
 }
 
 /** Un usuario de cada perfil del equipo (Sección 12, docs/perfiles-y-permisos.md): cada pantalla se
  * prueba con el perfil que la usa. */
-export function usuarioDe(rol: Rol, nombre = 'Admin'): Usuario {
-  return { ...USUARIO_ADMIN, email: `${rol}@timu.co`, nombre, rol }
+export function usuarioDe(rol: Rol, nombre = 'Admin', perfiles: Rol[] = [rol]): Usuario {
+  return { ...USUARIO_ADMIN, email: `${rol}@timu.co`, nombre, rol, perfiles }
 }
 
-/** La sesión de un perfil: `server.use(sesionDe('atencion_cliente'))` en el `beforeEach` del fichero. */
-export const sesionDe = (rol: Rol, nombre?: string) => http.get(`${API}/auth/me`, () => HttpResponse.json(usuarioDe(rol, nombre)))
+/** La sesión de un perfil: `server.use(sesionDe('atencion_cliente'))` en el `beforeEach` del fichero.
+ * Con `perfiles`, la de una persona con varios (12-09): `sesionDe('administracion', 'Laura',
+ * ['administracion', 'comercial'])`. */
+export const sesionDe = (rol: Rol, nombre?: string, perfiles?: Rol[]) =>
+  http.get(`${API}/auth/me`, () => HttpResponse.json(usuarioDe(rol, nombre, perfiles)))
 
 export const FAMILIA: FamiliaRead = {
   id: '22222222-2222-2222-2222-222222222222',

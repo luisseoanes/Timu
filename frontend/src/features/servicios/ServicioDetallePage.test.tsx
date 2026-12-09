@@ -117,7 +117,7 @@ describe('autorización', () => {
   })
 
   it('ya autorizado muestra cuándo, y quien no es clínico no autoriza', async () => {
-    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial' })))
+    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial', perfiles: ['comercial'] })))
     abrir({ requiere_autorizacion: true, autorizado: true, autorizado_en: '2026-10-25T10:00:00Z' })
     expect(await screen.findByText('Autorizado el 25 oct')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Autorizar servicio' })).not.toBeInTheDocument()

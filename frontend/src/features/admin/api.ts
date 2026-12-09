@@ -166,7 +166,7 @@ function useMutacion<T, R>(fn: (datos: T) => Promise<R>, ...claves: string[]) {
 
 export function useCrearUsuario() {
   return useMutacion(
-    async (datos: { nombre: string; email?: string; telefono?: string; rol: Rol; password: string; clinica_aliada_id?: string }) =>
+    async (datos: { nombre: string; email?: string; telefono?: string; rol: Rol; perfiles?: Rol[]; password: string; clinica_aliada_id?: string }) =>
       (await api.post<UsuarioRead>('/auth/usuarios', datos)).data,
     'usuarios',
     'equipo',
@@ -175,7 +175,7 @@ export function useCrearUsuario() {
 
 export function useActualizarUsuario() {
   return useMutacion(
-    async ({ id, ...datos }: { id: string; rol?: Rol; activo?: boolean; nombre?: string }) =>
+    async ({ id, ...datos }: { id: string; rol?: Rol; perfiles?: Rol[]; activo?: boolean; nombre?: string }) =>
       (await api.patch<UsuarioRead>(`/auth/usuarios/${id}`, datos)).data,
     'usuarios',
     'equipo',

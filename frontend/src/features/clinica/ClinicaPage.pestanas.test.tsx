@@ -15,7 +15,7 @@ beforeEach(() => server.use(sesionDe('medico')))
 const API = '*/api/v1'
 const LUNA = FAMILIA.mascotas![0]!
 const OTRO_MEDICO = '99999999-9999-9999-9999-999999999999'
-const comoMedico = http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico' }))
+const comoMedico = http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico', perfiles: ['medico'] }))
 
 const solicitud = (cambios: Partial<SolicitudVirtualRead>): SolicitudVirtualRead => ({
   id: 'v1',

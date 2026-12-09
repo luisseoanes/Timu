@@ -490,7 +490,7 @@ async def test_una_consulta_no_se_agrega_a_la_ruta_de_un_auxiliar(db, agenda):
     assert otra.profesional_id == auxiliar.id
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09")
 async def test_quien_lleva_administracion_y_medico_sale_a_campo_con_las_consultas(
     db, dia_con_servicios
 ):
@@ -505,7 +505,7 @@ async def test_quien_lleva_administracion_y_medico_sale_a_campo_con_las_consulta
         assert servicio.profesional_id == persona.id
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09")
 async def test_el_auxiliar_que_lleva_administracion_sigue_sin_consultas_en_su_ruta(db, agenda):
     """Su principal es Administracion, y en la ruta es auxiliar: las consultas esperan a un
     medico, al planear y al agregar."""
@@ -523,7 +523,7 @@ async def test_el_auxiliar_que_lleva_administracion_sigue_sin_consultas_en_su_ru
         await db.run_sync(service.agregar, ruta, otra.id)
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09")
 async def test_el_medico_que_lleva_administracion_ve_todas_las_rutas_y_recorre_la_suya(
     client: AsyncClient, db, dia_con_servicios, tecnico
 ):

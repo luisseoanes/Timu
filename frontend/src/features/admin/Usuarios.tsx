@@ -9,7 +9,7 @@ import { useAuth } from '@/features/auth'
 import { useClinicas } from '@/features/aliadas'
 import { mensajeError } from '@/lib/errores'
 import { telefono } from '@/lib/formato'
-import { NOMBRE_ROL, PERFILES_EQUIPO } from '@/lib/permisos'
+import { NOMBRE_ROL, PERFILES_EQUIPO, PERFILES_SOLOS, perfilesDe } from '@/lib/permisos'
 import type { RecuentosUsuarios, Rol, UsuarioRead } from '@/types'
 
 import { useActualizarUsuario, useCrearUsuario, useRecuentosUsuarios, useUsuarios } from './api'
@@ -19,6 +19,77 @@ import { useActualizarUsuario, useCrearUsuario, useRecuentosUsuarios, useUsuario
 // se elige al crearla.
 const ROLES_INTERNOS: readonly Rol[] = PERFILES_EQUIPO
 const ROLES_EQUIPO: readonly Rol[] = [...PERFILES_EQUIPO, 'aliada']
+
+/** Los perfiles de una persona y cuál es el principal (12-09: tres personas de TIMU llevan
+ * Administración y además otra función, respuesta 51). */
+interface Eleccion {
+  perfiles: Rol[]
+  principal: Rol
+}
+
+/** Marcar o desmarcar un perfil. El administrador y la clínica aliada van solos: marcarlos deja
+ * solo ese, y marcar otro los quita. El principal es siempre uno de los marcados. */
+function alternar({ perfiles, principal }: Eleccion, rol: Rol): Eleccion {
+  if (perfiles.includes(rol)) {
+    const quedan = perfiles.filter((r) => r !== rol)
+    return { perfiles: quedan, principal: principal === rol ? quedan[0] : principal }
+  }
+  const solo = PERFILES_SOLOS.includes(rol)
+  const quedan = solo ? [] : perfiles.filter((r) => !PERFILES_SOLOS.includes(r))
+  return { perfiles: [...quedan, rol], principal: solo || quedan.length === 0 ? rol : principal }
+}
+
+/** Una casilla por perfil y, en los marcados, cuál es el principal. */
+function ElegirPerfiles({ nombre, opciones, valor, onCambio }: { nombre: string; opciones: readonly Rol[]; valor: Eleccion; onCambio: (v: Eleccion) => void }) {
+  return (
+    <fieldset className="perfiles-elegir ancho">
+      <legend className="subtitulo">Perfiles</legend>
+      <p className="apagado">Tiene los permisos de todos los que marques. El principal es el que abre su Inicio.</p>
+      <ul>
+        {opciones.map((r) => {
+          const marcado = valor.perfiles.includes(r)
+          return (
+            <li key={r}>
+              <label className="perfiles-elegir-perfil">
+                <input
+                  type="checkbox"
+                  checked={marcado}
+                  // Sin ningún perfil la persona no entraría a nada: el último no se desmarca.
+                  disabled={marcado && valor.perfiles.length === 1}
+                  onChange={() => onCambio(alternar(valor, r))}
+                />
+                <span>{NOMBRE_ROL[r]}</span>
+              </label>
+              {marcado && valor.perfiles.length > 1 && (
+                <label className="perfiles-elegir-principal">
+                  <input
+                    type="radio"
+                    name={`principal-${nombre}`}
+                    checked={valor.principal === r}
+                    aria-label={`${NOMBRE_ROL[r]} como perfil principal`}
+                    onChange={() => onCambio({ ...valor, principal: r })}
+                  />
+                  <span aria-hidden="true">Principal</span>
+                </label>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </fieldset>
+  )
+}
+
+/** El principal y, detrás, los demás perfiles de la persona. */
+function NombrePerfiles({ usuario }: { usuario: UsuarioRead }) {
+  const otros = perfilesDe(usuario).filter((r) => r !== usuario.rol)
+  return (
+    <span className="usuarios-perfiles">
+      {NOMBRE_ROL[usuario.rol]}
+      {otros.length > 0 && <span className="apagado"> · también {otros.map((r) => NOMBRE_ROL[r]).join(' y ')}</span>}
+    </span>
+  )
+}
 
 type Vista = keyof RecuentosUsuarios
 
@@ -45,7 +116,7 @@ export function Usuarios() {
   const actualizar = useActualizarUsuario()
   const [nuevo, setNuevo] = useState(false)
   const [desactivando, setDesactivando] = useState<UsuarioRead | null>(null)
-  const [cambiando, setCambiando] = useState<{ usuario: UsuarioRead; rol: Rol } | null>(null)
+  const [cambiando, setCambiando] = useState<UsuarioRead | null>(null)
 
   return (
     <section className="tarjeta">
@@ -134,21 +205,16 @@ export function Usuarios() {
                         </td>
                         <td data-etiqueta="Perfil">
                           {/* El perfil propio no se cambia (quedaría sin administración), ni el de una familia o
-                              una clínica aliada. Cambiarlo cierra sus sesiones: se confirma antes. */}
-                          {!ROLES_INTERNOS.includes(u.rol) || soyYo || !u.activo ? (
-                            NOMBRE_ROL[u.rol]
-                          ) : (
-                            <select
-                              className="input usuarios-perfil"
-                              value={u.rol}
-                              aria-label={`Perfil de ${u.nombre}`}
-                              onChange={(e) => setCambiando({ usuario: u, rol: e.target.value as Rol })}
-                            >
-                              {ROLES_INTERNOS.map((r) => (
-                                <option key={r} value={r}>{NOMBRE_ROL[r]}</option>
-                              ))}
-                            </select>
-                          )}
+                              una clínica aliada. Cambiarlo cierra sus sesiones: se confirma en la ventana. */}
+                          {/* Un solo valor para su etiqueta: en el celular, el botón baja bajo los perfiles. */}
+                          <div className="usuarios-perfil">
+                            <NombrePerfiles usuario={u} />
+                            {ROLES_INTERNOS.includes(u.rol) && !soyYo && u.activo && (
+                              <button className="btn btn-plano usuarios-cambiar" type="button" onClick={() => setCambiando(u)} aria-label={`Cambiar perfiles de ${u.nombre}`}>
+                                Cambiar perfiles
+                              </button>
+                            )}
+                          </div>
                         </td>
                         <td className="tabla-acciones">
                           {!soyYo &&
@@ -180,30 +246,42 @@ export function Usuarios() {
       </Consulta>
       <NuevoUsuario abierto={nuevo} onCerrar={() => setNuevo(false)} />
       <Desactivar usuario={desactivando} onCerrar={() => setDesactivando(null)} />
-      {cambiando && <CambiarPerfil {...cambiando} onCerrar={() => setCambiando(null)} />}
+      {cambiando && <CambiarPerfiles usuario={cambiando} onCerrar={() => setCambiando(null)} />}
     </section>
   )
 }
 
-function CambiarPerfil({ usuario, rol, onCerrar }: { usuario: UsuarioRead; rol: Rol; onCerrar: () => void }) {
+function CambiarPerfiles({ usuario, onCerrar }: { usuario: UsuarioRead; onCerrar: () => void }) {
   const actualizar = useActualizarUsuario()
+  const [eleccion, setEleccion] = useState<Eleccion>({ perfiles: [...perfilesDe(usuario)], principal: usuario.rol })
+  const antes = perfilesDe(usuario)
+  const igual =
+    eleccion.principal === usuario.rol && eleccion.perfiles.length === antes.length && eleccion.perfiles.every((r) => antes.includes(r))
   return (
     <Modal
       abierto
       onCambio={(v) => !v && onCerrar()}
-      titulo={`¿${usuario.nombre} pasa a ${NOMBRE_ROL[rol]}?`}
-      descripcion={`Sus sesiones se cierran al instante; al volver a entrar, tendrá los permisos de ${NOMBRE_ROL[rol]}.`}
+      titulo={`Perfiles de ${usuario.nombre}`}
+      descripcion="Sus sesiones se cierran al guardar."
       pie={
         <>
           <button className="btn btn-secundario" type="button" onClick={onCerrar}>
-            Dejar en {NOMBRE_ROL[usuario.rol]}
+            Dejar como está
           </button>
-          <button className="btn btn-primario" type="button" disabled={actualizar.isPending} onClick={() => actualizar.mutate({ id: usuario.id, rol }, { onSuccess: onCerrar })}>
-            {actualizar.isPending ? 'Cambiando…' : 'Cambiar el perfil'}
+          <button
+            className="btn btn-primario"
+            type="button"
+            disabled={igual || actualizar.isPending}
+            onClick={() => actualizar.mutate({ id: usuario.id, rol: eleccion.principal, perfiles: eleccion.perfiles }, { onSuccess: onCerrar })}
+          >
+            {actualizar.isPending ? 'Guardando…' : 'Guardar'}
           </button>
         </>
       }
     >
+      <div className="formulario">
+        <ElegirPerfiles nombre={usuario.id} opciones={ROLES_INTERNOS} valor={eleccion} onCambio={setEleccion} />
+      </div>
       {actualizar.isError && (
         <p className="error" role="alert">
           {mensajeError(actualizar.error, 'No fue posible cambiar el perfil.')}
@@ -252,7 +330,8 @@ function Desactivar({ usuario, onCerrar }: { usuario: UsuarioRead | null; onCerr
 
 function NuevoUsuario({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
   const crear = useCrearUsuario()
-  const [rol, setRol] = useState<Rol>('administracion')
+  const [eleccion, setEleccion] = useState<Eleccion>({ perfiles: ['administracion'], principal: 'administracion' })
+  const rol = eleccion.principal
   const clinicas = useClinicas()
 
   return (
@@ -285,6 +364,7 @@ function NuevoUsuario({ abierto, onCerrar }: { abierto: boolean; onCerrar: () =>
               email: t('email'),
               telefono: t('telefono'),
               rol,
+              perfiles: eleccion.perfiles,
               password: String(d.get('password')),
               clinica_aliada_id: rol === 'aliada' ? t('clinica') : undefined,
             },
@@ -305,17 +385,10 @@ function NuevoUsuario({ abierto, onCerrar }: { abierto: boolean; onCerrar: () =>
           <input className="input" name="telefono" inputMode="tel" />
         </label>
         <label className="campo">
-          <span>Perfil</span>
-          <select className="input" value={rol} onChange={(e) => setRol(e.target.value as Rol)}>
-            {ROLES_EQUIPO.map((r) => (
-              <option key={r} value={r}>{NOMBRE_ROL[r]}</option>
-            ))}
-          </select>
-        </label>
-        <label className="campo">
           <span>Contraseña inicial</span>
           <input className="input" name="password" type="password" minLength={8} required autoComplete="new-password" />
         </label>
+        <ElegirPerfiles nombre="nuevo" opciones={ROLES_EQUIPO} valor={eleccion} onCambio={setEleccion} />
         {rol === 'aliada' && (
           <label className="campo ancho">
             <span>Clínica aliada</span>

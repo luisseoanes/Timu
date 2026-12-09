@@ -202,7 +202,7 @@ describe('CarteraPage', () => {
   it('a quien no gestiona la cartera no le ofrece pagar ni renovar', async () => {
     server.use(
       // Atención al Afiliado la lee para informar a la familia, pero no cobra (unidad 59).
-      http.get('*/api/v1/auth/me', () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'atencion_cliente' })),
+      http.get('*/api/v1/auth/me', () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'atencion_cliente', perfiles: ['atencion_cliente'] })),
       http.get(RUTA, () => pagina([CONTRATO, POR_RENOVAR])),
     )
     renderizar(<CarteraPage />)

@@ -16,7 +16,7 @@ beforeEach(() => server.use(sesionDe('administracion')))
 
 const API = '*/api/v1'
 const MEDICA = { id: 'm1', nombre: 'Dra. Sara', rol: 'medico' }
-const YO_MEDICA = { ...USUARIO_ADMIN, id: MEDICA.id, rol: 'medico' }
+const YO_MEDICA = { ...USUARIO_ADMIN, id: MEDICA.id, rol: 'medico', perfiles: ['medico'] }
 
 const FAMILIAS = ['Ana Ruiz', 'Carlos Perez', 'Laura Gomez', 'Jorge Ramirez']
 const DIRECCIONES = ['Calle 80 # 15-20', 'Carrera 7 # 120-45', 'Avenida 19 # 100-12', 'Calle 140 # 9-30']
@@ -621,7 +621,7 @@ describe('las rutas del día para quien coordina', () => {
   })
 
   it('el comercial ve las rutas, pero no planea, ni cancela, ni avanza paradas', async () => {
-    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial' })))
+    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial', perfiles: ['comercial'] })))
     conRutas([ruta([parada(1, 'pendiente')], { estado: 'planificada' })], [POR_RUTEAR])
     const user = userEvent.setup()
     renderizar(<RutasPage />, { ruta: '/panel/rutas?ruta=r1' })

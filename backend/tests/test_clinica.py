@@ -668,7 +668,7 @@ def test_vista_por_rol():
     assert timedelta(0) == timedelta(0)
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09")
 def test_la_vista_de_la_historia_es_la_del_perfil_que_mas_ve():
     from app.modules.clinica.service import vista_para
 

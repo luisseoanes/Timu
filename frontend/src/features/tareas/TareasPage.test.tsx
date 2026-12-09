@@ -148,7 +148,7 @@ describe('TareasPage', () => {
     server.use(
       http.get(`${API}/tareas`, () => HttpResponse.json(pagina([TAREA]))),
       http.get(`${API}/auth/equipo`, () => HttpResponse.json([])),
-      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'administracion' })),
+      http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'administracion', perfiles: ['administracion'] })),
       http.patch(`${API}/tareas/t1/asignacion`, async ({ request }) => {
         asignacion = await request.json()
         return HttpResponse.json({ ...TAREA, asignada_a_id: USUARIO_ADMIN.id })

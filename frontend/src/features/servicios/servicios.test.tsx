@@ -153,7 +153,7 @@ describe('ServiciosPage', () => {
   })
 
   it('un médico no ve la pestaña de franjas', async () => {
-    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico' })))
+    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico', perfiles: ['medico'] })))
     renderizar(<ServiciosPage />)
     await screen.findByRole('tab', { name: 'Pendientes' })
     await waitFor(() => expect(screen.queryByRole('tab', { name: 'Franjas de agenda' })).not.toBeInTheDocument())

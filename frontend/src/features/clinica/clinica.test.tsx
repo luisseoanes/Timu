@@ -15,7 +15,7 @@ import { obligacion } from '@/test/obligacion'
 
 const API = '*/api/v1'
 const LUNA = FAMILIA.mascotas![0]!
-const comoMedico = http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico' }))
+const comoMedico = http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'medico', perfiles: ['medico'] }))
 
 const ENTRADA: EntradaHistoria = {
   id: 'h1',
@@ -63,7 +63,7 @@ describe('Historia clínica de una mascota', () => {
   })
 
   it('el resto del equipo ve el resumen y no puede crear consultas', async () => {
-    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'administracion' })))
+    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'administracion', perfiles: ['administracion'] })))
     abrir(`/panel/clinica/mascotas/${LUNA.id}`)
     expect(await screen.findByText(/tu perfil ve el resumen/i)).toBeInTheDocument()
     expect(screen.getByText('Esta mascota todavía no tiene consultas registradas.')).toBeInTheDocument()
@@ -440,7 +440,7 @@ describe('Atención virtual', () => {
   })
 
   it('sin permisos clínicos sólo aparece la búsqueda de historias', async () => {
-    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial' })))
+    server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial', perfiles: ['comercial'] })))
     renderizar(<ClinicaPage />)
     expect(await screen.findByRole('tab', { name: 'Historia clínica' })).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('tab', { name: 'Atención virtual' })).not.toBeInTheDocument())

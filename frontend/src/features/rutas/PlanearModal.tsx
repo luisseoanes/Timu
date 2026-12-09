@@ -5,6 +5,7 @@ import { useEquipo } from '@/features/auth'
 import { useCiudades } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
 import { fechaLarga } from '@/lib/formato'
+import { tienePerfil } from '@/lib/permisos'
 
 import { usePlanificacion, usePlanificar, type ResultadoPlanificacion } from './api'
 
@@ -28,7 +29,7 @@ export function PlanearModal({ dia, ciudadSugerida, onCerrar }: { dia: string; c
   const activas = (ciudades.data ?? []).filter((c) => c.activa)
   const ciudad = elegida || activas[0]?.nombre || ''
   // Salen a campo el médico y el auxiliar veterinario, que lleva los preventivos (unidad 59).
-  const campo = (equipo.data ?? []).filter((m) => m.rol === 'medico' || m.rol === 'auxiliar')
+  const campo = (equipo.data ?? []).filter((m) => tienePerfil(m, ['medico', 'auxiliar']))
   const resultado = plan.data?.resultado as ResultadoPlanificacion | undefined
   const sinRuta = resultado?.sin_asignar ?? []
 
@@ -82,7 +83,7 @@ export function PlanearModal({ dia, ciudadSugerida, onCerrar }: { dia: string; c
                   checked={elegidos.includes(m.id)}
                   onChange={(e) => setElegidos((a) => (e.target.checked ? [...a, m.id] : a.filter((x) => x !== m.id)))}
                 />
-                {m.nombre} <span className="apagado">({m.rol === 'medico' ? 'médico' : 'auxiliar'})</span>
+                {m.nombre} <span className="apagado">({tienePerfil(m, ['medico']) ? 'médico' : 'auxiliar'})</span>
               </label>
             ))}
           </fieldset>

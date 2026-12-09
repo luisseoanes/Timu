@@ -834,7 +834,7 @@ async def test_reemplazar_beneficios_conserva_los_anteriores(db: AsyncSession):
 
 
 @pytest.mark.obligacion("4-02", "12-08")
-@pytest.mark.obligacion("12-09", parte="cada perfil, cerrado en la base")
+@pytest.mark.obligacion("12-09")
 async def test_toda_tabla_tiene_rls_y_las_politicas_de_la_matriz(db: AsyncSession):
     """Guarda: una tabla nueva sin RLS, o un cambio en app/core/permisos_db.py sin la
     migracion que regenera sus politicas, hace fallar la suite. La expresion se compara por
@@ -994,7 +994,7 @@ _FRANJA = (
 )
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles tiene la unión, en la base")
+@pytest.mark.obligacion("12-09")
 async def test_comercial_y_administracion_escriben_lo_de_los_dos_por_sql(db: AsyncSession):
     """Respuesta 51: quien lleva Comercial y Administracion capta interesados (solo Comercial)
     y abre franjas de la agenda (solo Administracion); con uno solo de los dos, no."""
@@ -1011,7 +1011,7 @@ async def test_comercial_y_administracion_escriben_lo_de_los_dos_por_sql(db: Asy
             await _como(db, sola, _INTERESADO, t="+573001119002")
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles tiene la unión, en la base")
+@pytest.mark.obligacion("12-09")
 @pytest.mark.parametrize("otro", ["atencion_cliente", "medico"])
 async def test_administracion_con_otro_perfil_lee_lo_del_otro_por_sql(db: AsyncSession, otro: str):
     """Atencion al Afiliado y el medico leen la historia clinica; Administracion sola, no. Con
@@ -1037,7 +1037,7 @@ async def test_administracion_con_otro_perfil_lee_lo_del_otro_por_sql(db: AsyncS
     assert await _como(db, las_dos, _FRANJA, d=3)
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles tiene la unión, en la base")
+@pytest.mark.obligacion("12-09")
 @pytest.mark.parametrize("solo", ["admin", "familia", "aliada", "sistema", "publico"])
 def test_los_perfiles_que_van_solos_no_se_combinan_en_el_contexto(solo: str):
     """El Administrador de la plataforma no ve nada operativo, y la familia y la aliada solo ven
@@ -1178,7 +1178,7 @@ async def test_el_reparto_comercial_cuenta_todos_los_interesados_aunque_pregunte
     assert elegido == await db.scalar(text(consulta))
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09")
 async def test_el_reparto_comercial_cuenta_a_quien_lleva_comercial_sin_ser_su_principal(
     db: AsyncSession,
 ):
@@ -1194,7 +1194,7 @@ async def test_el_reparto_comercial_cuenta_a_quien_lleva_comercial_sin_ser_su_pr
     assert await db.scalar(text("SELECT comercial_con_menos_carga(ARRAY['nuevo'])")) == laura
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09")
 @pytest.mark.parametrize(
     "rol, perfiles",
     [

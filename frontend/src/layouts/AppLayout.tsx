@@ -8,7 +8,7 @@ import { MarcaTimu } from '@/components/MarcaTimu'
 import { MenuCuenta } from '@/components/MenuCuenta'
 import { ID_CONTENIDO, SaltarAlContenido } from '@/components/SaltarAlContenido'
 import { useAuth } from '@/features/auth'
-import { NOMBRE_ROL, puede, type Accion } from '@/lib/permisos'
+import { NOMBRE_ROL, perfilesDe, puede, type Accion } from '@/lib/permisos'
 import type { Rol } from '@/types'
 
 interface ItemNav {
@@ -160,7 +160,7 @@ export function AppLayout() {
             </label>
           </form>
         )}
-        <MenuCuenta nombre={usuario?.nombre} detalle={usuario ? NOMBRE_ROL[usuario.rol] : ''} alSalir={logout} />
+        <MenuCuenta nombre={usuario?.nombre} detalle={usuario ? perfilesDe(usuario).map((r) => NOMBRE_ROL[r]).join(' · ') : ''} alSalir={logout} />
       </header>
 
       <main id={ID_CONTENIDO} className="contenido" tabIndex={-1}>

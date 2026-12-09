@@ -445,7 +445,7 @@ async def test_pendiente_rechazado_no_se_agenda(client: AsyncClient, db, headers
     assert resp.status_code == 422
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09")
 @pytest.mark.parametrize("principal", [Rol.MEDICO, Rol.ADMINISTRACION])
 async def test_quien_sale_a_campo_y_lleva_administracion_ve_la_agenda_y_atiende_lo_suyo(
     client: AsyncClient, db, headers, afiliada, principal
@@ -503,7 +503,7 @@ async def test_quien_sale_a_campo_y_lleva_administracion_ve_la_agenda_y_atiende_
     assert valorar.status_code == 403
 
 
-@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.obligacion("12-09", "2-05")
 async def test_quien_lleva_comercial_y_administracion_trabaja_las_tareas_de_las_dos_areas(
     client: AsyncClient, db
 ):
@@ -585,6 +585,7 @@ async def test_iniciar_una_tarea_no_la_saca_de_las_pendientes(client: AsyncClien
     assert titulos(sin_conversaciones) == {"Llamar"}
 
 
+@pytest.mark.obligacion("2-05")
 async def test_una_tarea_solo_se_asigna_a_quien_ve_su_area(
     client: AsyncClient, db, equipo, headers
 ):
