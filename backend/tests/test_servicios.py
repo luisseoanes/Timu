@@ -445,6 +445,90 @@ async def test_pendiente_rechazado_no_se_agenda(client: AsyncClient, db, headers
     assert resp.status_code == 422
 
 
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.parametrize("principal", [Rol.MEDICO, Rol.ADMINISTRACION])
+async def test_quien_sale_a_campo_y_lleva_administracion_ve_la_agenda_y_atiende_lo_suyo(
+    client: AsyncClient, db, headers, afiliada, principal
+):
+    """Con Administracion, la persona ve la agenda entera; lo que solo hace quien sale a campo
+    (completar un paso) lo sigue haciendo solo en lo suyo. Y el auxiliar no hace consultas
+    aunque lleve Administracion, sea cual sea su perfil principal."""
+    consulta = (await _agendar(client, headers, afiliada)).json()
+    inicio = datetime.combine(DIA, time(11), ZONA_NEGOCIO)
+    ajeno = Servicio(
+        familia_id=afiliada.id,
+        mascota_id=afiliada.mascota_id,
+        tipo_codigo="vacunacion",
+        tipo="preventivo",
+        estado="agendado",
+        ciudad="Cali",
+        programado_para=inicio,
+        termina_en=inicio + timedelta(minutes=20),
+    )
+    db.add(ajeno)
+    await db.commit()
+    ajeno_id = str(ajeno.id)
+    medico = await crear_usuario(
+        db,
+        "medico-adm@timu.co",
+        principal,
+        perfiles=sorted({principal, Rol.MEDICO, Rol.ADMINISTRACION}, key=str),
+    )
+    await del_medico(db, consulta["id"], medico)
+    sesion = await login(client, "medico-adm@timu.co")
+    vistos = (await client.get("/api/v1/servicios", headers=sesion)).json()["items"]
+    assert {consulta["id"], ajeno_id} <= {s["id"] for s in vistos}
+    assert (await client.get(f"/api/v1/servicios/{ajeno_id}", headers=sesion)).status_code == 200
+    aplicar = await client.put(
+        f"/api/v1/servicios/{ajeno_id}/pasos/aplicacion",
+        json={"datos": {"producto": "Nobivac", "lote": "A12"}},
+        headers=sesion,
+    )
+    assert aplicar.status_code == 404
+
+    auxiliar_principal = Rol.AUXILIAR if principal == Rol.MEDICO else Rol.ADMINISTRACION
+    auxiliar = await crear_usuario(
+        db,
+        "aux-adm@timu.co",
+        auxiliar_principal,
+        perfiles=sorted({auxiliar_principal, Rol.AUXILIAR, Rol.ADMINISTRACION}, key=str),
+    )
+    await del_medico(db, consulta["id"], auxiliar)
+    campo = await login(client, "aux-adm@timu.co")
+    valorar = await client.put(
+        f"/api/v1/servicios/{consulta['id']}/pasos/valoracion",
+        json={"datos": {"hallazgos": "x"}},
+        headers=campo,
+    )
+    assert valorar.status_code == 403
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+async def test_quien_lleva_comercial_y_administracion_trabaja_las_tareas_de_las_dos_areas(
+    client: AsyncClient, db
+):
+    comercial = Tarea(titulo="Cotizar plan", area="comercial")
+    cartera = Tarea(titulo="Cobrar la cuota", area="cartera")
+    db.add_all([comercial, cartera, Tarea(titulo="Llamar", area="servicio_cliente")])
+    await db.commit()
+    cartera_id = cartera.id
+    laura = await crear_usuario(
+        db, "laura@timu.co", Rol.COMERCIAL, perfiles=[Rol.COMERCIAL, Rol.ADMINISTRACION]
+    )
+    laura_id = laura.id
+    sesion = await login(client, "laura@timu.co")
+    vistas = (await client.get("/api/v1/tareas", headers=sesion)).json()["items"]
+    assert {t["titulo"] for t in vistas} == {"Cotizar plan", "Cobrar la cuota"}
+    iniciada = await client.post(f"/api/v1/tareas/{cartera_id}/iniciar", headers=sesion)
+    assert iniciada.status_code == 200, iniciada.text
+    asignada = await client.patch(
+        f"/api/v1/tareas/{cartera_id}/asignacion",
+        json={"usuario_id": str(laura_id)},
+        headers=sesion,
+    )
+    assert asignada.status_code == 200, asignada.text
+
+
 # --- 6.4 Bandeja de tareas --------------------------------------------------------------
 
 

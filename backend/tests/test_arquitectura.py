@@ -16,6 +16,7 @@ Capas, de abajo arriba; cada una solo importa de las anteriores:
 """
 
 import ast
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -188,3 +189,35 @@ def test_los_imports_de_la_aplicacion_van_en_la_cabecera():
                     if m == "app" or m.startswith("app.")
                 ]
     assert diferidos == [], "sube estos imports al principio del fichero"
+
+
+# --- Varios perfiles por persona (12-09, unidad 59) ---------------------------------------------
+
+_COMPARA_EL_PRINCIPAL = re.compile(r"\.rol\s*(==|!=|not in |in )|\.rol\]|\.rol\.in_\(")
+# Los que van solos (SOLOS en app/core/database.py): con ellos, el principal es el unico.
+_SOLO = re.compile(r"Rol\.(FAMILIA|ALIADA|ADMIN)\b|\bPUBLICO\b")
+# Donde se mira el principal a proposito, con su motivo.
+_PRINCIPAL_A_PROPOSITO = {
+    # El listado de Usuarios agrupa por el principal: equipo, aliadas, familias.
+    ("modules/auth/router.py", "Usuario.rol.in_(INTERNOS)"),
+    ("modules/auth/router.py", "Usuario.rol.in_(roles)"),
+    # Sin perfiles en el alta, la persona lleva solo el principal.
+    ("modules/auth/schemas.py", "self.perfiles = [self.rol]"),
+}
+
+
+def test_los_permisos_miran_todos_los_perfiles_y_no_solo_el_principal():
+    """Guarda: una persona tiene la union de sus perfiles (respuesta 51). Autorizar o filtrar
+    con `usuario.rol` miraria solo el principal y le quitaria lo del resto: se usa
+    `usuario.tiene(...)`, `usuario.perfiles` o `solo_lo_suyo`. Comparar con un perfil que va
+    solo (familia, aliada, administrador) si vale."""
+    sueltas = []
+    for fichero in sorted(APP.rglob("*.py")):
+        relativo = fichero.relative_to(APP).as_posix()
+        for numero, linea in enumerate(fichero.read_text().splitlines(), 1):
+            if not _COMPARA_EL_PRINCIPAL.search(linea) or _SOLO.search(linea):
+                continue
+            if any(relativo == f and texto in linea for f, texto in _PRINCIPAL_A_PROPOSITO):
+                continue
+            sueltas.append(f"app/{relativo}:{numero}: {linea.strip()}")
+    assert sueltas == []

@@ -490,6 +490,57 @@ async def test_una_consulta_no_se_agrega_a_la_ruta_de_un_auxiliar(db, agenda):
     assert otra.profesional_id == auxiliar.id
 
 
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+async def test_quien_lleva_administracion_y_medico_sale_a_campo_con_las_consultas(
+    db, dia_con_servicios
+):
+    """Su perfil principal es Administracion, y sale a la ruta como medico: es responsable y
+    las consultas le caen a ella."""
+    persona = await crear_usuario(
+        db, "adm-med@timu.co", Rol.ADMINISTRACION, perfiles=[Rol.ADMINISTRACION, Rol.MEDICO]
+    )
+    resultado = await _planificar(db, [persona.id])
+    assert resultado.resultado["asignados"] == 3
+    for servicio in dia_con_servicios[:3]:
+        assert servicio.profesional_id == persona.id
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+async def test_el_auxiliar_que_lleva_administracion_sigue_sin_consultas_en_su_ruta(db, agenda):
+    """Su principal es Administracion, y en la ruta es auxiliar: las consultas esperan a un
+    medico, al planear y al agregar."""
+    persona = await crear_usuario(
+        db, "adm-aux@timu.co", Rol.ADMINISTRACION, perfiles=[Rol.ADMINISTRACION, Rol.AUXILIAR]
+    )
+    consulta = await _servicio(db, CASAS[0], 9, "+573001000001")
+    await _vacunacion(db, CASAS[1], 10, "+573001000002")
+    resultado = await _planificar(db, [persona.id])
+    sin = {s["servicio_id"]: s["motivo"] for s in resultado.resultado["sin_asignar"]}
+    assert sin == {str(consulta.id): "requiere_medico"}
+    ruta = await db.scalar(select(Ruta))
+    otra = await _servicio(db, CASAS[2], 11, "+573001000003")
+    with pytest.raises(ReglaNegocio, match="medico"):
+        await db.run_sync(service.agregar, ruta, otra.id)
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+async def test_el_medico_que_lleva_administracion_ve_todas_las_rutas_y_recorre_la_suya(
+    client: AsyncClient, db, dia_con_servicios, tecnico
+):
+    await _planificar(db, [tecnico.id])
+    ruta = await db.scalar(select(Ruta))
+    ruta_id, parada_id = str(ruta.id), str(ruta.paradas[0].id)
+    await crear_usuario(
+        db, "med-adm@timu.co", Rol.MEDICO, perfiles=[Rol.MEDICO, Rol.ADMINISTRACION]
+    )
+    sesion = await login(client, "med-adm@timu.co")
+    listado = await client.get("/api/v1/rutas", params={"fecha": str(DIA)}, headers=sesion)
+    assert [r["id"] for r in listado.json()] == [ruta_id]
+    assert (await client.get(f"/api/v1/rutas/{ruta_id}", headers=sesion)).status_code == 200
+    ajena = await client.post(f"/api/v1/rutas/paradas/{parada_id}/en-camino", headers=sesion)
+    assert ajena.status_code == 404
+
+
 async def test_agregar_respeta_la_capacidad(db, dia_con_servicios, tecnico, monkeypatch):
     monkeypatch.setattr(settings, "RUTA_MAX_ATENCIONES", 3)
     await _planificar(db, [tecnico.id])

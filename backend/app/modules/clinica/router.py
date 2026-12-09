@@ -226,7 +226,7 @@ async def mascota(db: DbSession, alcance: AlcanceActual, mascota_id: UUID) -> Ma
 async def historia(
     db: DbSession, usuario: Medico, mascota_id: UUID, incluir_corregidas: bool = False
 ) -> list[dict[str, Any]]:
-    vista = service.vista_para(usuario.rol)
+    vista = service.vista_para(usuario.perfiles)
     return await db.run_sync(
         lambda s: [
             service.presentar(e, vista)
@@ -264,7 +264,7 @@ async def crear_entrada(db: DbSession, medico: Medico, data: EntradaIn) -> dict[
 
 @router.get("/historias/{historia_id}")
 async def obtener(db: DbSession, usuario: Medico, historia_id: UUID) -> dict[str, Any]:
-    vista = service.vista_para(usuario.rol)
+    vista = service.vista_para(usuario.perfiles)
     return await db.run_sync(lambda s: service.presentar(service.obtener(s, historia_id), vista))
 
 
@@ -342,7 +342,7 @@ async def listar_adjuntos(db: DbSession, historia_id: UUID) -> list[AdjuntoClini
 @router.get("/adjuntos/{adjunto_id}/url")
 async def url_adjunto(db: DbSession, usuario: Medico, adjunto_id: UUID) -> dict[str, str]:
     """URL firmada de vida corta; solo para quien ve la historia completa."""
-    return await db.run_sync(service.url_adjunto, adjunto_id, service.vista_para(usuario.rol))
+    return await db.run_sync(service.url_adjunto, adjunto_id, service.vista_para(usuario.perfiles))
 
 
 # --- 6.14 Plantillas y formulas ----------------------------------------------------------

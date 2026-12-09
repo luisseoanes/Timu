@@ -316,6 +316,27 @@ async def test_cada_perfil_ve_las_cifras_de_su_funcion(client: AsyncClient, db, 
         assert resp.status_code == 403, (url, extra)
 
 
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+async def test_quien_lleva_comercial_y_administracion_ve_las_cifras_de_las_dos(
+    client: AsyncClient, db, operacion
+):
+    await crear_usuario(
+        db, "laura@timu.co", Rol.ADMINISTRACION, perfiles=[Rol.ADMINISTRACION, Rol.COMERCIAL]
+    )
+    sesion = await login(client, "laura@timu.co")
+    params = {"desde": str(DESDE), "hasta": str(HASTA)}
+    resp = await client.get("/api/v1/dashboard/indicadores", params=params, headers=sesion)
+    assert resp.status_code == 200, resp.text
+    esperadas = set(service.INDICADORES_POR_ROL[Rol.ADMINISTRACION]) | set(
+        service.INDICADORES_POR_ROL[Rol.COMERCIAL]
+    )
+    assert set(resp.json()["indicadores"]) == esperadas
+    csv = await client.get(
+        "/api/v1/dashboard/indicadores", params={**params, "formato": "csv"}, headers=sesion
+    )
+    assert csv.status_code == 403, "los exportables siguen siendo de Gerencia"
+
+
 async def test_gerencia_filtra_por_ciudad_desde_la_api(client: AsyncClient, db, operacion, equipo):
     # La ciudad se lee de la familia: sin poder leer familias, la base devolveria ceros.
     await db.commit()

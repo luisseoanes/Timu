@@ -111,7 +111,7 @@ async def bandeja(
     `pedidas_por_mi`: las que pidio quien pregunta, tambien las de otras areas, para seguirlas
     (decidido con el usuario el 2026-11-20); trabajarlas sigue siendo del area."""
     stmt = service.consulta(
-        areas=None if pedidas_por_mi else service.AREAS_POR_ROL[usuario.rol],
+        areas=None if pedidas_por_mi else service.areas_de(usuario),
         creada_por_id=usuario.id if pedidas_por_mi else None,
         area=area,
         estado=estado,
@@ -183,7 +183,7 @@ async def crear(db: DbSession, usuario: Operativo, data: TareaCreate) -> Tarea:
 
 
 async def _de_su_area(db: DbSession, usuario: Usuario, tarea_id: UUID) -> Tarea:
-    return await db.run_sync(service.obtener, tarea_id, service.AREAS_POR_ROL[usuario.rol])
+    return await db.run_sync(service.obtener, tarea_id, service.areas_de(usuario))
 
 
 @router.patch("/{tarea_id}/asignacion", response_model=TareaRead)

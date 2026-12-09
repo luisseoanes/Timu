@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from collections.abc import Iterable
 from typing import Any, Literal
 from uuid import UUID
 
@@ -69,10 +70,12 @@ PLANTILLA_RESPUESTA = declarar_plantilla(
 )
 
 
-def vista_para(rol: Rol) -> Vista:
-    if rol in (Rol.MEDICO, Rol.ADMIN):
+def vista_para(perfiles: Iterable[Rol]) -> Vista:
+    """La vista del perfil que mas ve de los de la persona (12-09)."""
+    perfiles = set(perfiles)
+    if perfiles & {Rol.MEDICO, Rol.ADMIN}:
         return "completa"
-    if rol == Rol.FAMILIA:
+    if Rol.FAMILIA in perfiles:
         return "familia"
     return "resumen"
 

@@ -66,9 +66,9 @@ async def indicadores(
     formato: Literal["json", "csv", "xlsx"] = "json",
 ) -> dict[str, Any] | Response:
     """Seccion 8 Indicadores del periodo (cacheados unos minutos); Seccion 8 en CSV o Excel."""
-    if formato != "json" and usuario.rol != Rol.GERENCIA:
+    if formato != "json" and not usuario.tiene(Rol.GERENCIA):
         raise Prohibido("Los exportables son de Gerencia")
-    codigos = service.de_su_funcion(usuario.rol, codigos)
+    codigos = service.de_su_funcion(usuario.perfiles, codigos)
     resultado = await db.run_sync(service.calcular, desde, hasta, ciudad, codigos)
     if formato == "json":
         return resultado
@@ -94,7 +94,7 @@ async def evolucion(
     codigos: Annotated[list[str] | None, Query()] = None,
 ) -> dict[str, Any]:
     """Indicadores mes a mes durante 12 meses y en el periodo comparable (series del panel)."""
-    codigos = service.de_su_funcion(usuario.rol, codigos)
+    codigos = service.de_su_funcion(usuario.perfiles, codigos)
     return await db.run_sync(service.evolucion, desde, hasta, ciudad, codigos)
 
 

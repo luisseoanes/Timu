@@ -80,6 +80,11 @@ AREAS_POR_ROL: dict[str, tuple[str, ...]] = {
 }
 
 
+def areas_de(usuario: Usuario) -> tuple[str, ...]:
+    """Las areas de todos los perfiles de la persona (12-09: la union de los suyos)."""
+    return tuple(dict.fromkeys(a for r in usuario.perfiles for a in AREAS_POR_ROL.get(r, ())))
+
+
 def consulta(
     *,
     areas: tuple[str, ...] | None = None,
@@ -153,7 +158,7 @@ def asignar(db: Session, tarea: Tarea, usuario_id: UUID | None) -> Tarea:
         usuario = db.get(Usuario, usuario_id)
         if usuario is None or not usuario.activo:
             raise NoEncontrado("Usuario no encontrado")
-        if tarea.area not in AREAS_POR_ROL.get(usuario.rol, ()):
+        if tarea.area not in areas_de(usuario):
             perfil = _NOMBRE_ROL.get(usuario.rol, usuario.rol)
             area = _NOMBRE_AREA.get(AreaTarea(tarea.area), tarea.area)
             raise ReglaNegocio(f"{usuario.nombre} ({perfil}) no ve las tareas de {area}")

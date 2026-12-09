@@ -16,7 +16,7 @@ Seccion 11 Todo endpoint declara quien puede usarlo, de una de dos formas:
 ningun endpoint queda abierto por omision.
 """
 
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Iterable
 from dataclasses import replace
 from typing import Annotated, Any
 from uuid import UUID
@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import ContextoDb, acotar_publico, contexto_de, fijar_contexto, get_db
-from app.core.enums import Rol
+from app.core.enums import PERFILES_DE_CAMPO, Rol
 from app.core.errores import NoEncontrado
 from app.core.scope import Alcance
 from app.core.security import decode_access_token
@@ -169,6 +169,15 @@ def require_roles(*roles: Rol) -> Guard:
 
 # Alias corto, usado por los modulos de la fase 1.
 requiere = require_roles
+
+
+def solo_lo_suyo(usuario: Usuario, admitidos: Iterable[Rol]) -> bool:
+    """Seccion 12 Quien sale a campo (el medico y el auxiliar) solo ve y mueve lo suyo, salvo
+    que lleve otro perfil que la ruta admite y que no sale a campo: con Administracion, que lleva
+    la agenda, ve todo (12-09, decidido con el usuario el 2026-12-08). `admitidos` son los
+    perfiles que admite la ruta, los de su `requiere`."""
+    otros = set(admitidos) - set(PERFILES_DE_CAMPO)
+    return usuario.tiene(*PERFILES_DE_CAMPO) and not usuario.tiene(*otros)
 
 
 async def publico() -> None:

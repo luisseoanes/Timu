@@ -662,10 +662,18 @@ async def test_sin_cobertura_no_hay_orientacion_virtual(client, db, equipo):
 def test_vista_por_rol():
     from app.modules.clinica.service import vista_para
 
-    assert vista_para(Rol.MEDICO) == "completa"
-    assert vista_para(Rol.COMERCIAL) == "resumen"
-    assert vista_para(Rol.FAMILIA) == "familia"
+    assert vista_para([Rol.MEDICO]) == "completa"
+    assert vista_para([Rol.COMERCIAL]) == "resumen"
+    assert vista_para([Rol.FAMILIA]) == "familia"
     assert timedelta(0) == timedelta(0)
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+def test_la_vista_de_la_historia_es_la_del_perfil_que_mas_ve():
+    from app.modules.clinica.service import vista_para
+
+    assert vista_para([Rol.ADMINISTRACION, Rol.MEDICO]) == "completa"
+    assert vista_para([Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION]) == "resumen"
 
 
 # --- R2-PAN-07 La consulta es el registro de la visita ----------------------------------------

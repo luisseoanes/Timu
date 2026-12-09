@@ -80,7 +80,8 @@ def solicitar(
             select(Usuario.id).where(
                 Usuario.id.in_(responsables),
                 Usuario.activo.is_(True),
-                Usuario.rol.in_(PERFILES_DE_CAMPO),
+                # Tambien quien lo lleva sin ser su principal (12-09).
+                Usuario.perfiles.overlap(list(PERFILES_DE_CAMPO)),
             )
         )
     )
@@ -164,7 +165,7 @@ def planificar(db: Session, planificacion_id: UUID) -> PlanificacionRuta:
     # Unidad 59: una consulta solo va a la ruta de un medico; el auxiliar lleva los preventivos.
     roles = dict(
         db.execute(
-            select(Usuario.id, Usuario.rol).where(
+            select(Usuario.id, Usuario.perfiles).where(
                 Usuario.id.in_([UUID(r) for r in planificacion.responsables])
             )
         )
@@ -172,7 +173,7 @@ def planificar(db: Session, planificacion_id: UUID) -> PlanificacionRuta:
         .all()
     )
     medicos = tuple(
-        i for i, r in enumerate(planificacion.responsables) if roles.get(UUID(r)) == Rol.MEDICO
+        i for i, r in enumerate(planificacion.responsables) if Rol.MEDICO in roles.get(UUID(r), ())
     )
     sin_asignar: list[dict[str, str]] = []
     ubicables: list[tuple[Servicio, Familia]] = []
@@ -525,7 +526,8 @@ def agregar(db: Session, ruta: Ruta, servicio_id: UUID) -> ParadaRuta:
     ):
         raise ReglaNegocio("El servicio no es de la fecha de la ruta")
     responsable = db.get(Usuario, ruta.responsable_id)
-    if responsable is not None and responsable.rol == Rol.AUXILIAR:
+    # El auxiliar no hace consultas, aunque lleve otro perfil que no sea el de medico (12-09).
+    if responsable is not None and not responsable.tiene(Rol.MEDICO):
         if not _lo_atiende_un_auxiliar(servicio):
             raise ReglaNegocio("Ese servicio lo atiende un medico: la ruta es de un auxiliar")
     activas = [p for p in ruta.paradas if p.estado != "omitida"]

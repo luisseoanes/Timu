@@ -8,7 +8,7 @@ Todo se calcula con agregaciones en la base (COUNT, SUM, AVG), filtrado por peri
 opcionalmente, ciudad. El resultado se cachea unos minutos (Seccion 8).
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -346,9 +346,11 @@ INDICADORES_POR_ROL: dict[Rol, tuple[str, ...]] = {
 }
 
 
-def de_su_funcion(rol: Rol, codigos: list[str] | None) -> list[str]:
-    """Los indicadores pedidos, o los del perfil si no pide ninguno; uno ajeno es Prohibido."""
-    suyos = INDICADORES_POR_ROL[rol]
+def de_su_funcion(perfiles: Iterable[Rol], codigos: list[str] | None) -> list[str]:
+    """Los indicadores pedidos, o los de sus perfiles si no pide ninguno (12-09: la union de
+    los suyos, en el orden del tablero); uno ajeno es Prohibido."""
+    de_alguno = {c for r in perfiles for c in INDICADORES_POR_ROL.get(r, ())}
+    suyos = tuple(c for c in INDICADORES if c in de_alguno)
     if not codigos:
         return list(suyos)
     ajenos = [c for c in codigos if c in INDICADORES and c not in suyos]

@@ -121,10 +121,14 @@ Además de qué rutas puede llamar cada perfil:
   de cualquier mascota: la atención virtual necesita los antecedentes de quien escribe (6.17). El
   auxiliar solo atiende lo preventivo (`MODALIDADES_DEL_AUXILIAR`): una consulta a su nombre no la
   puede empezar ni completar, y al planear las rutas una consulta solo va a la de un médico.
+  **Con otro perfil** (12-09, unidad 59): el filtro se aplica salvo que la persona lleve otro perfil
+  que esa misma ruta admita y que no salga a campo (`solo_lo_suyo` en `app/api/deps.py`). Un médico
+  que lleva Administración ve la agenda y todas las rutas, y recorre y completa solo lo suyo.
 - **Tareas**: cada perfil ve las de su área (`comercial` → Comercial; `servicio_cliente` → Atención
   al Afiliado; `operaciones` y `cartera` → Administración, que recibe las de mora y congelamiento que
   crean las reglas; `medico` → Médico).
-  Una tarea solo se asigna a quien ve su área. Guarda quién la pidió (o qué regla la creó) y lo dice en
+  Una persona con varios perfiles ve las áreas de todos (`areas_de`), y las cifras del Inicio, las
+  de todos (`de_su_funcion`). Una tarea solo se asigna a quien ve su área. Guarda quién la pidió (o qué regla la creó) y lo dice en
   la bandeja; quien la pide a otra área la sigue en «Pedidas por mí», sin trabajarla (2026-11-20).
 
 ## Pantallas que cruzan dominios

@@ -1,5 +1,6 @@
 """6.7 Rutas domiciliarias: planeacion, ejecucion y cambios en caliente."""
 
+from collections.abc import Iterable
 from datetime import date, datetime
 from typing import Annotated, Any
 from uuid import UUID
@@ -9,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import DbSession, requiere
+from app.api.deps import DbSession, requiere, solo_lo_suyo
 from app.core.enums import PERFILES_DE_CAMPO, EstadoParada, EstadoRuta, Rol
 from app.core.errores import NoEncontrado
 from app.modules.archivos import service as archivos
@@ -24,20 +25,23 @@ ADMINISTRACION = Depends(requiere(Rol.ADMINISTRACION))
 Administracion = Annotated[Usuario, ADMINISTRACION]
 # Administracion planea y ve todas las rutas; las recorre quien sale a campo, el medico o el
 # auxiliar veterinario (unidad 59), y para el solo existe la suya.
-Lectura = Annotated[Usuario, Depends(requiere(Rol.ADMINISTRACION, *PERFILES_DE_CAMPO))]
+_LECTURA = (Rol.ADMINISTRACION, *PERFILES_DE_CAMPO)
+Lectura = Annotated[Usuario, Depends(requiere(*_LECTURA))]
 Campo = Annotated[Usuario, Depends(requiere(*PERFILES_DE_CAMPO))]
 
 
-def _propia(usuario: Usuario, ruta: Ruta) -> Ruta:
-    """Seccion 12 Quien sale a campo solo ve y recorre su ruta: para el, una ajena no existe."""
-    if usuario.rol in PERFILES_DE_CAMPO and ruta.responsable_id != usuario.id:
+def _propia(usuario: Usuario, ruta: Ruta, admitidos: Iterable[Rol]) -> Ruta:
+    """Seccion 12 Quien sale a campo solo ve y recorre su ruta: para el, una ajena no existe.
+    Con Administracion las ve todas, y recorre solo la suya (`solo_lo_suyo`)."""
+    if solo_lo_suyo(usuario, admitidos) and ruta.responsable_id != usuario.id:
         raise NoEncontrado("Ruta no encontrada")
     return ruta
 
 
 def _parada(db: Session, usuario: Usuario, parada_id: UUID) -> ParadaRuta:
     parada = service.obtener_parada(db, parada_id)
-    _propia(usuario, parada.ruta)
+    # Solo desde las rutas de quien sale a campo: recorrerla es de su responsable.
+    _propia(usuario, parada.ruta, PERFILES_DE_CAMPO)
     return parada
 
 
@@ -184,7 +188,7 @@ async def listar(
     stmt = select(Ruta).where(Ruta.fecha == fecha)
     if ciudad:
         stmt = stmt.where(Ruta.ciudad == ciudad)
-    if usuario.rol in PERFILES_DE_CAMPO:
+    if solo_lo_suyo(usuario, _LECTURA):
         responsable_id = usuario.id
     if responsable_id:
         stmt = stmt.where(Ruta.responsable_id == responsable_id)
@@ -197,7 +201,7 @@ async def listar(
 @router.get("/{ruta_id}", response_model=RutaRead)
 async def obtener(db: DbSession, usuario: Lectura, ruta_id: UUID) -> dict[str, Any]:
     return await db.run_sync(
-        lambda s: service.presentar(s, _propia(usuario, service.obtener(s, ruta_id)))
+        lambda s: service.presentar(s, _propia(usuario, service.obtener(s, ruta_id), _LECTURA))
     )
 
 

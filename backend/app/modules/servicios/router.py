@@ -1,5 +1,6 @@
 """6.5 / 6.6 / 6.10 Programacion de servicios, pendientes y estados."""
 
+from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -8,7 +9,7 @@ from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 
-from app.api.deps import DbSession, requiere
+from app.api.deps import DbSession, requiere, solo_lo_suyo
 from app.core.enums import MODALIDADES_DEL_AUXILIAR, PERFILES_DE_CAMPO, EstadoServicio, Rol
 from app.core.errores import NoEncontrado, Prohibido, ReglaNegocio
 from app.core.tiempo import ZONA_NEGOCIO, hoy
@@ -32,9 +33,8 @@ pendientes_router = APIRouter(prefix="/pendientes", tags=["servicios"])
 
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md). Quien sale a campo, el medico
 # y el auxiliar veterinario (unidad 59), solo ve y mueve lo suyo (`_de_quien_sale`).
-ATENCION_ADMINISTRACION_Y_CAMPO = Depends(
-    requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, *PERFILES_DE_CAMPO)
-)
+_ATENCION_ADMINISTRACION_Y_CAMPO = (Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, *PERFILES_DE_CAMPO)
+ATENCION_ADMINISTRACION_Y_CAMPO = Depends(requiere(*_ATENCION_ADMINISTRACION_Y_CAMPO))
 AtencionAdministracionYCampo = Annotated[Usuario, ATENCION_ADMINISTRACION_Y_CAMPO]
 ATENCION_Y_ADMINISTRACION = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION))
 Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
@@ -295,19 +295,21 @@ async def elegibilidad(
     )
 
 
-def _de_quien_sale(usuario: Usuario, servicio: Servicio) -> Servicio:
+def _de_quien_sale(usuario: Usuario, servicio: Servicio, admitidos: Iterable[Rol]) -> Servicio:
     """Seccion 12 Quien sale a campo (el medico y el auxiliar) solo ve y mueve sus servicios (los
-    que tiene asignados, tambien por su ruta): para el, uno ajeno no existe."""
-    if usuario.rol in PERFILES_DE_CAMPO and servicio.profesional_id != usuario.id:
+    que tiene asignados, tambien por su ruta): para el, uno ajeno no existe. Con otro perfil que
+    la ruta admite (Administracion), los ve todos (`solo_lo_suyo`)."""
+    if solo_lo_suyo(usuario, admitidos) and servicio.profesional_id != usuario.id:
         raise NoEncontrado("Servicio no encontrado")
     return servicio
 
 
-def _lo_atiende(usuario: Usuario, servicio: Servicio) -> Servicio:
+def _lo_atiende(usuario: Usuario, servicio: Servicio, admitidos: Iterable[Rol]) -> Servicio:
     """Unidad 59 (respuesta 50): el auxiliar aplica vacunas y desparasitantes; una consulta la
     atiende un medico, aunque por error quedara a nombre del auxiliar."""
-    _de_quien_sale(usuario, servicio)
-    if usuario.rol == Rol.AUXILIAR and servicio.tipo not in MODALIDADES_DEL_AUXILIAR:
+    _de_quien_sale(usuario, servicio, admitidos)
+    auxiliar = solo_lo_suyo(usuario, admitidos) and not usuario.tiene(Rol.MEDICO)
+    if auxiliar and servicio.tipo not in MODALIDADES_DEL_AUXILIAR:
         raise Prohibido("Este servicio lo atiende un medico: el auxiliar no hace consultas")
     return servicio
 
@@ -326,7 +328,7 @@ async def listar(
     abiertos: bool = Query(False, description="Solo los que no se completaron ni cancelaron"),
 ) -> Page[ServicioListado]:
     stmt = select(Servicio)
-    if usuario.rol in PERFILES_DE_CAMPO:
+    if solo_lo_suyo(usuario, _ATENCION_ADMINISTRACION_Y_CAMPO):
         stmt = stmt.where(Servicio.profesional_id == usuario.id)
     if abiertos:
         stmt = stmt.where(
@@ -432,7 +434,8 @@ async def agendar(db: DbSession, data: ServicioCreate) -> Servicio:
 async def obtener(
     db: DbSession, usuario: AtencionAdministracionYCampo, servicio_id: UUID
 ) -> Servicio:
-    return _de_quien_sale(usuario, await db.run_sync(service.obtener, servicio_id))
+    servicio = await db.run_sync(service.obtener, servicio_id)
+    return _de_quien_sale(usuario, servicio, _ATENCION_ADMINISTRACION_Y_CAMPO)
 
 
 @router.post("/{servicio_id}/estado", response_model=ServicioRead)
@@ -442,7 +445,11 @@ async def cambiar_estado(
     """6.10 Transicion validada, auditada y con sus disparadores."""
     return await db.run_sync(
         service.cambiar_estado,
-        _lo_atiende(usuario, await db.run_sync(service.obtener, servicio_id)),
+        _lo_atiende(
+            usuario,
+            await db.run_sync(service.obtener, servicio_id),
+            _ATENCION_ADMINISTRACION_Y_CAMPO,
+        ),
         data.estado,
         data.motivo,
     )
@@ -473,7 +480,8 @@ async def autorizar(db: DbSession, usuario: Medico, servicio_id: UUID) -> Servic
 async def pasos(
     db: DbSession, usuario: AtencionAdministracionYCampo, servicio_id: UUID
 ) -> list[ServicioPaso]:
-    _de_quien_sale(usuario, await db.run_sync(service.obtener, servicio_id))
+    servicio = await db.run_sync(service.obtener, servicio_id)
+    _de_quien_sale(usuario, servicio, _ATENCION_ADMINISTRACION_Y_CAMPO)
     return list(
         await db.scalars(
             select(ServicioPaso)
@@ -488,7 +496,8 @@ async def completar_paso(
     db: DbSession, usuario: Campo, servicio_id: UUID, paso_codigo: str, data: PasoIn
 ) -> ServicioPaso:
     """6.5 Registra un paso del flujo configurado para el tipo de servicio."""
-    servicio = _lo_atiende(usuario, await db.run_sync(service.obtener, servicio_id))
+    servicio = await db.run_sync(service.obtener, servicio_id)
+    _lo_atiende(usuario, servicio, PERFILES_DE_CAMPO)
     return await db.run_sync(service.completar_paso, servicio, paso_codigo, data.datos, usuario.id)
 
 
@@ -501,7 +510,8 @@ async def crear_pendiente(
     db: DbSession, usuario: Medico, servicio_id: UUID, data: PendienteIn
 ) -> Pendiente:
     """6.6 Pendiente derivado de la atencion (examen, control, procedimiento)."""
-    servicio = _de_quien_sale(usuario, await db.run_sync(service.obtener, servicio_id))
+    servicio = await db.run_sync(service.obtener, servicio_id)
+    _de_quien_sale(usuario, servicio, (Rol.MEDICO,))
     return await db.run_sync(
         service.crear_pendiente, servicio, data.descripcion, data.requiere_autorizacion
     )
