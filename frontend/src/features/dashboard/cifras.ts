@@ -123,11 +123,14 @@ export const CIFRAS: Record<CodigoCifra, DefCifra> = {
 /** Las cifras de cada perfil (Sección 12, decidido con el usuario el 2026-11-19): Gerencia, las
  * seis del tablero; los demás, las de su función encima de su línea de hoy. La API solo les sirve
  * esas (`INDICADORES_POR_ROL`). */
-export function ordenCifras(rol: Rol | undefined): CodigoCifra[] {
+export function ordenCifras(rol: Rol | 'tablero' | undefined): CodigoCifra[] {
   if (rol === 'comercial') return ['vigentes', 'afiliaciones']
   if (rol === 'atencion_cliente') return ['satisfaccion']
-  // Unidad 59: el recaudo y la mora pasan con la cartera a Administración.
-  if (rol === 'administracion') return ['recaudo', 'mora', 'rutas', 'satisfaccion', 'servicios']
+  // Unidad 59: el recaudo y la mora pasan con la cartera a Administración. Su línea lleva tres
+  // cifras como mucho, y el resto va a su pestaña Tablero (decidido con el usuario el 2026-12-09).
+  if (rol === 'administracion') return ['recaudo', 'mora', 'rutas']
+  // El reparto por tipo de servicio va aparte, en su propio panel, como en el de Gerencia.
+  if (rol === 'tablero') return ['recaudo', 'mora', 'rutas', 'satisfaccion']
   return ['vigentes', 'afiliaciones', 'recaudo', 'mora', 'rutas', 'satisfaccion']
 }
 

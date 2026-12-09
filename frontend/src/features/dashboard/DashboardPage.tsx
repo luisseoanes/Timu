@@ -1,19 +1,20 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useContext, useState, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { Consulta } from '@/components/Consulta'
 import { Distintivo } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
+import { Pestanas } from '@/components/Pestanas'
 import { useAuth, useEquipo } from '@/features/auth'
 import { useCiudades, useNombreTipoServicio } from '@/features/catalogos'
 import { atrasada, useRutas } from '@/features/rutas'
 import { descargar } from '@/lib/descargas'
 import { mensajeError } from '@/lib/errores'
-import { diaISO, fecha, fechaCorta, fechaCortaConDia, hora, hoyISO } from '@/lib/formato'
-import { NOMBRE_ROL, puede } from '@/lib/permisos'
-import type { Rol } from '@/types'
+import { diaISO, fecha, fechaCorta, fechaCortaConDia, fechaLarga, hora, hoyISO } from '@/lib/formato'
+import { NOMBRE_ROL, PERFILES_EQUIPO, perfilesDe } from '@/lib/permisos'
+import type { Rol, Usuario } from '@/types'
 
 import {
   useEvolucion,
@@ -26,12 +27,13 @@ import {
   type GruposVencidos,
   type ValoresIndicadores,
 } from './api'
-import { CIFRAS, codigosDe, contraQue, ordenCifras, type CodigoCifra } from './cifras'
+import { CIFRAS, codigosDe, contraQue, ordenCifras, primerNombre, type CodigoCifra } from './cifras'
 import { FranjaCifras } from './FranjaCifras'
 import { GraficoSerie } from './GraficoSerie'
 import { InicioAdmin } from './InicioAdmin'
 import { LineaDelDia, type Estacion } from './LineaDelDia'
 import { ReportesProgramados } from './ReportesProgramados'
+import { EnPestana } from './enPestana'
 import { Saludo } from './Saludo'
 
 type Periodo = 'mes' | '30' | 'trimestre' | 'anio'
@@ -82,22 +84,74 @@ function Todas({ consultas, cargando, error, children }: { consultas: UseQueryRe
 }
 
 
+/** Una pestaña del Inicio: la de un perfil, o el tablero de Administración. */
+type Pestana = Rol | 'tablero'
+
 /** Un Inicio por perfil (Sección 12, docs/perfiles-y-permisos.md): Gerencia, el tablero de la
  * Sección 8; el administrador, lo que falta configurar; el médico y el auxiliar, su jornada; y
  * Comercial, Atención al Afiliado y Administración, la línea de hoy con solo su trabajo. */
+function InicioDe({ pestana }: { pestana: Pestana }) {
+  if (pestana === 'admin') return <InicioAdmin />
+  if (pestana === 'medico' || pestana === 'auxiliar') return <InicioMedico medico={pestana === 'medico'} />
+  if (pestana === 'gerencia') return <InicioEquipo rol="gerencia" />
+  // Administración lee el tablero con sus cifras: sin exportar ni reportes, que son de Gerencia.
+  if (pestana === 'tablero') return <InicioEquipo rol="tablero" />
+  return <InicioPerfil rol={pestana} />
+}
+
+/** Las pestañas de la persona (12-09): la de su perfil principal primero, las de los demás en el
+ * orden de siempre, y el tablero si lleva Administración (decidido con el usuario el 2026-12-09).
+ * Con un perfil sin tablero, una sola, y no se muestran pestañas. */
+function pestanasDe(usuario: Usuario): Pestana[] {
+  const perfiles = perfilesDe(usuario)
+  const otros = PERFILES_EQUIPO.filter((r) => r !== usuario.rol && perfiles.includes(r))
+  const pestanas: Pestana[] = [usuario.rol, ...otros]
+  return perfiles.includes('administracion') ? [...pestanas, 'tablero'] : pestanas
+}
+
 export function DashboardPage() {
   const { usuario } = useAuth()
+  const [params, setParams] = useSearchParams()
   // Sin saber aún quién es, no se pide nada: las cifras dependen del perfil.
   if (!usuario) return null
-  if (usuario.rol === 'admin') return <InicioAdmin />
-  if (usuario.rol === 'medico' || usuario.rol === 'auxiliar') return <InicioMedico medico={usuario.rol === 'medico'} />
-  if (puede(usuario, 'verIndicadores')) return <InicioEquipo rol={usuario.rol} />
-  return <InicioPerfil rol={usuario.rol} />
+  const pestanas = pestanasDe(usuario)
+  if (pestanas.length === 1) return <InicioDe pestana={pestanas[0]} />
+  // La pestaña va en la URL (?perfil=): sobrevive a recargar y al botón atrás. Abre en el principal.
+  const pedida = params.get('perfil') as Pestana | null
+  const abierta = pedida && pestanas.includes(pedida) ? pedida : usuario.rol
+  const dia = fechaLarga(hoyISO())
+  return (
+    <div className="inicio inicio-con-pestanas">
+      <header className="inicio-cabeza">
+        <div>
+          <h1>Hola, {primerNombre(usuario.nombre)}</h1>
+          <p>
+            {dia.charAt(0).toUpperCase() + dia.slice(1)} · {perfilesDe(usuario).map((r) => NOMBRE_ROL[r]).join(' y ')}
+          </p>
+        </div>
+      </header>
+      <EnPestana.Provider value>
+        <div className="inicio-pestanas">
+        <Pestanas
+          etiqueta="Tu Inicio por perfil"
+          valor={abierta}
+          onCambio={(v) => setParams(v === usuario.rol ? {} : { perfil: v }, { replace: true })}
+          pestanas={pestanas.map((p) => ({
+            valor: p,
+            titulo: p === 'tablero' ? 'Tablero' : NOMBRE_ROL[p],
+            contenido: <InicioDe pestana={p} />,
+          }))}
+        />
+        </div>
+      </EnPestana.Provider>
+    </div>
+  )
 }
 
 // --- Equipo: cifras del período y el día de la operación ---------------------------------------
 
-function InicioEquipo({ rol }: { rol: Rol | undefined }) {
+function InicioEquipo({ rol }: { rol: 'gerencia' | 'tablero' }) {
+  const gerencia = rol === 'gerencia'
   const [periodo, setPeriodo] = useState<Periodo>('mes')
   const [ciudad, setCiudad] = useState('')
   const [abierta, setAbierta] = useState<CodigoCifra | null>(null)
@@ -138,6 +192,7 @@ function InicioEquipo({ rol }: { rol: Rol | undefined }) {
               </option>
             ))}
           </select>
+          {gerencia && (
           <Menu.Root>
             <Menu.Trigger className="btn btn-suave">
               <Icono nombre="descargar" size={16} /> Descargar
@@ -154,6 +209,7 @@ function InicioEquipo({ rol }: { rol: Rol | undefined }) {
               </Menu.Content>
             </Menu.Portal>
           </Menu.Root>
+          )}
         </div>
       </Saludo>
       {errorDescarga && (
@@ -176,9 +232,9 @@ function InicioEquipo({ rol }: { rol: Rol | undefined }) {
         </Consulta>
       </div>
 
-      <div className="inicio-cuerpo">
+      <div className="inicio-cuerpo" data-tablero={gerencia ? undefined : ''}>
         {/* Gerencia mide y no opera: en lugar del día, los reportes que recibe por correo. */}
-        <ReportesProgramados />
+        {gerencia && <ReportesProgramados />}
         <div className="inicio-columna">
           {/* Sale de la misma consulta que la franja: si falla, el aviso ya está arriba. */}
           {!indicadores.isError && (
@@ -212,12 +268,25 @@ function InicioEquipo({ rol }: { rol: Rol | undefined }) {
 
 type Vencido = 'mora' | 'preventivos' | 'tareas'
 
+/** Las áreas de tareas de cada perfil (`AREAS_POR_ROL` en backend/app/modules/tareas/service.py):
+ * en el Inicio de una persona con varios perfiles, cada pestaña cuenta las del suyo (12-09). */
+const AREAS_DEL_PERFIL: Partial<Record<Rol, readonly string[]>> = {
+  comercial: ['comercial'],
+  atencion_cliente: ['servicio_cliente'],
+  administracion: ['operaciones', 'cartera'],
+}
+
 /** Lo vencido que pide cada perfil: solo lo que es suyo y puede leer. */
 function gruposDe(rol: Rol | undefined): GruposVencidos {
   const atencion = rol === 'atencion_cliente'
   const administracion = rol === 'administracion'
   // La mora es de Administración, que lleva la cartera (unidad 59); Atención autoriza con la familia.
-  return { mora: administracion, preventivos: atencion, tareas: rol === 'comercial' || atencion || administracion }
+  return {
+    mora: administracion,
+    preventivos: atencion,
+    tareas: rol === 'comercial' || atencion || administracion,
+    areas: rol ? AREAS_DEL_PERFIL[rol] : undefined,
+  }
 }
 
 const TITULO_PERFIL: Partial<Record<Rol, string>> = {
@@ -235,9 +304,12 @@ function InicioPerfil({ rol }: { rol: Rol | undefined }) {
   const filtros: FiltrosIndicadores = rango('mes')
   const indicadores = useIndicadores(filtros)
   const evolucion = useEvolucion(filtros, codigosDe(orden))
+  // En una pestaña, la pestaña ya dice de qué perfil es.
+  const enPestana = useContext(EnPestana)
+  const cifras = `cifras del ${fechaCorta(filtros.desde)} al ${fechaCorta(filtros.hasta)}`
   return (
     <div className="inicio">
-      <Saludo resumen={`${rol ? NOMBRE_ROL[rol] : ''} · cifras del ${fechaCorta(filtros.desde)} al ${fechaCorta(filtros.hasta)}`} />
+      <Saludo resumen={enPestana || !rol ? cifras : `${NOMBRE_ROL[rol]} · ${cifras}`} />
       <div className="inicio-cifras-marco">
         <Consulta consulta={indicadores} cargando="Calculando tus cifras del mes…" error="No fue posible calcular tus cifras.">
           {(d) => (

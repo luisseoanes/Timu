@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useLocation } from 'react-router-dom'
+
 import { DashboardPage } from './DashboardPage'
 import type { Evolucion, Indicadores, MesEvolucion } from './api'
 import { conexionWhatsApp, sesionDe, USUARIO_ADMIN } from '@/test/handlers'
@@ -340,19 +342,16 @@ describe('La línea del día', () => {
     expect(await within(linea).findByText('1 tarea vencida')).toBeInTheDocument()
     expect(within(linea).getByText('2 contratos con cuotas vencidas')).toBeInTheDocument()
     expect(within(linea).queryByText(/por autorizar/)).not.toBeInTheDocument()
-    // Encima, sus cifras (Sección 12): las de la operación y, con la cartera, el recaudo y la mora
-    // (unidad 59). La serie pide solo lo suyo: la API rechaza lo ajeno.
+    // Encima, sus cifras (Sección 12): con la cartera, el recaudo y la mora (unidad 59), y las rutas;
+    // tres como mucho, y el resto en su pestaña Tablero. La serie pide solo lo suyo.
     const franja = screen.getByRole('list', { name: 'Cifras del período' })
+    expect(franja).toHaveAttribute('data-cuantas', '3')
     expect(within(franja).getAllByRole('listitem').map((c) => c.querySelector('.inicio-cifra-titulo')?.textContent)).toEqual([
       'Recaudo',
       'En mora',
       'Rutas',
-      'Satisfacción',
-      'Servicios',
     ])
-    await waitFor(() =>
-      expect(series).toEqual([['recaudo', 'facturado', 'mora', 'cumplimiento_rutas', 'satisfaccion', 'servicios_por_tipo']]),
-    )
+    await waitFor(() => expect(series).toEqual([['recaudo', 'facturado', 'mora', 'cumplimiento_rutas']]))
   })
 
   it('Atención ya no ve la mora: su línea es lo que espera a la familia', obligacion('12-09', 'la mora sale del Inicio de Atención'), async () => {
@@ -394,6 +393,89 @@ describe('La línea del día', () => {
     expect(within(linea).getByRole('link', { name: 'Ver las renovaciones' })).toHaveAttribute('href', '/panel/cartera?vista=por_renovar')
     // La tarea «pasar a asesor» de cada conversación no se cuenta otra vez como tarea vencida.
     expect(tareas[0].get('excluir_origen')).toBe('conversacion')
+  })
+})
+
+function Ubicacion() {
+  const l = useLocation()
+  return <p>En {l.pathname + l.search}</p>
+}
+
+// Unidad 59 (12-09): una persona con varios perfiles ve una pestaña por perfil, abierta en el
+// principal, y quien lleva Administración, además su tablero (decidido con el usuario el 2026-12-09).
+describe('Inicio por perfil', () => {
+  beforeEach(() => {
+    conDatos()
+    server.use(http.get(`${API}/comercial/conversaciones`, () => HttpResponse.json([])))
+  })
+
+  it('quien lleva Administración y Comercial tiene una pestaña de cada uno y el tablero, abierta en el principal', obligacion('12-09'), async () => {
+    const areas: string[][] = []
+    server.use(
+      sesionDe('administracion', 'Laura Gómez', ['administracion', 'comercial']),
+      http.get(`${API}/tareas`, ({ request }) => {
+        areas.push(new URL(request.url).searchParams.getAll('area'))
+        return HttpResponse.json(pagina([]))
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(
+      <>
+        <DashboardPage />
+        <Ubicacion />
+      </>,
+      { ruta: '/panel' },
+    )
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hola, Laura' })).toBeInTheDocument()
+    const pestanas = screen.getByRole('tablist', { name: 'Tu Inicio por perfil' })
+    expect(within(pestanas).getAllByRole('tab').map((p) => p.textContent)).toEqual(['Administración', 'Comercial', 'Tablero'])
+    expect(within(pestanas).getByRole('tab', { name: 'Administración' })).toHaveAttribute('aria-selected', 'true')
+    // Cada pestaña cuenta las tareas de su perfil: las de Administración son de dos áreas.
+    expect(await screen.findByRole('heading', { name: 'Hoy en la operación' })).toBeInTheDocument()
+    await waitFor(() => expect(areas).toContainEqual(['operaciones', 'cartera']))
+
+    await user.click(within(pestanas).getByRole('tab', { name: 'Comercial' }))
+    expect(await screen.findByRole('heading', { name: 'Lo comercial de hoy' })).toBeInTheDocument()
+    expect(screen.getByText('En /panel?perfil=comercial')).toBeInTheDocument()
+    // La pestaña ya dice de qué perfil es: lo que resume no lo repite.
+    expect(screen.getByText(/^Cifras del /)).toBeInTheDocument()
+    expect(screen.queryByText(/Comercial · cifras/)).not.toBeInTheDocument()
+    await waitFor(() => expect(areas).toContainEqual(['comercial']))
+    // El saludo no se repite dentro de la pestaña.
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
+  it('el tablero de Administración lleva sus cifras, sin exportar ni reportes, que son de Gerencia', obligacion('12-09'), async () => {
+    server.use(sesionDe('administracion'))
+    renderizar(<DashboardPage />, { ruta: '/panel?perfil=tablero' })
+    const pestanas = await screen.findByRole('tablist', { name: 'Tu Inicio por perfil' })
+    expect(within(pestanas).getAllByRole('tab').map((p) => p.textContent)).toEqual(['Administración', 'Tablero'])
+    expect(within(pestanas).getByRole('tab', { name: 'Tablero' })).toHaveAttribute('aria-selected', 'true')
+    const franja = await cifras()
+    expect(franja).toHaveAttribute('data-cuantas', '4')
+    expect(within(franja).getAllByRole('button').map((b) => b.querySelector('.inicio-cifra-titulo')?.textContent)).toEqual([
+      'Recaudo',
+      'En mora',
+      'Rutas',
+      'Satisfacción',
+    ])
+    expect(screen.getByRole('heading', { name: 'Servicios completados por tipo' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Período' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /descargar/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Reportes programados' })).not.toBeInTheDocument()
+  })
+
+  it('con un solo perfil no hay pestañas, y una pestaña que no es suya abre la del principal', async () => {
+    server.use(sesionDe('comercial'))
+    renderizar(<DashboardPage />, { ruta: '/panel?perfil=tablero' })
+    expect(await screen.findByRole('heading', { name: 'Lo comercial de hoy' })).toBeInTheDocument()
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+  })
+
+  it('Atención con su única cifra a todo el ancho', async () => {
+    server.use(sesionDe('atencion_cliente'))
+    renderizar(<DashboardPage />)
+    expect(await cifras()).toHaveAttribute('data-cuantas', '1')
   })
 })
 

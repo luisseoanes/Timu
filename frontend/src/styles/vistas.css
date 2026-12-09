@@ -310,6 +310,11 @@
 .inicio-cabeza { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--e3) var(--e4); }
 .inicio-cabeza h1 { font-size: var(--t-display); line-height: 1.2; letter-spacing: -.01em; color: var(--texto-titulo); }
 .inicio-cabeza p { font-size: var(--t-menor); color: var(--texto-suave); }
+/* Dentro de una pestaña del Inicio el saludo ya está encima: queda lo que resume, junto a sus filtros. */
+.inicio-cabeza-pestana { align-items: center; }
+/* Las pestañas de una persona con varios perfiles caben enteras en el celular, también con un
+   perfil de nombre largo («Atención al Afiliado · Administración · Tablero»). */
+@container (max-width: 600px) { .inicio-pestanas .pestana { padding-inline: var(--e2); } }
 .inicio-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); }
 .inicio-filtros .input { width: auto; }
 /* En el celular, las dos listas en una fila y las descargas debajo. */
@@ -338,6 +343,11 @@
   .inicio-franja[data-cuantas="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .inicio-franja[data-cuantas="3"] > li:last-child { grid-column: auto; }
 }
+/* Una sola cifra (Atención) ocupa la fila; cuatro (el tablero de Administración), dos por fila y,
+   en el escritorio ancho, las cuatro: ninguna celda queda vacía (unidad 59, 12-09). */
+.inicio-franja[data-cuantas="1"] { grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 600px) { .inicio-franja[data-cuantas="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 1100px) { .inicio-franja[data-cuantas="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .inicio-cifra {
   width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
   padding: var(--e4) var(--e5); border: 0; background: var(--superficie);
@@ -412,6 +422,12 @@
 .inicio-cuerpo > * { min-width: 0; }
 .inicio-columna { display: grid; gap: var(--e4); align-content: start; }
 .inicio-columna > * { min-width: 0; }
+/* El tablero de Administración no lleva los reportes de Gerencia: sus paneles van lado a lado, a lo
+   ancho, y uno solo ocupa la fila (con la serie de Recaudo abierta arriba, queda uno). */
+@container (min-width: 1000px) {
+  .inicio-cuerpo[data-tablero] { grid-template-columns: minmax(0, 1fr); }
+  .inicio-cuerpo[data-tablero] .inicio-columna { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+}
 /* Lo que falta configurar (Inicio del administrador): lo que bloquea, en el tono de alerta; en el
    celular la acción baja bajo su texto, a lo ancho, como en la línea de hoy. */
 .inicio-config { list-style: none; margin: 0; padding: 0; }

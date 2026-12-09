@@ -123,7 +123,8 @@ export interface Grupo<T> {
 }
 
 async function grupo<T>(ruta: string, params: Record<string, unknown>): Promise<Grupo<T>> {
-  const { items, total } = (await api.get<Page<T>>(ruta, { params: { ...params, limit: 1 } })).data
+  // Una lista va como `area=a&area=b`, que es lo que lee FastAPI (axios pondría `area[]=`).
+  const { items, total } = (await api.get<Page<T>>(ruta, { params: { ...params, limit: 1 }, paramsSerializer: { indexes: null } })).data
   return { total, primero: items[0] }
 }
 
@@ -148,6 +149,8 @@ export interface GruposVencidos {
   mora: boolean
   preventivos: boolean
   tareas: boolean
+  /** Solo las tareas de estas áreas: en el Inicio por pestañas, las del perfil de la pestaña (12-09). */
+  areas?: readonly string[]
 }
 
 /** Lo vencido de cada perfil. Cartera lista primero el contrato más atrasado; preventivos y
@@ -162,7 +165,12 @@ export function useVencidos(grupos: GruposVencidos = { mora: true, preventivos: 
         // Las de una conversación con el asistente no se cuentan aparte: la línea de Comercial ya
         // dice la conversación que espera a un asesor (decidido con el usuario el 2026-11-20).
         grupos.tareas
-          ? grupo<TareaRead>('/tareas', { vencidas: true, orden: 'vence_el', excluir_origen: 'conversacion' })
+          ? grupo<TareaRead>('/tareas', {
+              vencidas: true,
+              orden: 'vence_el',
+              excluir_origen: 'conversacion',
+              ...(grupos.areas ? { area: grupos.areas } : {}),
+            })
           : NADA,
       ])
       return { mora, preventivos, tareas }
