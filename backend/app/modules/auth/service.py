@@ -24,7 +24,12 @@ from app.core.tiempo import ahora, con_zona
 from app.core.validaciones import normalizar_telefono
 from app.modules.auth import sesiones
 from app.modules.auth.models import TokenUsoUnico, Usuario
-from app.modules.auth.schemas import EstadoEnlace, UsuarioCreate, UsuarioUpdate
+from app.modules.auth.schemas import (
+    EstadoEnlace,
+    UsuarioCreate,
+    UsuarioUpdate,
+    validar_perfiles,
+)
 from app.modules.comunicaciones import service as comunicaciones
 
 logger = structlog.get_logger(__name__)
@@ -92,6 +97,7 @@ def create_usuario(db: Session, data: UsuarioCreate) -> Usuario:
         telefono=data.telefono,
         nombre=data.nombre,
         rol=data.rol,
+        perfiles=data.perfiles,
         hashed_password=hash_password(data.password),
         clinica_aliada_id=data.clinica_aliada_id,
     )
@@ -107,16 +113,30 @@ def actualizar_usuario(
     if usuario is None:
         raise NoEncontrado("Usuario no encontrado")
     cambios = data.model_dump(exclude_unset=True)
-    if usuario.id == actor.id and ("rol" in cambios or cambios.get("activo") is False):
+    de_perfil = "rol" in cambios or "perfiles" in cambios
+    if usuario.id == actor.id and (de_perfil or cambios.get("activo") is False):
         raise ReglaNegocio("No puede cambiar su propio perfil ni desactivarse")
     if cambios.get("rol") == Rol.ALIADA and usuario.clinica_aliada_id is None:
         raise ReglaNegocio("Un usuario aliado se crea con su clinica; no se convierte")
+    if de_perfil:
+        rol = cambios.get("rol", usuario.rol)
+        # Solo el principal (como antes de la unidad 59): la persona pasa a tener ese perfil.
+        perfiles = cambios.get("perfiles") or (
+            [rol] if len(usuario.perfiles) == 1 else list(usuario.perfiles)
+        )
+        if "perfiles" in cambios and "rol" not in cambios and rol not in perfiles:
+            rol = perfiles[0]
+        try:
+            validar_perfiles(rol, perfiles)
+        except ValueError as error:
+            raise ReglaNegocio(str(error)) from error
+        cambios["rol"], cambios["perfiles"] = rol, perfiles
     for campo, valor in cambios.items():
         setattr(usuario, campo, valor)
     if usuario.rol != Rol.ALIADA:
         usuario.clinica_aliada_id = None
-    if cambios.get("activo") is False or "rol" in cambios:
-        # El rol viaja en el token: cualquier cambio obliga a volver a iniciar sesion.
+    if cambios.get("activo") is False or de_perfil:
+        # Los permisos se fijan al iniciar sesion: cualquier cambio obliga a volver a entrar.
         sesiones.cerrar_todas(db, usuario.id)
     db.flush()
     return usuario

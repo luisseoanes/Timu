@@ -111,6 +111,7 @@ export interface UsuarioRead {
   telefono: string | null
   nombre: string
   rol: Rol
+  perfiles: Rol[]
   activo: boolean
   clinica_aliada_id?: string | null
 }
@@ -119,6 +120,7 @@ export interface MiembroEquipo {
   id: string
   nombre: string
   rol: Rol
+  perfiles: Rol[]
 }
 
 export interface EstadoEnlace {

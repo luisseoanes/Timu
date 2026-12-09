@@ -135,6 +135,7 @@ async def get_current_user(request: Request, db: DbSession) -> Usuario:
         fijar_contexto,
         ContextoDb(
             rol=usuario.rol,
+            ademas=tuple(p for p in usuario.perfiles if p != usuario.rol),
             usuario_id=usuario.id,
             clinica_id=usuario.clinica_aliada_id,
             request_id=getattr(request.state, "request_id", None),
@@ -157,7 +158,8 @@ def require_roles(*roles: Rol) -> Guard:
     """
 
     async def _guard(usuario: CurrentUser) -> Usuario:
-        if usuario.rol not in roles:
+        # 12-09: basta uno de los perfiles de la persona.
+        if not usuario.tiene(*roles):
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Permisos insuficientes")
         return usuario
 

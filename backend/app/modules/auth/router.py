@@ -192,7 +192,8 @@ async def equipo(db: DbSession, rol: str | None = None) -> list[Usuario]:
     interno lo consulta; la gestion de usuarios sigue siendo de admin."""
     stmt = select(Usuario).where(Usuario.activo.is_(True), Usuario.rol.in_(INTERNOS))
     if rol:
-        stmt = stmt.where(Usuario.rol == rol)
+        # Quien lleva ese perfil, sea o no su principal (12-09).
+        stmt = stmt.where(Usuario.perfiles.contains([rol]))
     return list((await db.scalars(stmt.order_by(Usuario.nombre))).all())
 
 
@@ -247,7 +248,7 @@ async def listar_usuarios(
 ) -> Page[UsuarioRead]:
     stmt = _buscar(select(Usuario), q)
     if rol:
-        stmt = stmt.where(Usuario.rol == rol)
+        stmt = stmt.where(Usuario.perfiles.contains([rol]))
     if grupo:
         roles, activo = _GRUPOS[grupo]
         stmt = stmt.where(Usuario.activo.is_(activo))

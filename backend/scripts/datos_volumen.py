@@ -170,18 +170,21 @@ _PASOS: list[tuple[str, str]] = [
     (
         "usuarios de carga",
         """
-        INSERT INTO usuarios (email, nombre, hashed_password, rol, activo)
-        SELECT 'carga-' || perfil || '-' || lpad(k::text, 2, '0') || '@volumen.example.com',
-            'Carga ' || perfil || ' ' || k, :clave,
-            CASE
-                WHEN perfil = 'portal' THEN 'familia'::rol
-                -- Seccion 12: cada perfil lee lo suyo; la carga reparte el equipo entre los dos
-                -- que mas consultan (los impares, Atencion al cliente; los pares, Comercial).
-                WHEN k % 2 = 1 THEN 'atencion_cliente'::rol
-                ELSE 'comercial'::rol
-            END, true
-        FROM unnest(ARRAY['equipo', 'portal']) AS perfil
-        CROSS JOIN generate_series(1, :usuarios) AS k
+        INSERT INTO usuarios (email, nombre, hashed_password, rol, perfiles, activo)
+        SELECT correo, nombre, :clave, rol, ARRAY[rol], true FROM (
+            SELECT 'carga-' || perfil || '-' || lpad(k::text, 2, '0') || '@volumen.example.com'
+                AS correo,
+                'Carga ' || perfil || ' ' || k AS nombre,
+                CASE
+                    WHEN perfil = 'portal' THEN 'familia'::rol
+                    -- Seccion 12: cada perfil lee lo suyo; la carga reparte el equipo entre los
+                    -- dos que mas consultan (impares, Atencion al cliente; pares, Comercial).
+                    WHEN k % 2 = 1 THEN 'atencion_cliente'::rol
+                    ELSE 'comercial'::rol
+                END AS rol
+            FROM unnest(ARRAY['equipo', 'portal']) AS perfil
+            CROSS JOIN generate_series(1, :usuarios) AS k
+        ) AS nuevos
         """,
     ),
     (

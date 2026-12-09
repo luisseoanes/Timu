@@ -1,12 +1,18 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.auditoria import Auditable
 from app.core.database import Base, EnumDb, TimestampMixin, UUIDMixin
 from app.core.enums import PropositoToken, Rol
+
+
+def _solo_el_principal(contexto: Any) -> list[str]:
+    return [contexto.get_current_parameters().get("rol", Rol.ADMINISTRACION)]
 
 
 class Usuario(Base, UUIDMixin, TimestampMixin, Auditable):
@@ -21,24 +27,43 @@ class Usuario(Base, UUIDMixin, TimestampMixin, Auditable):
         "email_formato": "email IS NULL OR email ~ '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'",
         "telefono_formato": "telefono IS NULL OR telefono ~ '^\\+[1-9][0-9]{7,14}$'",
         "nombre_no_vacio": "btrim(nombre) <> ''",
+        # 12-09 (unidad 59): la persona tiene todos sus perfiles; `rol` es el principal.
+        "perfiles_con_principal": "rol = ANY (perfiles)",
+        "perfiles_sin_repetidos": "sin_repetidos(perfiles)",
+        # Como SOLOS en app/core/database.py: el Administrador de la plataforma no ve nada
+        # operativo, y la familia y la aliada solo sus filas.
+        "perfiles_solos": (
+            "cardinality(perfiles) = 1"
+            " OR NOT (perfiles && ARRAY['admin', 'familia', 'aliada']::rol[])"
+        ),
     }
     __table_args__ = (
         CheckConstraint("email IS NOT NULL OR telefono IS NOT NULL", name="con_identificador"),
         # Las vistas de Administracion (equipo, aliadas, familias, inactivos) y sus recuentos:
         # la tabla crece con cada familia que entra al portal.
         Index("ix_usuarios_rol_activo", "rol", "activo"),
+        # Quien lleva un perfil (`perfiles @> ARRAY[...]`): responsables, reparto comercial.
+        Index("ix_usuarios_perfiles", "perfiles", postgresql_using="gin"),
     )
 
     email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
     telefono: Mapped[str | None] = mapped_column(String(32), unique=True, index=True)
     nombre: Mapped[str] = mapped_column(String(160))
     hashed_password: Mapped[str] = mapped_column(String(255))
+    # El perfil principal: abre su pestana del Inicio y su barra del celular.
     rol: Mapped[Rol] = mapped_column(EnumDb(Rol), default=Rol.ADMINISTRACION)
+    # Todos sus perfiles, con el principal (respuesta 51: tres personas llevan Administracion y
+    # ademas otra funcion). La base y los permisos le dan la union.
+    perfiles: Mapped[list[Rol]] = mapped_column(ARRAY(EnumDb(Rol)), default=_solo_el_principal)
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
     # 6.22 Solo para el rol aliada: la clinica cuyas remisiones puede ver.
     clinica_aliada_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("clinicas_aliadas.id"), index=True
     )
+
+    def tiene(self, *roles: str) -> bool:
+        """Si la persona lleva alguno de esos perfiles (12-09: la union de los suyos)."""
+        return not set(roles).isdisjoint(self.perfiles)
 
 
 class Sesion(Base, UUIDMixin, TimestampMixin):

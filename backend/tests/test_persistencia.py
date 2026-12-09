@@ -536,13 +536,13 @@ async def test_la_base_no_admite_una_cuota_pagada_sin_cubrir(db: AsyncSession):
             "ck_tareas_cierre_coherente",
         ),
         (
-            "INSERT INTO usuarios (nombre, hashed_password, rol, activo)"
-            " VALUES ('x', 'h', 'administracion', true)",
+            "INSERT INTO usuarios (nombre, hashed_password, rol, perfiles, activo)"
+            " VALUES ('x', 'h', 'administracion', '{administracion}', true)",
             "ck_usuarios_con_identificador",
         ),
         (
-            "INSERT INTO usuarios (nombre, email, hashed_password, rol, activo)"
-            " VALUES ('x', 'x@timu.co', 'h', 'aliada', true)",
+            "INSERT INTO usuarios (nombre, email, hashed_password, rol, perfiles, activo)"
+            " VALUES ('x', 'x@timu.co', 'h', 'aliada', '{aliada}', true)",
             "ck_usuarios_aliada_con_clinica",
         ),
         (
@@ -757,8 +757,8 @@ async def test_una_historia_firmada_no_se_edita_ni_por_sql(db: AsyncSession):
         )
         medico = await db.scalar(
             text(
-                "INSERT INTO usuarios (nombre, email, hashed_password, rol, activo)"
-                " VALUES ('Vet', 'vet@timu.co', 'h', 'medico', true) RETURNING id"
+                "INSERT INTO usuarios (nombre, email, hashed_password, rol, perfiles, activo)"
+                " VALUES ('Vet', 'vet@timu.co', 'h', 'medico', '{medico}', true) RETURNING id"
             )
         )
         historia_id = await db.scalar(
@@ -906,8 +906,8 @@ async def test_una_familia_no_ve_historias_en_borrador(db: AsyncSession):
     )
     medico = await db.scalar(
         text(
-            "INSERT INTO usuarios (nombre, email, hashed_password, rol, activo)"
-            " VALUES ('Vet', 'vet2@timu.co', 'h', 'medico', true) RETURNING id"
+            "INSERT INTO usuarios (nombre, email, hashed_password, rol, perfiles, activo)"
+            " VALUES ('Vet', 'vet2@timu.co', 'h', 'medico', '{medico}', true) RETURNING id"
         )
     )
     await db.execute(
@@ -1055,8 +1055,9 @@ def _publico(**llaves: object) -> ContextoDb:
 async def _usuario(db: AsyncSession, email: str, rol: str = "familia") -> UUID:
     return await db.scalar(
         text(
-            "INSERT INTO usuarios (nombre, email, hashed_password, rol, activo)"
-            " VALUES ('Prueba', :e, 'h', CAST(:r AS rol), true) RETURNING id"
+            "INSERT INTO usuarios (nombre, email, hashed_password, rol, perfiles, activo)"
+            " VALUES ('Prueba', :e, 'h', CAST(:r AS rol), ARRAY[CAST(:r AS rol)], true)"
+            " RETURNING id"
         ),
         {"e": email, "r": rol},
     )
@@ -1175,6 +1176,48 @@ async def test_el_reparto_comercial_cuenta_todos_los_interesados_aunque_pregunte
     elegido = await _como(db, _publico(), consulta)
     assert elegido is not None and elegido != cargado
     assert elegido == await db.scalar(text(consulta))
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+async def test_el_reparto_comercial_cuenta_a_quien_lleva_comercial_sin_ser_su_principal(
+    db: AsyncSession,
+):
+    """Respuesta 51: quien lleva Administracion y ademas Comercial recibe interesados."""
+    laura = await _usuario(db, "laura-reparto@timu.co", "administracion")
+    await db.execute(
+        text(
+            "UPDATE usuarios SET perfiles = ARRAY['administracion', 'comercial']::rol[]"
+            " WHERE id = :u"
+        ),
+        {"u": laura},
+    )
+    assert await db.scalar(text("SELECT comercial_con_menos_carga(ARRAY['nuevo'])")) == laura
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.parametrize(
+    "rol, perfiles",
+    [
+        ("comercial", "ARRAY['administracion']"),
+        ("admin", "ARRAY['admin', 'comercial']"),
+        ("familia", "ARRAY['familia', 'comercial']"),
+        ("comercial", "ARRAY['comercial', 'comercial']"),
+        ("comercial", "ARRAY[]"),
+    ],
+)
+async def test_la_base_exige_el_principal_entre_los_perfiles_y_que_los_solos_vayan_solos(
+    db: AsyncSession, rol: str, perfiles: str
+):
+    with pytest.raises(IntegrityError):
+        async with db.begin_nested():
+            await db.execute(
+                text(
+                    "INSERT INTO usuarios (nombre, email, hashed_password, rol, perfiles,"
+                    f" clinica_aliada_id, activo) VALUES ('P', 'p@timu.co', 'h', CAST(:r AS rol),"
+                    f" {perfiles}::rol[], NULL, true)"
+                ),
+                {"r": rol},
+            )
 
 
 def test_las_politicas_de_publico_solo_usan_llaves_conocidas():

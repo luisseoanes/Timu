@@ -375,7 +375,7 @@ async def test_el_equipo_lo_consulta_cualquier_interno_sin_datos_de_contacto(
     resp = await client.get("/api/v1/auth/equipo", params={"rol": "medico"}, headers=cabecera)
     assert resp.status_code == 200
     assert [m["nombre"] for m in resp.json()] == ["sara"]
-    assert set(resp.json()[0]) == {"id", "nombre", "rol"}
+    assert set(resp.json()[0]) == {"id", "nombre", "rol", "perfiles"}
 
     todos = await client.get("/api/v1/auth/equipo", headers=cabecera)
     assert {m["rol"] for m in todos.json()} <= {"admin", "comercial", "administracion", "medico"}
@@ -537,3 +537,83 @@ async def test_email_y_celular_de_cuentas_distintas_no_se_mezclan(client: AsyncC
     familia = (await client.post("/api/v1/familias", json=FAMILIA, headers=headers)).json()
     resp = await client.post(f"/api/v1/familias/{familia['id']}/acceso-portal", headers=headers)
     assert resp.status_code == 409 and "distintas" in resp.json()["detail"]
+
+
+# --- Varios perfiles por persona (12-09, unidad 59) ---------------------------------------------
+
+_ALTA_DOBLE = {
+    "email": "laura@timu.co",
+    "nombre": "Laura",
+    "password": "clave-segura",
+    "rol": "administracion",
+    "perfiles": ["administracion", "comercial"],
+}
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+async def test_una_persona_con_dos_perfiles_usa_las_rutas_de_los_dos_y_no_otras(
+    client: AsyncClient, headers
+):
+    """Respuesta 51: una de las personas de Administracion lleva ademas Comercial."""
+    alta = await client.post("/api/v1/auth/usuarios", json=_ALTA_DOBLE, headers=headers)
+    assert alta.status_code == 201, alta.text
+    assert alta.json()["rol"] == "administracion"
+    assert set(alta.json()["perfiles"]) == {"administracion", "comercial"}
+
+    laura = await login(client, "laura@timu.co", "clave-segura")
+    yo = (await client.get("/api/v1/auth/me", headers=laura)).json()
+    assert set(yo["perfiles"]) == {"administracion", "comercial"}
+    for ruta in ("/comercial/interesados", "/cartera/eventos-pasarela"):
+        resp = await client.get(f"/api/v1{ruta}", headers=laura)
+        assert resp.status_code == 200, (ruta, resp.text)
+    for ajena in ("/dashboard/reportes", "/clinica/borradores", "/aliadas/remisiones"):
+        assert (await client.get(f"/api/v1{ajena}", headers=laura)).status_code == 403, ajena
+    equipo = await client.get("/api/v1/auth/equipo", params={"rol": "comercial"}, headers=laura)
+    assert "Laura" in {m["nombre"] for m in equipo.json()}
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+@pytest.mark.parametrize(
+    "rol, perfiles",
+    [
+        ("admin", ["admin", "comercial"]),
+        ("comercial", ["comercial", "familia"]),
+        ("comercial", ["administracion", "gerencia"]),
+        ("comercial", ["comercial", "comercial"]),
+    ],
+)
+async def test_los_perfiles_que_no_se_combinan_o_sin_su_principal_no_entran(
+    client: AsyncClient, headers, rol: str, perfiles: list[str]
+):
+    datos = {**_ALTA_DOBLE, "rol": rol, "perfiles": perfiles}
+    resp = await client.post("/api/v1/auth/usuarios", json=datos, headers=headers)
+    assert resp.status_code == 422, resp.text
+
+
+@pytest.mark.obligacion("12-09", parte="una persona con varios perfiles usa lo de cada uno")
+async def test_cambiar_los_perfiles_cierra_las_sesiones_y_da_los_nuevos(
+    client: AsyncClient, db, headers
+):
+    atencion = await crear_usuario(db, "aten@timu.co", Rol.ATENCION_CLIENTE)
+    sesion = await _login(client, "aten@timu.co")
+    url = f"/api/v1/auth/usuarios/{atencion.id}"
+    resp = await client.patch(
+        url, json={"perfiles": ["atencion_cliente", "administracion"]}, headers=headers
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["rol"] == "atencion_cliente"
+    assert (await client.get("/api/v1/auth/me", headers=_con(sesion["acceso"]))).status_code == 401
+    nueva = await login(client, "aten@timu.co")
+    assert (await client.get("/api/v1/cartera/eventos-pasarela", headers=nueva)).status_code == 200
+    # El principal tiene que ser uno de sus perfiles.
+    sin_principal = await client.patch(
+        url, json={"rol": "comercial", "perfiles": ["administracion"]}, headers=headers
+    )
+    assert sin_principal.status_code == 422
+
+
+async def test_admin_no_puede_cambiarse_sus_propios_perfiles(client: AsyncClient, admin, headers):
+    resp = await client.patch(
+        f"/api/v1/auth/usuarios/{admin.id}", json={"perfiles": ["admin"]}, headers=headers
+    )
+    assert resp.status_code == 422
