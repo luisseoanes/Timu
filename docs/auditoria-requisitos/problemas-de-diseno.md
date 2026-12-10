@@ -417,7 +417,10 @@ suyos o amplía los que ya están.
       edita Administración, con una «Consulta en clínica aliada» que gasta la consulta médica; y una
       migración funde los dos beneficios de consulta de cada plan. La 72 se parte: la **72a** ya (el
       aviso de sin domicilio con la clínica) y la **72b** (todo lo demás) justo antes de la 13, que
-      reescribe el conteo del cupo en la misma función.
+      reescribe el conteo del cupo en la misma función. **La 72a, hecha el 2026-12-10**: sin
+      domicilio, el aviso a la familia y el motivo del panel ofrecen también la consulta en la clínica
+      de TIMU, solo si el municipio va a ella y se sabe dónde está (textos decididos con el usuario ese
+      día).
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).

@@ -36,6 +36,7 @@ from app.modules.comercial import service as comercial
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias import service as familias
 from app.modules.familias.models import Familia, Mascota
+from app.modules.institucional import service as institucional
 from app.modules.planes import service as planes
 from app.modules.planes.models import Plan
 from app.modules.preventivos import service as preventivos
@@ -510,8 +511,8 @@ def _documento(db: Session, contrato: Contrato, familia: Familia, contratados: l
             "fecha_inicio": contrato.fecha_inicio,
             "fecha_renovacion": contrato.fecha_renovacion,
         },
-        atencion_en_casa=catalogos.atencion_en_casa(
-            familia.ciudad, catalogos.modo_atencion(db, familia.ciudad)
+        atencion_en_casa=catalogos.atencion_en_casa_de(
+            db, familia.ciudad, institucional.ciudad_de_la_clinica(db)
         ),
     )
     archivo = archivos.guardar_bytes(

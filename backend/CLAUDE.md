@@ -57,8 +57,9 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   [arquitectura](../docs/backend/arquitectura.md); una nueva se añade allí.
 - **Cada `turno.decir` del bot es un mensaje de WhatsApp** (cuenta en 360dialog y en las pruebas de
   orden): lo que va junto se une en un solo `decir`.
-- **Lo que se le dice a la familia de la atención en casa sale de `catalogos.atencion_en_casa`**
-  (portal, web pública, bot y contrato): nunca escrito en el panel ni en un documento.
+- **Lo que se le dice a la familia de la atención en casa sale de `catalogos.atencion_en_casa_de`**
+  (portal, web pública, bot y contrato), con la ciudad de la clínica que el llamador lee de
+  `institucional` (catalogos no puede: cerraría un ciclo): nunca escrito en el panel ni en un documento.
 - **La traza de mensajes tapa los tokens de un solo uso** (`MensajeRead`); un script que necesite uno
   lo lee de la base con `sesion_worker`.
 - **Cada evento de reglas declara lo que da y lo que admite**: su contexto es una dataclass en

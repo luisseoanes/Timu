@@ -27,6 +27,7 @@ from app.modules.clinica.models import SolicitudVirtual
 from app.modules.familias.models import Mascota
 from app.modules.ia import guiones
 from app.modules.ia.models import CasoPruebaIA, ConfiguracionIA, ConsultaIA, PromptIA
+from app.modules.institucional import service as institucional
 from app.modules.planes.models import Plan
 
 logger = structlog.get_logger(__name__)
@@ -336,7 +337,12 @@ def responder_comercial(db: Session, pregunta: str, telefono: str) -> str | None
     ]
     # 6.5 Unidad 70 (D7, 2026-12-06): donde no se va a domicilio, para que no prometa visitas en
     # casa alli. Que el guion lo nombre como fuente es de la unidad 51.
-    atencion = [texto for _c, _m, texto in catalogos.donde_no_se_va_a_domicilio(db)]
+    atencion = [
+        texto
+        for _c, _m, texto in catalogos.donde_no_se_va_a_domicilio(
+            db, institucional.ciudad_de_la_clinica(db)
+        )
+    ]
     entrada = (
         "Planes vigentes:\n"
         + "\n".join(planes or ["(sin planes cargados)"])

@@ -416,7 +416,9 @@ class AtencionEnCasa(BaseModel):
 async def atencion_en_casa(db: DbSession) -> list[AtencionEnCasa]:
     """Respuesta 63 de TIMU: el registro, la portada y la pagina del plan lo dicen de frente al
     elegir la ciudad. Los demas municipios activos son a domicilio."""
-    filas = await db.run_sync(catalogos.donde_no_se_va_a_domicilio)
+    filas = await db.run_sync(
+        lambda s: catalogos.donde_no_se_va_a_domicilio(s, institucional.ciudad_de_la_clinica(s))
+    )
     return [AtencionEnCasa(ciudad=c, modo_atencion=m, texto=t) for c, m, t in filas]
 
 

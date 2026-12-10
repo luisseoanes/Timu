@@ -110,7 +110,8 @@ async def test_ve_su_plan_y_estado_de_cuenta(client, db, portal):
 @pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
 async def test_sin_domicilio_el_plan_no_ofrece_visitas_en_casa_y_dice_por_que(client, db, portal):
     """Respuesta 63 de TIMU (unidad 70): en Girardota no hay atencion a domicilio. El portal no
-    ofrece lo que va a casa y le dice a la familia, de frente, que es por reembolso."""
+    ofrece lo que va a casa y le dice a la familia, de frente, que es por reembolso, y que puede
+    agendar la consulta en la clinica de TIMU, que si le ofrece (respuesta 67, unidad 72a)."""
     familia = await db.get(Familia, portal["familia_id"])
     familia.ciudad = "Girardota"
     await _clinica_en_medellin(db)
@@ -118,8 +119,9 @@ async def test_sin_domicilio_el_plan_no_ofrece_visitas_en_casa_y_dice_por_que(cl
     plan = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()
     assert {t["modalidad"] for t in plan["tipos_agendables"]} == {"clinico"}
     assert plan["atencion_en_casa"] == (
-        "En Girardota no tenemos atención a domicilio: lo que tu plan da en casa se atiende en"
-        " una veterinaria cerca de ti, por reembolso. Antes de ir, escríbenos para autorizarlo."
+        "En Girardota no tenemos atención a domicilio, lo que tu plan da en casa se atiende en"
+        " una veterinaria cerca de ti, por reembolso (antes de ir, escríbenos para autorizarlo)."
+        " Si prefieres, puedes agendar la consulta en nuestra clínica de Medellín."
     )
 
 

@@ -31,6 +31,7 @@ from app.modules.comercial.models import ArbolConversacion, ConversacionComercia
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.comunicaciones.models import Mensaje
 from app.modules.ia import service as ia
+from app.modules.institucional import service as institucional
 from app.modules.planes import service as planes
 from app.modules.tareas import service as tareas
 from app.modules.tareas.models import Tarea
@@ -326,7 +327,12 @@ def _accion(db: Session, conversacion: ConversacionComercial, accion: str, turno
         )
         # 6.5 Respuesta 63 (unidad 70): donde no se va a domicilio, con el texto del portal, en el
         # mismo mensaje (cada mensaje de WhatsApp cuenta).
-        avisos = [texto for _c, _m, texto in catalogos.donde_no_se_va_a_domicilio(db)]
+        avisos = [
+            texto
+            for _c, _m, texto in catalogos.donde_no_se_va_a_domicilio(
+                db, institucional.ciudad_de_la_clinica(db)
+            )
+        ]
         turno.decir("\n".join(["Atendemos en: " + ", ".join(ciudades) + ".", *avisos]))
         return True
     if accion == "recomendar":
@@ -351,7 +357,7 @@ def _accion(db: Session, conversacion: ConversacionComercial, accion: str, turno
         precio = planes.tarifa(plan, max(1, len(especies)))
         cada = " por peludo" if len(especies) > 1 else ""
         # Donde no se va a domicilio (unidad 70), antes de que se afilie y en el mismo mensaje.
-        aviso = catalogos.atencion_en_casa(ciudad, catalogos.modo_atencion(db, ciudad))
+        aviso = catalogos.atencion_en_casa_de(db, ciudad, institucional.ciudad_de_la_clinica(db))
         turno.decir(
             f"Te recomendamos el {plan.nombre}: {formato_cop(precio)} al mes{cada}. {motivo}."
             + (f"\n{aviso}" if aviso else "")

@@ -11,16 +11,16 @@ Las rutas de la evidencia son relativas a la raíz del repositorio.
 
 **Lo que hay:**
 - **Todo mensaje de WhatsApp que entra lo atiende el bot comercial** (`procesar_entrante`,
-  `backend/app/modules/comercial/conversacion.py:162`), salvo la respuesta a una encuesta
+  `backend/app/modules/comercial/conversacion.py:163`), salvo la respuesta a una encuesta
   (`backend/app/workers/tasks/comunicaciones.py:36`). Es un árbol de nodos que se edita como dato y
-  se valida antes de activarse (`ARBOL_POR_DEFECTO`, `:44`; `validar_arbol`, `:79`).
+  se valida antes de activarse (`ARBOL_POR_DEFECTO`, `:45`; `validar_arbol`, `:80`).
 - **El árbol sembrado** ofrece conocer el plan ideal, las ciudades donde se atiende o un asesor.
   Para el plan pregunta la ciudad, que valida contra el catálogo, y cuántos peludos y de qué
   especie («2 perros y un gato»). Recomienda un plan con su precio y manda el enlace del registro
   en línea.
 - **Una pregunta abierta la responde la IA** dentro del guion aprobado; si sale de él, o si el bot
   no entiende tres veces, la conversación pasa a un asesor comercial. Pasa con una tarea que lleva lo
-  capturado y los últimos mensajes (`_asesor`, `:370`).
+  capturado y los últimos mensajes (`_asesor`, `:376`).
 - **Quien escribe queda en el embudo de interesados**, con las etapas nuevo, contactado,
   cotizado, en afiliación, afiliado y perdido. También entra quien deja sus datos en el formulario
   de la portada.
@@ -44,7 +44,7 @@ Las rutas de la evidencia son relativas a la raíz del repositorio.
 | 6.11-03 | Información: especie | Opcional | Cumple | De cada peludo, leída del texto (`leer_mascotas`; `test_lectura_de_mascotas`, `:101`). |
 | 6.11-04 | Información: edad | Opcional | Falta | No se pregunta. |
 | 6.11-05 | Información: sexo | Opcional | Falta | No se pregunta. |
-| 6.11-06 | Información: ubicación | Opcional | Cumple | La ciudad, validada contra el catálogo. Sin cobertura, la conversación pasa a un asesor (`_capturar`, `backend/app/modules/comercial/conversacion.py:133`; `test_ciudad_sin_cobertura_va_a_un_asesor`, `backend/tests/test_comercial.py:255`). No se pregunta el barrio. |
+| 6.11-06 | Información: ubicación | Opcional | Cumple | La ciudad, validada contra el catálogo. Sin cobertura, la conversación pasa a un asesor (`_capturar`, `backend/app/modules/comercial/conversacion.py:134`; `test_ciudad_sin_cobertura_va_a_un_asesor`, `backend/tests/test_comercial.py:255`). No se pregunta el barrio. |
 | 6.11-07 | Información: necesidades | Opcional | Falta | No se pregunta. La IA responde preguntas abiertas, pero no guarda lo que la persona necesita. |
 | 6.11-08 | Información: interés | Opcional | Parcial | Lo dice la etapa del embudo y la opción que elige en el menú, no una pregunta. |
 | 6.11-09 | Información: características de la mascota | Opcional | Falta | Solo la especie y cuántas. |
@@ -56,7 +56,7 @@ Las rutas de la evidencia son relativas a la raíz del repositorio.
 | 6.11-15 | … las características del usuario | Exige | Parcial | Solo cuántos peludos y de qué especie: lo demás no se pregunta (04, 05, 07 y 09), así que ninguna regla lo puede usar. |
 | 6.11-16 | Un plan no disponible en una ciudad no se recomienda allí | Exige | Cumple | `test_recomendacion_salta_plan_de_otra_ciudad`, y reproducido (b). |
 | 6.11-17 | La configuración permite habilitarlo después | Exige | Cumple | Administración le añade la ciudad al plan sin borrar nada (`test_el_administrador_cambia_tarifas_y_ciudades_sin_borrar_nada`, `backend/tests/test_planes.py:343`), y desde entonces se recomienda allí (reproducido, b). |
-| 6.11-18 | El usuario puede escoger un plan distinto al recomendado | Exige | Cumple | El enlace del bot lleva al registro en línea sin un plan fijo, y allí se elige el de cada peludo (`backend/app/modules/comercial/conversacion.py:360`; `registro.test.tsx:146`). |
+| 6.11-18 | El usuario puede escoger un plan distinto al recomendado | Exige | Cumple | El enlace del bot lleva al registro en línea sin un plan fijo, y allí se elige el de cada peludo (`backend/app/modules/comercial/conversacion.py:366`; `registro.test.tsx:146`). |
 
 **Lo que hay que decidir:**
 - 02: que WhatsApp distinga a quien ya es familia (atención, orientación virtual, servicio al

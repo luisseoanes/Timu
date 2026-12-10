@@ -80,11 +80,21 @@ def modo_atencion(db: Session, ciudad: str) -> ModoAtencion:
     return ModoAtencion(modo) if modo else ModoAtencion.A_DOMICILIO
 
 
-def atencion_en_casa(ciudad: str, modo: ModoAtencion) -> str | None:
+def atencion_en_casa(ciudad: str, modo: ModoAtencion, *, clinica: str | None) -> str | None:
     """6.5 Lo que se le dice a una familia de como es la atencion en casa en su municipio (unidad
     70, texto decidido con el usuario el 2026-12-06). Un solo texto para el portal, la web
     publica, el bot y el contrato; None donde se va a domicilio. Lo de sin domicilio es lo que
-    TIMU confirmo el 2026-12-05 y su documento 03 (2.2): se avisa antes y Atencion lo autoriza."""
+    TIMU confirmo el 2026-12-05 y su documento 03 (2.2): se avisa antes y Atencion lo autoriza.
+    Si su municipio va a la clinica (`clinica`, su ciudad), tambien puede ir a consulta alli
+    (respuesta 67, unidad 72a, texto decidido con el usuario el 2026-12-10); si no, no se nombra
+    (problema de diseno 16)."""
+    if modo == ModoAtencion.SIN_DOMICILIO and clinica:
+        return (
+            f"En {ciudad} no tenemos atención a domicilio, lo que tu plan da en casa se atiende en"
+            " una veterinaria cerca de ti, por reembolso (antes de ir, escríbenos para"
+            " autorizarlo). Si prefieres, puedes agendar la consulta en nuestra clínica de"
+            f" {clinica}."
+        )
     if modo == ModoAtencion.SIN_DOMICILIO:
         return (
             f"En {ciudad} no tenemos atención a domicilio: lo que tu plan da en casa se atiende en"
@@ -98,7 +108,20 @@ def atencion_en_casa(ciudad: str, modo: ModoAtencion) -> str | None:
     return None
 
 
-def donde_no_se_va_a_domicilio(db: Session) -> list[tuple[str, ModoAtencion, str]]:
+def atencion_en_casa_de(db: Session, ciudad: str, clinica_ciudad: str | None) -> str | None:
+    """`atencion_en_casa` del municipio `ciudad` (nombre canonico), con su modo. `clinica_ciudad`
+    es donde esta la clinica de TIMU (`institucional.ciudad_de_la_clinica`, que este dominio no
+    lee: institucional valida esa ciudad con el catalogo); solo se nombra si el municipio va a
+    ella."""
+    va = db.scalar(select(Ciudad.a_la_clinica).where(Ciudad.nombre == ciudad))
+    return atencion_en_casa(
+        ciudad, modo_atencion(db, ciudad), clinica=clinica_ciudad if va else None
+    )
+
+
+def donde_no_se_va_a_domicilio(
+    db: Session, clinica_ciudad: str | None
+) -> list[tuple[str, ModoAtencion, str]]:
     """Las ciudades activas que no son a domicilio, con su modo y el texto para la familia: la web
     publica lo dice al elegir la ciudad (unidad 70)."""
     ciudades = db.scalars(
@@ -109,7 +132,11 @@ def donde_no_se_va_a_domicilio(db: Session) -> list[tuple[str, ModoAtencion, str
     return [
         (c.nombre, c.modo_atencion, texto)
         for c in ciudades
-        if (texto := atencion_en_casa(c.nombre, c.modo_atencion))
+        if (
+            texto := atencion_en_casa(
+                c.nombre, c.modo_atencion, clinica=clinica_ciudad if c.a_la_clinica else None
+            )
+        )
     ]
 
 

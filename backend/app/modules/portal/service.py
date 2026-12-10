@@ -34,6 +34,7 @@ from app.modules.clinica.models import AdjuntoClinico, HistoriaClinica
 from app.modules.familias import service as familias
 from app.modules.familias.models import Familia, Mascota
 from app.modules.familias.schemas import FamiliaUpdate
+from app.modules.institucional import service as institucional
 from app.modules.planes import service as planes
 from app.modules.portal import documento
 from app.modules.servicios import service as servicios
@@ -171,7 +172,9 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
         # congelada.
         "cobertura_vuelve": sin.vuelve if sin else None,
         # Como es la atencion en casa en su municipio, en sus palabras; None si se va a domicilio.
-        "atencion_en_casa": catalogos.atencion_en_casa(familia.ciudad, modo),
+        "atencion_en_casa": catalogos.atencion_en_casa_de(
+            db, familia.ciudad, institucional.ciudad_de_la_clinica(db)
+        ),
         "modo_atencion": modo,
         "tipos_agendables": [
             {"codigo": t.codigo, "nombre": t.nombre, "modalidad": t.modalidad}

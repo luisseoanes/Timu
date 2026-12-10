@@ -90,6 +90,15 @@ def _segun_el_municipio(
     if tipo.modalidad not in MODALIDADES_EN_CASA:
         return None, None
     modo = db.scalar(select(Ciudad.modo_atencion).where(Ciudad.nombre == familia.ciudad))
+    if modo == ModoAtencion.SIN_DOMICILIO and not sin_la_clinica(db, familia.ciudad):
+        # Respuesta 67 (unidad 72a, texto decidido con el usuario el 2026-12-10): tambien puede
+        # ir a consulta a la clinica de TIMU, si su municipio va a ella.
+        return (
+            f"En {familia.ciudad} no hay atención a domicilio, lo que el plan da en casa se"
+            " atiende por reembolso, que el equipo autoriza antes de ir a la veterinaria, o con"
+            f" una consulta en la clínica de TIMU en {institucional.ciudad_de_la_clinica(db)}",
+            None,
+        )
     if modo == ModoAtencion.SIN_DOMICILIO:
         return (
             f"En {familia.ciudad} no hay atención a domicilio: lo que el plan da en casa se atiende"

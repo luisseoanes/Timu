@@ -11,6 +11,9 @@ from app.core.tiempo import hoy
 from app.modules.afiliaciones import documento
 from app.modules.afiliaciones import service as afiliaciones
 from app.modules.cartera import contratos
+from app.modules.catalogos import service as catalogos
+from app.modules.catalogos.models import Ciudad
+from app.modules.institucional import service as institucional
 from app.modules.institucional.models import DatosTimu
 from app.modules.planes import service as planes
 from app.modules.servicios.models import Franja
@@ -54,6 +57,66 @@ async def _elegibilidad(client, headers, familia: str, tipo: str) -> dict:
     )
     assert resp.status_code == 200, resp.text
     return resp.json()
+
+
+def _aviso(s, ciudad: str) -> str | None:
+    """El aviso a la familia, como lo arman el portal, el bot, el registro y el contrato."""
+    return catalogos.atencion_en_casa_de(s, ciudad, institucional.ciudad_de_la_clinica(s))
+
+
+# Respuesta 67 de TIMU (unidad 72a, textos decididos con el usuario el 2026-12-10).
+CON_LA_CLINICA = (
+    "En Girardota no tenemos atención a domicilio, lo que tu plan da en casa se atiende en una"
+    " veterinaria cerca de ti, por reembolso (antes de ir, escríbenos para autorizarlo). Si"
+    " prefieres, puedes agendar la consulta en nuestra clínica de Medellín."
+)
+MOTIVO_CON_LA_CLINICA = (
+    "En Girardota no hay atención a domicilio, lo que el plan da en casa se atiende por"
+    " reembolso, que el equipo autoriza antes de ir a la veterinaria, o con una consulta en la"
+    " clínica de TIMU en Medellín"
+)
+SOLO_REEMBOLSO = (
+    "En Barbosa no tenemos atención a domicilio: lo que tu plan da en casa se atiende en una"
+    " veterinaria cerca de ti, por reembolso. Antes de ir, escríbenos para autorizarlo."
+)
+MOTIVO_SOLO_REEMBOLSO = (
+    "En Barbosa no hay atención a domicilio: lo que el plan da en casa se atiende por reembolso,"
+    " que Atención al Afiliado autoriza antes de ir a la veterinaria"
+)
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_sin_domicilio_el_aviso_ofrece_la_consulta_en_la_clinica(
+    client: AsyncClient, db, headers
+):
+    """Respuesta 67: en Girardota y Barbosa es en general por reembolso, pero quien quiera puede ir
+    a consulta a la clinica de TIMU. Lo dicen el aviso a la familia (portal, web, bot y contrato)
+    y el motivo que ve el equipo al intentar agendar en casa."""
+    familia, _ = await _familia_en(db, "Girardota", "+573001000105")
+    assert await db.run_sync(_aviso, "Girardota") == CON_LA_CLINICA
+    respuesta = await _elegibilidad(client, headers, familia, "consulta_domiciliaria")
+    assert MOTIVO_CON_LA_CLINICA in respuesta["motivos"], respuesta
+
+
+@pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
+async def test_sin_la_clinica_el_aviso_solo_dice_el_reembolso(client: AsyncClient, db, headers):
+    """Problema de diseno 16: la clinica solo se ofrece si su municipio va a ella y se sabe donde
+    esta. Si no, el aviso dice solo el reembolso, como antes."""
+    familia, _ = await _familia_en(db, "Barbosa", "+573001000106")
+    barbosa = await db.scalar(select(Ciudad).where(Ciudad.nombre == "Barbosa"))
+    barbosa.a_la_clinica = False
+    await db.commit()
+    assert await db.run_sync(_aviso, "Barbosa") == SOLO_REEMBOLSO
+    respuesta = await _elegibilidad(client, headers, familia, "consulta_domiciliaria")
+    assert MOTIVO_SOLO_REEMBOLSO in respuesta["motivos"], respuesta
+
+    # Va a la clinica, pero los Datos de TIMU no dicen en que ciudad esta.
+    barbosa.a_la_clinica = True
+    (await db.scalar(select(DatosTimu))).clinica_ciudad = None
+    await db.commit()
+    assert await db.run_sync(_aviso, "Barbosa") == SOLO_REEMBOLSO
+    respuesta = await _elegibilidad(client, headers, familia, "consulta_domiciliaria")
+    assert MOTIVO_SOLO_REEMBOLSO in respuesta["motivos"], respuesta
 
 
 @pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")

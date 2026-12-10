@@ -118,9 +118,12 @@ Reglas que atraviesan todo el backend:
   lista de ciudades con dónde no se va a domicilio, se une en un solo `decir` (unidad 70, 2026-12-06:
   con un `decir` por aviso salían tres mensajes de más).
 - **La atención en casa de cada municipio se le dice a la familia con un solo texto**,
-  `catalogos.atencion_en_casa(ciudad, modo)` (unidad 70, respuesta 63): lo usan el plan del portal, la
-  ruta pública del registro, el bot y el contrato con su modelo. Escrito aparte en el panel o en un PDF,
-  los textos se separan; el panel lo recibe de la API.
+  `catalogos.atencion_en_casa_de(db, ciudad, clinica_ciudad)` (unidad 70, respuesta 63): lo usan el plan
+  del portal, la ruta pública del registro, el bot y el contrato con su modelo. Escrito aparte en el
+  panel o en un PDF, los textos se separan; el panel lo recibe de la API. Sin domicilio, también ofrece
+  la consulta en la clínica si el municipio va a ella (unidad 72a, respuesta 67). La ciudad de la
+  clínica la pasa quien llama, desde `institucional.ciudad_de_la_clinica`: `catalogos` no puede leerla,
+  porque `institucional` valida esa ciudad con el catálogo y la dependencia cerraría un ciclo.
 - **La traza de mensajes tapa los tokens de un solo uso.** `MensajeRead` cambia `?token=…` y
   `/encuesta/<token>` por `[oculto]` al responder (lo leía el equipo en Campañas y en la API). Un script
   que necesite uno, como `datos_demo` para activar la cuenta de Ana, lo lee de la base con
