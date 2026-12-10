@@ -369,3 +369,28 @@ async def test_volver_a_cargar_los_catalogos_no_pisa_el_modo_de_atencion(db):
     await db.refresh(girardota)
     assert girardota.modo_atencion == ModoAtencion.A_DOMICILIO
     assert girardota.a_la_clinica is False
+
+
+def test_los_tipos_y_el_contrato_del_panel_estan_al_dia():
+    """Guarda: `frontend/src/types/api.ts` y `frontend/src/test/contrato-api.json` salen del
+    OpenAPI con `scripts/generar_tipos_frontend.py`. Un schema, un parametro o un valor que cambia
+    sin regenerarlos deja al panel con tipos viejos, y a sus pruebas validando cada peticion
+    contra lo que la API ya no admite (`frontend/src/test/contrato.ts`). Se compara en un proceso
+    aparte: dentro de la suite, la app lleva rutas que anaden las propias pruebas."""
+    import subprocess
+    import sys
+
+    backend = Path(__file__).resolve().parents[1]
+    comparar = (
+        "import runpy, sys\n"
+        "g = runpy.run_path('scripts/generar_tipos_frontend.py', run_name='generador')\n"
+        "pares = ((g['DESTINO'], g['generar']), (g['CONTRATO'], g['contrato_json']))\n"
+        "viejos = [str(f) for f, hacer in pares if f.read_text(encoding='utf-8') != hacer()]\n"
+        "print(*viejos)\n"
+        "sys.exit(1 if viejos else 0)\n"
+    )
+    r = subprocess.run(  # noqa: S603 - el interprete de la suite con un programa fijo
+        [sys.executable, "-c", comparar], cwd=backend, capture_output=True, text=True
+    )
+    regenerar = "cd backend && python scripts/generar_tipos_frontend.py"
+    assert r.returncode == 0, f"desfasados: {r.stdout.strip()} {r.stderr[-300:]}. {regenerar}"

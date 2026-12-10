@@ -1,0 +1,5044 @@
+{
+ "/api/v1/afiliaciones": {
+  "GET": {
+   "consulta": {
+    "estado": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "familia_id": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/afiliaciones/asistida": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "detalle_aceptacion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "familia_id": {
+      "tipo": "string"
+     },
+     "medio_aceptacion": {
+      "valores": [
+       "presencial",
+       "whatsapp",
+       "llamada"
+      ]
+     },
+     "peludos": {
+      "lista": true,
+      "tipo": "object"
+     },
+     "periodicidad": {
+      "valores": [
+       "mensual",
+       "trimestral",
+       "semestral",
+       "anual"
+      ]
+     }
+    },
+    "obligatorios": [
+     "familia_id",
+     "medio_aceptacion",
+     "peludos"
+    ]
+   }
+  }
+ },
+ "/api/v1/afiliaciones/lineas": {
+  "GET": {
+   "consulta": {
+    "familia_id": {
+     "lista": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/afiliaciones/registro": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "acepta_condiciones": {
+      "tipo": "boolean"
+     },
+     "acepta_tratamiento_datos": {
+      "tipo": "boolean"
+     },
+     "ciudad": {
+      "tipo": "string"
+     },
+     "contacto": {
+      "tipo": "object"
+     },
+     "peludos": {
+      "lista": true,
+      "tipo": "object"
+     },
+     "periodicidad": {
+      "valores": [
+       "mensual",
+       "trimestral",
+       "semestral",
+       "anual"
+      ]
+     },
+     "sitio_web": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "acepta_condiciones",
+     "acepta_tratamiento_datos",
+     "ciudad",
+     "contacto",
+     "peludos"
+    ]
+   }
+  }
+ },
+ "/api/v1/afiliaciones/registro/atencion-en-casa": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/afiliaciones/registro/ciudades": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/afiliaciones/registro/completar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "clave": {
+      "tipo": "string"
+     },
+     "contactos": {
+      "lista": true,
+      "tipo": "object"
+     },
+     "peludos": {
+      "lista": true,
+      "tipo": "object"
+     },
+     "titular": {
+      "tipo": "object"
+     },
+     "token": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "clave",
+     "peludos",
+     "titular",
+     "token"
+    ]
+   }
+  }
+ },
+ "/api/v1/afiliaciones/registro/consulta": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "token": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "token"
+    ]
+   }
+  }
+ },
+ "/api/v1/afiliaciones/registro/contacto": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/afiliaciones/registro/contrato-modelo": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "ciudad": {
+      "tipo": "string"
+     },
+     "peludos": {
+      "lista": true,
+      "tipo": "object"
+     },
+     "periodicidad": {
+      "valores": [
+       "mensual",
+       "trimestral",
+       "semestral",
+       "anual"
+      ]
+     }
+    },
+    "obligatorios": [
+     "ciudad",
+     "peludos",
+     "periodicidad"
+    ]
+   }
+  }
+ },
+ "/api/v1/afiliaciones/registro/cotizacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "ciudad": {
+      "tipo": "string"
+     },
+     "peludos": {
+      "lista": true,
+      "tipo": "object"
+     }
+    },
+    "obligatorios": [
+     "ciudad",
+     "peludos"
+    ]
+   }
+  }
+ },
+ "/api/v1/afiliaciones/registro/planes": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/afiliaciones/registro/reintentar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "token": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "token"
+    ]
+   }
+  }
+ },
+ "/api/v1/afiliaciones/{solicitud_id}": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/afiliaciones/{solicitud_id}/aprobacion": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/afiliaciones/{solicitud_id}/pago-manual": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "comprobante": {
+      "tipo": "string"
+     },
+     "medio": {
+      "valores": [
+       "efectivo",
+       "transferencia",
+       "consignacion",
+       "datafono"
+      ]
+     }
+    },
+    "obligatorios": [
+     "comprobante",
+     "medio"
+    ]
+   }
+  }
+ },
+ "/api/v1/afiliaciones/{solicitud_id}/rechazo": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/agenda/bloqueos": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "ciudad": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "fecha": {
+      "tipo": "string"
+     },
+     "modalidad": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "fecha",
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/agenda/disponibilidad": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "tipo": "string"
+    },
+    "fecha": {
+     "tipo": "string"
+    },
+    "tipo_codigo": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/agenda/franjas": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "capacidad": {
+      "tipo": "integer"
+     },
+     "ciudad": {
+      "tipo": "string"
+     },
+     "dia_semana": {
+      "tipo": "integer"
+     },
+     "hora_fin": {
+      "tipo": "string"
+     },
+     "hora_inicio": {
+      "tipo": "string"
+     },
+     "modalidad": {
+      "valores": [
+       "domiciliario",
+       "preventivo",
+       "clinico",
+       "virtual",
+       "aliada"
+      ]
+     }
+    },
+    "obligatorios": [
+     "ciudad",
+     "dia_semana",
+     "hora_fin",
+     "hora_inicio",
+     "modalidad"
+    ]
+   }
+  }
+ },
+ "/api/v1/agenda/franjas/{franja_id}": {
+  "PATCH": {
+   "consulta": {
+    "activa": {
+     "nulo": true,
+     "tipo": "boolean"
+    },
+    "capacidad": {
+     "nulo": true,
+     "tipo": "integer"
+    }
+   }
+  }
+ },
+ "/api/v1/aliadas": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "incluir_inactivas": {
+     "tipo": "boolean"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "atiende_24h": {
+      "tipo": "boolean"
+     },
+     "barrio": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "ciudad": {
+      "tipo": "string"
+     },
+     "direccion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "email": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "en_portada": {
+      "tipo": "boolean"
+     },
+     "horario": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "nit": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "orden_portada": {
+      "tipo": "integer"
+     },
+     "presentacion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "servicios": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "telefono": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tipo": {
+      "valores": [
+       "clinica",
+       "especialista",
+       "peluqueria",
+       "farmacia",
+       "hospedaje",
+       "funeraria",
+       "otro"
+      ]
+     }
+    },
+    "obligatorios": [
+     "ciudad",
+     "nombre"
+    ]
+   }
+  }
+ },
+ "/api/v1/aliadas/liquidacion": {
+  "GET": {
+   "consulta": {
+    "clinica_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "desde": {
+     "tipo": "string"
+    },
+    "formato": {
+     "tipo": "string"
+    },
+    "hasta": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/aliadas/mi-clinica": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/aliadas/mi-clinica/atendidas": {
+  "GET": {
+   "consulta": {
+    "desde": {
+     "tipo": "string"
+    },
+    "hasta": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/aliadas/mi-clinica/remisiones/{codigo}": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/aliadas/mi-clinica/remisiones/{codigo}/atencion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "fecha": {
+      "tipo": "string"
+     },
+     "resumen": {
+      "tipo": "string"
+     },
+     "valor_atencion": {}
+    },
+    "obligatorios": [
+     "fecha",
+     "resumen",
+     "valor_atencion"
+    ]
+   }
+  }
+ },
+ "/api/v1/aliadas/mi-clinica/remisiones/{codigo}/cobertura": {
+  "GET": {
+   "consulta": {
+    "valor_atencion": {}
+   }
+  }
+ },
+ "/api/v1/aliadas/publicas": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/aliadas/remisiones": {
+  "GET": {
+   "consulta": {
+    "clinica_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "estado": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "familia_id": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "clinica_id": {
+      "tipo": "string"
+     },
+     "convenio_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "mascota_id": {
+      "tipo": "string"
+     },
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "clinica_id",
+     "mascota_id",
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/aliadas/remisiones/recuentos": {
+  "GET": {
+   "consulta": {
+    "clinica_id": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/aliadas/remisiones/{remision_id}/anulacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/aliadas/{clinica_id}": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "activa": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "atiende_24h": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "barrio": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "direccion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "email": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "en_portada": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "horario": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "nombre": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "orden_portada": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "presentacion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "servicios": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "telefono": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tipo": {
+      "nulo": true,
+      "valores": [
+       "clinica",
+       "especialista",
+       "peluqueria",
+       "farmacia",
+       "hospedaje",
+       "funeraria",
+       "otro"
+      ]
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/aliadas/{clinica_id}/convenios": {
+  "GET": {
+   "consulta": {}
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "beneficio": {
+      "tipo": "string"
+     },
+     "cobertura_pct": {
+      "tipo": "integer"
+     },
+     "plan_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tarifa": {},
+     "tope_cubierto": {},
+     "vigente_desde": {
+      "tipo": "string"
+     },
+     "vigente_hasta": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "beneficio",
+     "tarifa",
+     "vigente_desde"
+    ]
+   }
+  }
+ },
+ "/api/v1/aliadas/{clinica_id}/logo": {
+  "DELETE": {
+   "consulta": {}
+  },
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "formulario": true
+   }
+  }
+ },
+ "/api/v1/auth/codigo": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "telefono": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "telefono"
+    ]
+   }
+  }
+ },
+ "/api/v1/auth/codigo/verificacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "codigo": {
+      "tipo": "string"
+     },
+     "telefono": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "codigo",
+     "telefono"
+    ]
+   }
+  }
+ },
+ "/api/v1/auth/enlace": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "token": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "token"
+    ]
+   }
+  }
+ },
+ "/api/v1/auth/equipo": {
+  "GET": {
+   "consulta": {
+    "rol": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/auth/login": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "formulario": true
+   }
+  }
+ },
+ "/api/v1/auth/logout": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/auth/logout-todas": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/auth/me": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/auth/recuperar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "identificador": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "identificador"
+    ]
+   }
+  }
+ },
+ "/api/v1/auth/refresh": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/auth/restablecer": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "password": {
+      "tipo": "string"
+     },
+     "token": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "password",
+     "token"
+    ]
+   }
+  }
+ },
+ "/api/v1/auth/usuarios": {
+  "GET": {
+   "consulta": {
+    "grupo": {
+     "nulo": true,
+     "valores": [
+      "equipo",
+      "aliadas",
+      "familias",
+      "inactivos"
+     ]
+    },
+    "limit": {
+     "tipo": "integer"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "orden": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "q": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "rol": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "clinica_aliada_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "email": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "password": {
+      "tipo": "string"
+     },
+     "perfiles": {
+      "lista": true,
+      "nulo": true,
+      "valores": [
+       "admin",
+       "gerencia",
+       "comercial",
+       "atencion_cliente",
+       "administracion",
+       "medico",
+       "auxiliar",
+       "familia",
+       "aliada"
+      ]
+     },
+     "rol": {
+      "valores": [
+       "admin",
+       "gerencia",
+       "comercial",
+       "atencion_cliente",
+       "administracion",
+       "medico",
+       "auxiliar",
+       "familia",
+       "aliada"
+      ]
+     },
+     "telefono": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "nombre",
+     "password"
+    ]
+   }
+  }
+ },
+ "/api/v1/auth/usuarios/recuentos": {
+  "GET": {
+   "consulta": {
+    "q": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/auth/usuarios/{usuario_id}": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "activo": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "nombre": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "perfiles": {
+      "lista": true,
+      "nulo": true,
+      "valores": [
+       "admin",
+       "gerencia",
+       "comercial",
+       "atencion_cliente",
+       "administracion",
+       "medico",
+       "auxiliar",
+       "familia",
+       "aliada"
+      ]
+     },
+     "rol": {
+      "nulo": true,
+      "valores": [
+       "admin",
+       "gerencia",
+       "comercial",
+       "atencion_cliente",
+       "administracion",
+       "medico",
+       "auxiliar",
+       "familia",
+       "aliada"
+      ]
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/campanas": {
+  "GET": {
+   "consulta": {
+    "estado": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "nombre": {
+      "tipo": "string"
+     },
+     "plantilla": {
+      "tipo": "string"
+     },
+     "segmento": {
+      "nulo": true,
+      "tipo": "object"
+     },
+     "segmento_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "variables": {
+      "lista": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "nombre",
+     "plantilla"
+    ]
+   }
+  }
+ },
+ "/api/v1/campanas/{campana_id}": {
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "nombre": {
+      "tipo": "string"
+     },
+     "plantilla": {
+      "tipo": "string"
+     },
+     "segmento": {
+      "nulo": true,
+      "tipo": "object"
+     },
+     "segmento_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "variables": {
+      "lista": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "nombre",
+     "plantilla"
+    ]
+   }
+  }
+ },
+ "/api/v1/campanas/{campana_id}/cancelacion": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/campanas/{campana_id}/ejecuciones": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/campanas/{campana_id}/previsualizacion": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/campanas/{campana_id}/programacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "cuando": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "recurrencia": {
+      "valores": [
+       "ninguna",
+       "diaria",
+       "semanal",
+       "mensual"
+      ]
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/campanas/{campana_id}/resultados": {
+  "GET": {
+   "consulta": {
+    "ejecucion_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "formato": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/cartera/contratos": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "estado": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "limit": {
+     "tipo": "integer"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "orden": {
+     "nulo": true,
+     "valores": [
+      "saldo",
+      "titular"
+     ]
+    },
+    "por_renovar": {
+     "tipo": "boolean"
+    },
+    "q": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "solo_mora": {
+     "tipo": "boolean"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "familia_id": {
+      "tipo": "string"
+     },
+     "fecha_inicio": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "peludos": {
+      "lista": true,
+      "tipo": "object"
+     },
+     "periodicidad": {
+      "valores": [
+       "mensual",
+       "trimestral",
+       "semestral",
+       "anual"
+      ]
+     }
+    },
+    "obligatorios": [
+     "familia_id",
+     "peludos"
+    ]
+   }
+  }
+ },
+ "/api/v1/cartera/contratos/recuentos": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "estado": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "q": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/cartera/contratos/{contrato_id}": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/cartera/contratos/{contrato_id}/cancelar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/cartera/contratos/{contrato_id}/documento": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/cartera/contratos/{contrato_id}/renovar": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/cartera/eventos-pasarela": {
+  "GET": {
+   "consulta": {
+    "estado": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "limit": {
+     "tipo": "integer"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "orden": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/cartera/eventos-pasarela/recuentos": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/cartera/eventos-pasarela/{evento_id}/reprocesar": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/cartera/familias/{familia_id}/estado-cuenta": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/cartera/familias/{familia_id}/pagos-por-devolver": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/cartera/medios-pago": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "email": {
+      "tipo": "string"
+     },
+     "familia_id": {
+      "tipo": "string"
+     },
+     "marca": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "token_tarjeta": {
+      "tipo": "string"
+     },
+     "ultimos4": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "email",
+     "familia_id",
+     "token_tarjeta"
+    ]
+   }
+  }
+ },
+ "/api/v1/cartera/medios-pago/{medio_id}": {
+  "DELETE": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/cartera/pagos": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "cuota_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "familia_id": {
+      "tipo": "string"
+     },
+     "fecha_pago": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "medio": {
+      "valores": [
+       "efectivo",
+       "transferencia",
+       "consignacion",
+       "datafono",
+       "otro"
+      ]
+     },
+     "notas": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "referencia": {
+      "tipo": "string"
+     },
+     "valor": {}
+    },
+    "obligatorios": [
+     "familia_id",
+     "medio",
+     "referencia",
+     "valor"
+    ]
+   }
+  }
+ },
+ "/api/v1/cartera/pagos/{pago_id}/devolucion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "nota": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "nota"
+    ]
+   }
+  }
+ },
+ "/api/v1/cartera/transacciones/{transaccion_id}/recuperar": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/catalogos/cargar": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/catalogos/ciudades": {
+  "GET": {
+   "consulta": {
+    "incluir_inactivas": {
+     "tipo": "boolean"
+    }
+   }
+  }
+ },
+ "/api/v1/catalogos/ciudades/{codigo}/clinica": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "a_la_clinica": {
+      "tipo": "boolean"
+     }
+    },
+    "obligatorios": [
+     "a_la_clinica"
+    ]
+   }
+  }
+ },
+ "/api/v1/catalogos/ciudades/{codigo}/modo": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "modo_atencion": {
+      "valores": [
+       "a_domicilio",
+       "zona_centrica",
+       "sin_domicilio"
+      ]
+     }
+    },
+    "obligatorios": [
+     "modo_atencion"
+    ]
+   }
+  }
+ },
+ "/api/v1/catalogos/especies": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/catalogos/esquemas-preventivos": {
+  "GET": {
+   "consulta": {
+    "especie": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "codigo": {
+      "tipo": "string"
+     },
+     "dosis_iniciales": {
+      "tipo": "integer"
+     },
+     "edad_minima_semanas": {
+      "tipo": "integer"
+     },
+     "especie_codigo": {
+      "tipo": "string"
+     },
+     "intervalo_inicial_dias": {
+      "tipo": "integer"
+     },
+     "intervalo_refuerzo_dias": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "requiere_autorizacion": {
+      "tipo": "boolean"
+     },
+     "tipo": {
+      "valores": [
+       "vacuna",
+       "desparasitacion_interna",
+       "desparasitacion_externa"
+      ]
+     }
+    },
+    "obligatorios": [
+     "codigo",
+     "especie_codigo",
+     "nombre",
+     "tipo"
+    ]
+   }
+  }
+ },
+ "/api/v1/catalogos/esquemas-preventivos/{codigo}": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "dosis_iniciales": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "edad_minima_semanas": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "intervalo_inicial_dias": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "intervalo_refuerzo_dias": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "nombre": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "requiere_autorizacion": {
+      "nulo": true,
+      "tipo": "boolean"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/catalogos/tipos-servicio": {
+  "GET": {
+   "consulta": {
+    "modalidad": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/catalogos/{catalogo}/{codigo}/activo": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "activo": {
+      "tipo": "boolean"
+     }
+    },
+    "obligatorios": [
+     "activo"
+    ]
+   }
+  }
+ },
+ "/api/v1/clinica/adjuntos/{adjunto_id}/url": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/clinica/borradores": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/clinica/historias": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "anamnesis": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "diagnostico": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "examen_fisico": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "fecha": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "mascota_id": {
+      "tipo": "string"
+     },
+     "motivo": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "notas_internas": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "plantilla_codigo": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "servicio_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tipo": {
+      "valores": [
+       "presencial",
+       "domiciliaria"
+      ]
+     },
+     "tratamiento": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "mascota_id"
+    ]
+   }
+  }
+ },
+ "/api/v1/clinica/historias/{historia_id}": {
+  "GET": {
+   "consulta": {}
+  },
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "anamnesis": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "diagnostico": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "examen_fisico": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "fecha": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "motivo": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "notas_internas": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tratamiento": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/clinica/historias/{historia_id}/adjuntos": {
+  "GET": {
+   "consulta": {}
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "formulario": true
+   }
+  }
+ },
+ "/api/v1/clinica/historias/{historia_id}/correccion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "anamnesis": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "diagnostico": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "examen_fisico": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "fecha": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "motivo": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "notas_internas": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tratamiento": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/clinica/historias/{historia_id}/firma": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/clinica/historias/{historia_id}/formulas": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "indicaciones": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "items": {
+      "lista": true,
+      "tipo": "object"
+     }
+    },
+    "obligatorios": [
+     "items"
+    ]
+   }
+  }
+ },
+ "/api/v1/clinica/mascotas": {
+  "GET": {
+   "consulta": {
+    "limit": {
+     "tipo": "integer"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "q": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/clinica/mascotas/{mascota_id}": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/clinica/mascotas/{mascota_id}/historia": {
+  "GET": {
+   "consulta": {
+    "incluir_corregidas": {
+     "tipo": "boolean"
+    }
+   }
+  }
+ },
+ "/api/v1/clinica/plantillas": {
+  "GET": {
+   "consulta": {
+    "incluir_inactivas": {
+     "tipo": "boolean"
+    },
+    "tipo_servicio": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "campos": {
+      "tipo": "object"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "tipo_servicio_codigo": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "nombre"
+    ]
+   }
+  }
+ },
+ "/api/v1/clinica/plantillas/uso": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/clinica/plantillas/{codigo}": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "activa": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "campos": {
+      "nulo": true,
+      "tipo": "object"
+     },
+     "nombre": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tipo_servicio_codigo": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/clinica/respuestas-virtuales": {
+  "GET": {
+   "consulta": {
+    "estado": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "codigo": {
+      "tipo": "string"
+     },
+     "cuerpo": {
+      "tipo": "string"
+     },
+     "titulo": {
+      "tipo": "string"
+     },
+     "variables": {
+      "lista": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "codigo",
+     "cuerpo",
+     "titulo"
+    ]
+   }
+  }
+ },
+ "/api/v1/clinica/respuestas-virtuales/{codigo}/aprobacion": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/clinica/virtual": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "canal": {
+      "valores": [
+       "panel",
+       "whatsapp",
+       "portal"
+      ]
+     },
+     "mascota_id": {
+      "tipo": "string"
+     },
+     "motivo": {
+      "tipo": "string"
+     },
+     "prioridad": {
+      "valores": [
+       "alta",
+       "media",
+       "baja"
+      ]
+     }
+    },
+    "obligatorios": [
+     "mascota_id",
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/clinica/virtual/cola": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/clinica/virtual/{solicitud_id}/borrador": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/clinica/virtual/{solicitud_id}/cierre": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/clinica/virtual/{solicitud_id}/respuesta": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "diagnostico": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "notas_internas": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "respuesta_codigo": {
+      "tipo": "string"
+     },
+     "variables": {
+      "lista": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "respuesta_codigo"
+    ]
+   }
+  }
+ },
+ "/api/v1/clinica/virtual/{solicitud_id}/toma": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/comercial/arbol": {
+  "GET": {
+   "consulta": {}
+  },
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "nodos": {
+      "tipo": "object"
+     },
+     "nota": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "nodos"
+    ]
+   }
+  }
+ },
+ "/api/v1/comercial/contacto": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "acepta_datos": {
+      "valores": [
+       "true"
+      ]
+     },
+     "ciudad": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "email": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "especie": {
+      "nulo": true,
+      "valores": [
+       "canino",
+       "felino"
+      ]
+     },
+     "mascota": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "mensaje": {
+      "tipo": "string"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "sitio_web": {
+      "tipo": "string"
+     },
+     "telefono": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "acepta_datos",
+     "mensaje",
+     "nombre"
+    ]
+   }
+  }
+ },
+ "/api/v1/comercial/conversaciones": {
+  "GET": {
+   "consulta": {
+    "estado": {
+     "nulo": true,
+     "valores": [
+      "automatica",
+      "con_asesor"
+     ]
+    }
+   }
+  }
+ },
+ "/api/v1/comercial/conversaciones/{conversacion_id}/liberacion": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/comercial/conversaciones/{conversacion_id}/mensajes": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "texto": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "texto"
+    ]
+   }
+  }
+ },
+ "/api/v1/comercial/embudo": {
+  "GET": {
+   "consulta": {
+    "desde": {
+     "tipo": "string"
+    },
+    "hasta": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/comercial/interesados": {
+  "GET": {
+   "consulta": {
+    "abiertos": {
+     "tipo": "boolean"
+    },
+    "etapa": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "limit": {
+     "tipo": "integer"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "orden": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "origen": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "q": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "responsable_id": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "ciudad": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "email": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "nombre": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "origen": {
+      "valores": [
+       "panel",
+       "referido",
+       "evento",
+       "campana",
+       "whatsapp",
+       "formulario"
+      ]
+     },
+     "telefono": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/comercial/interesados/recuentos": {
+  "GET": {
+   "consulta": {
+    "q": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/comercial/interesados/{interesado_id}": {
+  "GET": {
+   "consulta": {}
+  },
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "ciudad": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "etapa": {
+      "nulo": true,
+      "valores": [
+       "contactado",
+       "cotizado",
+       "en_afiliacion"
+      ]
+     },
+     "nombre": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "responsable_id": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/comercial/interesados/{interesado_id}/conversacion": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/comercial/interesados/{interesado_id}/perdida": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/comercial/interesados/{interesado_id}/reactivacion": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/comunicaciones/bajas": {
+  "GET": {
+   "consulta": {}
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "email": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "motivo": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "telefono": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/comunicaciones/bajas/{destino}": {
+  "DELETE": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/comunicaciones/mensajes": {
+  "GET": {
+   "consulta": {
+    "campana_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "canal": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "desde": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "destino": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "direccion": {
+     "nulo": true,
+     "valores": [
+      "entrante",
+      "saliente"
+     ]
+    },
+    "estado": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "familia_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "hasta": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "limit": {
+     "tipo": "integer"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "orden": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "q": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/comunicaciones/mensajes/plantilla": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "familia_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "plantilla": {
+      "tipo": "string"
+     },
+     "telefono": {
+      "tipo": "string"
+     },
+     "variables": {
+      "lista": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "plantilla",
+     "telefono"
+    ]
+   }
+  }
+ },
+ "/api/v1/comunicaciones/mensajes/texto": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "familia_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "telefono": {
+      "tipo": "string"
+     },
+     "texto": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "telefono",
+     "texto"
+    ]
+   }
+  }
+ },
+ "/api/v1/comunicaciones/plantillas": {
+  "GET": {
+   "consulta": {
+    "nombre": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "categoria": {
+      "valores": [
+       "utility",
+       "marketing",
+       "authentication"
+      ]
+     },
+     "cuerpo": {
+      "tipo": "string"
+     },
+     "ejemplos": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "idioma": {
+      "tipo": "string"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "titulo": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "variables": {
+      "lista": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "cuerpo",
+     "nombre"
+    ]
+   }
+  }
+ },
+ "/api/v1/comunicaciones/plantillas/sincronizar": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/comunicaciones/plantillas/{plantilla_id}/estado": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "activa": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "estado_aprobacion": {
+      "valores": [
+       "borrador",
+       "enviada",
+       "aprobada",
+       "rechazada",
+       "pausada"
+      ]
+     }
+    },
+    "obligatorios": [
+     "estado_aprobacion"
+    ]
+   }
+  }
+ },
+ "/api/v1/comunicaciones/plantillas/{plantilla_id}/meta": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/comunicaciones/whatsapp": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/dashboard/definiciones": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/dashboard/evolucion": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "codigos": {
+     "lista": true,
+     "nulo": true,
+     "tipo": "string"
+    },
+    "desde": {
+     "tipo": "string"
+    },
+    "hasta": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/dashboard/indicadores": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "codigos": {
+     "lista": true,
+     "nulo": true,
+     "tipo": "string"
+    },
+    "desde": {
+     "tipo": "string"
+    },
+    "formato": {
+     "valores": [
+      "json",
+      "csv",
+      "xlsx"
+     ]
+    },
+    "hasta": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/dashboard/reportes": {
+  "GET": {
+   "consulta": {}
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "activo": {
+      "tipo": "boolean"
+     },
+     "ciudad": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "destinatarios": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "indicadores": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "periodicidad": {
+      "valores": [
+       "diaria",
+       "semanal",
+       "mensual"
+      ]
+     }
+    },
+    "obligatorios": [
+     "destinatarios",
+     "nombre",
+     "periodicidad"
+    ]
+   }
+  }
+ },
+ "/api/v1/dashboard/reportes/{reporte_id}": {
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "activo": {
+      "tipo": "boolean"
+     },
+     "ciudad": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "destinatarios": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "indicadores": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "periodicidad": {
+      "valores": [
+       "diaria",
+       "semanal",
+       "mensual"
+      ]
+     }
+    },
+    "obligatorios": [
+     "destinatarios",
+     "nombre",
+     "periodicidad"
+    ]
+   }
+  }
+ },
+ "/api/v1/documentos/{documento_id}": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "categoria": {
+      "nulo": true,
+      "valores": [
+       "identificacion",
+       "examen_externo",
+       "otro"
+      ]
+     },
+     "descripcion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "visible_familia": {
+      "nulo": true,
+      "tipo": "boolean"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/documentos/{documento_id}/baja": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/encuestas": {
+  "GET": {
+   "consulta": {
+    "estado": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "limit": {
+     "tipo": "integer"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "orden": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "puntaje_max": {
+     "nulo": true,
+     "tipo": "integer"
+    },
+    "responsable_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "tipo": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/encuestas/configuracion": {
+  "GET": {
+   "consulta": {}
+  },
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "comentario": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "demora_horas": {
+      "tipo": "integer"
+     },
+     "encuesta_activa": {
+      "tipo": "boolean"
+     },
+     "plantilla_encuesta": {
+      "tipo": "string"
+     },
+     "plantilla_seguimiento": {
+      "tipo": "string"
+     },
+     "seguimiento_dias": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "tipo_servicio_codigo": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "umbral_alerta": {
+      "tipo": "integer"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/encuestas/respuesta/{token}": {
+  "GET": {
+   "consulta": {}
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "comentario": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "como_sigue": {
+      "nulo": true,
+      "valores": [
+       "bien",
+       "duda",
+       "novedad"
+      ]
+     },
+     "puntaje": {
+      "nulo": true,
+      "tipo": "integer"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/encuestas/resumen": {
+  "GET": {
+   "consulta": {
+    "desde": {
+     "tipo": "string"
+    },
+    "hasta": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/familias": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "estado": {
+     "nulo": true,
+     "valores": [
+      "prospecto",
+      "activa",
+      "en_mora",
+      "congelada",
+      "cancelada"
+     ]
+    },
+    "incluir_bajas": {
+     "tipo": "boolean"
+    },
+    "limit": {
+     "tipo": "integer"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "orden": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "q": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "barrio": {
+      "tipo": "string"
+     },
+     "ciudad": {
+      "tipo": "string"
+     },
+     "complemento": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "direccion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "documento": {
+      "tipo": "string"
+     },
+     "email": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "latitud": {
+      "nulo": true,
+      "tipo": "number"
+     },
+     "longitud": {
+      "nulo": true,
+      "tipo": "number"
+     },
+     "mascotas": {
+      "lista": true,
+      "tipo": "object"
+     },
+     "notas": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "telefono": {
+      "tipo": "string"
+     },
+     "tipo_documento": {
+      "valores": [
+       "CC",
+       "CE",
+       "TI",
+       "PA",
+       "PPT",
+       "NIT"
+      ]
+     },
+     "titular_nombre": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "barrio",
+     "ciudad",
+     "documento",
+     "telefono",
+     "titular_nombre"
+    ]
+   }
+  }
+ },
+ "/api/v1/familias/supresion": {
+  "GET": {
+   "consulta": {
+    "documento": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/familias/{familia_id}": {
+  "GET": {
+   "consulta": {}
+  },
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "barrio": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "ciudad": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "complemento": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "direccion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "email": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "latitud": {
+      "nulo": true,
+      "tipo": "number"
+     },
+     "longitud": {
+      "nulo": true,
+      "tipo": "number"
+     },
+     "notas": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "telefono": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "titular_nombre": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/familias/{familia_id}/acceso-portal": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/familias/{familia_id}/anonimizar": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/familias/{familia_id}/baja": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/familias/{familia_id}/contactos": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "email": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "relacion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "telefono": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "nombre",
+     "telefono"
+    ]
+   }
+  }
+ },
+ "/api/v1/familias/{familia_id}/contactos/{contacto_id}": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "email": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "nombre": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "relacion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "telefono": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/familias/{familia_id}/contactos/{contacto_id}/baja": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/familias/{familia_id}/documentos": {
+  "GET": {
+   "consulta": {
+    "mascota_id": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "formulario": true
+   }
+  }
+ },
+ "/api/v1/familias/{familia_id}/estado": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "estado": {
+      "valores": [
+       "prospecto",
+       "activa",
+       "en_mora",
+       "congelada",
+       "cancelada"
+      ]
+     },
+     "motivo": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "estado"
+    ]
+   }
+  }
+ },
+ "/api/v1/familias/{familia_id}/historial": {
+  "GET": {
+   "consulta": {
+    "solo_estado": {
+     "tipo": "boolean"
+    }
+   }
+  }
+ },
+ "/api/v1/familias/{familia_id}/linea": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/familias/{familia_id}/mascotas": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "especie": {
+      "tipo": "string"
+     },
+     "esterilizada": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "fecha_nacimiento": {
+      "tipo": "string"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "peso_kg": {
+      "tipo": "number"
+     },
+     "plan_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "raza": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "sexo": {
+      "nulo": true,
+      "valores": [
+       "macho",
+       "hembra"
+      ]
+     }
+    },
+    "obligatorios": [
+     "especie",
+     "fecha_nacimiento",
+     "nombre",
+     "peso_kg"
+    ]
+   }
+  }
+ },
+ "/api/v1/ia/casos": {
+  "GET": {
+   "consulta": {
+    "prompt_codigo": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "entrada": {
+      "tipo": "string"
+     },
+     "esperado": {
+      "tipo": "object"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "prompt_codigo": {
+      "valores": [
+       "comercial_guion",
+       "veterinario_borrador"
+      ]
+     }
+    },
+    "obligatorios": [
+     "entrada",
+     "esperado",
+     "nombre",
+     "prompt_codigo"
+    ]
+   }
+  }
+ },
+ "/api/v1/ia/consultas": {
+  "GET": {
+   "consulta": {
+    "estado": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "prompt_codigo": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/ia/consumo": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/ia/presupuesto": {
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "presupuesto_usd": {}
+    },
+    "obligatorios": [
+     "presupuesto_usd"
+    ]
+   }
+  }
+ },
+ "/api/v1/ia/prompts": {
+  "GET": {
+   "consulta": {
+    "codigo": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "codigo": {
+      "valores": [
+       "comercial_guion",
+       "veterinario_borrador"
+      ]
+     },
+     "nota": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "sistema": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "codigo",
+     "sistema"
+    ]
+   }
+  }
+ },
+ "/api/v1/ia/prompts/sembrar": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/ia/prompts/{prompt_id}/activacion": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/ia/prompts/{prompt_id}/evaluacion": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/institucional": {
+  "GET": {
+   "consulta": {}
+  },
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "clinica_barrio": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "clinica_ciudad": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "clinica_direccion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "clinica_horario": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "clinica_nombre": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "correo": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "horario_atencion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "mision": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "nit": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "politica_datos_url": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "presentacion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "razon_social": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "redes": {
+      "lista": true,
+      "tipo": "object"
+     },
+     "telefono_urgencias": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "telefonos": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "valores": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "vision": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "whatsapp": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/mascotas/{mascota_id}": {
+  "GET": {
+   "consulta": {}
+  },
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "esterilizada": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "fecha_nacimiento": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "nombre": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "peso_kg": {
+      "nulo": true,
+      "tipo": "number"
+     },
+     "raza": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "sexo": {
+      "nulo": true,
+      "valores": [
+       "macho",
+       "hembra"
+      ]
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/mascotas/{mascota_id}/baja": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/mascotas/{mascota_id}/foto": {
+  "DELETE": {
+   "consulta": {}
+  },
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "formulario": true
+   }
+  }
+ },
+ "/api/v1/pendientes": {
+  "GET": {
+   "consulta": {
+    "estado": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "servicio_id": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/pendientes/{pendiente_id}/autorizacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "aprobado": {
+      "tipo": "boolean"
+     },
+     "medio": {
+      "valores": [
+       "whatsapp",
+       "llamada",
+       "presencial",
+       "portal",
+       "correo"
+      ]
+     }
+    },
+    "obligatorios": [
+     "medio"
+    ]
+   }
+  }
+ },
+ "/api/v1/pendientes/{pendiente_id}/avance": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "estado": {
+      "valores": [
+       "en_gestion",
+       "resuelto"
+      ]
+     },
+     "resolucion": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "estado"
+    ]
+   }
+  }
+ },
+ "/api/v1/planes": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "incluir_inactivos": {
+     "tipo": "boolean"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "beneficios": {
+      "lista": true,
+      "tipo": "object"
+     },
+     "carencia": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "ciudades": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "codigo": {
+      "tipo": "string"
+     },
+     "color": {
+      "valores": [
+       "verde",
+       "naranja",
+       "azul"
+      ]
+     },
+     "descripcion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "especies": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "exclusiones": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "tarifas": {
+      "tipo": "object"
+     },
+     "terminos_url": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "ciudades",
+     "codigo",
+     "nombre",
+     "tarifas"
+    ]
+   }
+  }
+ },
+ "/api/v1/planes/contratos/{contrato_id}/cambio": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "mascota_id": {
+      "tipo": "string"
+     },
+     "plan_id": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "mascota_id",
+     "plan_id"
+    ]
+   }
+  }
+ },
+ "/api/v1/planes/cotizacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "ciudad": {
+      "tipo": "string"
+     },
+     "peludos": {
+      "lista": true,
+      "tipo": "object"
+     }
+    },
+    "obligatorios": [
+     "ciudad",
+     "peludos"
+    ]
+   }
+  }
+ },
+ "/api/v1/planes/recomendacion": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "tipo": "string"
+    },
+    "especies": {
+     "lista": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/planes/{plan_id}": {
+  "GET": {
+   "consulta": {}
+  },
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "activo": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "carencia": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "color": {
+      "nulo": true,
+      "valores": [
+       "verde",
+       "naranja",
+       "azul"
+      ]
+     },
+     "descripcion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "exclusiones": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "nombre": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "terminos_url": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/planes/{plan_id}/adicionales": {
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": true
+   }
+  }
+ },
+ "/api/v1/planes/{plan_id}/beneficios": {
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": true
+   }
+  }
+ },
+ "/api/v1/planes/{plan_id}/ciudades": {
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": true
+   }
+  }
+ },
+ "/api/v1/planes/{plan_id}/tarifas": {
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "anual": {},
+     "por_peludos": {
+      "lista": true
+     },
+     "semestral": {},
+     "trimestral": {}
+    },
+    "obligatorios": [
+     "por_peludos"
+    ]
+   }
+  }
+ },
+ "/api/v1/portal/adjuntos/{adjunto_id}/url": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/contrato": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/disponibilidad": {
+  "GET": {
+   "consulta": {
+    "fecha": {
+     "tipo": "string"
+    },
+    "tipo_codigo": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/portal/documentos": {
+  "GET": {
+   "consulta": {
+    "mascota_id": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/portal/estado-cuenta": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/historias/{historia_id}/adjuntos": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/linea": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/mascotas/{mascota_id}/carnet": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/mascotas/{mascota_id}/carnet/pdf": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/mascotas/{mascota_id}/foto": {
+  "DELETE": {
+   "consulta": {}
+  },
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "formulario": true
+   }
+  }
+ },
+ "/api/v1/portal/mascotas/{mascota_id}/historia": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/mi-familia": {
+  "GET": {
+   "consulta": {}
+  },
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "barrio": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "ciudad": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "complemento": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "direccion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "email": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "telefono": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/portal/orientacion-virtual": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "mascota_id": {
+      "tipo": "string"
+     },
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "mascota_id",
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/portal/pagos": {
+  "GET": {
+   "consulta": {}
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "cuota_id": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/portal/pagos/{pago_id}/comprobante": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/peludos": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "especie": {
+      "tipo": "string"
+     },
+     "esterilizada": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "fecha_nacimiento": {
+      "tipo": "string"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "peso_kg": {
+      "tipo": "number"
+     },
+     "plan_id": {
+      "tipo": "string"
+     },
+     "raza": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "sexo": {
+      "nulo": true,
+      "valores": [
+       "macho",
+       "hembra"
+      ]
+     }
+    },
+    "obligatorios": [
+     "especie",
+     "fecha_nacimiento",
+     "nombre",
+     "peso_kg",
+     "plan_id"
+    ]
+   }
+  }
+ },
+ "/api/v1/portal/peludos/altas": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/peludos/cotizacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "especie": {
+      "tipo": "string"
+     },
+     "plan_id": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "especie",
+     "plan_id"
+    ]
+   }
+  }
+ },
+ "/api/v1/portal/peludos/planes": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/plan": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/preventivos": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/portal/preventivos/{evento_id}/visita": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "inicio": {
+      "tipo": "string"
+     },
+     "observaciones": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "inicio"
+    ]
+   }
+  }
+ },
+ "/api/v1/portal/servicios": {
+  "GET": {
+   "consulta": {
+    "incluir_pasados": {
+     "tipo": "boolean"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "inicio": {
+      "tipo": "string"
+     },
+     "mascota_id": {
+      "tipo": "string"
+     },
+     "observaciones": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tipo_codigo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "inicio",
+     "mascota_id",
+     "tipo_codigo"
+    ]
+   }
+  }
+ },
+ "/api/v1/portal/servicios/{servicio_id}/cancelacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/portal/servicios/{servicio_id}/reprogramacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "inicio": {
+      "tipo": "string"
+     },
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "inicio",
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/preventivos": {
+  "GET": {
+   "consulta": {
+    "desde": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "estado": {
+     "nulo": true,
+     "valores": [
+      "programado",
+      "aplicado",
+      "cancelado"
+     ]
+    },
+    "hasta": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "limit": {
+     "tipo": "integer"
+    },
+    "mascota_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "orden": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "pendientes_autorizacion": {
+     "tipo": "boolean"
+    }
+   }
+  }
+ },
+ "/api/v1/preventivos/autorizaciones": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "aprobado": {
+      "tipo": "boolean"
+     },
+     "eventos": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "medio": {
+      "valores": [
+       "whatsapp",
+       "telefono",
+       "presencial",
+       "portal",
+       "formulario"
+      ]
+     }
+    },
+    "obligatorios": [
+     "eventos",
+     "medio"
+    ]
+   }
+  }
+ },
+ "/api/v1/preventivos/bandeja": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "familia_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "limit": {
+     "tipo": "integer"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "q": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "vista": {
+     "valores": [
+      "por_autorizar",
+      "por_agendar",
+      "agendados",
+      "todos"
+     ]
+    }
+   }
+  }
+ },
+ "/api/v1/preventivos/bandeja/recuentos": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "q": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/preventivos/mascotas/{mascota_id}/calendario": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/preventivos/mascotas/{mascota_id}/carnet": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/preventivos/mascotas/{mascota_id}/carnet/pdf": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/preventivos/{evento_id}/agendar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "inicio": {
+      "tipo": "string"
+     },
+     "observaciones": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "inicio"
+    ]
+   }
+  }
+ },
+ "/api/v1/preventivos/{evento_id}/aplicacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "fecha": {
+      "tipo": "string"
+     },
+     "lote": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "peso_kg": {
+      "nulo": true,
+      "tipo": "number"
+     },
+     "producto": {
+      "tipo": "string"
+     },
+     "servicio_id": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "fecha",
+     "producto"
+    ]
+   }
+  }
+ },
+ "/api/v1/preventivos/{evento_id}/autorizacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "aprobado": {
+      "tipo": "boolean"
+     },
+     "medio": {
+      "valores": [
+       "whatsapp",
+       "telefono",
+       "presencial",
+       "portal",
+       "formulario"
+      ]
+     }
+    },
+    "obligatorios": [
+     "medio"
+    ]
+   }
+  }
+ },
+ "/api/v1/preventivos/{evento_id}/cancelacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/reglas": {
+  "GET": {
+   "consulta": {
+    "evento": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "accion": {
+      "tipo": "object"
+     },
+     "activa": {
+      "tipo": "boolean"
+     },
+     "codigo": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "condicion": {
+      "tipo": "object"
+     },
+     "descripcion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "detener": {
+      "tipo": "boolean"
+     },
+     "evento": {
+      "tipo": "string"
+     },
+     "nombre": {
+      "tipo": "string"
+     },
+     "plan_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "prioridad": {
+      "tipo": "integer"
+     },
+     "vigente_desde": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "vigente_hasta": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "accion",
+     "evento",
+     "nombre"
+    ]
+   }
+  }
+ },
+ "/api/v1/reglas/describir": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "accion": {
+      "nulo": true,
+      "tipo": "object"
+     },
+     "condicion": {
+      "tipo": "object"
+     },
+     "evento": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "evento"
+    ]
+   }
+  }
+ },
+ "/api/v1/reglas/eventos": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/reglas/plantillas-faltantes": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/reglas/probar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "contexto": {
+      "tipo": "object"
+     },
+     "evento": {
+      "tipo": "string"
+     },
+     "plan_id": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "contexto",
+     "evento"
+    ]
+   }
+  }
+ },
+ "/api/v1/reglas/{regla_id}": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "accion": {
+      "nulo": true,
+      "tipo": "object"
+     },
+     "activa": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "condicion": {
+      "nulo": true,
+      "tipo": "object"
+     },
+     "descripcion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "detener": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
+     "nombre": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "plan_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "prioridad": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "vigente_desde": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "vigente_hasta": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/rutas": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "fecha": {
+     "tipo": "string"
+    },
+    "incluir_canceladas": {
+     "tipo": "boolean"
+    },
+    "responsable_id": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/rutas/paradas/{parada_id}/en-camino": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/rutas/paradas/{parada_id}/llegada": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/rutas/paradas/{parada_id}/omision": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "cancelar_servicio": {
+      "tipo": "boolean"
+     },
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/rutas/paradas/{parada_id}/salida": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "formulario": true
+   }
+  }
+ },
+ "/api/v1/rutas/planificaciones": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "ciudad": {
+      "tipo": "string"
+     },
+     "fecha": {
+      "tipo": "string"
+     },
+     "responsables": {
+      "lista": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "ciudad",
+     "fecha",
+     "responsables"
+    ]
+   }
+  }
+ },
+ "/api/v1/rutas/planificaciones/{planificacion_id}": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/rutas/por-rutear": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "fecha": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/rutas/{ruta_id}": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/rutas/{ruta_id}/cancelacion": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/rutas/{ruta_id}/inicio": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/rutas/{ruta_id}/paradas": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "servicio_id": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "servicio_id"
+    ]
+   }
+  }
+ },
+ "/api/v1/segmentos": {
+  "GET": {
+   "consulta": {}
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "descripcion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "filtros": {
+      "tipo": "object"
+     },
+     "nombre": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "filtros",
+     "nombre"
+    ]
+   }
+  }
+ },
+ "/api/v1/segmentos/previsualizacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "afiliada_desde": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "afiliada_hasta": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "barrios": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "ciudades": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "dias_mora_min": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "edad_max_anios": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "edad_min_anios": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "especies": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "estados": {
+      "lista": true,
+      "valores": [
+       "prospecto",
+       "activa",
+       "en_mora",
+       "congelada",
+       "cancelada"
+      ]
+     },
+     "mascotas_min": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "origenes": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "planes": {
+      "lista": true,
+      "tipo": "string"
+     },
+     "preventivo_en_dias": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "preventivo_vencido": {
+      "tipo": "boolean"
+     },
+     "renovacion_en_dias": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "sin_servicio_dias": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "tipos_preventivo": {
+      "lista": true,
+      "valores": [
+       "vacuna",
+       "desparasitacion_interna",
+       "desparasitacion_externa"
+      ]
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/segmentos/{segmento_id}/conteo": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/servicios": {
+  "GET": {
+   "consulta": {
+    "abiertos": {
+     "tipo": "boolean"
+    },
+    "ciudad": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "desde": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "estado": {
+     "nulo": true,
+     "valores": [
+      "solicitado",
+      "agendado",
+      "en_ruta",
+      "en_atencion",
+      "completado",
+      "pendiente_autorizacion",
+      "reprogramado",
+      "cancelado"
+     ]
+    },
+    "familia_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "hasta": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "limit": {
+     "tipo": "integer"
+    },
+    "mascota_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "orden": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "familia_id": {
+      "tipo": "string"
+     },
+     "inicio": {
+      "tipo": "string"
+     },
+     "mascota_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "observaciones": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "pendiente_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tipo_codigo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "familia_id",
+     "inicio",
+     "tipo_codigo"
+    ]
+   }
+  }
+ },
+ "/api/v1/servicios/elegibilidad": {
+  "GET": {
+   "consulta": {
+    "familia_id": {
+     "tipo": "string"
+    },
+    "mascota_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "para": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "tipo_codigo": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/servicios/resumen": {
+  "GET": {
+   "consulta": {
+    "desde": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "familia_id": {
+     "tipo": "string"
+    },
+    "hasta": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "incluir_cancelados": {
+     "tipo": "boolean"
+    },
+    "mascota_id": {
+     "nulo": true,
+     "tipo": "string"
+    }
+   }
+  }
+ },
+ "/api/v1/servicios/{servicio_id}": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/servicios/{servicio_id}/autorizar": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/servicios/{servicio_id}/estado": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "estado": {
+      "valores": [
+       "solicitado",
+       "agendado",
+       "en_ruta",
+       "en_atencion",
+       "completado",
+       "pendiente_autorizacion",
+       "reprogramado",
+       "cancelado"
+      ]
+     },
+     "motivo": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "estado"
+    ]
+   }
+  }
+ },
+ "/api/v1/servicios/{servicio_id}/pasos": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/servicios/{servicio_id}/pasos/{paso_codigo}": {
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "datos": {
+      "tipo": "object"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/servicios/{servicio_id}/pendientes": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "descripcion": {
+      "tipo": "string"
+     },
+     "requiere_autorizacion": {
+      "tipo": "boolean"
+     }
+    },
+    "obligatorios": [
+     "descripcion"
+    ]
+   }
+  }
+ },
+ "/api/v1/servicios/{servicio_id}/reprogramar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "inicio": {
+      "tipo": "string"
+     },
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "inicio",
+     "motivo"
+    ]
+   }
+  }
+ },
+ "/api/v1/tareas": {
+  "GET": {
+   "consulta": {
+    "area": {
+     "lista": true,
+     "nulo": true,
+     "valores": [
+      "comercial",
+      "operaciones",
+      "medico",
+      "cartera",
+      "servicio_cliente"
+     ]
+    },
+    "estado": {
+     "nulo": true,
+     "valores": [
+      "pendiente",
+      "abierta",
+      "en_progreso",
+      "cerrada"
+     ]
+    },
+    "excluir_origen": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "familia_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "limit": {
+     "tipo": "integer"
+    },
+    "mias": {
+     "tipo": "boolean"
+    },
+    "offset": {
+     "tipo": "integer"
+    },
+    "orden": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "pedidas_por_mi": {
+     "tipo": "boolean"
+    },
+    "sin_asignar": {
+     "tipo": "boolean"
+    },
+    "vencidas": {
+     "tipo": "boolean"
+    }
+   }
+  },
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "area": {
+      "valores": [
+       "comercial",
+       "operaciones",
+       "medico",
+       "cartera",
+       "servicio_cliente"
+      ]
+     },
+     "asignada_a_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "descripcion": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "familia_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "prioridad": {
+      "valores": [
+       "baja",
+       "media",
+       "alta"
+      ]
+     },
+     "titulo": {
+      "tipo": "string"
+     },
+     "vence_en_dias": {
+      "nulo": true,
+      "tipo": "integer"
+     }
+    },
+    "obligatorios": [
+     "area",
+     "titulo"
+    ]
+   }
+  }
+ },
+ "/api/v1/tareas/{tarea_id}/asignacion": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "usuario_id": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "usuario_id"
+    ]
+   }
+  }
+ },
+ "/api/v1/tareas/{tarea_id}/cerrar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "resolucion": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "resolucion"
+    ]
+   }
+  }
+ },
+ "/api/v1/tareas/{tarea_id}/iniciar": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/verificacion/carnets/{codigo}": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/webhooks/pagos": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/webhooks/whatsapp/{linea}": {
+  "POST": {
+   "consulta": {}
+  }
+ },
+ "/health": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/health/live": {
+  "GET": {
+   "consulta": {}
+  }
+ }
+}

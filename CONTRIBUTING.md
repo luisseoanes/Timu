@@ -48,7 +48,7 @@ Separar estas piezas deja un commit intermedio roto o inconsistente:
 | Si cambias… | …el mismo commit lleva |
 | --- | --- |
 | Un modelo de SQLAlchemy | su migración y su registro en `app/models.py` |
-| Un schema de Pydantic | el tipo espejo en `frontend/src/types/` |
+| Un schema, un parámetro o un valor admitido de la API | el tipo espejo en `frontend/src/types/` y el contrato de las pruebas del panel (`frontend/src/test/contrato-api.json`), regenerados con `backend/scripts/generar_tipos_frontend.py` |
 | Código con comportamiento | las pruebas que lo cubren |
 | Una variable de entorno | su entrada en `.env.example` (y en `docker-compose.yml` si aplica) |
 | Una dependencia nueva | el código que la usa y el lockfile |

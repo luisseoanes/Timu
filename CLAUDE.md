@@ -98,7 +98,8 @@ pytest -m unit --no-cov             # sólo lo que no toca la base de datos
 pytest tests/test_alcance.py::test_una_familia_solo_se_ve_a_si_misma --no-cov   # una sola prueba
                                     # Sin --no-cov, una parte de la suite sale con 1 aunque pase: el umbral mide toda la app
 ruff format . && ruff check . && mypy app
-python scripts/generar_tipos_frontend.py   # regenera frontend/src/types/api.ts desde el OpenAPI; no se edita a mano.
+python scripts/generar_tipos_frontend.py   # regenera frontend/src/types/api.ts y el contrato de las pruebas del panel
+                                           # (frontend/src/test/contrato-api.json) desde el OpenAPI; no se editan a mano.
                                            # Solo exporta los schemas de su lista ESQUEMAS: uno nuevo, o un enum que use uno exportado, se añade ahí
 
 # Frontend

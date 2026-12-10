@@ -39,6 +39,10 @@ la clínica aliada (`/aliada`); y la web pública sin sesión: la portada (`/`) 
 - **`src/types/api.ts` se genera desde el OpenAPI** (`backend/scripts/generar_tipos_frontend.py`) en
   el mismo cambio del schema; un `Literal` llega como unión de cadenas y TypeScript rechaza los
   valores que la API no acepta.
+- **Cada petición de las pruebas se valida contra lo que la API admite** (`src/test/contrato.ts`,
+  con `contrato-api.json`, que sale del mismo script): un parámetro, un campo o un valor que la API
+  rechaza o ignora hace fallar la prueba aunque la simulación de MSW responda. Se corrige la
+  petición; si cambió la API, se regenera, nunca se edita el contrato.
 - **Una página nueva en `App.tsx` va con `perezosa(<módulo>, '<Página>')`**, nunca con un import
   estático: el paquete principal (públicas e ingreso) ronda los 500 kB y cada módulo es su trozo.
 - **Cascada de orden fijo** `tokens → base → componentes → vistas`, impuesta por

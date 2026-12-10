@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, expect } from 'vitest'
 
+import { revisarPeticion } from './contrato'
 import { server } from './server'
 
 // La API se simula con MSW a nivel de red, no haciendo mock de axios: así se
@@ -23,6 +24,21 @@ beforeAll(() =>
 // Peticiones que salieron y aún no tienen respuesta.
 const enVuelo = new Set<string>()
 server.events.on('request:start', ({ requestId }) => enVuelo.add(requestId))
+
+// Cada petición se compara con lo que la API admite (contrato.ts): una simulación no puede tapar
+// una petición que la API real rechaza o ignora, como el orden que rompía el Inicio de Comercial.
+const fueraDeContrato: string[] = []
+const revisando: Promise<void>[] = []
+server.events.on('request:start', ({ request }) => {
+  const peticion = request.clone()
+  revisando.push(
+    (['GET', 'HEAD'].includes(peticion.method) ? Promise.resolve(null) : peticion.text())
+      .catch(() => null)
+      .then((cuerpo) => {
+        fueraDeContrato.push(...revisarPeticion(peticion.method, peticion.url, cuerpo))
+      }),
+  )
+})
 server.events.on('request:end', ({ requestId }) => enVuelo.delete(requestId))
 
 /** Deja salir lo que ya estaba saliendo y espera sus respuestas, con un tope. */
@@ -44,5 +60,8 @@ afterEach(async () => {
   server.resetHandlers()
   const pendientes = sinHandler.splice(0)
   expect(pendientes, 'peticiones sin handler de MSW: simúlalas en la prueba o en src/test/handlers.ts').toEqual([])
+  await Promise.all(revisando.splice(0))
+  const fuera = fueraDeContrato.splice(0)
+  expect(fuera, 'peticiones que la API real rechaza o ignora (src/test/contrato.ts): corrige la petición, no el contrato').toEqual([])
 })
 afterAll(() => server.close())

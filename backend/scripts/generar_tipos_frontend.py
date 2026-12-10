@@ -1,12 +1,17 @@
-"""Genera frontend/src/types/api.ts desde los schemas del OpenAPI del backend.
+"""Genera frontend/src/types/api.ts y frontend/src/test/contrato-api.json desde el OpenAPI.
 
 Los tipos del frontend son el espejo de los schemas de Pydantic (docs/frontend/
 conventions.md). Generarlos evita que se desvien: si cambia un schema, se corre esto en
-el mismo cambio de codigo.
+el mismo cambio de codigo. El contrato es lo que la API acepta en cada ruta (parametros de
+consulta y cuerpo JSON): las pruebas del panel validan contra el cada peticion que sale
+(`frontend/src/test/contrato.ts`), para que una simulacion no tape una peticion que la API
+rechaza o ignora. Que los dos esten al dia lo vigila
+`test_los_tipos_y_el_contrato_del_panel_estan_al_dia`.
 
 Uso:  cd backend && python scripts/generar_tipos_frontend.py
 """
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -18,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.main import app  # noqa: E402
 
 DESTINO = Path(__file__).resolve().parents[2] / "frontend" / "src" / "types" / "api.ts"
+CONTRATO = Path(__file__).resolve().parents[2] / "frontend" / "src" / "test" / "contrato-api.json"
 
 # Lo que consume el panel. Agregar aqui un schema nuevo cuando una pantalla lo use.
 ESQUEMAS = [
@@ -237,6 +243,76 @@ def generar() -> str:
     return "\n".join(lineas)
 
 
+def _resolver(esquema: dict[str, Any], schemas: dict[str, Any]) -> dict[str, Any]:
+    while "$ref" in esquema:
+        esquema = schemas[esquema["$ref"].split("/")[-1]]
+    return esquema
+
+
+def _valor(esquema: dict[str, Any], schemas: dict[str, Any]) -> dict[str, Any]:
+    """Lo que se comprueba de un valor: sus valores posibles y su tipo, si son unos solos."""
+    esquema = _resolver(esquema, schemas)
+    if "anyOf" in esquema or "oneOf" in esquema:
+        partes = [
+            _valor(x, schemas)
+            for x in esquema.get("anyOf", esquema.get("oneOf", []))
+            if _resolver(x, schemas).get("type") != "null"
+        ]
+        if len(partes) == 1:
+            return {**partes[0], "nulo": True}
+        valores = [v for x in partes for v in x.get("valores", [])]
+        if partes and all("valores" in x for x in partes):
+            return {"valores": sorted(set(valores)), "nulo": True}
+        return {}
+    # Como llegan en JSON: `true`, no el `True` de Python.
+    if "enum" in esquema:
+        return {"valores": [v if isinstance(v, str) else json.dumps(v) for v in esquema["enum"]]}
+    if "const" in esquema:
+        v = esquema["const"]
+        return {"valores": [v if isinstance(v, str) else json.dumps(v)]}
+    t = esquema.get("type")
+    if t == "array":
+        return {"lista": True, **_valor(esquema.get("items", {}), schemas)}
+    return {"tipo": t} if t in ("boolean", "integer", "number", "string", "object") else {}
+
+
+def contrato() -> dict[str, Any]:
+    """Por ruta y metodo: los parametros de consulta y el cuerpo JSON que la API admite."""
+    spec = app.openapi()
+    schemas = spec["components"]["schemas"]
+    salida: dict[str, Any] = {}
+    for ruta, operaciones in sorted(spec["paths"].items()):
+        for metodo, op in sorted(operaciones.items()):
+            consulta = {
+                p["name"]: _valor(p.get("schema", {}), schemas)
+                for p in op.get("parameters", [])
+                if p["in"] == "query"
+            }
+            entrada: dict[str, Any] = {"consulta": consulta}
+            contenido = op.get("requestBody", {}).get("content", {})
+            if "application/json" in contenido:
+                esquema = _resolver(contenido["application/json"]["schema"], schemas)
+                props = esquema.get("properties")
+                entrada["cuerpo"] = (
+                    {
+                        "campos": {k: _valor(v, schemas) for k, v in props.items()},
+                        "obligatorios": sorted(esquema.get("required", [])),
+                        "abierto": bool(esquema.get("additionalProperties")),
+                    }
+                    if props is not None
+                    else {"abierto": True}
+                )
+            elif contenido:
+                entrada["cuerpo"] = {"formulario": True}
+            salida.setdefault(ruta, {})[metodo.upper()] = entrada
+    return salida
+
+
+def contrato_json() -> str:
+    return json.dumps(contrato(), ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+
+
 if __name__ == "__main__":
     DESTINO.write_text(generar(), encoding="utf-8")
-    print(f"Escrito {DESTINO}")
+    CONTRATO.write_text(contrato_json(), encoding="utf-8")
+    print(f"Escrito {DESTINO} y {CONTRATO}")
