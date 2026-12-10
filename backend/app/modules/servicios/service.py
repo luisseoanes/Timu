@@ -7,7 +7,7 @@ from typing import Any
 from uuid import UUID
 
 import structlog
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.enums import MODALIDADES_EN_CASA, EstadoServicio, ModoAtencion, TipoServicio
@@ -599,46 +599,96 @@ SIN_EMPEZAR = (
 EN_CURSO = (EstadoServicio.EN_RUTA, EstadoServicio.EN_ATENCION)
 
 
-def _seguir_cancelacion(db: Session, contrato: Contrato, motivo: str) -> None:
-    """6.23-07 Un contrato cancelado no deja visitas por hacer: lo que no ha empezado se cancela
-    con su motivo (y sale de su ruta, `rutas._seguir_servicio`), y lo que esta en ruta o en
-    atencion deja una tarea a Administracion. Lo de una clinica aliada lo sigue aliadas: corta la
-    vigencia de la remision, lo atendido hasta ese dia se sigue reportando (decidido con el
-    usuario el 2026-11-16) y, si no se usa, el proceso diario la vence y cancela su servicio."""
+def _cortar(
+    db: Session,
+    de: ColumnElement[bool],
+    *,
+    motivo_estado: str,
+    titulo: str,
+    descripcion: str,
+    origen: str,
+    clave: str,
+    contrato_id: UUID | None = None,
+) -> list[UUID]:
+    """Lo que no ha empezado de `de` se cancela con su motivo (y sale de su ruta,
+    `rutas._seguir_servicio`), y lo que esta en ruta o en atencion deja una tarea a
+    Administracion para que decida. Lo de una clinica aliada lo sigue su remision (aliadas).
+    Devuelve los cancelados."""
     abiertos = db.scalars(
         select(Servicio)
         .where(
-            Servicio.familia_id == contrato.familia_id,
+            de,
             Servicio.estado.in_(SIN_EMPEZAR + EN_CURSO),
             Servicio.tipo != TipoServicio.ALIADA,
         )
         .order_by(Servicio.id)
     ).all()
+    cancelados = []
     for servicio in abiertos:
         if servicio.estado in EN_CURSO:
             tareas.crear(
                 db,
-                titulo="Servicio en curso de un contrato cancelado: decidir si se termina",
+                titulo=titulo,
                 area="operaciones",
                 prioridad="alta",
                 vence_en_dias=0,
-                descripcion=(
-                    f"Se canceló el contrato de la familia ({motivo}) con este servicio "
-                    "en curso. No se canceló solo."
-                ),
-                familia_id=contrato.familia_id,
+                descripcion=descripcion,
+                familia_id=servicio.familia_id,
                 servicio_id=servicio.id,
-                contrato_id=contrato.id,
-                origen="contrato_cancelado",
-                clave=f"contrato_cancelado:{contrato.id}:{servicio.id}",
+                contrato_id=contrato_id,
+                origen=origen,
+                clave=f"{clave}:{servicio.id}",
             )
         else:
-            cambiar_estado(
-                db, servicio, EstadoServicio.CANCELADO, f"Se canceló el contrato: {motivo}"[:255]
-            )
+            cambiar_estado(db, servicio, EstadoServicio.CANCELADO, motivo_estado[:255])
+            cancelados.append(servicio.id)
+    return cancelados
+
+
+def _seguir_cancelacion(db: Session, contrato: Contrato, motivo: str) -> None:
+    """6.23-07 Un contrato cancelado no deja visitas por hacer (`_cortar`). Lo de una clinica
+    aliada lo sigue aliadas: corta la vigencia de la remision, lo atendido hasta ese dia se
+    sigue reportando (decidido con el usuario el 2026-11-16) y, si no se usa, el proceso diario
+    la vence y cancela su servicio. Sus tareas las cierra la cancelacion, todas las de la
+    familia."""
+    _cortar(
+        db,
+        Servicio.familia_id == contrato.familia_id,
+        motivo_estado=f"Se canceló el contrato: {motivo}",
+        titulo="Servicio en curso de un contrato cancelado: decidir si se termina",
+        descripcion=(
+            f"Se canceló el contrato de la familia ({motivo}) con este servicio en curso. "
+            "No se canceló solo."
+        ),
+        origen="contrato_cancelado",
+        clave=f"contrato_cancelado:{contrato.id}",
+        contrato_id=contrato.id,
+    )
+
+
+def _seguir_retiro(db: Session, mascota_id: UUID, motivo: str) -> None:
+    """6.23-06 El peludo que sale del contrato no deja visitas por hacer: lo mismo que al
+    cancelar, solo con lo suyo (problema de diseno 1, unidad 5). La familia sigue afiliada, asi
+    que solo se cierran las tareas de sus servicios cancelados; las demas siguen."""
+    mascota = db.get(Mascota, mascota_id)
+    assert mascota is not None
+    cancelados = _cortar(
+        db,
+        Servicio.mascota_id == mascota_id,
+        motivo_estado=f"Se retiró el peludo: {motivo}",
+        titulo="Servicio en curso de un peludo retirado: decidir si se termina",
+        descripcion=(
+            f"Se retiró a {mascota.nombre} del contrato ({motivo}) con este servicio en curso. "
+            "No se canceló solo."
+        ),
+        origen="peludo_retirado",
+        clave=f"peludo_retirado:{mascota_id}",
+    )
+    tareas.cerrar_las_de_servicios(db, cancelados, f"Se cerró sola: se retiró el peludo ({motivo})")
 
 
 cartera.conectar_al_cancelar("servicios", _seguir_cancelacion)
+contratos.conectar_al_retirar("servicios", _seguir_retiro)
 
 
 def _disparadores(
@@ -781,9 +831,10 @@ def pendientes(
     db: Session, *, estado: str | None = None, servicio_id: UUID | None = None
 ) -> list[Pendiente]:
     """6.6 Los pendientes de las atenciones. Los de un servicio, todos: son su historia en la
-    ficha. Sin servicio, solo los de familias con contrato vigente (6.23-07, decidido con el
-    usuario el 2026-12-01): los de quien se va no son trabajo del equipo, y no cambian de estado
-    para que vuelvan si se afilia otra vez."""
+    ficha. Sin servicio, solo los de familias con contrato vigente y peludos que siguen en el
+    (6.23-07, decidido con el usuario el 2026-12-01; el peludo retirado, unidad 5): los de quien
+    se va no son trabajo del equipo, y no cambian de estado para que vuelvan si se afilia otra
+    vez."""
     stmt = select(Pendiente).order_by(Pendiente.created_at)
     if estado:
         stmt = stmt.where(Pendiente.estado == estado)
@@ -792,7 +843,11 @@ def pendientes(
     stmt = (
         stmt.join(Servicio, Servicio.id == Pendiente.servicio_origen_id)
         .join(Familia, Familia.id == Servicio.familia_id)
-        .where(Familia.estado.in_(contratos.VIGENTES))
+        .outerjoin(Mascota, Mascota.id == Servicio.mascota_id)
+        .where(
+            Familia.estado.in_(contratos.VIGENTES),
+            or_(Servicio.mascota_id.is_(None), Mascota.activa.is_(True)),
+        )
     )
     return list(db.scalars(stmt))
 

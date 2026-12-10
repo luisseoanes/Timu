@@ -199,6 +199,18 @@ def cerrar_las_de_la_familia(
     return cerradas
 
 
+def cerrar_las_de_servicios(db: Session, servicio_ids: list[UUID], resolucion: str) -> int:
+    """Cierra las tareas abiertas o en progreso de esos servicios."""
+    if not servicio_ids:
+        return 0
+    abiertas = select(Tarea).where(Tarea.servicio_id.in_(servicio_ids), Tarea.estado != "cerrada")
+    cerradas = 0
+    for tarea in db.scalars(abiertas.order_by(Tarea.id)):
+        cerrar(db, tarea, resolucion)
+        cerradas += 1
+    return cerradas
+
+
 # --- A quien afecta: el titular de la familia y, si es de un servicio, su tipo y su mascota --
 # servicios importa tareas (crea tareas al cambiar de estado), asi que tareas no puede importar
 # servicios: servicios le conecta como describir sus servicios (`conectar_servicios`, al

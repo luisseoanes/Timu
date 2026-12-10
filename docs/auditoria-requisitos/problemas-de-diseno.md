@@ -25,7 +25,7 @@ suyos o amplía los que ya están.
    retirado de su contrato conserva su remisión a una clínica aliada: la clínica lo atiende y TIMU
    lo paga, aunque la baja de la familia sí la corta (reproducido el 2026-11-29). El docstring de
    `familias.cambiar_estado` promete unos enganches que no existen. Obligaciones: 6.23-06,
-   6.23-07, 6.23-08, 6.2-05, 6.8-01, 6.22-06 y P-17.
+   6.23-07, 6.23-08, 6.2-05, 6.8-01 y P-17.
    **Decidido el 2026-11-30**, con el usuario:
    - **Cómo se propaga**: en la misma transacción, con un registro conectado por cada dominio (como
      hoy aliadas), y declarando además `contrato.estado_cambiado`, que usarán los problemas 4 y 10.
@@ -89,6 +89,14 @@ suyos o amplía los que ya están.
      nueva. **Cambia la deuda**: la continuación exige quedar a paz y salvo, no dejarla en el contrato
      cancelado. Siguen provisionales la ficha (la misma, con titular nuevo) y la aprobación de Comercial.
    - **Hecho el 2026-12-05** (unidad 64): al congelarse se abre un periodo sin cobertura y, al salir, la cobertura vuelve 24 horas hábiles después, contadas con el calendario de festivos de Colombia (Ley 51 de 1983 y Ley 2578 de 2026); en la espera solo se agenda para después. Sin cobertura no se pide ni se toma la orientación virtual, y una remisión queda suspendida, no cortada (vuelve a servir con la cobertura; lo atendido un día sin cobertura no se cubre). El portal, el aviso de reactivación, el guion de la IA y las condiciones del contrato lo dicen. 6.2-06 cumple; queda de este problema suspender lo agendado y que Administración elija qué se suspende (unidad 18).
+   - **Hecho el 2026-12-10** (unidad 5): retirar un peludo se propaga en la misma transacción, con un
+     registro como el de la cancelación (`SIGUEN_AL_RETIRO` en `contratos`, decidido con el usuario ese
+     día). Sus servicios sin empezar se cancelan con su motivo y salen de la ruta; los que están en ruta o
+     en atención dejan una tarea a Operaciones; se cierran solo las tareas de sus servicios cancelados
+     (la familia sigue afiliada); sus pendientes salen del listado sin cambiar de estado; y su remisión
+     por usar deja de servir ese día. El recordatorio ya lo dejaba fuera, y ahora una prueba lo fija.
+     6.22-06 cumple (provisional hasta la pregunta 6.22-06); 6.8-01 sigue Parcial por el plan (unidad
+     14).
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
    formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó, después de

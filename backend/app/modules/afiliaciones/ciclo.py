@@ -79,7 +79,7 @@ def dar_de_baja_mascota(
     contrato."""
     contrato = contratos.contrato_vigente(db, mascota.familia_id)
     if contrato is not None:
-        contratos.retirar_mascota(db, contrato, mascota.id, usuario_id)
+        contratos.retirar_mascota(db, contrato, mascota.id, motivo, usuario_id)
     familias.dar_de_baja_mascota(db, mascota, motivo)
     return mascota
 

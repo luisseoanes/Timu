@@ -1019,6 +1019,98 @@ async def test_los_pendientes_de_quien_se_va_salen_del_listado(
     ]
 
 
+async def _dos_peludos(db) -> tuple[Ids, Ids]:
+    """Una familia afiliada con dos peludos: el que se queda y el que se retira."""
+    familia, _ = await fabricas.afiliada(db, hoy(), mascotas=2, telefono="+573007778899")
+    queda, retirado = (Ids(familia.id, m.id) for m in familia.mascotas)
+    await db.commit()
+    return queda, retirado
+
+
+async def _retirar(client, headers, peludo: Ids) -> None:
+    resp = await client.post(
+        f"/api/v1/mascotas/{peludo.mascota_id}/baja", json={"motivo": "Fallecio"}, headers=headers
+    )
+    assert resp.status_code == 200, resp.text
+
+
+@pytest.mark.obligacion("6.23-06", parte="al retirar un peludo")
+async def test_el_peludo_retirado_no_deja_visitas_ni_tareas_por_hacer(
+    client: AsyncClient, db, headers, equipo, agenda
+):
+    """Problema de diseno 1 (unidad 5): retirar un peludo hace lo que cancelar el contrato, solo
+    con lo suyo. Lo que no ha empezado se cancela con su motivo y cierra sus tareas; lo que esta
+    en atencion no se toca y deja una tarea a Operaciones; lo del otro peludo sigue igual."""
+    queda, retirado = await _dos_peludos(db)
+    agendado = (await _agendar(client, headers, retirado)).json()
+    por_autorizar = (await _agendar(client, headers, retirado, tipo="vacunacion")).json()
+    en_atencion = (await _agendar(client, headers, retirado, inicio=_hora(10))).json()
+    del_otro = (await _agendar(client, headers, queda, tipo="vacunacion", inicio=_hora(11))).json()
+    assert {s["estado"] for s in (agendado, en_atencion)} == {"agendado"}
+    assert {s["estado"] for s in (por_autorizar, del_otro)} == {"pendiente_autorizacion"}
+    await del_medico(db, en_atencion["id"], equipo[Rol.MEDICO])
+    atendiendo = await client.post(
+        f"/api/v1/servicios/{en_atencion['id']}/estado",
+        json={"estado": "en_atencion"},
+        headers=headers,
+    )
+    assert atendiendo.status_code == 200, atendiendo.text
+
+    await _retirar(client, headers, retirado)
+    await db.commit()
+
+    servicios = {
+        str(s.id): s
+        for s in await db.scalars(select(Servicio).where(Servicio.familia_id == retirado.id))
+    }
+    for cancelado in (agendado, por_autorizar):
+        servicio = servicios[cancelado["id"]]
+        assert servicio.estado == "cancelado"
+        assert servicio.motivo_estado == "Se retiró el peludo: Fallecio"
+    assert servicios[en_atencion["id"]].estado == "en_atencion"
+    assert servicios[del_otro["id"]].estado == "pendiente_autorizacion"
+    tareas = list(await db.scalars(select(Tarea).where(Tarea.familia_id == retirado.id)))
+    abiertas = {str(t.servicio_id): t for t in tareas if t.estado != "cerrada"}
+    assert set(abiertas) == {en_atencion["id"], del_otro["id"]}
+    en_curso = abiertas[en_atencion["id"]]
+    assert (en_curso.area, en_curso.prioridad) == ("operaciones", "alta")
+    # La de autorizar su vacuna se cerro sola y dice por que; la del otro peludo sigue abierta.
+    [autorizar] = [t for t in tareas if str(t.servicio_id) == por_autorizar["id"]]
+    assert autorizar.estado == "cerrada" and "se retiró el peludo" in autorizar.resolucion
+
+
+@pytest.mark.obligacion("6.23-06", parte="al retirar un peludo")
+async def test_los_pendientes_del_peludo_retirado_salen_del_listado(
+    client: AsyncClient, db, headers, equipo, agenda
+):
+    """Como los de quien se va (decidido con el usuario el 2026-12-01): salen del listado sin
+    cambiar de estado, y en la ficha de su servicio siguen."""
+    queda, retirado = await _dos_peludos(db)
+    origen = {}
+    for peludo, hora, descripcion in ((retirado, 9, "Radiografia"), (queda, 11, "Ecografia")):
+        servicio = (await _agendar(client, headers, peludo, inicio=_hora(hora))).json()
+        origen[descripcion] = servicio["id"]
+        await del_medico(db, servicio["id"], equipo[Rol.MEDICO])
+        creado = await client.post(
+            f"/api/v1/servicios/{servicio['id']}/pendientes",
+            json={"descripcion": descripcion},
+            headers=headers,
+        )
+        assert creado.status_code == 201, creado.text
+
+    await _retirar(client, headers, retirado)
+    await db.commit()
+
+    def pendientes(**filtros):
+        return client.get("/api/v1/pendientes", params=filtros, headers=headers)
+
+    assert [p["descripcion"] for p in (await pendientes()).json()] == ["Ecografia"]
+    del_servicio = (await pendientes(servicio_id=origen["Radiografia"])).json()
+    assert [(p["descripcion"], p["estado"]) for p in del_servicio] == [
+        ("Radiografia", "pendiente_autorizacion")
+    ]
+
+
 # --- Bandeja de tareas: filtros y ciclo ----------------------------------------------------------
 
 

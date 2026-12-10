@@ -6,6 +6,7 @@ contrato. El catalogo (planes, tarifas, beneficios, recomendacion) sigue en `pla
 conoce los contratos.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -322,10 +323,19 @@ def agregar_mascota(
 
 
 def retirar_mascota(
-    db: Session, contrato: Contrato, mascota_id: UUID, usuario_id: UUID | None
+    db: Session, contrato: Contrato, mascota_id: UUID, motivo: str, usuario_id: UUID | None
 ) -> CambioPlan | None:
     """6.3 El peludo sale del contrato y los demas pasan a la tarifa del nuevo numero de
-    peludos desde la siguiente cuota (si eran 4 y sale 1, pagan la de 3)."""
+    peludos desde la siguiente cuota (si eran 4 y sale 1, pagan la de 3). En la misma
+    transaccion, lo suyo sigue al retiro como sigue a una cancelacion (problema de diseno 1,
+    unidad 5): lo que conecta cada dominio de `SIGUEN_AL_RETIRO`."""
+    faltan = [d for d in SIGUEN_AL_RETIRO if d not in _al_retirar]
+    if faltan:
+        # Sin aliadas, su remision seguiria por usar; sin servicios, sus visitas seguirian
+        # agendadas y en la ruta. Ninguno de los dos avisaria.
+        raise RuntimeError(
+            f"contratos sin conectar: falta conectar_al_retirar() de {', '.join(faltan)}"
+        )
     vigentes = lineas(db, contrato)
     linea = next((v for v in vigentes if v.mascota_id == mascota_id), None)
     if linea is None:
@@ -337,6 +347,8 @@ def retirar_mascota(
     linea.activa = False
     linea.dada_de_baja_en = ahora()
     vigentes.remove(linea)
+    for dominio in SIGUEN_AL_RETIRO:
+        _al_retirar[dominio](db, mascota_id, motivo)
     return _recalcular(
         db,
         contrato,
@@ -347,6 +359,26 @@ def retirar_mascota(
         usuario_id=usuario_id,
         plan_anterior_id=linea.plan_id,
     )
+
+
+# --- Lo que sigue al retiro de un peludo en otro dominio ----------------------------------------
+# aliadas y servicios importan contratos, asi que contratos no puede importarlos: cada uno le
+# conecta, al importar su service.py (que la API y el worker cargan siempre), que hacer con lo
+# del peludo cuando sale del contrato. Es la cancelacion (`cartera.conectar_al_cancelar`) para
+# un solo peludo: aliadas corta la vigencia de su remision; servicios cancela lo que no ha
+# empezado.
+AlRetirar = Callable[[Session, UUID, str], None]
+
+# Quienes siguen al retiro, en el orden en que actuan. Sin uno, retirar falla.
+SIGUEN_AL_RETIRO = ("aliadas", "servicios")
+
+_al_retirar: dict[str, AlRetirar] = {}
+
+
+def conectar_al_retirar(dominio: str, seguir: AlRetirar) -> None:
+    if dominio not in SIGUEN_AL_RETIRO:
+        raise ValueError(f"{dominio} no esta entre los que siguen al retiro de un peludo")
+    _al_retirar[dominio] = seguir
 
 
 # --- 6.3 Cambio de plan de un peludo ----------------------------------------------------

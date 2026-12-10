@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -271,23 +271,34 @@ def _de_la_clinica(db: Session, codigo: str, clinica_id: UUID) -> RemisionAliada
     return remision
 
 
-def cortar_vigencia_al_cancelar(db: Session, contrato: Contrato, motivo: str) -> None:
-    """Sin contrato no hay cobertura: las remisiones por usar de la familia dejan de servir el
-    dia en que se cancela (decidido con el usuario el 2026-11-16). No se anulan: una atencion
-    hecha hasta ese dia y aun sin reportar se sigue pudiendo reportar y cobrar. Que pasa con la
-    mora o la congelacion lo decide TIMU (docs/pendientes-externos.md)."""
+def _cortar_vigencia(db: Session, de: ColumnElement[bool]) -> None:
+    """Las remisiones por usar que cumplen `de` dejan de servir hoy. No se anulan: una atencion
+    hecha hasta hoy y aun sin reportar se sigue pudiendo reportar y cobrar."""
     for remision in db.scalars(
         select(RemisionAliada).where(
-            RemisionAliada.familia_id == contrato.familia_id,
-            RemisionAliada.estado == "emitida",
-            RemisionAliada.vence_en > hoy(),
+            de, RemisionAliada.estado == "emitida", RemisionAliada.vence_en > hoy()
         )
     ):
         remision.vence_en = hoy()
     db.flush()
 
 
+def cortar_vigencia_al_cancelar(db: Session, contrato: Contrato, motivo: str) -> None:
+    """Sin contrato no hay cobertura: las remisiones por usar de la familia dejan de servir el
+    dia en que se cancela (decidido con el usuario el 2026-11-16). Que pasa con la mora o la
+    congelacion lo decide TIMU (docs/pendientes-externos.md)."""
+    _cortar_vigencia(db, RemisionAliada.familia_id == contrato.familia_id)
+
+
+def cortar_vigencia_al_retirar(db: Session, mascota_id: UUID, motivo: str) -> None:
+    """6.22-06 El peludo que sale del contrato ya no tiene cobertura: su remision por usar deja
+    de servir ese dia, como la de una familia que cancela (problema de diseno 1, unidad 5;
+    provisional hasta la pregunta 6.22-06). La de los demas peludos sigue."""
+    _cortar_vigencia(db, RemisionAliada.mascota_id == mascota_id)
+
+
 cartera.conectar_al_cancelar("aliadas", cortar_vigencia_al_cancelar)
+contratos.conectar_al_retirar("aliadas", cortar_vigencia_al_retirar)
 
 
 def reportar_hasta(remision: RemisionAliada) -> date:

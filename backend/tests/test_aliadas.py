@@ -13,6 +13,7 @@ from app.core.enums import EstadoServicio, Rol
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.aliadas.models import RemisionAliada
 from app.modules.cartera.models import Contrato, PeriodoSinCobertura
+from app.modules.planes.models import Plan
 from app.modules.servicios.models import Servicio
 from tests import fabricas
 from tests.conftest import crear_usuario, login
@@ -413,6 +414,38 @@ async def test_sin_cobertura_la_remision_queda_suspendida_y_vuelve_con_ella(
     assert vuelta["vigente"] is True and vuelta["sin_cobertura"] is None
     cubierta = await client.post(f"{url}/atencion", json=reporte, headers=aliada)
     assert cubierta.status_code == 200, cubierta.text
+
+
+@pytest.mark.obligacion("6.22-06")
+@pytest.mark.obligacion("6.23-06", parte="al retirar un peludo")
+async def test_retirar_un_peludo_corta_la_vigencia_de_su_remision(
+    client, db, headers, escenario, aliada
+):
+    """Reproducido el 2026-11-29 (c): retirado del contrato, su remision seguia por usar y TIMU
+    pagaba lo que la clinica reportara. Deja de servir el dia del retiro, como con la baja de la
+    familia (problema de diseno 1, unidad 5; provisional hasta la pregunta 6.22-06), y la del
+    peludo que se queda sigue igual."""
+    plan = await db.get(Plan, escenario["plan_id"])
+    familia, _ = await fabricas.afiliada(db, HOY, plan, mascotas=2, telefono="+573004445566")
+    queda, retirado = (m.id for m in familia.mascotas)
+    await db.commit()
+    codigos = {}
+    for mascota_id in (queda, retirado):
+        remision = await _remitir(client, headers, {**escenario, "mascota_id": mascota_id})
+        assert remision.status_code == 201, remision.text
+        codigos[mascota_id] = remision.json()["codigo"]
+
+    resp = await client.post(
+        f"/api/v1/mascotas/{retirado}/baja", json={"motivo": "Fallecio"}, headers=headers
+    )
+    assert resp.status_code == 200, resp.text
+    await db.commit()
+
+    url = "/api/v1/aliadas/mi-clinica/remisiones"
+    corte = (await client.get(f"{url}/{codigos[retirado]}", headers=aliada)).json()
+    assert corte["estado"] == "emitida" and corte["vence_en"] == str(HOY)
+    sigue = (await client.get(f"{url}/{codigos[queda]}", headers=aliada)).json()
+    assert sigue["estado"] == "emitida" and sigue["vence_en"] > str(HOY)
 
 
 @pytest.mark.parametrize("como", ["baja", "cancelacion"])

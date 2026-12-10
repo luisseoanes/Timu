@@ -605,7 +605,7 @@ async def test_un_plan_que_deja_de_venderse_no_impide_retirar_a_otro_peludo(db):
     viejo = await db.run_sync(fabricas.plan, "viejo", 40_000)
     familia, contrato = await fabricas.afiliada(db, hoy(), viejo, mascotas=2)
     await db.run_sync(lambda s: service.fijar_ciudades(s, viejo, ["Bogotá"]))  # ya no en Cali
-    await db.run_sync(contratos.retirar_mascota, contrato, familia.mascotas[1].id, None)
+    await db.run_sync(contratos.retirar_mascota, contrato, familia.mascotas[1].id, "Fallecio", None)
     assert dinero(contrato.valor_periodo) == Decimal("40000.00")
 
 
