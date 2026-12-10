@@ -35,6 +35,16 @@ describe('Modal', () => {
     expect(screen.getByText('cuerpo del modal')).toBeInTheDocument()
   })
 
+  it('anuncia su título y su descripción a un lector de pantalla', async () => {
+    // Con descripción, Modal le pasaba aria-describedby={undefined} a Dialog.Content, que
+    // pisaba el enlace que pone Radix: la descripción se veía, pero el diálogo no la anunciaba.
+    renderizar(<Anfitrion />)
+    await userEvent.click(screen.getByRole('button', { name: 'abrir' }))
+    const dialogo = await screen.findByRole('dialog')
+    expect(dialogo).toHaveAccessibleName('Confirmar')
+    expect(dialogo).toHaveAccessibleDescription('Detalle')
+  })
+
   it('se cierra con la tecla Escape', async () => {
     renderizar(<Anfitrion />)
     await userEvent.click(screen.getByRole('button', { name: 'abrir' }))

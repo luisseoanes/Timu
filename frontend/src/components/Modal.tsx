@@ -30,7 +30,9 @@ export function Modal({
     <Dialog.Root open={abierto} onOpenChange={onCambio}>
       <Dialog.Portal>
         <Dialog.Overlay className="velo" />
-        <Dialog.Content className="modal" aria-describedby={descripcion ? undefined : ''}>
+        {/* Sin descripción se le dice a Radix que no la hay (si no, avisa en consola). Con ella no
+            se pasa nada: Radix la enlaza, y una clave puesta, aunque sea undefined, se lo pisa. */}
+        <Dialog.Content className="modal" {...(descripcion ? {} : { 'aria-describedby': '' })}>
           <div className="modal-cabecera">
             <Dialog.Title className="modal-titulo">{titulo}</Dialog.Title>
             <Dialog.Close className="boton-icono" aria-label="Cerrar">
