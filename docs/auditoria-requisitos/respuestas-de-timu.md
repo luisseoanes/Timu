@@ -459,3 +459,8 @@ problema 12 y la prueba de Bogotá la marca como parte (`test_quien_no_va_a_la_c
 - **La pregunta 68** ([lista](preguntas-para-timu.md)): si la familia de Bogotá agenda directamente con
   la aliada o la pide antes a Atención, y si gasta una de las consultas en la clínica de su plan, con su
   cobertura, o la atención en clínica aliada, con el porcentaje. El mensaje, en `entregas-timu/mensajes/`.
+
+**Enviado a TIMU el 2026-12-10** (por WhatsApp; el texto final, en `entregas-timu/mensajes/`, igual a lo
+preparado): cómo queda la 67 (Girardota y Barbosa, sin domicilio y con el reembolso, también con la
+consulta en la clínica de Laureles, que ya pueden agendar, y el aviso que se va a ajustar; Bogotá, en la
+clínica aliada, con el reembolso para quien vive lejos, que aún no está en la plataforma) y la pregunta 68.
