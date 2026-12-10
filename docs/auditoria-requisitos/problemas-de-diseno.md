@@ -413,7 +413,7 @@ suyos o amplía los que ya están.
       consulta a domicilio y la de la clínica son dos beneficios con cupos separados (el de la clínica,
       de prueba), y la familia los lee por separado. **Decidido con el usuario el 2026-12-10**: un solo
       cupo de consultas médicas por plan, que gasta cada consulta por cualquier canal (lectura nuestra,
-      que se le dice a TIMU); cada tipo de servicio dice qué beneficio gasta, un dato del catálogo que
+      que se le dijo a TIMU ese día); cada tipo de servicio dice qué beneficio gasta, un dato del catálogo que
       edita Administración, con una «Consulta en clínica aliada» que gasta la consulta médica; y una
       migración funde los dos beneficios de consulta de cada plan. La 72 se parte: la **72a** ya (el
       aviso de sin domicilio con la clínica) y la **72b** (todo lo demás) justo antes de la 13, que

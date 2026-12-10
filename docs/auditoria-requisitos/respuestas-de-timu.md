@@ -481,7 +481,7 @@ Parcial, 6.5-07 Contradice, y 6.5-10 sigue Parcial hasta la 72b.
 **Decidido con el usuario el 2026-12-10**, todo lo propuesto:
 
 - **Un solo cupo de consultas médicas por plan** (lectura nuestra de «aplica como consulta médica
-  dentro del plan», que se le dice a TIMU para que la corrija si no es así): lo gasta cada consulta, a
+  dentro del plan», que se le dijo a TIMU para que la corrija si no es así): lo gasta cada consulta, a
   domicilio, en la clínica de Laureles, en una aliada o por reembolso. El valor del plegable (una
   consulta al mes en Mi Amigo Fiel, dos en Amigos por Siempre) pasa a ser el de la consulta médica, y
   el cupo de prueba de la consulta en la clínica desaparece.
@@ -495,3 +495,8 @@ Parcial, 6.5-07 Contradice, y 6.5-10 sigue Parcial hasta la 72b.
   aliada y lo que se le propone a la familia de Bogotá) justo antes de la 13, que reescribe cómo se
   cuenta el cupo en la misma función (`_usos`).
 - **El mensaje a TIMU**, con cómo queda y la lectura del cupo único, en `entregas-timu/mensajes/`.
+
+**Enviado a TIMU el 2026-12-10** (el texto final, en `entregas-timu/mensajes/`, igual a lo preparado):
+la consulta de Bogotá la piden a TIMU, que la gestiona con la aliada, y la lectura del cupo único (un
+solo cupo de consultas médicas, por ejemplo una al mes en Mi Amigo Fiel, que gasta cada consulta a
+domicilio, en la clínica de Laureles, en una aliada o por reembolso), con «si no es así, nos cuentan».
