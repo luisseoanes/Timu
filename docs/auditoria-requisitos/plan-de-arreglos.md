@@ -33,7 +33,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 2 | Retirar `POST /formularios/familia` y corregir los textos falsos de la interfaz | 6.1-27, 6.5-13, 6.10-05, 6.22-11 | 1 |
 | 3 | La respuesta del asesor en la ficha | 6.19-08, I-04 | 1 |
 | 4 | Cancelar y dar de baja se propagan, con `contrato.estado_cambiado` | 6.23-06, 6.23-07 | 1 |
-| 5 | Retirar un peludo corta lo suyo; la bandeja de preventivos sin cancelados | 6.22-06, 6.8-01 | 4 |
+| 5 | Retirar un peludo corta lo suyo; la bandeja de preventivos sin cancelados (**hecha el 2026-12-10**) | 6.22-06, 6.8-01 | 4 |
 | 6 | El grafo del servicio, una migración: `autorizado`, `confirmado`, `no_autorizado`, `solicitado` que dura y la tabla de estados | 6.6-09, 6.10-01, 6.10-03, 6.10-09, 8-16 | 1 |
 | 7 | Las dos autorizaciones por tipo y la fecha que no ocupa cupo | 6.5-02, 6.5-11, 6.6-09 | 6 |
 | 8 | La solicitud en el panel y el portal | 6.5-03 | 6 |
@@ -112,7 +112,7 @@ dos números, el saldo por número, el teléfono de urgencias y el bot en el ún
 **Hecha la 66** (2026-12-05): la afiliación en línea espera a que Comercial la apruebe. **Hecha la 64**
 (2026-12-05): sin cobertura (congelada o en la espera de 24 horas hábiles al reactivar) no hay orientación ni sirve una remisión, y el portal y las condiciones dicen cuándo vuelve. **Hecha la 70** (2026-12-06): donde TIMU no tiene personal ya no se
 agenda a domicilio, y lo dicen el panel, el portal, la web, el bot y el contrato. **Hecha la 59** (la 59a y la 59b el 2026-12-08, la 59c el 2026-12-09): los perfiles de TIMU y una persona con varios, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
-que cuelga de ellas (24, 27, 28, 36 a 38, 43, 44 y 47). **Ahora**, la 5, de la 6 a la 9 y la 13, la 18 (que
+que cuelga de ellas (24, 27, 28, 36 a 38, 43, 44 y 47). **Hecha la 5** (2026-12-10): retirar un peludo cancela sus citas sin empezar y corta su remisión, y el aviso de baja lo dice. **Ahora**, de la 6 a la 9 y la 13, la 18 (que
 depende de la 6, la 17 y la 64) y después la 10, la 11, la 22, la 23 y la 35. La 65, después de la 63; la 71, con la 53 y la 54; la 72, después de la 5;
 la 67 después de la 9, y la 68 y la 69 después de lo que pide el documento. **La 55 espera al acceso a Google Cloud** (decidido con el usuario el 2026-12-06): Cloud SQL y Cloud Storage traen copias, recuperación a un punto en el tiempo, versionado, ciclo de vida y bloqueo de retención que Railway no tiene, y el proyecto de Railway desaparece. Tres condiciones: ningún dato real entra en staging ni en producción antes de la 55; la 55 va antes de salir a producción, con la 57; y al abrirla se revisan las decisiones 1 y 3 del 2026-12-06, tomadas para un job propio. La 56 no espera: vigila `/health`, y la 55 le añadirá los respaldos sin cambiar el monitor. 58 se
 entrega antes de la validación de staging. Una unidad que resulte grande al abrirla se parte, y lo dice.

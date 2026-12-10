@@ -96,7 +96,8 @@ suyos o amplía los que ya están.
      (la familia sigue afiliada); sus pendientes salen del listado sin cambiar de estado; y su remisión
      por usar deja de servir ese día. El recordatorio ya lo dejaba fuera, y ahora una prueba lo fija.
      6.22-06 cumple (provisional hasta la pregunta 6.22-06); 6.8-01 sigue Parcial por el plan (unidad
-     14).
+     14). El aviso de baja del panel lo dice: «Sus citas sin empezar se cancelan y su remisión a una
+     clínica aliada deja de servir hoy» (decidido con el usuario el 2026-12-10).
 2. **No se registra la gestión con la familia.** Ni el servicio, ni el pendiente, ni el preventivo
    guardan que se la contactó, qué respondió o que no contestó; «no autorizado» se resuelve de tres
    formas distintas; y el portal le dice «Confirmada» a una cita que nadie confirmó, después de

@@ -710,6 +710,10 @@ describe('FamiliaDetallePage', () => {
     expect(baja_).toHaveClass('menu-item-peligro')
     await user.click(baja_)
     modal = await screen.findByRole('dialog', { name: 'Dar de baja a Luna' })
+    // Lo que hace la baja (unidad 5): dice de frente qué se corta.
+    expect(modal).toHaveAccessibleDescription(
+      'La mascota deja de recibir servicios. Sus citas sin empezar se cancelan y su remisión a una clínica aliada deja de servir hoy. Su historia clínica se conserva.',
+    )
     await user.type(within(modal).getByLabelText('Motivo'), 'Falleció')
     // Confirmar una baja es destructivo: va en rojo, no en el verde de la acción principal.
     expect(within(modal).getByRole('button', { name: 'Confirmar baja' })).toHaveClass('btn-peligro')

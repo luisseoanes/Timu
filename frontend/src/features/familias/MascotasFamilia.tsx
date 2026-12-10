@@ -222,7 +222,7 @@ function BajaMascotaModal({ mascota, onCerrar }: { mascota: MascotaRead | null; 
         }
       }}
       titulo={`Dar de baja a ${mascota?.nombre ?? 'la mascota'}`}
-      descripcion="La mascota deja de recibir servicios. Su historia clínica se conserva."
+      descripcion="La mascota deja de recibir servicios. Sus citas sin empezar se cancelan y su remisión a una clínica aliada deja de servir hoy. Su historia clínica se conserva."
       pie={
         <button className="btn btn-peligro" type="submit" form="baja-mascota" disabled={baja.isPending}>
           {baja.isPending ? 'Guardando…' : 'Confirmar baja'}
