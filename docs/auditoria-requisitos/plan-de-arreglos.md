@@ -21,7 +21,7 @@ añaden la 63, la 64 y la 65. **Las respuestas del 2026-12-04** (41 a 46, 52 a 5
 confirman la 64 y la parten, añaden la 63f, la 66, la 67, la 68 y la 69, y cambian el contenido de la 10,
 la 11, la 18, la 45, la 55 a la 57 y la 60; el orden de abajo es el aprobado por el usuario ese día. **Las
 respuestas 59 a 65** (2026-12-04, aprobado el 2026-12-05) añaden la 63f-4, la 70 y la 71, amplían la 60 y
-quitan de la 64a los recordatorios. **La respuesta 67** (2026-12-10, aprobado ese día) añade la 72. Lo que
+quitan de la 64a los recordatorios. **La respuesta 67** (2026-12-10, aprobado ese día) añade la 72, y **la 68** (el mismo día) la parte en 72a y 72b. Lo que
 TIMU pide y no está en el documento de requerimientos se hace sin costo y entra aquí cuando se acuerde
 qué incluye ([alcance adicional](../alcance-adicional.md)).
 
@@ -100,7 +100,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 69 | La conexión estándar para otras herramientas: claves para terceros y avisos salientes (respuesta 46, A) | 9-09, 9-10 | 1 |
 | 70 | La atención según el municipio (respuesta 63; **hecha el 2026-12-06**): un modo por municipio que edita Administración (a domicilio, solo programada en la zona céntrica, o sin domicilio); Girardota y Barbosa sin domicilio y Copacabana con aviso a quien agenda, y el registro y el portal lo dicen de frente | 6.5-06 | 1 |
 | 71 | Los sectores de ruta (respuesta 65): un catálogo por ciudad que edita Administración (al empezar norte, sur, oriente y occidente), el sector en la dirección de la familia, y la ruta que se planea y se filtra por sector | 6.7-03 | 1 |
-| 72 | La consulta en la clínica de Bogotá, en la aliada (respuesta 67): la familia la pide a Atención, que la autoriza con una remisión que gasta el cupo y la cobertura de la consulta en la clínica de su plan (provisional hasta la pregunta 68); el portal y el panel se la proponen a la familia de Bogotá en vez de negársela, y el aviso de sin domicilio de Girardota y Barbosa dice también que pueden agendar la consulta en la clínica de Laureles | 6.5-10, 6.22-08 | 1 |
+| 72 | La consulta según las respuestas 67 y 68, en dos: **72a**, el aviso de sin domicilio de Girardota y Barbosa dice también que pueden agendar la consulta en la clínica de Laureles; **72b**, un solo cupo de consultas médicas por plan que gasta cada consulta por cualquier canal (cada tipo de servicio dice qué beneficio gasta, con una «Consulta en clínica aliada», y una migración funde los dos beneficios de consulta), la remisión de una consulta gasta la consulta médica, y a la familia de Bogotá se le propone pedirla a Atención | 6.5-10, 6.5-06, 6.22-08 | 1; la 72b, justo antes de la 13 |
 
 **El orden** (aprobado por el usuario el 2026-12-03). Hechas la 4 y la 61, que la cancelación
 automática de TIMU necesitaba, y la 17, la mora que TIMU confirmó (2026-12-03, en tres partes: congelada
@@ -113,7 +113,7 @@ dos números, el saldo por número, el teléfono de urgencias y el bot en el ún
 (2026-12-05): sin cobertura (congelada o en la espera de 24 horas hábiles al reactivar) no hay orientación ni sirve una remisión, y el portal y las condiciones dicen cuándo vuelve. **Hecha la 70** (2026-12-06): donde TIMU no tiene personal ya no se
 agenda a domicilio, y lo dicen el panel, el portal, la web, el bot y el contrato. **Hecha la 59** (la 59a y la 59b el 2026-12-08, la 59c el 2026-12-09): los perfiles de TIMU y una persona con varios, antes de las que reparten trabajo (10, 11, 22, 23 y 35) y lo
 que cuelga de ellas (24, 27, 28, 36 a 38, 43, 44 y 47). **Hecha la 5** (2026-12-10): retirar un peludo cancela sus citas sin empezar y corta su remisión, y el aviso de baja lo dice. **Ahora**, de la 6 a la 9 y la 13, la 18 (que
-depende de la 6, la 17 y la 64) y después la 10, la 11, la 22, la 23 y la 35. La 65, después de la 63; la 71, con la 53 y la 54; la 72, después de la 5;
+depende de la 6, la 17 y la 64) y después la 10, la 11, la 22, la 23 y la 35. La 65, después de la 63; la 71, con la 53 y la 54; la 72a, después de la 5, y la 72b, justo antes de la 13;
 la 67 después de la 9, y la 68 y la 69 después de lo que pide el documento. **La 55 espera al acceso a Google Cloud** (decidido con el usuario el 2026-12-06): Cloud SQL y Cloud Storage traen copias, recuperación a un punto en el tiempo, versionado, ciclo de vida y bloqueo de retención que Railway no tiene, y el proyecto de Railway desaparece. Tres condiciones: ningún dato real entra en staging ni en producción antes de la 55; la 55 va antes de salir a producción, con la 57; y al abrirla se revisan las decisiones 1 y 3 del 2026-12-06, tomadas para un job propio. La 56 no espera: vigila `/health`, y la 55 le añadirá los respaldos sin cambiar el monitor. 58 se
 entrega antes de la validación de staging. Una unidad que resulte grande al abrirla se parte, y lo dice.
 

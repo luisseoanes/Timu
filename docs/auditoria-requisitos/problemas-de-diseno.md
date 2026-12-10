@@ -407,6 +407,17 @@ suyos o amplía los que ya están.
       familia de Bogotá en vez de negárselo, y el aviso de sin domicilio dice también que pueden
       agendar la consulta en la clínica. El reembolso, en Bogotá y en el Valle de Aburrá, sigue
       siendo AD-01.
+    - **Respuesta de TIMU del 2026-12-10** (68, [lo que respondió](respuestas-de-timu.md#la-respuesta-68-recibida-el-2026-12-10)):
+      la consulta de Bogotá se pide a TIMU, que la gestiona en la aliada (lo provisional, ahora oficial),
+      y **sea con TIMU, con una aliada o por reembolso, aplica como consulta médica del plan**. Hoy la
+      consulta a domicilio y la de la clínica son dos beneficios con cupos separados (el de la clínica,
+      de prueba), y la familia los lee por separado. **Decidido con el usuario el 2026-12-10**: un solo
+      cupo de consultas médicas por plan, que gasta cada consulta por cualquier canal (lectura nuestra,
+      que se le dice a TIMU); cada tipo de servicio dice qué beneficio gasta, un dato del catálogo que
+      edita Administración, con una «Consulta en clínica aliada» que gasta la consulta médica; y una
+      migración funde los dos beneficios de consulta de cada plan. La 72 se parte: la **72a** ya (el
+      aviso de sin domicilio con la clínica) y la **72b** (todo lo demás) justo antes de la 13, que
+      reescribe el conteo del cupo en la misma función.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).

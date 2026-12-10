@@ -464,3 +464,34 @@ problema 12 y la prueba de Bogotá la marca como parte (`test_quien_no_va_a_la_c
 preparado): cómo queda la 67 (Girardota y Barbosa, sin domicilio y con el reembolso, también con la
 consulta en la clínica de Laureles, que ya pueden agendar, y el aviso que se va a ajustar; Bogotá, en la
 clínica aliada, con el reembolso para quien vive lejos, que aún no está en la plataforma) y la pregunta 68.
+
+## La respuesta 68 (recibida el 2026-12-10)
+
+Un mensaje de TIMU, literal en `entregas-timu/recibidos/` (fuera de git). Revisada ese día contra todo lo
+recibido y lo entregado, lo hecho y lo planeado.
+
+| Qué | Qué dice | Qué cambia |
+| --- | --- | --- |
+| Cómo se pide la consulta en la aliada de Bogotá | **Se pide directamente a TIMU, y TIMU la gestiona en la IPS aliada** | **Confirma lo provisional** de la 67: la familia la pide a Atención, que la autoriza con una remisión. Pasa a oficial. Nada construido (unidad 72b) |
+| Qué gasta | «Independientemente si es con TIMU o con una aliada, o por medio de reembolso, **aplica como consulta médica dentro del plan**» | Confirma que no gasta el beneficio de la aliada (`TIPO_SERVICIO_ALIADA`, `backend/app/modules/aliadas/service.py:29`, el de la hospitalización). Y va más allá: **la consulta es una sola cosa del plan, sea cual sea el canal**. Hoy son dos beneficios con cupos separados: la consulta a domicilio (la del plegable, una o dos al mes) y la consulta en la clínica (cuatro al año, un cupo de prueba nuestro, `DEU-14`), contados por tipo de servicio (`_usos`, `backend/app/modules/servicios/service.py:219`), y el portal, la web de cada plan y el contrato los dicen por separado (`texto_beneficio`, `backend/app/modules/planes/service.py:292`): le prometen a la familia más consultas de las que da el plan. Una consulta por reembolso también gasta la consulta del plan (AD-01) |
+
+**Ninguna fila que cumple deja de cumplir**, y no cambia ningún recuento: 6.5-06 y 6.22-08 ya eran
+Parcial, 6.5-07 Contradice, y 6.5-10 sigue Parcial hasta la 72b.
+
+**Decidido con el usuario el 2026-12-10**, todo lo propuesto:
+
+- **Un solo cupo de consultas médicas por plan** (lectura nuestra de «aplica como consulta médica
+  dentro del plan», que se le dice a TIMU para que la corrija si no es así): lo gasta cada consulta, a
+  domicilio, en la clínica de Laureles, en una aliada o por reembolso. El valor del plegable (una
+  consulta al mes en Mi Amigo Fiel, dos en Amigos por Siempre) pasa a ser el de la consulta médica, y
+  el cupo de prueba de la consulta en la clínica desaparece.
+- **Cada tipo de servicio dice qué beneficio gasta**, un dato del catálogo que edita Administración
+  (Sección 3): la consulta a domicilio, la de la clínica y una nueva «Consulta en clínica aliada» gastan
+  «Consulta médica»; la remisión de una consulta usa ese tipo, y la de una hospitalización sigue con
+  «Atención en clínica aliada». Una migración de datos funde los dos beneficios de consulta de cada
+  plan en uno, escrita como si hubiera datos reales.
+- **La 72 se parte**: la **72a**, ya (el aviso de sin domicilio de Girardota y Barbosa dice también
+  que pueden agendar la consulta en la clínica), y la **72b** (la consulta médica única, la consulta en
+  aliada y lo que se le propone a la familia de Bogotá) justo antes de la 13, que reescribe cómo se
+  cuenta el cupo en la misma función (`_usos`).
+- **El mensaje a TIMU**, con cómo queda y la lectura del cupo único, en `entregas-timu/mensajes/`.

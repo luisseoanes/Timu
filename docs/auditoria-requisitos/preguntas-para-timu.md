@@ -201,7 +201,8 @@ en Bogotá.
   no incluyen la consulta en la clínica?
 
 **Pregunta 68**, preparada el 2026-12-10 con lo que dejó abierto la 67, **enviada ese día** (el texto
-final, en `entregas-timu/mensajes/`). Se buscó antes en todo lo recibido y lo entregado: cómo llega una familia a
+final, en `entregas-timu/mensajes/`) y **respondida ese mismo día** ([lo que
+respondió](respuestas-de-timu.md#la-respuesta-68-recibida-el-2026-12-10)). Se buscó antes en todo lo recibido y lo entregado: cómo llega una familia a
 una aliada (6.22) y si lo de una aliada es un beneficio común (6.22-08) se preguntaron el 2026-11-30 y
 siguen sin respuesta, pero ninguna habla de la consulta en la clínica de Bogotá.
 
