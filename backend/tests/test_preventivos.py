@@ -315,6 +315,39 @@ async def test_la_agenda_no_recuerda_lo_ya_vencido(db):
     assert all(e.notificado_en is None for e in eventos)
 
 
+@pytest.mark.obligacion("6.23-07", "P-17")
+@pytest.mark.obligacion("6.8-01", parte="deja fuera a quien se va y al peludo retirado")
+async def test_el_recordatorio_deja_fuera_a_quien_se_va_y_al_peludo_retirado(db):
+    """Como la bandeja (problema de diseno 1, unidad 5): el recordatorio no le escribe a la
+    familia que cancelo ni le nombra el peludo retirado, y lo suyo queda sin avisar por si
+    vuelve."""
+    _plantilla_recordatorio(db)
+    se_va, suyo = await _cachorro(db)
+    queda, activo = await _cachorro(db, telefono="+573009998877", mascotas=2)
+    activo.nombre = "Luna"
+    retirado = queda.mascotas[1]
+    retirado.nombre = "Toby"
+    retirado.fecha_nacimiento = HOY - timedelta(weeks=10)
+    await db.flush()
+    await db.run_sync(service.calendario_inicial, retirado, HOY)
+    contrato = await db.run_sync(contratos.contrato_vigente, se_va.id)
+    await db.run_sync(cartera.cancelar, contrato, "No renovo")
+    await db.run_sync(ciclo.dar_de_baja_mascota, retirado, "Fallecio")
+
+    resumen = await db.run_sync(service.agenda_diaria, HOY)
+
+    assert resumen["mensajes"] == 1
+    assert await _mensajes_de(db, se_va) == []
+    [mensaje] = await _mensajes_de(db, queda)
+    _, peludos, _, _ = mensaje.variables
+    assert peludos == "Luna"
+    for mascota in (suyo, retirado):
+        eventos = await db.scalars(
+            select(EventoPreventivo).where(EventoPreventivo.mascota_id == mascota.id)
+        )
+        assert all(e.notificado_en is None for e in eventos)
+
+
 @pytest.mark.obligacion("6.8-11")
 async def test_agenda_sin_plantilla_no_marca_como_avisado(db):
     _, mascota = await _cachorro(db)
