@@ -190,13 +190,24 @@ día** (el texto final, en `entregas-timu/mensajes/`) y **respondida ese mismo d
   ¿conserva el plan y el precio que tenía o entra con la tarifa vigente? ¿Sus peludos vuelven a tener
   carencia? ¿Lo que se debía al fallecer se le cobra?
 
-**Pregunta 67**, preparada el 2026-12-08 al arreglar la agenda de la clínica, **sin enviar** (el texto, en
-`entregas-timu/mensajes/`). Se buscó antes en todo lo recibido y lo entregado: nunca se habló de dónde se
-atiende la consulta en la clínica ni de una clínica en Bogotá.
+**Pregunta 67**, preparada el 2026-12-08 al arreglar la agenda de la clínica, **enviada ese día** (el
+texto final, en `entregas-timu/mensajes/`) y **respondida el 2026-12-10** ([lo que
+respondió](respuestas-de-timu.md#la-respuesta-67-recibida-el-2026-12-10)). Se buscó antes en todo lo
+recibido y lo entregado: nunca se habló de dónde se atiende la consulta en la clínica ni de una clínica
+en Bogotá.
 
 - **67.** ¿Agendan la consulta en la clínica de Laureles las familias de los diez municipios del Valle de
   Aburrá donde afilian? ¿Y las de Bogotá: tienen una clínica TIMU, se atienden en una aliada, o sus planes
   no incluyen la consulta en la clínica?
+
+**Pregunta 68**, preparada el 2026-12-10 con lo que dejó abierto la 67, **sin enviar** (el texto, en
+`entregas-timu/mensajes/`). Se buscó antes en todo lo recibido y lo entregado: cómo llega una familia a
+una aliada (6.22) y si lo de una aliada es un beneficio común (6.22-08) se preguntaron el 2026-11-30 y
+siguen sin respuesta, pero ninguna habla de la consulta en la clínica de Bogotá.
+
+- **68.** En Bogotá, la consulta en la clínica aliada, ¿la familia la agenda directamente con la clínica o
+  la pide antes a Atención al Afiliado para que la autorice? ¿Cuenta como una de las consultas en clínica
+  de su plan, con la misma cobertura, o como atención en clínica aliada, con el porcentaje del plan?
 
 Se prepararon otras cuatro y se retiraron al repasar lo recibido (2026-12-05): si el sábado es hábil (lo
 respondió la 48 el 2026-12-02: «el sábado, domingo y los días festivos no se consideran hábiles»); dónde
@@ -277,3 +288,4 @@ y respuesta 53).
 | 65 | 6.7-03 |
 | 66 | 6.23-05 |
 | 67 | 6.5-10, 6.5-12, pendientes externos |
+| 68 | 6.5-10, 6.22-08, pendientes externos |

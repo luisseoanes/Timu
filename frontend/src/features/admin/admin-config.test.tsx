@@ -298,7 +298,7 @@ describe('Administración: dónde va TIMU a casa', () => {
 })
 
 describe('Administración: quién va a la clínica', () => {
-  it('marca si las familias de un municipio agendan en la clínica de TIMU', obligacion(['6.5-10', '6.5-12']), async () => {
+  it('marca si las familias de un municipio agendan en la clínica de TIMU', obligacion(['6.5-10', '6.5-12'], 'qué municipios van a la clínica'), async () => {
     let cambio: unknown = null
     const bogota = { codigo: '11001', nombre: 'Bogotá', departamento: 'Bogotá D.C.', latitud: null, longitud: null, activa: true, modo_atencion: 'a_domicilio', a_la_clinica: false }
     server.use(

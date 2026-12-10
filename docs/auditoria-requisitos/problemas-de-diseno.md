@@ -354,8 +354,9 @@ suyos o amplía los que ya están.
     cubre no sale del plan: aplica el porcentaje y el tope del convenio con la clínica aunque el
     contrato de la familia diga otro, y la tarifa del convenio no limita lo que la clínica reporta
     (reproducido el 2026-11-29). El porcentaje, el copago y el tope por episodio del plan solo se
-    le dicen a la familia: nada los aplica. Obligaciones: 6.5-06, 6.5-07, 6.6-02, 6.6-03 (traída
-    de la tanda 17), 6.8-01, 6.17-01, 6.22-08 y 6.22-10.
+    le dicen a la familia: nada los aplica. Obligaciones: 6.5-06, 6.5-07, 6.5-10 (desde la
+    respuesta 67, 2026-12-10), 6.6-02, 6.6-03 (traída de la tanda 17), 6.8-01, 6.17-01, 6.22-08 y
+    6.22-10.
     **Decidido el 2026-11-30**, con el usuario:
     - **Una sola respuesta de cobertura** por peludo, tipo y fecha (incluido, usos, disponible,
       carencia, porcentaje, copago y tope), que usan agendar, preventivos, pendientes, orientación,
@@ -383,6 +384,20 @@ suyos o amplía los que ya están.
       reembolso sigue siendo AD-01. **TIMU lo confirmó el 2026-12-05** («efectivamente es así»).
       **Hecha el 2026-12-06** (unidad 70). Lo que dejó para el guion de la IA está en la fila de 13-04 de
       [lo que falta en el código](../pendiente-en-el-codigo.md).
+    - **Respuesta de TIMU del 2026-12-10** (67, [lo que respondió](respuestas-de-timu.md#la-respuesta-67-recibida-el-2026-12-10)):
+      Girardota y Barbosa son «generalmente» por reembolso, pero pueden ir a consulta a la clínica
+      de TIMU; en **Bogotá hay una clínica aliada**, y a quien le queda lejos se le deja también el
+      reembolso. Revierte lo provisional del 2026-12-08 (Bogotá sin consulta en la clínica): hoy no
+      se le propone nada (6.5-10 baja a Parcial), y la remisión, lo único que lleva a una aliada,
+      gasta el beneficio de la aliada, no el de la consulta (6.22-08). El aviso de sin domicilio
+      (`catalogos.atencion_en_casa` y `_segun_el_municipio`) solo nombra el reembolso. **Decidido con
+      el usuario el 2026-12-10**: los diez municipios del Valle de Aburrá van a la clínica de
+      Laureles (oficial); **unidad 72**, después de la 5: la consulta de Bogotá la pide la familia a
+      Atención, que la autoriza con una remisión que gasta el cupo y la cobertura de la consulta en la
+      clínica del plan (provisional hasta la pregunta 68), el portal y el panel se lo proponen a la
+      familia de Bogotá en vez de negárselo, y el aviso de sin domicilio dice también que pueden
+      agendar la consulta en la clínica. El reembolso, en Bogotá y en el Valle de Aburrá, sigue
+      siendo AD-01.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).

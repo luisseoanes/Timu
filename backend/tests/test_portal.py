@@ -144,9 +144,12 @@ async def test_en_la_zona_centrica_el_plan_avisa_y_deja_agendar_en_casa(client, 
     )
 
 
-@pytest.mark.obligacion("6.5-10", "6.5-12")
+@pytest.mark.obligacion("6.5-12")
+@pytest.mark.obligacion("6.5-10", parte="los huecos de la agenda de TIMU")
 async def test_quien_no_va_a_la_clinica_no_la_agenda_desde_el_portal(client, db, portal):
-    """Bogota no va a la clinica de TIMU (2026-12-08, provisional): el portal no la ofrece."""
+    """Un municipio que no va a la clinica de TIMU no la ve en el portal. Bogota lo era de forma
+    provisional (2026-12-08); TIMU respondio el 2026-12-10 (67) que alli es en una aliada:
+    unidad 72."""
     familia = await db.get(Familia, portal["familia_id"])
     familia.ciudad = "Bogotá"
     await db.commit()
@@ -260,7 +263,8 @@ def _hora(h: int, dia=DIA) -> str:
     return datetime.combine(dia, time(h), ZONA_NEGOCIO).isoformat()
 
 
-@pytest.mark.obligacion("6.5-01", "6.5-10", "14-04", "A-02", "B-28")
+@pytest.mark.obligacion("6.5-01", "14-04", "A-02", "B-28")
+@pytest.mark.obligacion("6.5-10", parte="los huecos de la agenda de TIMU")
 async def test_agenda_reprograma_y_cancela_dentro_de_las_reglas(client, portal):
     h = portal["headers"]
     cupos = await client.get(
@@ -295,7 +299,8 @@ async def test_agenda_reprograma_y_cancela_dentro_de_las_reglas(client, portal):
     assert cancelado.json()["estado"] == "cancelado"
 
 
-@pytest.mark.obligacion("6.5-10", "14-04")
+@pytest.mark.obligacion("14-04")
+@pytest.mark.obligacion("6.5-10", parte="los huecos de la agenda de TIMU")
 async def test_no_agenda_lo_que_no_es_autogestionable(client, portal):
     resp = await client.post(
         "/api/v1/portal/servicios",

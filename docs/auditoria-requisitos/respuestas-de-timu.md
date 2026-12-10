@@ -429,3 +429,33 @@ todo lo recibido y lo entregado, lo hecho y lo planeado.
 | El concepto del asesor jurídico (44), la 58, el inventario de formularios y la muestra de Notarius | «Ya lo estamos gestionando, la otra semana se los entregamos» | Se espera la semana del 2026-12-07. No menciona la muestra de Excel ni la 64 (que el usuario no recordó en este envío) |
 
 Ninguna fila que cumple deja de cumplir, y no cambia ningún recuento: la unidad 60 sigue por construir.
+## La respuesta 67 (recibida el 2026-12-10)
+
+La pregunta 67 (dónde se atiende la consulta en la clínica) se envió el 2026-12-08 por WhatsApp, con lo
+provisional de mientras: el Valle de Aburrá agenda en la clínica de Laureles y Bogotá no tiene consulta
+en la clínica (el texto final, en `entregas-timu/mensajes/`). La respuesta, un mensaje por WhatsApp,
+literal en `entregas-timu/recibidos/` (fuera de git). Revisada el 2026-12-10 contra todo lo recibido y
+lo entregado, lo hecho y lo planeado.
+
+| Qué | Qué dice | Qué cambia |
+| --- | --- | --- |
+| Girardota y Barbosa | «Generalmente es por reembolso», pero **si desean ir a una consulta en la clínica de TIMU, lo pueden hacer** | El reembolso lo decían ya la 53 y la 63, y se lo confirmamos el 2026-12-05: sigue siendo AD-01, sin construir. La clínica ya se les ofrece (`a_la_clinica`, `backend/app/modules/catalogos/datos.py`; el portal solo les quita lo que va a casa, `test_sin_domicilio_el_plan_no_ofrece_visitas_en_casa_y_dice_por_que`, `backend/tests/test_portal.py:111`; y el panel la agenda, `test_sin_domicilio_se_agenda_lo_que_no_va_a_casa`, `backend/tests/test_atencion_por_municipio.py:88`), pero **el aviso de sin domicilio solo nombra el reembolso** (`atencion_en_casa`, `backend/app/modules/catalogos/service.py:83`, que leen el portal, la web, el bot y el contrato; y `_segun_el_municipio`, `backend/app/modules/servicios/service.py:85`, en el panel): unidad 72. El contrato guarda el texto en su PDF al generarse, así que el cambio solo llega a los nuevos |
+| El resto del Valle de Aburrá | No lo nombra | **Pasa a oficial** con Girardota y Barbosa (decidido con el usuario el 2026-12-10): si pueden ir los municipios más lejanos, pueden todos los del Valle de Aburrá, y no objetó lo que se le dijo |
+| Bogotá | **Hay una clínica aliada** | **Revierte lo provisional** del 2026-12-08: las familias de Bogotá sí tienen la consulta en la clínica, en la aliada. Hoy el portal no se la ofrece y el panel dice que no la tienen (`sin_la_clinica`, `backend/app/modules/servicios/service.py:107`): **6.5-10 baja de Cumple a Parcial** (decidido con el usuario el 2026-12-10). Lo único que lleva a una aliada es la remisión, que gasta el beneficio «Atención en clínica aliada» (el de la hospitalización, con su porcentaje) y no el de la consulta en la clínica: se añade a 6.22-08. Cómo se pide y qué gasta no lo dice: pregunta 68. Unidad 72 |
+| El reembolso en Bogotá | Como es una ciudad tan grande y a algunos les queda lejos la aliada, **se les deja también el reembolso** | Lo decía el documento 03 (2.1, en Bogotá se evalúa cada caso; 2.2, Atención verifica la ubicación y autoriza con un código): lo confirma. Sigue siendo AD-01 |
+
+**Cambia un recuento**: 6.5-10 pasa a Parcial (Sección 6, B-05 y 5-04), entra en las obligaciones del
+problema 12 y la prueba de Bogotá la marca como parte (`test_quien_no_va_a_la_clinica_no_la_ve_y_sabe_por_que`).
+6.5-12 sigue en Cumple: lo que se programa, se programa bien; lo que gasta la remisión es de 6.5-06 y
+6.22-08, que ya eran Parcial.
+
+**Decidido con el usuario el 2026-12-10**, todo lo propuesto:
+
+- **Los diez municipios del Valle de Aburrá** van a la clínica de Laureles: valor oficial.
+- **Unidad 72**, después de la 5: la consulta de Bogotá la pide la familia a Atención, que la autoriza
+  con una remisión que gasta el cupo y la cobertura de la consulta en la clínica de su plan
+  (provisional hasta la 68); el portal y el panel se la proponen a la familia de Bogotá en vez de
+  negársela; y el aviso de sin domicilio dice también que pueden agendar la consulta en la clínica.
+- **La pregunta 68** ([lista](preguntas-para-timu.md)): si la familia de Bogotá agenda directamente con
+  la aliada o la pide antes a Atención, y si gasta una de las consultas en la clínica de su plan, con su
+  cobertura, o la atención en clínica aliada, con el porcentaje. El mensaje, en `entregas-timu/mensajes/`.

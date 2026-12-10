@@ -80,7 +80,8 @@ async def _agendar(client, headers, familia: Ids, tipo="consulta_domiciliaria", 
 # --- 6.5 --------------------------------------------------------------------------------
 
 
-@pytest.mark.obligacion("6.5-01", "6.5-10")
+@pytest.mark.obligacion("6.5-01")
+@pytest.mark.obligacion("6.5-10", parte="los huecos de la agenda de TIMU")
 async def test_disponibilidad_descuenta_lo_agendado(client: AsyncClient, headers, afiliada):
     params = {"fecha": str(DIA), "ciudad": "Cali", "tipo_codigo": "consulta_domiciliaria"}
     antes = (

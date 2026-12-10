@@ -67,7 +67,8 @@ async def _elegibilidad(client, headers, familia: tuple[str, str]) -> dict:
     return resp.json()
 
 
-@pytest.mark.obligacion("6.5-10", "6.5-12")
+@pytest.mark.obligacion("6.5-12")
+@pytest.mark.obligacion("6.5-10", parte="los huecos de la agenda de TIMU")
 async def test_una_familia_de_envigado_agenda_en_la_clinica_de_medellin(
     client: AsyncClient, db, headers
 ):
@@ -92,10 +93,12 @@ async def test_una_familia_de_envigado_agenda_en_la_clinica_de_medellin(
     assert "cupo" in otra.json()["detail"]
 
 
-@pytest.mark.obligacion("6.5-10", "6.5-12")
+@pytest.mark.obligacion("6.5-12")
+@pytest.mark.obligacion("6.5-10", parte="los huecos de la agenda de TIMU")
 async def test_quien_no_va_a_la_clinica_no_la_ve_y_sabe_por_que(client: AsyncClient, db, headers):
-    """Bogota no va a la clinica (TIMU no ha dicho que tenga una alli): no se le proponen sus
-    horarios y el motivo lo dice."""
+    """Un municipio que no va a la clinica de TIMU no ve sus horarios y el motivo lo dice. Bogota
+    lo era de forma provisional; TIMU respondio el 2026-12-10 (67) que alli se atiende en una
+    clinica aliada, y lo que se le propone entonces es la unidad 72."""
     await _clinica(db)
     bogota = await _familia(db, "Bogotá", "+573001000203")
     respuesta = await _elegibilidad(client, headers, bogota)
