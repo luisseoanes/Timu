@@ -1052,3 +1052,115 @@ def test_0078_las_familias_del_valle_de_aburra_van_a_la_clinica(base_en_0077):
         "Cali": False,
     }
     command.downgrade(cfg, "0077")
+
+
+# --- 0082 y 0083: varios perfiles por persona (unidad 59, 12-09) --------------------------------
+
+
+@pytest.fixture
+def base_en_0081():
+    yield from _base_en("0081")
+
+
+def _politicas_en_base(conn) -> dict[str, str]:
+    filas = conn.execute(
+        text(
+            "SELECT p.policyname, obj_description(o.oid, 'pg_policy') FROM pg_policies p"
+            " JOIN pg_policy o ON o.polname = p.policyname"
+            " AND o.polrelid = (p.schemaname || '.' || p.tablename)::regclass"
+            " WHERE p.schemaname = 'public'"
+        )
+    )
+    return dict(filas.tuples().all())
+
+
+def _existe(conn, sql: str) -> bool:
+    return bool(conn.execute(text(f"SELECT EXISTS ({sql})")).scalar())
+
+
+def test_0082_y_0083_suben_bajan_y_vuelven_a_subir_con_datos(base_en_0081):
+    """Sobre usuarios que ya existen: cada uno queda con su perfil de siempre y las politicas
+    pasan a la union de perfiles. El downgrade devuelve las politicas exactas de la 0081 (las
+    congeladas en la 0082), quita la columna, sus CHECK y sus funciones, y el reparto comercial
+    vuelve a mirar el perfil; quien llevaba otro perfil se queda con el principal. Y se puede volver
+    a subir."""
+    import runpy
+    from pathlib import Path
+
+    from app.core.permisos_db import descripcion, politicas
+
+    cfg, engine = base_en_0081
+    m0082 = runpy.run_path(
+        str(
+            Path(cfg.get_main_option("script_location"))
+            / "versions/0082_varios_perfiles_por_persona.py"
+        )
+    )
+    anteriores = {n: descripcion(*viejas) for n, _, viejas, _ in m0082["CAMBIOS"]}
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO usuarios (nombre, email, hashed_password, rol, activo) VALUES"
+                " ('Valentina', 'v@timu.co', 'h', 'comercial', true),"
+                " ('Carlos', 'c@timu.co', 'h', 'administracion', true),"
+                " ('Admin', 'a@timu.co', 'h', 'admin', true)"
+            )
+        )
+        assert _politicas_en_base(conn) == anteriores
+
+    command.upgrade(cfg, "0083")
+    with engine.begin() as conn:
+        perfiles = dict(conn.execute(text("SELECT email, perfiles::text FROM usuarios")).all())
+        assert perfiles == {
+            "v@timu.co": "{comercial}",
+            "c@timu.co": "{administracion}",
+            "a@timu.co": "{admin}",
+        }
+        esperadas = {
+            nombre: descripcion(usar, comprobar)
+            for nombre, _, _, _, usar, comprobar in politicas(list(Base.metadata.tables))
+        }
+        assert _politicas_en_base(conn) == esperadas
+        # Carlos lleva ademas Comercial: el reparto por carga lo cuenta (va despues de Valentina
+        # por antiguedad, asi que se le da carga a ella).
+        conn.execute(
+            text(
+                "UPDATE usuarios SET perfiles = ARRAY['administracion', 'comercial']::rol[]"
+                " WHERE email = 'c@timu.co'"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO interesados (telefono, origen, etapa, responsable_id, datos)"
+                " SELECT '+573001234567', 'web', 'nuevo', id, '{}' FROM usuarios"
+                " WHERE email = 'v@timu.co'"
+            )
+        )
+        elegido = conn.execute(text("SELECT comercial_con_menos_carga(ARRAY['nuevo'])")).scalar()
+        carlos = conn.execute(text("SELECT id FROM usuarios WHERE email = 'c@timu.co'")).scalar()
+        assert elegido == carlos
+
+    command.downgrade(cfg, "0081")
+    with engine.begin() as conn:
+        assert _politicas_en_base(conn) == anteriores
+        columna = "SELECT 1 FROM information_schema.columns WHERE table_name = 'usuarios'"
+        assert not _existe(conn, f"{columna} AND column_name = 'perfiles'")
+        assert not _existe(
+            conn, "SELECT 1 FROM pg_constraint WHERE conname LIKE 'ck_usuarios_perfiles%'"
+        )
+        for funcion in ("app_roles", "sin_repetidos"):
+            assert not _existe(conn, f"SELECT 1 FROM pg_proc WHERE proname = '{funcion}'")
+        # Sin la columna, Carlos vuelve a ser solo Administracion: el reparto ya no lo cuenta.
+        elegido = conn.execute(text("SELECT comercial_con_menos_carga(ARRAY['nuevo'])")).scalar()
+        valentina = conn.execute(text("SELECT id FROM usuarios WHERE email = 'v@timu.co'")).scalar()
+        assert elegido == valentina
+
+    command.upgrade(cfg, "0083")
+    with engine.begin() as conn:
+        assert _politicas_en_base(conn) == esperadas
+        assert (
+            conn.execute(
+                text("SELECT perfiles::text FROM usuarios WHERE email = 'c@timu.co'")
+            ).scalar()
+            == "{administracion}"
+        )
