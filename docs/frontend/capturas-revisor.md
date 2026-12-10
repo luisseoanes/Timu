@@ -24,7 +24,10 @@ lo aprendido al cerrar Familias, Rutas, Clínica, el portal, el Inicio y Servici
 
 - **Esperar a un elemento de la pantalla (su título), no solo a la red.** La espera de sesión no
   se distingue por texto (el lema va dentro del SVG del logo) y una captura tomada antes enseña
-  el esqueleto.
+  el esqueleto. Y después, a que no quede ninguno:
+  `page.waitForFunction(() => !document.querySelector('.esqueleto'))`. El título llega antes que
+  lo que carga aparte (la línea del Inicio): con solo él, la captura salió a medio cargar
+  (2026-12-09).
 - **Volver arriba antes de una de página completa** (`window.scrollTo(0, 0)`): si la página quedó
   desplazada, la barra fija sale pintada a media página. A 390 la barra inferior sale pintada a
   844 px de alto; es un artefacto conocido de la página completa y se le avisa al revisor.

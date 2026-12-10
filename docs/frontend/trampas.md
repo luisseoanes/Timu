@@ -85,6 +85,12 @@ son relativas a `frontend/`. Una trampa nueva se añade aquí.
 - Una pantalla que cambia de forma con la sesión (Cartera: sin usuario pinta la bandeja sola, con él
   la mete en sus pestañas) se vuelve a montar al llegar `/auth/me`: un elemento capturado antes queda
   suelto y `user.selectOptions` no dispara nada. Espera a algo que solo existe con sesión (la pestaña).
+- Un usuario simulado se arma con `usuarioDe(rol, nombre, perfiles)` (`src/test/handlers.ts`), no
+  con `{ ...USUARIO_ADMIN, rol: 'medico' }`: ese hereda `perfiles: ['admin']`, y el panel le da los
+  permisos del administrador, porque mira todos los perfiles (unidad 59). Rompió 20 pruebas.
+- Un handler de `/:id` también responde a una ruta hermana sin parámetro: el de
+  `/comercial/interesados/:id` contesta a `/comercial/interesados/recuentos` con un interesado. Si la
+  pantalla pide los dos, simula la concreta antes que la de `:id`.
 - En `e2e/`, el comodín que responde `[]` revienta una pantalla que espera un objeto (`items`, un
   estado de cuenta): simula esas rutas con su forma. Un patrón con `?` no captura una URL con
   parámetros (`/familias?orden=…`): usa una función, `page.route((url) => url.pathname === …)`.

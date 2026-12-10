@@ -45,7 +45,14 @@ fiel y se audita sobre él.**
      que citan esta carpeta, lo que falta en el código y los pendientes externos; y que exista toda
      prueba que nombra una fila que cumple.
 
-   Las líneas de las filas se leen al commit `c4247a1`; las nuevas citan el símbolo.
+   **Las citas `fichero:línea` se desfasan** cuando el código se mueve: el 2026-12-10 había unas
+   650 corridas, y cinco filas afirmaban algo que el código ya no hacía. Se ponen al día con
+   `python backend/scripts/citas_auditoria.py [--aplicar] docs/auditoria-requisitos/*.md`, que
+   busca lo que había en cada línea cuando se escribió la cita y lista para revisar a mano lo que
+   no resuelve solo; una cita que va a otra cosa se corrige con su fila, no solo con su número.
+   Las líneas se leen al commit `778b614` (la última puesta al día completa) o al de la cita, si es
+   posterior. Una cita lleva su fichero en su fila, o la de una prueba su nombre (`test_x`,
+   `:54`): una relativa sin ninguno de los dos no se puede comprobar.
 6. **Lo que se sospecha grave se reproduce**, no se da por bueno leyendo el código. La prueba
    temporal se escribe en el scratchpad, se copia a `backend/tests/` solo para correrla
    (`pytest tests/<fichero> -s --no-cov`; sin `db-test` arriba no corre) y se borra en el mismo

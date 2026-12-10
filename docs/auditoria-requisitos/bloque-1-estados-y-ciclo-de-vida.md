@@ -114,7 +114,7 @@ Las rutas de la evidencia son relativas a la raíz del repositorio.
 | 6.1-18 | Mascota: sexo | Exige | Cumple | Enum de la base (`backend/app/modules/familias/models.py:122`); panel `:936`. El listado de Mascotas enseña el valor crudo («hembra») en vez de «Hembra», un detalle de presentación. |
 | 6.1-19 | Mascota: edad/fecha de nacimiento | Exige | Cumple | Fecha de nacimiento, que no puede ser futura (`test_fecha_de_nacimiento_futura`, `backend/tests/test_familias.py:280`; `:290`). No hay forma de dar solo una edad aproximada cuando la familia no sabe la fecha. |
 | 6.1-20 | Mascota: raza | Exige | Cumple | `backend/tests/test_familias.py:308`; panel `:936`. |
-| 6.1-21 | Mascota: peso | Exige | Cumple | `test_ciclo_de_mascota` (edita el peso); `:308`. |
+| 6.1-21 | Mascota: peso | Exige | Cumple | `test_ciclo_de_mascota` (edita el peso); `backend/tests/test_familias.py:308`. |
 | 6.1-22 | Mascota: información preventiva | Exige | Cumple | Desde su ficha se abre su carnet, con los perfiles que lo ven (panel `:884` y `:907`). El carnet en sí, en 6.15. |
 | 6.1-23 | Mascota: plan asociado | Exige | Cumple | Su plan y lo que paga, y el cambio de plan desde la ficha (panel `:884` y `:1166`). |
 | 6.1-24 | Mascota: historial de servicios | Exige | Cumple | Sus servicios del mes en la ficha y la pestaña Servicios filtrada por ella, en cualquier rango (panel `:884` y `:553`). |

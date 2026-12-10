@@ -77,6 +77,15 @@ que hoy salen con otro perfil pasarían a salir con él.
   ingresos ni repiten el hash de la contraseña en cada prueba.
 - El médico solo ve y mueve sus servicios: una prueba que registra pasos o pendientes con `headers` se
   lo asigna antes con `del_medico`.
-- Las tareas se filtran por área: con `headers`, `/tareas` sale como Atención y solo ve `cartera` y
-  `servicio_cliente`.
+- Las tareas se filtran por área: con `headers`, `/tareas` sale como Atención y solo ve
+  `servicio_cliente`; las de `cartera` y `operaciones` son de Administración (unidad 59), así que una
+  prueba sobre ellas entra con ese perfil.
 - Una prueba de permisos no usa `headers`: entra con el perfil que mira (`crear_usuario` y `login`).
+- **Una persona con varios perfiles** (12-09): `crear_usuario(db, email, Rol.COMERCIAL,
+  perfiles=[Rol.COMERCIAL, Rol.ADMINISTRACION])`; en una prueba de RLS por SQL, `ContextoDb(rol=…,
+  ademas=(…,))`. Un `INSERT INTO usuarios` a mano lleva `perfiles` (`ARRAY[rol]`): la columna no
+  tiene valor por defecto en la base (el ORM lo pone solo). Pruébala con el principal y con el
+  otro perfil: un permiso que mira `usuario.rol` solo falla con uno de los dos.
+- **Dos negativas de RLS en la misma prueba**: cada una en su `async with db.begin_nested():`. La
+  primera aborta la transacción, y la segunda recibe «current transaction is aborted» en lugar de
+  su error.

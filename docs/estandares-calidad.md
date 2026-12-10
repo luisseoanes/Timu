@@ -130,6 +130,12 @@ pasarela decidida con el usuario el 2026-11-16. Ninguna integración se ha
 validado contra el proveedor real desde el repositorio ([integraciones](integraciones.md); lo
 que falta, en [pendientes externos](pendientes-externos.md)).
 
+**Deuda (pruebas del panel)**: las peticiones de las pruebas se validan contra la API
+(`src/test/contrato.ts`), pero las **respuestas simuladas no**: una simulación con un campo que la
+API ya no devuelve deja pasar una pantalla que lo lee. Medido el 2026-12-10, de 5003 respuestas
+simuladas, 49 campos que la API no tiene (en tareas, preventivos, adjuntos y recuentos de
+interesados), que el panel no lee hoy. Validarlas en modo estricto pide antes limpiarlas.
+
 ## Sostenibilidad tecnológica
 
 | Regla | Guarda |

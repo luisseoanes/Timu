@@ -39,6 +39,9 @@ la clínica aliada (`/aliada`); y la web pública sin sesión: la portada (`/`) 
 - **`src/types/api.ts` se genera desde el OpenAPI** (`backend/scripts/generar_tipos_frontend.py`) en
   el mismo cambio del schema; un `Literal` llega como unión de cadenas y TypeScript rechaza los
   valores que la API no acepta.
+- **Los permisos del panel miran todos los perfiles de la persona** (`puede()`, `tienePerfil()`);
+  `usuario.rol` es solo el principal (abre su Inicio y su barra del celular). En el backend lo vigila
+  una guarda; aquí, no.
 - **Cada petición de las pruebas se valida contra lo que la API admite** (`src/test/contrato.ts`,
   con `contrato-api.json`, que sale del mismo script): un parámetro, un campo o un valor que la API
   rechaza o ignora hace fallar la prueba aunque la simulación de MSW responda. Se corrige la

@@ -93,7 +93,7 @@ Falta y dice qué basta con contarle.
   base de datos bajo control total de TIMU desde el primer día — sin bloqueo»
   (`docs/propuesta-timu-puntos-15-19.md:87` y `:88`). El documento de integraciones añade que todas
   las cuentas de terceros quedan a nombre de TIMU (`docs/integraciones-timu.md:21`) y dos medidas
-  de seguridad de WhatsApp (`:75`). El de costos describe la infraestructura de cada alternativa,
+  de seguridad de WhatsApp (`docs/integraciones-timu.md:75`). El de costos describe la infraestructura de cada alternativa,
   su región y lo que da en respaldos y alta disponibilidad.
 - **En el código hay bastante más, probado**: la sesión con cookies httpOnly y renovación que rota
   (`test_renovar_rota_el_refresh_token`, `backend/tests/test_auth.py:57`;
@@ -193,7 +193,7 @@ propuesta íntegra.
 - **La escalabilidad se mide**: índices en toda clave foránea y ningún listado ni tarea del beat
   que recorra entera una tabla que crece (`test_toda_llave_foranea_tiene_indice`,
   `backend/tests/test_persistencia.py:1236`; `test_los_caminos_calientes_no_recorren_tablas_enteras`,
-  `:1391`), listados paginados con un máximo (`test_listado_rechaza_limite_excesivo`,
+  `backend/tests/test_persistencia.py:1391`), listados paginados con un máximo (`test_listado_rechaza_limite_excesivo`,
   `backend/tests/test_base_tecnica.py:328`), y una prueba de carga con el volumen a 12 meses: 5.000
   familias y 20 usuarios a la vez, con un p95 de 68 ms en su última corrida completa, del
   2026-11-16 ([prueba de carga](../prueba-de-carga.md)). El CI corre una versión reducida.

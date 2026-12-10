@@ -121,13 +121,23 @@ backend, `tests/test_requisitos.py` ([método, punto 5](../auditoria-requisitos/
   pruebe también cómo se arma la petición. **Una petición sin handler hace fallar la
   prueba** (`src/test/setup.ts`): lo que cargan todas las pantallas (catálogos, equipo,
   planes) va en `src/test/handlers.ts`.
+- **Cada petición se compara con lo que la API admite** (`src/test/contrato.ts`, desde el
+  2026-12-10): la ruta y el método, cada parámetro de consulta y cada campo del cuerpo JSON, una
+  lista con corchetes (`area[]=`, que FastAPI no lee: `paramsSerializer: { indexes: null }`), los
+  valores admitidos, el tipo y los campos obligatorios. Lo que la API rechazaría o ignoraría en
+  silencio hace fallar la prueba aunque MSW responda. El contrato (`src/test/contrato-api.json`)
+  sale del OpenAPI con `backend/scripts/generar_tipos_frontend.py`, como `types/api.ts`, y una
+  prueba del backend falla si se desfasa. Cuando falla: se corrige la petición; si cambió la API,
+  se regenera; el JSON no se edita a mano. Las rutas que solo existen en pruebas de piezas
+  genéricas (`/prueba`, `/reporte`) van en `RUTAS_DE_PRUEBA`.
 - **MSW usa el primer handler que coincide**: en `server.use(...base, override)` gana
   `base`. Los handlers comunes de un fichero van en un `beforeEach` y cada prueba los
   sustituye con su propio `server.use`.
 - **Recorridos**: Playwright en `e2e/` sobre la aplicación compilada y con la API
   interceptada, y en `e2e-stack/` contra el stack real con los usuarios de `datos_demo`.
-  Un fallo de contrato entre panel y API (un valor que la API rechaza) solo lo detecta el
-  segundo.
+  Una petición que la API rechaza la detecta ya Vitest (arriba); una respuesta que la API ya no
+  da con la forma simulada, solo el segundo: las respuestas simuladas no se validan (deuda, en
+  [estándares de calidad](../estandares-calidad.md#interoperabilidad-y-capacidad-de-integración)).
 - Se consulta por **rol y etiqueta accesible** (`getByRole`, `getByLabelText`), jamás por
   clase CSS. Si la prueba no encuentra el control, un lector de pantalla tampoco: la
   prueba es también una comprobación de accesibilidad.

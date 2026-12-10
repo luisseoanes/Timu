@@ -115,8 +115,8 @@ El CI (`.github/workflows/ci.yml`) corre todo en cada empuje a `main`, incluido 
 levanta el stack con un solo comando, recorre panel, portal y clínica aliada contra él, corre
 la prueba de carga reducida y respalda y restaura la base comparándola con la de origen.
 El release depende de todos los jobs. Las suites fallan si una prueba se salta, queda fuera
-de los patrones de los runners o hace una petición que nadie simuló, y si la cobertura baja
-del umbral.
+de los patrones de los runners o hace una petición que nadie simuló o que la API real
+rechazaría, y si la cobertura baja del umbral.
 
 ## Estructura
 

@@ -140,7 +140,7 @@ dos lecturas dan lo mismo, y la evidencia es la de la lectura A.
 **Lo que hay:**
 - El contrato nace con su fecha de renovación, un año después del inicio
   (`backend/app/modules/cartera/service.py:103`). Cada día a las 6:30, `detectar_renovaciones`
-  (`:619`) evalúa las reglas `cartera.renovacion` de los contratos vigentes a los que les faltan 90
+  (`backend/app/modules/cartera/service.py:619`) evalúa las reglas `cartera.renovacion` de los contratos vigentes a los que les faltan 90
   días o menos (`VENTANA_RENOVACION_DIAS`, `:616`, fija en el código). La regla sembrada crea a 30
   días la tarea comercial «Gestionar renovación del contrato» (`renovacion_30_dias`,
   `backend/app/modules/reglas/datos.py:85`).

@@ -17,7 +17,7 @@ hay, no como algo que TIMU pueda crear.
 - **Lo que TIMU puede crear son las reglas del motor** (`backend/app/modules/reglas/`).
   Administración las escribe en el panel por campos, las lee en palabras y las prueba antes de
   guardarlas (`frontend/src/features/admin/EditorRegla.tsx`; panel `reglas.test.tsx:227` y
-  `:407`), y operan sin desplegar (`test_regla_nueva_opera_sin_desplegar`,
+  `frontend/src/features/admin/reglas.test.tsx:407`), y operan sin desplegar (`test_regla_nueva_opera_sin_desplegar`,
   `backend/tests/test_reglas.py:177`). Cada regla tiene su condición, su acción, su prioridad, una
   vigencia entre fechas y, si se quiere, un plan.
 - **Pero solo se cuelgan de siete momentos fijos**, cada uno con los datos que da y las acciones

@@ -10,6 +10,10 @@ condicionan cómo se escribe un recorrido. Las rutas son relativas a `frontend/`
   pantalla y cada recorrido van con el perfil que la usa (`atencion`, `admin`, `gerencia`,
   `comercial`, `administracion`, `medico`, `auxiliar`, `familia` y `aliada`, en `e2e-stack/sesiones.ts`). El Inicio
   se mide con cada perfil del equipo, porque cada uno es otra pantalla.
+- **Comercial y Atención llevan además Administración**, como las personas de TIMU (respuesta 51,
+  unidad 59): sus sesiones ven también lo de Administración y su Inicio tiene pestañas. Lo que un
+  perfil solo no ve no se afirma con ellas: con `administracion` (Administración sola), o en `e2e/`
+  con la API interceptada.
 - **Ingresos** (login y renovación comparten un límite de 10 por minuto y por IP): la suite
   ingresa una vez por perfil (`e2e-stack/sesiones.setup.ts`), porque una que ingresa en cada
   prueba se bloquea a sí misma. Solo Atención al Afiliado ingresa por el formulario, que gasta dos
