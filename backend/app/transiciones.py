@@ -36,7 +36,7 @@ class TransicionEstado(Base, UUIDMixin):
 TRANSICIONES: dict[tuple[str, str], Grafo] = {
     ("servicios", "estado"): {d.value: {h.value for h in hs} for d, hs in _SERVICIOS.items()},
     ("pendientes", "estado"): {
-        P.PENDIENTE_AUTORIZACION: {P.AUTORIZADO, P.RECHAZADO},
+        P.PENDIENTE_AUTORIZACION: {P.AUTORIZADO, P.NO_AUTORIZADO},
         P.AUTORIZADO: {P.EN_GESTION, P.RESUELTO},
         P.EN_GESTION: {P.RESUELTO},
     },

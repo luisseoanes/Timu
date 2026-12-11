@@ -747,7 +747,10 @@ def autorizar(db: Session, servicio: Servicio, usuario_id: UUID) -> Servicio:
     servicio.autorizado_por_id = usuario_id
     servicio.autorizado_en = ahora()
     if servicio.estado == EstadoServicio.PENDIENTE_AUTORIZACION:
-        cambiar_estado(db, servicio, EstadoServicio.AGENDADO)
+        # 6.10-03 Pasa por `autorizado` (problema de diseno 9). Hasta la unidad 7, que deja la
+        # fecha como propuesta y la vuelve a validar al programar, sigue a la agenda enseguida.
+        cambiar_estado(db, servicio, EstadoServicio.AUTORIZADO, actor_id=usuario_id)
+        cambiar_estado(db, servicio, EstadoServicio.AGENDADO, actor_id=usuario_id)
     db.flush()
     return servicio
 
@@ -874,7 +877,7 @@ def autorizar_pendiente(
     """Registra la autorizacion (o el rechazo) de la familia, con quien la tomo y por que medio."""
     if pendiente.estado != EstadoPendiente.PENDIENTE_AUTORIZACION:
         raise ReglaNegocio("El pendiente no esta esperando autorizacion")
-    pendiente.estado = EstadoPendiente.AUTORIZADO if aprobado else EstadoPendiente.RECHAZADO
+    pendiente.estado = EstadoPendiente.AUTORIZADO if aprobado else EstadoPendiente.NO_AUTORIZADO
     pendiente.autorizado_por_id = usuario_id
     pendiente.autorizado_en = ahora()
     pendiente.medio_autorizacion = medio

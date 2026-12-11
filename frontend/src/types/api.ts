@@ -10,7 +10,7 @@ export type LineaWhatsApp = 'atencion' | 'comercial'
 
 export type ModoAtencion = 'a_domicilio' | 'zona_centrica' | 'sin_domicilio'
 
-export type EstadoServicio = 'solicitado' | 'agendado' | 'en_ruta' | 'en_atencion' | 'completado' | 'pendiente_autorizacion' | 'reprogramado' | 'cancelado'
+export type EstadoServicio = 'solicitado' | 'agendado' | 'en_ruta' | 'en_atencion' | 'completado' | 'pendiente_autorizacion' | 'reprogramado' | 'cancelado' | 'autorizado' | 'confirmado' | 'no_autorizado'
 
 export type TipoDocumento = 'CC' | 'CE' | 'TI' | 'PA' | 'PPT' | 'NIT'
 

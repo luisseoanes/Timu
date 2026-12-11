@@ -4672,7 +4672,10 @@
       "completado",
       "pendiente_autorizacion",
       "reprogramado",
-      "cancelado"
+      "cancelado",
+      "autorizado",
+      "confirmado",
+      "no_autorizado"
      ]
     },
     "familia_id": {
@@ -4803,7 +4806,10 @@
        "completado",
        "pendiente_autorizacion",
        "reprogramado",
-       "cancelado"
+       "cancelado",
+       "autorizado",
+       "confirmado",
+       "no_autorizado"
       ]
      },
      "motivo": {

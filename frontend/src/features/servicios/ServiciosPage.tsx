@@ -78,7 +78,7 @@ function Pendientes() {
         <h2>Pendientes derivados de atenciones</h2>
         <select className="input servicios-filtro" value={estado} onChange={(e) => setEstado(e.target.value)} aria-label="Estado del pendiente">
           <option value="">Todos</option>
-          {['pendiente_autorizacion', 'autorizado', 'en_gestion', 'resuelto', 'rechazado'].map((e) => (
+          {['pendiente_autorizacion', 'autorizado', 'en_gestion', 'resuelto', 'no_autorizado'].map((e) => (
             <option key={e} value={e}>{etiquetaEstado('pendiente', e).label}</option>
           ))}
         </select>
@@ -112,7 +112,7 @@ function Pendientes() {
                       <Distintivo dominio="pendiente" valor={p.estado} />
                     </td>
                     <td className="tabla-acciones">
-                      {p.estado !== 'resuelto' && p.estado !== 'rechazado' && (
+                      {p.estado !== 'resuelto' && p.estado !== 'no_autorizado' && (
                         <button className="btn btn-suave" type="button" onClick={() => setGestionando(p)}>
                           Gestionar
                         </button>

@@ -136,6 +136,13 @@ suyos o amplía los que ya están.
      de usuario, Gestionado y Pendiente), y «Realizado» (6.10-06) sigue siendo el estado del servicio,
      porque «Gestionado» no dice que se hizo. «Contactado» y «Sin respuesta» quedan como resultado de
      cada gestión. Cambia el contenido de las unidades 10 y 11.
+   - **Al abrir la unidad 9** (decidido con el usuario el 2026-12-10): el documento 03 (I.1.6) dice que
+     Atención confirma después de organizar la ruta, con el rango horario y el profesional, que solo
+     existen entonces. La confirmación de una visita en ruta va con el aviso de la ruta, en un solo
+     mensaje con lo que pide TIMU; la de la clínica, al programarla. La plantilla es nueva y se declara
+     aparte (cambiar las variables de la de la ventana rompe donde ya está creada). «No autorizado»
+     en el preventivo va con la unidad 12. **Hecha la 6a** (2026-12-10): `confirmado` y
+     `no_autorizado` son estados del servicio, y el pendiente rechazado se llama `no_autorizado`.
 3. **Lo que la familia ya dio no siempre llega a su ficha.** El bot comercial pregunta la ciudad y
    los peludos y no los pasa al registro; Comercial no convierte un interesado en familia; la
    afiliación no pregunta lo preventivo y el calendario no sabe qué recibió ya la mascota; y
@@ -312,6 +319,12 @@ suyos o amplía los que ya están.
      ruta si no ha arrancado; lo que está en curso no se toca.
    - El grafo se migra una sola vez, con el problema 2. Que vacunación y desparasitación pidan solo
      la de la familia es provisional.
+   - **Al abrir las unidades 6 a 9** (decidido con el usuario el 2026-12-10): el grafo, en la 6a; los
+     datos existentes, en la 7, porque lo que cada servicio espera depende de las autorizaciones
+     por tipo; se mantiene lo provisional de vacunación y desparasitación, que quita el paso del
+     médico (encaja con el documento 03, I.1.5: la familia acepta el preventivo por WhatsApp).
+     **Hecha la 6a el 2026-12-10** (migración 0084): el atajo de la espera a la agenda se cerró, y
+     autorizar, no autorizar y confirmar ya no se pueden hacer con el cambio de estado suelto.
 10. **Lo que TIMU tendría que poder ajustar está en el código o en variables de entorno.** El
     motor de reglas y las tarifas se editan sin desplegar, pero otras cosas no: el flujo de cada
     tipo de servicio (su duración, si requiere autorización y sus pasos) y los tipos nuevos; los

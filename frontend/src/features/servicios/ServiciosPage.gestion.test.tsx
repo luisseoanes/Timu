@@ -198,7 +198,7 @@ describe('pendientes', () => {
     await abrirPendientes([
       pendiente({ id: 'p1', descripcion: 'Ecografía' }),
       pendiente({ id: 'p2', descripcion: 'Radiografía', estado: 'resuelto' }),
-      pendiente({ id: 'p3', descripcion: 'Cirugía', estado: 'rechazado' }),
+      pendiente({ id: 'p3', descripcion: 'Cirugía', estado: 'no_autorizado' }),
     ])
     const filas = await screen.findAllByRole('row')
     const fila = (texto: string) => filas.find((f) => within(f).queryByText(texto))!
@@ -246,7 +246,7 @@ describe('pendientes', () => {
     server.use(
       http.post(`${API}/pendientes/p1/autorizacion`, async ({ request }) => {
         enviado = await request.json()
-        return HttpResponse.json(pendiente({ estado: 'rechazado' }))
+        return HttpResponse.json(pendiente({ estado: 'no_autorizado' }))
       }),
     )
     const user = await abrirPendientes([pendiente({})])

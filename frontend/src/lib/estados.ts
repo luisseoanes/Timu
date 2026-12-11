@@ -25,12 +25,15 @@ const AFILIACION: Record<string, Estado> = {
 const SERVICIO: Record<string, Estado> = {
   solicitado: { label: 'Solicitado', tono: 'info' },
   pendiente_autorizacion: { label: 'Por autorizar', tono: 'alerta', icono: 'llave' },
+  autorizado: { label: 'Autorizado', tono: 'info' },
   agendado: { label: 'Agendado', tono: 'info' },
+  confirmado: { label: 'Confirmado', tono: 'info' },
   reprogramado: { label: 'Reprogramado', tono: 'alerta' },
   en_ruta: { label: 'En ruta', tono: 'info', icono: 'rutas' },
   en_atencion: { label: 'En atención', tono: 'info', icono: 'pulso' },
   completado: { label: 'Completado', tono: 'ok' },
   cancelado: { label: 'Cancelado', tono: 'peligro' },
+  no_autorizado: { label: 'No autorizado', tono: 'neutro' },
 }
 
 const CUOTA: Record<string, Estado> = {
@@ -127,7 +130,7 @@ const PENDIENTE: Record<string, Estado> = {
   autorizado: { label: 'Autorizado', tono: 'info' },
   en_gestion: { label: 'En gestión', tono: 'info' },
   resuelto: { label: 'Resuelto', tono: 'ok' },
-  rechazado: { label: 'Rechazado', tono: 'neutro' },
+  no_autorizado: { label: 'No autorizado', tono: 'neutro' },
 }
 
 // core/enums.py, EstadoEventoPasarela.

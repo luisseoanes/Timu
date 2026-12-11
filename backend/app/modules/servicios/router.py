@@ -438,11 +438,18 @@ async def obtener(
     return _de_quien_sale(usuario, servicio, _ATENCION_ADMINISTRACION_Y_CAMPO)
 
 
+# Se registran con su accion, que guarda quien, cuando y por que medio (problemas de diseno 9 y
+# 2): el cambio de estado suelto no los hace.
+CON_SU_ACCION = {EstadoServicio.AUTORIZADO, EstadoServicio.NO_AUTORIZADO, EstadoServicio.CONFIRMADO}
+
+
 @router.post("/{servicio_id}/estado", response_model=ServicioRead)
 async def cambiar_estado(
     db: DbSession, usuario: AtencionAdministracionYCampo, servicio_id: UUID, data: Transicion
 ) -> Servicio:
     """6.10 Transicion validada, auditada y con sus disparadores."""
+    if data.estado in CON_SU_ACCION:
+        raise ReglaNegocio(f"El estado {data.estado} se registra con su propia accion")
     return await db.run_sync(
         service.cambiar_estado,
         _lo_atiende(

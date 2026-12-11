@@ -115,7 +115,8 @@ class EstadoPendiente(StrEnum):
     AUTORIZADO = "autorizado"
     EN_GESTION = "en_gestion"
     RESUELTO = "resuelto"
-    RECHAZADO = "rechazado"
+    # El mismo «No autorizado» que el servicio (problema de diseno 2; antes `rechazado`).
+    NO_AUTORIZADO = "no_autorizado"
 
 
 class Pendiente(Base, UUIDMixin, TimestampMixin, Auditable):

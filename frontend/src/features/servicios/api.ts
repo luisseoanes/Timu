@@ -36,16 +36,22 @@ export interface NuevoServicio {
 }
 
 /** Grafo de la máquina de estados (backend: servicios/state_machine.py). Sólo para decidir
- * qué botones ofrecer; quien valida la transición es el backend. */
+ * qué botones ofrecer; quien valida la transición es el backend. Autorizar, no autorizar y
+ * confirmar no salen aquí: tienen su propia acción, que guarda quién y cuándo (la API no los
+ * acepta como cambio de estado suelto). Lo que espera autorización ya no pasa a la agenda sin
+ * ella (problema de diseño 9). */
 export const TRANSICIONES: Record<EstadoServicio, EstadoServicio[]> = {
   solicitado: ['agendado', 'pendiente_autorizacion', 'cancelado'],
-  pendiente_autorizacion: ['agendado', 'cancelado'],
+  pendiente_autorizacion: ['cancelado'],
+  autorizado: ['agendado', 'cancelado'],
   agendado: ['en_ruta', 'en_atencion', 'reprogramado', 'cancelado'],
+  confirmado: ['en_ruta', 'en_atencion', 'reprogramado', 'cancelado'],
   en_ruta: ['en_atencion', 'reprogramado', 'cancelado'],
   en_atencion: ['completado', 'cancelado'],
   reprogramado: ['agendado', 'cancelado'],
   completado: [],
   cancelado: [],
+  no_autorizado: [],
 }
 
 /** Con `activa` en false no se pide: el listado solo pide los atrasados en la vista de la agenda. */

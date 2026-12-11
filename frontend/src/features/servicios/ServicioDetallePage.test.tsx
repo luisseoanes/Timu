@@ -106,6 +106,18 @@ describe('autorización', () => {
     await waitFor(() => expect(autorizado).toBe(true))
   })
 
+  it(
+    'lo que espera autorización no se programa sin ella: sin «Confirmar agenda», solo autorizar o cancelar',
+    obligacion('6.6-09', 'el grafo no deja programar sin autorizar'),
+    async () => {
+      server.use(sesionDe('medico'))
+      abrir({ estado: 'pendiente_autorizacion', requiere_autorizacion: true })
+      expect(await screen.findByRole('button', { name: 'Autorizar servicio' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Confirmar agenda' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Cancelar servicio' })).toBeInTheDocument()
+    },
+  )
+
   it('explica por qué no se pudo autorizar', async () => {
     server.use(
       sesionDe('medico'),

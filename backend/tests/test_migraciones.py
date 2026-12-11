@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine, make_url, text
-from sqlalchemy.exc import IntegrityError, SAWarning
+from sqlalchemy.exc import DBAPIError, IntegrityError, SAWarning
 
 from alembic import command
 from alembic.autogenerate import compare_metadata
@@ -1164,3 +1164,84 @@ def test_0082_y_0083_suben_bajan_y_vuelven_a_subir_con_datos(base_en_0081):
             ).scalar()
             == "{administracion}"
         )
+
+
+@pytest.fixture
+def base_en_0083():
+    yield from _base_en("0083")
+
+
+def test_0084_el_grafo_del_servicio_autoriza_antes_de_programar(base_en_0083):
+    """Unidad 6a (problemas de diseno 9 y 2): el servicio gana `autorizado`, `confirmado` y
+    `no_autorizado`, se cierra el atajo de la espera a la agenda, y el pendiente rechazado pasa
+    a llamarse `no_autorizado`, con lo que ya estaba en la base. El downgrade lo devuelve."""
+    cfg, engine = base_en_0083
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO ciudades (codigo, nombre, departamento, activa, modo_atencion,"
+                " a_la_clinica) VALUES ('11001', 'Bogotá', 'Bogotá D.C.', true, 'a_domicilio',"
+                " false)"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO tipos_servicio (codigo, nombre, modalidad, duracion_min,"
+                " requiere_autorizacion, pasos, activo) VALUES ('vacunacion', 'Vacunación',"
+                " 'preventivo', 30, true, '[]', true)"
+            )
+        )
+        familia = conn.execute(
+            text(
+                "INSERT INTO familias (titular_nombre, documento, telefono, ciudad, estado,"
+                " tipo_documento, origen, barrio) VALUES ('Ana Ruiz', '1020304050',"
+                " '+573001112233', 'Bogotá', 'activa', 'CC', 'panel', 'Chapinero') RETURNING id"
+            )
+        ).scalar()
+
+        def servicio(estado: str):
+            return conn.execute(
+                text(
+                    "INSERT INTO servicios (familia_id, tipo_codigo, tipo, ciudad, estado,"
+                    " requiere_autorizacion, autorizado) VALUES (:f, 'vacunacion', 'preventivo',"
+                    " 'Bogotá', :e, true, false) RETURNING id"
+                ),
+                {"f": familia, "e": estado},
+            ).scalar()
+
+        antes, espera = servicio("pendiente_autorizacion"), servicio("pendiente_autorizacion")
+        atendido = servicio("completado")
+        conn.execute(
+            text(
+                "INSERT INTO pendientes (servicio_origen_id, descripcion, requiere_autorizacion,"
+                " estado) VALUES (:s, 'Control', true, 'rechazado')"
+            ),
+            {"s": atendido},
+        )
+
+    def estado_del_pendiente() -> str:
+        with engine.connect() as conn:
+            return conn.execute(text("SELECT estado::text FROM pendientes")).scalar()
+
+    def pasar(estado: str, cual=espera) -> None:
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE servicios SET estado = CAST(:e AS estado_servicio) WHERE id = :s"),
+                {"e": estado, "s": cual},
+            )
+
+    pasar("agendado", antes)  # Antes de la 0084, el atajo existe.
+
+    command.upgrade(cfg, "0084")
+    assert estado_del_pendiente() == "no_autorizado"
+    with pytest.raises(DBAPIError):
+        pasar("agendado")
+    pasar("autorizado")
+    pasar("agendado")
+    pasar("confirmado")
+
+    command.downgrade(cfg, "0083")
+    assert estado_del_pendiente() == "rechazado"
+
+    command.upgrade(cfg, "0084")
+    assert estado_del_pendiente() == "no_autorizado"

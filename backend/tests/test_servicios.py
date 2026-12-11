@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from app.core.auditoria import Accion, RegistroAuditoria
 from app.core.enums import Rol
+from app.core.outbox import EventoSaliente
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.afiliaciones import ciclo
 from app.modules.cartera import contratos
@@ -417,6 +418,35 @@ async def test_pendiente_no_avanza_sin_autorizacion(
     assert resuelto.json()["estado"] == "resuelto"
 
 
+@pytest.mark.obligacion("6.6-09", parte="el grafo no deja programar sin autorizar")
+@pytest.mark.obligacion("6.10-03", parte="Autorizado es un estado del servicio")
+async def test_lo_que_espera_autorizacion_no_se_programa_sin_ella(
+    client: AsyncClient, db, headers, equipo, afiliada
+):
+    """Reproducido el 2026-11-25: «Confirmar agenda» pasaba a `agendado` un servicio que esperaba
+    su autorizacion, y el planificador lo metia en la ruta. Ahora la API lo rechaza, y
+    autorizar lo lleva por `autorizado` hasta la agenda (problema de diseno 9, unidad 6a)."""
+    servicio = (await _agendar(client, headers, afiliada, tipo="vacunacion")).json()
+    assert servicio["estado"] == "pendiente_autorizacion"
+    await del_medico(db, servicio["id"], equipo[Rol.MEDICO])
+    url = f"/api/v1/servicios/{servicio['id']}"
+    atajo = await client.post(f"{url}/estado", json={"estado": "agendado"}, headers=headers)
+    assert atajo.status_code == 422, atajo.text
+    # Autorizar, no autorizar y confirmar se registran con su accion, que guarda quien y cuando:
+    # el cambio de estado suelto no los hace.
+    for propio in ("autorizado", "no_autorizado", "confirmado"):
+        suelto = await client.post(f"{url}/estado", json={"estado": propio}, headers=headers)
+        assert suelto.status_code == 422, (propio, suelto.text)
+    autorizado = await client.post(f"{url}/autorizar", headers=headers)
+    assert autorizado.json()["estado"] == "agendado"
+    eventos = [
+        e.nombre
+        for e in await db.scalars(select(EventoSaliente).order_by(EventoSaliente.id))
+        if e.datos.get("servicio_id") == servicio["id"]
+    ]
+    assert eventos[-2:] == ["servicio.autorizado", "servicio.agendado"]
+
+
 @pytest.mark.obligacion("6.6-06")
 async def test_pendiente_rechazado_no_se_agenda(client: AsyncClient, db, headers, equipo, afiliada):
     servicio = (await _agendar(client, headers, afiliada)).json()
@@ -428,11 +458,13 @@ async def test_pendiente_rechazado_no_se_agenda(client: AsyncClient, db, headers
             headers=headers,
         )
     ).json()
-    await client.post(
+    negado = await client.post(
         f"/api/v1/pendientes/{pendiente['id']}/autorizacion",
         json={"medio": "llamada", "aprobado": False},
         headers=headers,
     )
+    # El mismo «No autorizado» que el servicio (problema de diseno 2, unidad 6a).
+    assert negado.json()["estado"] == "no_autorizado"
     resp = await client.post(
         "/api/v1/servicios",
         json={

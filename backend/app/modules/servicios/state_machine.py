@@ -11,15 +11,22 @@ from app.core.enums import EstadoServicio as E
 from app.core.eventos import EventoDominio, declarar_evento
 from app.core.outbox import publicar
 
+# Problema de diseno 9 (unidad 6a): lo que espera autorizacion no pasa a la agenda sin ella
+# (6.6-09): va por `autorizado`, o se cierra en `no_autorizado`. La familia confirma lo
+# programado (problema 2), y sin confirmar la visita no se cae: de `confirmado` se sigue igual
+# que de `agendado`.
 TRANSICIONES: dict[E, set[E]] = {
     E.SOLICITADO: {E.AGENDADO, E.PENDIENTE_AUTORIZACION, E.CANCELADO},
-    E.PENDIENTE_AUTORIZACION: {E.AGENDADO, E.CANCELADO},
-    E.AGENDADO: {E.EN_RUTA, E.EN_ATENCION, E.REPROGRAMADO, E.CANCELADO},
+    E.PENDIENTE_AUTORIZACION: {E.AUTORIZADO, E.NO_AUTORIZADO, E.CANCELADO},
+    E.AUTORIZADO: {E.AGENDADO, E.CANCELADO},
+    E.AGENDADO: {E.CONFIRMADO, E.EN_RUTA, E.EN_ATENCION, E.REPROGRAMADO, E.CANCELADO},
+    E.CONFIRMADO: {E.EN_RUTA, E.EN_ATENCION, E.REPROGRAMADO, E.CANCELADO},
     E.EN_RUTA: {E.EN_ATENCION, E.REPROGRAMADO, E.CANCELADO},
     E.EN_ATENCION: {E.COMPLETADO, E.CANCELADO},
     E.REPROGRAMADO: {E.AGENDADO, E.CANCELADO},
     E.COMPLETADO: set(),
     E.CANCELADO: set(),
+    E.NO_AUTORIZADO: set(),
 }
 
 

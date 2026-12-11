@@ -46,6 +46,11 @@ class EstadoServicio(StrEnum):
     PENDIENTE_AUTORIZACION = "pendiente_autorizacion"
     REPROGRAMADO = "reprogramado"
     CANCELADO = "cancelado"
+    # Problemas de diseno 9 y 2 (unidad 6a): la autorizacion va antes de programar, la familia
+    # confirma lo programado, y lo que no se autoriza se cierra con su nombre.
+    AUTORIZADO = "autorizado"
+    CONFIRMADO = "confirmado"
+    NO_AUTORIZADO = "no_autorizado"
 
 
 class TipoServicio(StrEnum):
