@@ -26,7 +26,7 @@ from app.modules.cartera.periodos import sumar_meses
 from app.modules.encuestas.models import Encuesta
 from app.modules.familias.models import Familia
 from app.modules.rutas.models import ParadaRuta, Ruta
-from app.modules.servicios.models import Servicio
+from app.modules.servicios.models import EstadoDelServicio, Servicio
 
 CACHE_SEGUNDOS = 300
 MAX_DIAS = 400
@@ -226,6 +226,22 @@ def servicios_por_tipo(db: Session, p: Periodo) -> dict[str, int]:
     return {tipo: int(n) for tipo, n in db.execute(stmt).tuples().all()}
 
 
+def reprogramados(db: Session, p: Periodo) -> int:
+    """8-16 Servicios distintos que se reprogramaron al menos una vez en el periodo (unidad 6b,
+    decidido con el usuario el 2026-12-11), de la historia de estados: uno movido dos veces
+    cuenta uno."""
+    stmt = select(func.count(func.distinct(EstadoDelServicio.servicio_id))).where(
+        EstadoDelServicio.hacia == EstadoServicio.REPROGRAMADO,
+        EstadoDelServicio.en >= p.inicio,
+        EstadoDelServicio.en < p.fin,
+    )
+    if p.ciudad:
+        stmt = stmt.join(Servicio, Servicio.id == EstadoDelServicio.servicio_id).where(
+            Servicio.ciudad == p.ciudad
+        )
+    return int(db.scalar(stmt) or 0)
+
+
 def satisfaccion(db: Session, p: Periodo) -> dict[str, Any]:
     stmt = select(
         func.count(Encuesta.id),
@@ -316,6 +332,14 @@ INDICADORES: dict[str, Indicador] = {
             servicios_por_tipo,
         ),
         Indicador(
+            "reprogramados",
+            "Servicios reprogramados",
+            "Servicios que se reprogramaron al menos una vez dentro del período (uno movido "
+            "varias veces cuenta uno).",
+            "servicios",
+            reprogramados,
+        ),
+        Indicador(
             "satisfaccion",
             "Satisfacción",
             "Promedio de puntaje (1 a 5) de encuestas de satisfacción respondidas que se "
@@ -340,6 +364,7 @@ INDICADORES_POR_ROL: dict[Rol, tuple[str, ...]] = {
         "recaudo_del_facturado",
         "mora",
         "cumplimiento_rutas",
+        "reprogramados",
         "satisfaccion",
         "servicios_por_tipo",
     ),

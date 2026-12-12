@@ -1116,9 +1116,18 @@ def test_0082_y_0083_suben_bajan_y_vuelven_a_subir_con_datos(base_en_0081):
             "c@timu.co": "{administracion}",
             "a@timu.co": "{admin}",
         }
+        # Las tablas de entonces: las que llegaron despues (como la historia de estados del
+        # servicio, 0085) no estaban en la 0083.
+        de_entonces = set(
+            conn.execute(text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"))
+            .scalars()
+            .all()
+        )
         esperadas = {
             nombre: descripcion(usar, comprobar)
-            for nombre, _, _, _, usar, comprobar in politicas(list(Base.metadata.tables))
+            for nombre, _, _, _, usar, comprobar in politicas(
+                [t for t in Base.metadata.tables if t in de_entonces]
+            )
         }
         assert _politicas_en_base(conn) == esperadas
         # Carlos lleva ademas Comercial: el reparto por carga lo cuenta (va despues de Valentina
@@ -1245,3 +1254,79 @@ def test_0084_el_grafo_del_servicio_autoriza_antes_de_programar(base_en_0083):
 
     command.upgrade(cfg, "0084")
     assert estado_del_pendiente() == "no_autorizado"
+
+
+@pytest.fixture
+def base_en_0084():
+    yield from _base_en("0084")
+
+
+def test_0085_la_historia_de_estados_sale_de_la_auditoria(base_en_0084):
+    """Unidad 6b (problema de diseno 7): la historia de estados de cada servicio se llena con lo
+    que ya registro la auditoria, y desde la 0085 la escribe la base en cada cambio. El
+    downgrade la quita; volver a subir la reconstruye, tambien con lo hecho entre medias."""
+    cfg, engine = base_en_0084
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO ciudades (codigo, nombre, departamento, activa, modo_atencion,"
+                " a_la_clinica) VALUES ('11001', 'Bogotá', 'Bogotá D.C.', true, 'a_domicilio',"
+                " false)"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO tipos_servicio (codigo, nombre, modalidad, duracion_min,"
+                " requiere_autorizacion, pasos, activo) VALUES ('consulta_domiciliaria',"
+                " 'Consulta domiciliaria', 'domiciliario', 60, false, '[]', true)"
+            )
+        )
+        familia = conn.execute(
+            text(
+                "INSERT INTO familias (titular_nombre, documento, telefono, ciudad, estado,"
+                " tipo_documento, origen, barrio) VALUES ('Ana Ruiz', '1020304050',"
+                " '+573001112233', 'Bogotá', 'activa', 'CC', 'panel', 'Chapinero') RETURNING id"
+            )
+        ).scalar()
+        servicio = conn.execute(
+            text(
+                "INSERT INTO servicios (familia_id, tipo_codigo, tipo, ciudad, estado,"
+                " requiere_autorizacion, autorizado) VALUES (:f, 'consulta_domiciliaria',"
+                " 'domiciliario', 'Bogotá', 'agendado', false, false) RETURNING id"
+            ),
+            {"f": familia},
+        ).scalar()
+
+    def pasar(estado: str) -> None:
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE servicios SET estado = CAST(:e AS estado_servicio) WHERE id = :s"),
+                {"e": estado, "s": servicio},
+            )
+
+    def historia() -> list[tuple]:
+        with engine.connect() as conn:
+            return [
+                tuple(f)
+                for f in conn.execute(
+                    text(
+                        "SELECT desde::text, hacia::text FROM historial_estados_servicio"
+                        " WHERE servicio_id = :s ORDER BY en, id"
+                    ),
+                    {"s": servicio},
+                )
+            ]
+
+    pasar("reprogramado")
+    pasar("agendado")
+    command.upgrade(cfg, "0085")
+    antes = [(None, "agendado"), ("agendado", "reprogramado"), ("reprogramado", "agendado")]
+    assert historia() == antes
+    pasar("en_ruta")  # Desde la 0085 la escribe la base.
+    assert historia() == [*antes, ("agendado", "en_ruta")]
+
+    command.downgrade(cfg, "0084")
+    with engine.connect() as conn:
+        assert not conn.execute(text("SELECT to_regclass('historial_estados_servicio')")).scalar()
+    command.upgrade(cfg, "0085")
+    assert historia() == [*antes, ("agendado", "en_ruta")]

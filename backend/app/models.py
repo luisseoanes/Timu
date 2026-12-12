@@ -83,6 +83,7 @@ from app.modules.rutas.models import (  # noqa: F401
 )
 from app.modules.servicios.models import (  # noqa: F401
     BloqueoAgenda,
+    EstadoDelServicio,
     Franja,
     Pendiente,
     Servicio,

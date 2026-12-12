@@ -14,6 +14,7 @@ from sqlalchemy import (
     Text,
     Time,
     UniqueConstraint,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -117,6 +118,27 @@ class EstadoPendiente(StrEnum):
     RESUELTO = "resuelto"
     # El mismo «No autorizado» que el servicio (problema de diseno 2; antes `rechazado`).
     NO_AUTORIZADO = "no_autorizado"
+
+
+class EstadoDelServicio(Base, UUIDMixin):
+    """6.5-14 y 8-16 La historia de estados de un servicio (problema de diseno 7, unidad 6b): una
+    fila por cambio, desde que se crea. La escribe la base (`registrar_estado_servicio()`, como
+    la auditoria), asi que ningun cambio se la salta, y no cambia una vez escrita. Alimenta la
+    linea de tiempo y cuenta los reprogramados; un indicador no lee el JSON de la auditoria. El
+    motivo no se copia: es texto libre, y la anonimizacion lo borra en el servicio."""
+
+    __tablename__ = "historial_estados_servicio"
+    __table_args__ = (Index("ix_historial_estados_servicio_hacia_en", "hacia", "en"),)
+
+    servicio_id: Mapped[UUID] = mapped_column(ForeignKey("servicios.id"), index=True)
+    # Vacio al crearse el servicio.
+    desde: Mapped[str | None] = mapped_column(EnumDb(EstadoServicio))
+    hacia: Mapped[str] = mapped_column(EnumDb(EstadoServicio))
+    # Sin llave foranea, como la auditoria: el rastro sobrevive aunque el usuario se elimine.
+    usuario_id: Mapped[UUID | None] = mapped_column(index=True)
+    en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.clock_timestamp()
+    )
 
 
 class Pendiente(Base, UUIDMixin, TimestampMixin, Auditable):

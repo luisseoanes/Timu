@@ -122,6 +122,8 @@ para dar el mensaje. Una regla nueva entra aquí en una línea y con su detalle 
   `test_los_grafos_de_la_base_son_los_del_codigo`.
 - **La auditoría la escribe la base** (`Auditable`, trigger `tr_<tabla>_auditoria`); lo de
   `INMUTABLES` no cambia. Guarda: `test_cada_tabla_auditable_e_inmutable_tiene_su_trigger`.
+- **La historia de estados del servicio la escribe la base** (`tr_servicios_estado`, tabla
+  `historial_estados_servicio`): un indicador lee de ahí, no del JSON de la auditoría.
 - **Nada de negocio se borra**: `DELETE` solo en `BORRABLES`; una baja es un estado o una marca. El
   único borrado es `anonimizar_familia()` (Ley 1581). Guardas: `test_anonimizar_no_deja_datos_personales`
   (`CONSERVAN_DATOS`) y `test_la_aplicacion_solo_borra_estado_tecnico`.

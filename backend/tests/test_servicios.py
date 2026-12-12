@@ -6,10 +6,11 @@ from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
 
 from app.core.auditoria import Accion, RegistroAuditoria
-from app.core.enums import Rol
+from app.core.enums import EstadoServicio, Rol
 from app.core.outbox import EventoSaliente
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.afiliaciones import ciclo
@@ -18,7 +19,14 @@ from app.modules.cartera import service as cartera
 from app.modules.cartera.models import PeriodoSinCobertura
 from app.modules.familias.models import Familia, Mascota
 from app.modules.reglas.models import Regla
-from app.modules.servicios.models import Franja, Pendiente, Servicio, ServicioPaso
+from app.modules.servicios import service as servicios
+from app.modules.servicios.models import (
+    EstadoDelServicio,
+    Franja,
+    Pendiente,
+    Servicio,
+    ServicioPaso,
+)
 from app.modules.tareas.models import Tarea
 from tests import fabricas
 from tests.conftest import crear_usuario, del_medico, login
@@ -1434,3 +1442,69 @@ async def test_la_elegibilidad_y_el_cupo_son_los_del_plan_de_cada_peludo(db):
     await db.flush()
     agotado = await db.run_sync(service.elegibilidad, familia, luna, tipo)
     assert any("Se agoto el cupo" in m for m in agotado.motivos)
+
+
+# --- 6.5-14 y 8-16 La historia de estados (problema de diseno 7, unidad 6b) ------------------
+
+
+async def _historia(db, servicio_id) -> list[tuple]:
+    return [
+        (h.desde, h.hacia)
+        for h in await db.scalars(
+            select(EstadoDelServicio)
+            .where(EstadoDelServicio.servicio_id == servicio_id)
+            .order_by(EstadoDelServicio.en, EstadoDelServicio.id)
+        )
+    ]
+
+
+@pytest.mark.obligacion("6.5-14", parte="la historia de estados del servicio")
+async def test_cada_cambio_de_estado_queda_en_su_historia(
+    client: AsyncClient, db, headers, afiliada
+):
+    """Agendar crea el servicio y lo programa; reprogramarlo lo saca y lo vuelve a poner. Cada
+    cambio deja su fila, con quien lo hizo; lo que no cambia el estado no deja ninguna."""
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    reprogramado = await client.post(
+        f"/api/v1/servicios/{servicio['id']}/estado",
+        json={"estado": "reprogramado", "motivo": "La familia no estaba"},
+        headers=headers,
+    )
+    assert reprogramado.status_code == 200, reprogramado.text
+    fila = await db.get(Servicio, servicio["id"])
+    fila.observaciones = "Llamar antes de llegar"
+    await db.flush()
+
+    assert await _historia(db, servicio["id"]) == [
+        (None, EstadoServicio.SOLICITADO),
+        (EstadoServicio.SOLICITADO, EstadoServicio.AGENDADO),
+        (EstadoServicio.AGENDADO, EstadoServicio.REPROGRAMADO),
+    ]
+    quienes = set(
+        await db.scalars(
+            select(EstadoDelServicio.usuario_id).where(
+                EstadoDelServicio.servicio_id == servicio["id"]
+            )
+        )
+    )
+    assert None not in quienes
+
+
+async def test_la_historia_no_se_edita_ni_se_borra(db, afiliada):
+    servicio = Servicio(
+        familia_id=afiliada.id,
+        tipo_codigo="consulta_domiciliaria",
+        tipo="domiciliario",
+        ciudad="Cali",
+        estado=EstadoServicio.AGENDADO,
+    )
+    db.add(servicio)
+    await db.flush()
+    await db.run_sync(servicios.cambiar_estado, servicio, EstadoServicio.CANCELADO, "Se muda")
+    for sql in (
+        "UPDATE historial_estados_servicio SET hacia = 'completado'",
+        "DELETE FROM historial_estados_servicio",
+    ):
+        with pytest.raises(DBAPIError):
+            async with db.begin_nested():
+                await db.execute(text(sql))

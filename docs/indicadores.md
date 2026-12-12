@@ -19,6 +19,7 @@ opcionalmente, una ciudad. Los resultados se cachean cinco minutos.
 | `mora` | Mora al cierre | Contratos vigentes con al menos una cuota vencida sin pagar al fin del período (lo pagado después del cierre cuenta como pendiente ese día); porcentaje sobre vigentes y saldo vencido total. | contratos / COP |
 | `cumplimiento_rutas` | Cumplimiento de rutas | Paradas completadas / paradas planeadas en rutas no canceladas del período; puntualidad: completadas con llegada hasta 30 min después de la estimada. | proporción |
 | `servicios_por_tipo` | Servicios completados por tipo | Servicios en estado completado, agendados dentro del período, por tipo. | servicios |
+| `reprogramados` | Servicios reprogramados | Servicios que se reprogramaron al menos una vez dentro del período (uno movido varias veces cuenta uno), de la historia de estados del servicio. | servicios |
 | `satisfaccion` | Satisfacción | Promedio de puntaje (1 a 5) de encuestas de satisfacción respondidas que se enviaron en el período; tasa de respuesta = respondidas / enviadas. | puntaje |
 
 ## Evolución

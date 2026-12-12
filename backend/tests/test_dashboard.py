@@ -18,6 +18,7 @@ from app.modules.dashboard import reportes, service
 from app.modules.dashboard.models import ReporteProgramado
 from app.modules.encuestas.models import Encuesta
 from app.modules.rutas.models import ParadaRuta, Ruta
+from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Servicio
 from tests import fabricas
 from tests.conftest import crear_usuario, login
@@ -115,6 +116,37 @@ async def test_indicadores_del_periodo(db, operacion):
     assert i["satisfaccion"]["promedio"] == 4.0 and i["satisfaccion"]["tasa_respuesta"] == 1.0
     assert i["cumplimiento_rutas"]["cumplimiento"] == 1.0
     assert i["cumplimiento_rutas"]["puntualidad"] == 1.0
+
+
+@pytest.mark.obligacion("8-16", parte="el indicador en la API")
+async def test_reprogramados_cuenta_cada_servicio_una_vez(db):
+    """Unidad 6b (decidido con el usuario el 2026-12-11): servicios distintos reprogramados en el
+    periodo, de la historia de estados. Uno movido dos veces cuenta uno; fuera del periodo, nada."""
+    familia, _ = await fabricas.afiliada(db, HOY, telefono="+573001000021")
+
+    def nuevo(s):
+        servicio = Servicio(
+            familia_id=familia.id,
+            tipo_codigo="consulta_domiciliaria",
+            tipo=TipoServicio.DOMICILIARIO,
+            ciudad=familia.ciudad,
+            programado_para=ahora(),
+            estado=EstadoServicio.AGENDADO,
+        )
+        s.add(servicio)
+        s.flush()
+        return servicio
+
+    dos_veces, una_vez, _nunca = [await db.run_sync(nuevo) for _ in range(3)]
+    for servicio, veces in ((dos_veces, 2), (una_vez, 1)):
+        for _ in range(veces):
+            await db.run_sync(
+                servicios.cambiar_estado, servicio, EstadoServicio.REPROGRAMADO, "No estaba"
+            )
+            await db.run_sync(servicios.cambiar_estado, servicio, EstadoServicio.AGENDADO)
+    assert await _calcular(db, codigos=["reprogramados"]) == {"reprogramados": 2}
+    pasado = service.periodo(HOY - timedelta(days=40), HOY - timedelta(days=30), None)
+    assert await db.run_sync(service.reprogramados, pasado) == 0
 
 
 @pytest.mark.obligacion("8-09")

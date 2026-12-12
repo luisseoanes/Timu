@@ -51,6 +51,8 @@ INMUTABLES: dict[str, tuple[str, ...]] = {
     "formulas": (),
     "adjuntos_clinicos": (),
     "cambios_plan": ("aplicado",),
+    # La historia de estados del servicio (unidad 6b): la escribe la base, como la auditoria.
+    "historial_estados_servicio": (),
 }
 
 

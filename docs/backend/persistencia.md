@@ -94,6 +94,12 @@ El plan completo y su avance están en [`docs/registros/plan-persistencia.md`](.
   a `corregida`. Un modelo `Auditable` o una tabla de `INMUTABLES` sin su trigger hace
   fallar `test_cada_tabla_auditable_e_inmutable_tiene_su_trigger`; añadir uno exige su
   migración con el `CREATE TRIGGER`.
+- **La historia de estados del servicio también la escribe la base** (unidad 6b, migración 0085):
+  el trigger `tr_servicios_estado` deja en `historial_estados_servicio`, con
+  `registrar_estado_servicio()`, una fila por cada alta y cada cambio de estado, con quién y
+  cuándo, aunque se haga por SQL. `timu_app` solo la lee (los perfiles del equipo que leen el
+  servicio), y sus filas no cambian. Un indicador que necesite la historia (los reprogramados,
+  8-16) la lee de ahí, no del JSON de la auditoría.
 - **Nada de negocio se borra.** `timu_app` solo tiene `DELETE` en las tablas de estado técnico
   de `BORRABLES` (`app/core/database.py`); los permisos por defecto ya no lo conceden a una
   tabla nueva. Una baja, una anulación o un reemplazo es un estado o una marca (`activo`,

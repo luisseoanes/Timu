@@ -279,6 +279,10 @@ suyos o amplía los que ya están.
      perfil.
    - **La historia de estados del servicio es una tabla** que solo crece, llenada desde la auditoría:
      alimenta la línea y cuenta los reprogramados (8-16). Un indicador no lee el JSON de la auditoría.
+     **Hecha el 2026-12-11** (unidad 6b, migración 0085): la escribe la base en cada alta y cambio de
+     estado, sin el motivo (es texto libre, y la anonimización lo borra en el servicio). El
+     indicador cuenta los servicios distintos reprogramados del período, como una cifra más para
+     Gerencia y Administración (decidido con el usuario ese día).
    - **El resumen de la clínica aliada** lo leen Atención y los médicos, y entra en la historia clínica
      como nota de la clínica; la remisión dice quién la emitió, quién la reportó y por qué se anuló.
    - **A la familia no se le muestra** la historia interna: no lo pide ningún requisito.

@@ -137,6 +137,8 @@ PERMISOS: dict[str, dict[str, str]] = {
         "remisiones_aliadas": "SIU",
         "servicio_pasos": "S",
         "servicios": "SIU",
+        # La historia de estados (unidad 6b): la lee quien lee el servicio; la escribe la base.
+        "historial_estados_servicio": "S",
         "sesiones": "SU",
         "tareas": "SIU",
         "tarifas_periodicidad": "S",
@@ -174,6 +176,8 @@ PERMISOS: dict[str, dict[str, str]] = {
         "rutas": "SU",
         "servicio_pasos": "SIU",
         "servicios": "SU",
+        # La historia de estados (unidad 6b): la lee quien lee el servicio; la escribe la base.
+        "historial_estados_servicio": "S",
         "sesiones": "SU",
         "tareas": "SI",
         "tarifas_periodicidad": "S",
@@ -219,6 +223,8 @@ PERMISOS: dict[str, dict[str, str]] = {
         "reglas": "S",
         "segmentos": "SI",
         "servicios": "S",
+        # La historia de estados (unidad 6b): la lee quien lee el servicio; la escribe la base.
+        "historial_estados_servicio": "S",
         "sesiones": "SU",
         "solicitudes_afiliacion": "SIU",
         "tareas": "SIU",
@@ -292,6 +298,8 @@ PERMISOS: dict[str, dict[str, str]] = {
         "reportes_programados": "SIU",
         "rutas": "S",
         "servicios": "S",
+        # La historia de estados (unidad 6b): la lee quien lee el servicio; la escribe la base.
+        "historial_estados_servicio": "S",
         "sesiones": "SU",
         "tarifas_periodicidad": "S",
         "tarifas_plan": "S",
@@ -333,6 +341,8 @@ PERMISOS: dict[str, dict[str, str]] = {
         "rutas": "SU",
         "servicio_pasos": "SIU",
         "servicios": "SU",
+        # La historia de estados (unidad 6b): la lee quien lee el servicio; la escribe la base.
+        "historial_estados_servicio": "S",
         "sesiones": "SU",
         "solicitudes_virtuales": "SIU",
         "tareas": "SIU",
@@ -385,6 +395,8 @@ PERMISOS: dict[str, dict[str, str]] = {
         "rutas": "SU",
         "servicio_pasos": "S",
         "servicios": "SIU",
+        # La historia de estados (unidad 6b): la lee quien lee el servicio; la escribe la base.
+        "historial_estados_servicio": "S",
         "sesiones": "SU",
         "tareas": "SIU",
         "tarifas_periodicidad": "S",
