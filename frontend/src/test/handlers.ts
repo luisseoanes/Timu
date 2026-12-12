@@ -237,6 +237,7 @@ export const handlers = [
         mora: { contratos_en_mora: 0, saldo_vencido: 0, porcentaje: null },
         cumplimiento_rutas: { paradas_planeadas: 0, paradas_completadas: 0, cumplimiento: null, puntualidad: null },
         servicios_por_tipo: {},
+        reprogramados: 0,
         satisfaccion: { enviadas: 0, respondidas: 0, promedio: null, tasa_respuesta: null },
       },
     }),

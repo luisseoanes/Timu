@@ -118,7 +118,7 @@ async def test_indicadores_del_periodo(db, operacion):
     assert i["cumplimiento_rutas"]["puntualidad"] == 1.0
 
 
-@pytest.mark.obligacion("8-16", parte="el indicador en la API")
+@pytest.mark.obligacion("8-16")
 async def test_reprogramados_cuenta_cada_servicio_una_vez(db):
     """Unidad 6b (decidido con el usuario el 2026-12-11): servicios distintos reprogramados en el
     periodo, de la historia de estados. Uno movido dos veces cuenta uno; fuera del periodo, nada."""

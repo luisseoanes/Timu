@@ -343,6 +343,20 @@
   .inicio-franja[data-cuantas="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .inicio-franja[data-cuantas="3"] > li:last-child { grid-column: auto; }
 }
+/* Cinco (Tablero de Administración) y siete (Gerencia), con Reprogramados (2026-12-11): filas
+   llenas, sin celdas vacías. La última cifra ocupa lo que queda de su fila; en pantalla ancha,
+   cinco en una fila y siete en dos (4 + 3). */
+.inicio-franja[data-cuantas="5"] > li:last-child,
+.inicio-franja[data-cuantas="7"] > li:last-child { grid-column: 1 / -1; }
+@container (min-width: 600px) {
+  .inicio-franja[data-cuantas="5"] > li:last-child { grid-column: span 2; }
+}
+@container (min-width: 1100px) {
+  .inicio-franja[data-cuantas="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .inicio-franja[data-cuantas="5"] > li:last-child { grid-column: auto; }
+  .inicio-franja[data-cuantas="7"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .inicio-franja[data-cuantas="7"] > li:last-child { grid-column: span 2; }
+}
 /* Una sola cifra (Atención) ocupa la fila; cuatro (el tablero de Administración), dos por fila y,
    en el escritorio ancho, las cuatro: ninguna celda queda vacía (unidad 59, 12-09). */
 .inicio-franja[data-cuantas="1"] { grid-template-columns: minmax(0, 1fr); }

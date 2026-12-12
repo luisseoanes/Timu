@@ -6,7 +6,15 @@ import type { Evolucion, MesEvolucion, ValoresIndicadores } from './api'
 /** Valores de un mes de la serie: el backend solo manda los códigos que se le piden. */
 type Valores = Partial<ValoresIndicadores>
 
-export type CodigoCifra = 'vigentes' | 'afiliaciones' | 'recaudo' | 'mora' | 'rutas' | 'satisfaccion' | 'servicios'
+export type CodigoCifra =
+  | 'vigentes'
+  | 'afiliaciones'
+  | 'recaudo'
+  | 'mora'
+  | 'rutas'
+  | 'satisfaccion'
+  | 'servicios'
+  | 'reprogramados'
 
 /** Escala del eje de un gráfico: decide el formato de los valores y su dominio. */
 export type Escala = 'entero' | 'moneda' | 'proporcion' | 'puntaje'
@@ -106,6 +114,16 @@ export const CIFRAS: Record<CodigoCifra, DefCifra> = {
     series: [{ nombre: 'Servicios completados', valor: (v) => v.servicios_por_tipo && totalServicios(v.servicios_por_tipo) }],
     detalle: () => 'completados en el período',
   },
+  // 8-16 (unidad 6b): servicios distintos movidos de fecha en el período; bajar es lo bueno.
+  reprogramados: {
+    codigo: 'reprogramados',
+    titulo: 'Reprogramados',
+    indicador: 'reprogramados',
+    escala: 'entero',
+    subeEsBueno: false,
+    series: [{ nombre: 'Servicios reprogramados', valor: (v) => v.reprogramados }],
+    detalle: () => 'servicios movidos de fecha',
+  },
   satisfaccion: {
     codigo: 'satisfaccion',
     titulo: 'Satisfacción',
@@ -121,7 +139,7 @@ export const CIFRAS: Record<CodigoCifra, DefCifra> = {
 }
 
 /** Las cifras de cada perfil (Sección 12, decidido con el usuario el 2026-11-19): Gerencia, las
- * seis del tablero; los demás, las de su función encima de su línea de hoy. La API solo les sirve
+ * siete del tablero; los demás, las de su función encima de su línea de hoy. La API solo les sirve
  * esas (`INDICADORES_POR_ROL`). */
 export function ordenCifras(rol: Rol | 'tablero' | undefined): CodigoCifra[] {
   if (rol === 'comercial') return ['vigentes', 'afiliaciones']
@@ -129,9 +147,11 @@ export function ordenCifras(rol: Rol | 'tablero' | undefined): CodigoCifra[] {
   // Unidad 59: el recaudo y la mora pasan con la cartera a Administración. Su línea lleva tres
   // cifras como mucho, y el resto va a su pestaña Tablero (decidido con el usuario el 2026-12-09).
   if (rol === 'administracion') return ['recaudo', 'mora', 'rutas']
-  // El reparto por tipo de servicio va aparte, en su propio panel, como en el de Gerencia.
-  if (rol === 'tablero') return ['recaudo', 'mora', 'rutas', 'satisfaccion']
-  return ['vigentes', 'afiliaciones', 'recaudo', 'mora', 'rutas', 'satisfaccion']
+  // El reparto por tipo de servicio va aparte, en su propio panel, como en el de Gerencia. Los
+  // reprogramados (8-16), en el Tablero y en Gerencia, no en la línea de tres (decidido con el
+  // usuario el 2026-12-11).
+  if (rol === 'tablero') return ['recaudo', 'mora', 'rutas', 'satisfaccion', 'reprogramados']
+  return ['vigentes', 'afiliaciones', 'recaudo', 'mora', 'rutas', 'satisfaccion', 'reprogramados']
 }
 
 /** Los indicadores de la API que dibujan esas cifras, con los que acompañan en su serie. */
@@ -143,6 +163,7 @@ const CODIGOS: Record<CodigoCifra, string[]> = {
   rutas: ['cumplimiento_rutas'],
   satisfaccion: ['satisfaccion'],
   servicios: ['servicios_por_tipo'],
+  reprogramados: ['reprogramados'],
 }
 
 export function codigosDe(orden: CodigoCifra[]): string[] {

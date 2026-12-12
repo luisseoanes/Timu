@@ -34,6 +34,7 @@ export interface Indicadores {
       puntualidad: number | null
     }
     servicios_por_tipo: Record<string, number>
+    reprogramados: number
     satisfaccion: { enviadas: number; respondidas: number; promedio: number | null; tasa_respuesta: number | null }
   }
 }

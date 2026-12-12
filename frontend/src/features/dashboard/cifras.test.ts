@@ -67,14 +67,15 @@ describe('el saludo y el orden', () => {
     expect(primerNombre(undefined)).toBe('')
   })
 
-  it('Gerencia ve las seis cifras; los demás, solo las de su función (Sección 12)', () => {
-    expect(ordenCifras('gerencia')).toEqual(['vigentes', 'afiliaciones', 'recaudo', 'mora', 'rutas', 'satisfaccion'])
+  it('Gerencia ve las siete cifras; los demás, solo las de su función (Sección 12)', () => {
+    expect(ordenCifras('gerencia')).toEqual(['vigentes', 'afiliaciones', 'recaudo', 'mora', 'rutas', 'satisfaccion', 'reprogramados'])
     expect(ordenCifras('comercial')).toEqual(['vigentes', 'afiliaciones'])
     // Unidad 59: el recaudo y la mora pasan con la cartera de Atención a Administración.
     expect(ordenCifras('atencion_cliente')).toEqual(['satisfaccion'])
     // Su línea lleva tres como mucho; las demás, en su pestaña Tablero (unidad 59, 2026-12-09).
     expect(ordenCifras('administracion')).toEqual(['recaudo', 'mora', 'rutas'])
-    expect(ordenCifras('tablero')).toEqual(['recaudo', 'mora', 'rutas', 'satisfaccion'])
+    // Los reprogramados (8-16, unidad 6b), en el Tablero y no en la línea de tres (2026-12-11).
+    expect(ordenCifras('tablero')).toEqual(['recaudo', 'mora', 'rutas', 'satisfaccion', 'reprogramados'])
     // Lo que se pide a la API es lo que dibujan, con lo que acompaña en su serie.
     expect(codigosDe(ordenCifras('administracion'))).toEqual(['recaudo', 'facturado', 'mora', 'cumplimiento_rutas'])
     expect(codigosDe(['afiliaciones', 'recaudo'])).toEqual(['afiliaciones', 'retiros', 'recaudo', 'facturado'])

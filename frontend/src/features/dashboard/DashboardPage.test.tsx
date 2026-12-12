@@ -28,6 +28,7 @@ const INDICADORES: Indicadores = {
     mora: { contratos_en_mora: 21, saldo_vencido: 1890000, porcentaje: 0.062 },
     cumplimiento_rutas: { paradas_planeadas: 120, paradas_completadas: 111, cumplimiento: 0.925, puntualidad: 0.8 },
     servicios_por_tipo: { consulta_domiciliaria: 40, vacunacion: 25 },
+    reprogramados: 7,
     satisfaccion: { enviadas: 60, respondidas: 42, promedio: 4.6, tasa_respuesta: 0.7 },
   },
 }
@@ -94,16 +95,21 @@ describe('Inicio de Gerencia', () => {
     server.use(sesionDe('gerencia'))
   })
 
-  it('saluda y muestra las cifras del período en el orden de su perfil', async () => {
+  it('saluda y muestra las cifras del período en el orden de su perfil, con los reprogramados', obligacion('8-16'), async () => {
     renderizar(<DashboardPage />)
     expect(await screen.findByRole('heading', { level: 1, name: 'Hola, Admin' })).toBeInTheDocument()
-    const botones = within(await cifras()).getAllByRole('button')
+    const franja = await cifras()
+    // Siete cifras desde la 6b (2026-12-11): en pantalla ancha van en dos filas llenas (vistas.css).
+    expect(franja).toHaveAttribute('data-cuantas', '7')
+    const botones = within(franja).getAllByRole('button')
     expect(botones.map((b) => b.querySelector('.inicio-cifra-titulo')?.textContent)).toEqual([
-      'Vigentes', 'Afiliaciones', 'Recaudo', 'En mora', 'Rutas', 'Satisfacción',
+      'Vigentes', 'Afiliaciones', 'Recaudo', 'En mora', 'Rutas', 'Satisfacción', 'Reprogramados',
     ])
     expect(botones[0]).toHaveTextContent('340')
     expect(botones[4]).toHaveTextContent('93%')
     expect(botones[5]).toHaveTextContent('4,6 / 5')
+    expect(botones[6]).toHaveTextContent('7')
+    expect(botones[6]).toHaveTextContent('servicios movidos de fecha')
   })
 
   it('en lugar del día de la operación, los reportes que recibe por correo', async () => {
@@ -452,12 +458,13 @@ describe('Inicio por perfil', () => {
     expect(within(pestanas).getAllByRole('tab').map((p) => p.textContent)).toEqual(['Administración', 'Tablero'])
     expect(within(pestanas).getByRole('tab', { name: 'Tablero' })).toHaveAttribute('aria-selected', 'true')
     const franja = await cifras()
-    expect(franja).toHaveAttribute('data-cuantas', '4')
+    expect(franja).toHaveAttribute('data-cuantas', '5')
     expect(within(franja).getAllByRole('button').map((b) => b.querySelector('.inicio-cifra-titulo')?.textContent)).toEqual([
       'Recaudo',
       'En mora',
       'Rutas',
       'Satisfacción',
+      'Reprogramados',
     ])
     expect(screen.getByRole('heading', { name: 'Servicios completados por tipo' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Período' })).toBeInTheDocument()

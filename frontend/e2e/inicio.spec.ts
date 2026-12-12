@@ -1,12 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // Unidad 59 (12-09): la franja de cifras del Inicio llena su rejilla sin celdas vacías. Pensada
-// para dos o tres, Atención tiene una y el tablero de Administración cuatro; antes la rejilla dejaba
-// gris lo que sobraba. jsdom no aplica el CSS: se mide aquí.
+// para dos o tres, Atención tiene una; antes la rejilla dejaba gris lo que sobraba. Desde la 6b
+// (2026-12-11), con Reprogramados, el tablero de Administración lleva cinco y Gerencia siete, en
+// filas llenas. jsdom no aplica el CSS: se mide aquí.
 
 const INDICADORES = {
   periodo: { desde: '2026-10-01', hasta: '2026-10-24', ciudad: null },
   indicadores: {
+    afiliaciones: 12,
+    retiros: 2,
+    vigentes: 340,
+    reprogramados: 7,
     recaudo: 15300000,
     facturado: 18000000,
     recaudo_del_facturado: 0.85,
@@ -58,17 +63,32 @@ test('la única cifra de Atención ocupa la fila entera', async ({ page }) => {
   expect(cifras[0].ancho).toBeGreaterThan(ancho - 2)
 })
 
-for (const [nombre, viewport, filas] of [
-  ['en el escritorio ancho, en una fila', { width: 1440, height: 900 }, 1],
-  ['en el celular, dos por fila', { width: 390, height: 844 }, 2],
+/** Las cifras agrupadas por fila: ninguna fila deja hueco (suman el ancho de la franja). */
+function filasLlenas({ ancho, cifras }: Awaited<ReturnType<typeof medidas>>): number {
+  const filas = new Map<number, number>()
+  for (const c of cifras) filas.set(c.arriba, (filas.get(c.arriba) ?? 0) + c.ancho)
+  for (const suma of filas.values()) expect(suma).toBeGreaterThan(ancho - 8)
+  return filas.size
+}
+
+for (const [nombre, viewport, filasTablero, filasGerencia] of [
+  ['en el escritorio ancho', { width: 1440, height: 900 }, 1, 2],
+  ['en la tableta', { width: 900, height: 1100 }, null, null],
+  ['en el celular', { width: 390, height: 844 }, 3, 4],
 ] as const) {
-  test(`las cuatro cifras del tablero de Administración, ${nombre}`, async ({ page }) => {
+  test(`las cinco cifras del tablero de Administración llenan sus filas, ${nombre}`, async ({ page }) => {
     await page.setViewportSize(viewport)
-    const { ancho, cifras } = await medidas(await abrirInicio(page, 'administracion', '/panel?perfil=tablero'))
-    expect(cifras).toHaveLength(4)
-    expect(new Set(cifras.map((c) => c.arriba)).size).toBe(filas)
-    // Cada fila se llena: las cifras de una fila suman el ancho de la franja.
-    const porFila = 4 / filas
-    expect(cifras.slice(0, porFila).reduce((s, c) => s + c.ancho, 0)).toBeGreaterThan(ancho - porFila * 2)
+    const caja = await medidas(await abrirInicio(page, 'administracion', '/panel?perfil=tablero'))
+    expect(caja.cifras).toHaveLength(5)
+    const filas = filasLlenas(caja)
+    if (filasTablero !== null) expect(filas).toBe(filasTablero)
+  })
+
+  test(`las siete cifras de Gerencia llenan sus filas, ${nombre}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    const caja = await medidas(await abrirInicio(page, 'gerencia'))
+    expect(caja.cifras).toHaveLength(7)
+    const filas = filasLlenas(caja)
+    if (filasGerencia !== null) expect(filas).toBe(filasGerencia)
   })
 }

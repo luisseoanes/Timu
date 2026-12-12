@@ -271,7 +271,8 @@ suyos o amplía los que ya están.
    equipo, ni quién la emitió, quién la reportó o por qué se anuló (reproducido el 2026-11-29). Ni
    el dashboard: los servicios reprogramados no se cuentan porque esa historia solo está en la
    auditoría. La trazabilidad existe solo para quien consulta la base. Obligaciones: 6.2-20,
-   6.3-07, 6.4-06, 6.4-07, 6.5-14, 6.6-08, 6.22-11, 8-16, 4-05 y 11-07.
+   6.3-07, 6.4-06, 6.4-07, 6.5-14, 6.6-08, 6.22-11, 4-05 y 11-07 (8-16 cumple desde el
+   2026-12-11).
    **Decidido el 2026-11-30**, con el usuario:
    - **Una línea de tiempo en palabras** del contrato, el servicio, el pendiente y la remisión (estados,
      cambios de plan, avisos, renovaciones, gestiones), con el permiso de su ficha, **y un visor de
@@ -282,7 +283,9 @@ suyos o amplía los que ya están.
      **Hecha el 2026-12-11** (unidad 6b, migración 0085): la escribe la base en cada alta y cambio de
      estado, sin el motivo (es texto libre, y la anonimización lo borra en el servicio). El
      indicador cuenta los servicios distintos reprogramados del período, como una cifra más para
-     Gerencia y Administración (decidido con el usuario ese día).
+     Gerencia y Administración (decidido con el usuario ese día). En el panel va en el Tablero de
+     Administración y en Gerencia, no en la línea de tres de Administración, y la franja reparte cinco
+     y siete cifras en filas llenas (decidido con el usuario el 2026-12-11). 8-16 cumple.
    - **El resumen de la clínica aliada** lo leen Atención y los médicos, y entra en la historia clínica
      como nota de la clínica; la remisión dice quién la emitió, quién la reportó y por qué se anuló.
    - **A la familia no se le muestra** la historia interna: no lo pide ningún requisito.
