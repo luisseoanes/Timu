@@ -189,6 +189,8 @@ _CAMPOS = {
     "familia.estado": "Estado de la familia",
     "plan.codigo": "Plan",
     "servicio.tipo": "Tipo de servicio",
+    "falta_autorizacion_profesional": "Falta la autorización del profesional",
+    "falta_autorizacion_familia": "Falta la autorización de la familia",
     "servicio.modalidad": "Modalidad del servicio",
     "mascota.especie": "Especie",
     "estado_anterior": "Estado anterior del servicio",

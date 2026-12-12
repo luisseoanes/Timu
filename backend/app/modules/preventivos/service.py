@@ -336,13 +336,22 @@ def autorizar(
     evento.autorizado_por_id = usuario_id
     evento.autorizado_en = ahora()
     evento.medio_autorizacion = medio
+    servicio = db.get(Servicio, evento.servicio_id) if evento.servicio_id else None
     if not aprobado:
         evento.estado = "cancelado"
         evento.motivo_cancelacion = "La familia no autorizo el preventivo"
-    elif evento.servicio_id is not None:
-        # La familia autoriza una vez: su visita ya agendada queda autorizada con el preventivo.
-        servicio = db.get(Servicio, evento.servicio_id)
-        if servicio is not None and servicio.requiere_autorizacion and not servicio.autorizado:
+        # Su visita, si la esperaba, queda No autorizada (6.10-09).
+        if servicio is not None and servicio.estado == EstadoServicio.PENDIENTE_AUTORIZACION:
+            servicios.no_autorizar(db, servicio, evento.motivo_cancelacion, usuario_id)
+    elif servicio is not None:
+        # La familia autoriza una vez: su visita queda con su autorizacion y, si era la ultima, se
+        # programa (unidad 7).
+        if servicio.pide_autorizacion_familia and servicio.familia_autorizo_en is None:
+            servicios.autorizacion_familia(
+                db, servicio, aprobado=True, medio=medio, usuario_id=usuario_id
+            )
+        elif servicio.requiere_autorizacion and not servicio.autorizado:
+            # Lo agendado antes de la unidad 7: la de la familia contaba como la de la visita.
             servicios.autorizar(db, servicio, usuario_id)
     db.flush()
     return evento
@@ -539,9 +548,9 @@ def agendar(
     *,
     usuario_id: UUID,
 ) -> EventoPreventivo:
-    """Convierte el evento en un servicio agendado contra la disponibilidad real. Si la familia
-    ya autorizo el preventivo (o no hace falta), la visita nace autorizada: no se le pide dos
-    veces."""
+    """Convierte el evento en un servicio contra la disponibilidad real. Si la familia ya autorizo
+    el preventivo, la visita nace con esa autorizacion, con su medio, y se programa; si el
+    preventivo no la pide, la visita tampoco: no se le pide dos veces (unidad 7)."""
 
     if evento.estado != "programado":
         raise ReglaNegocio("Solo se agenda un preventivo programado")
@@ -551,6 +560,13 @@ def agendar(
     familia = db.get(Familia, mascota.familia_id)
     assert familia is not None
     tipo = servicios.tipo_servicio(db, evento.tipo_servicio_codigo)
+    familia_autorizo = None
+    if evento.autorizado and evento.medio_autorizacion:
+        familia_autorizo = servicios.AutorizacionFamilia(
+            medio=evento.medio_autorizacion,
+            por_id=evento.autorizado_por_id,
+            en=evento.autorizado_en,
+        )
     servicio = servicios.agendar(
         db,
         familia=familia,
@@ -558,10 +574,12 @@ def agendar(
         tipo=tipo,
         inicio=inicio,
         observaciones=observaciones or f"Preventivo: {evento.tipo} dosis {evento.dosis_numero}",
+        familia_autorizo=familia_autorizo,
+        # Autorizado en una visita anterior a la unidad 7, sin medio: ya la tuvo.
+        familia_no_hace_falta=not evento.requiere_autorizacion
+        or (evento.autorizado and not evento.medio_autorizacion),
     )
     evento.servicio_id = servicio.id
-    if servicio.requiere_autorizacion and (evento.autorizado or not evento.requiere_autorizacion):
-        servicios.autorizar(db, servicio, evento.autorizado_por_id or usuario_id)
     db.flush()
     return evento
 
@@ -581,11 +599,18 @@ def _seguir_servicio(
     if destino == EstadoServicio.CANCELADO:
         # Sin su visita, el preventivo vuelve a estar por agendar.
         evento.servicio_id = None
-    elif evento.requiere_autorizacion and not evento.autorizado and servicio.autorizado:
-        # Autorizado en la visita: vale para el preventivo.
-        evento.autorizado = True
-        evento.autorizado_por_id = servicio.autorizado_por_id
-        evento.autorizado_en = servicio.autorizado_en
+    elif evento.requiere_autorizacion and not evento.autorizado:
+        # Autorizado en la visita: vale para el preventivo. La de la familia, con su medio; la de
+        # una visita anterior a la unidad 7, la que tenia.
+        if servicio.familia_autorizo_en is not None:
+            evento.autorizado = True
+            evento.autorizado_por_id = servicio.familia_autorizo_por_id
+            evento.autorizado_en = servicio.familia_autorizo_en
+            evento.medio_autorizacion = servicio.familia_autorizo_medio
+        elif servicio.autorizado and not servicio.pide_autorizacion_familia:
+            evento.autorizado = True
+            evento.autorizado_por_id = servicio.autorizado_por_id
+            evento.autorizado_en = servicio.autorizado_en
     if destino == EstadoServicio.COMPLETADO:
         paso = db.scalar(
             select(ServicioPaso).where(

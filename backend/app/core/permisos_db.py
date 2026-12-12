@@ -341,6 +341,10 @@ PERMISOS: dict[str, dict[str, str]] = {
         "rutas": "SU",
         "servicio_pasos": "SIU",
         "servicios": "SU",
+        # Unidad 7: si su autorizacion es la ultima, el servicio toma su cupo en ese momento, y
+        # tomarlo lee la agenda y bloquea la franja (L), como al agendar.
+        "franjas_agenda": "SL",
+        "bloqueos_agenda": "S",
         # La historia de estados (unidad 6b): la lee quien lee el servicio; la escribe la base.
         "historial_estados_servicio": "S",
         "sesiones": "SU",

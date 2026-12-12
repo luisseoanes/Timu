@@ -44,13 +44,22 @@ from app.modules.tareas import service as tareas
 
 logger = structlog.get_logger(__name__)
 
-# Estados que ocupan cupo en la agenda.
+# Estados que ocupan cupo en la agenda. Lo que espera autorizacion no (problema de diseno 9,
+# unidad 7): su fecha es una propuesta, y el cupo se toma al programarlo.
 OCUPAN_CUPO = (
     EstadoServicio.AGENDADO,
-    EstadoServicio.PENDIENTE_AUTORIZACION,
     EstadoServicio.EN_RUTA,
     EstadoServicio.EN_ATENCION,
 )
+
+
+@dataclass(frozen=True)
+class AutorizacionFamilia:
+    """6.5-11 La autorizacion de la familia: por que medio, quien la registro y cuando."""
+
+    medio: str
+    por_id: UUID | None
+    en: datetime | None = None
 
 
 def tipo_servicio(db: Session, codigo: str) -> TipoServicioCatalogo:
@@ -454,9 +463,13 @@ def _reservar(
     tipo: TipoServicioCatalogo,
     inicio: datetime,
     excluir: UUID | None = None,
+    *,
+    con_cupo: bool = True,
 ) -> tuple[Franja, datetime]:
     """Valida que haya cupo real en [inicio, inicio+duracion] y bloquea la franja hasta el
-    commit, para que dos agendamientos simultaneos no tomen el mismo cupo."""
+    commit, para que dos agendamientos simultaneos no tomen el mismo cupo. Sin `con_cupo`, solo
+    que la fecha sea una propuesta posible (dentro de una franja, ni pasada ni bloqueada): lo que
+    espera autorizacion no toma el cupo (unidad 7)."""
     local = _local(inicio)
     if local <= ahora():
         raise ReglaNegocio("No se puede agendar en el pasado")
@@ -472,6 +485,8 @@ def _reservar(
     for franja in _franjas(db, local.date(), ciudad, tipo.modalidad):
         dentro = franja.hora_inicio <= local.time() and fin.time() <= franja.hora_fin
         if dentro and fin.date() == local.date():
+            if not con_cupo:
+                return franja, fin
             bloqueada = db.get(Franja, franja.id, with_for_update=True, populate_existing=True)
             assert bloqueada is not None
             if _ocupados(db, bloqueada.id, local, fin, excluir) >= bloqueada.capacidad:
@@ -489,34 +504,155 @@ def agendar(
     inicio: datetime,
     observaciones: str | None = None,
     pendiente: Pendiente | None = None,
+    familia_autorizo: AutorizacionFamilia | None = None,
+    familia_no_hace_falta: bool = False,
 ) -> Servicio:
+    """6.5 Con las autorizaciones que pide su tipo, toma el cupo y queda programado. Si falta
+    alguna, la fecha queda como propuesta sin tomar el cupo y espera (problema de diseno 9,
+    unidad 7). `familia_autorizo`, la de la familia si ya la dio (al agendar desde el panel
+    despues de hablar con ella, en el portal, o la de su preventivo). `familia_no_hace_falta`, un
+    preventivo que no la pide o que ya la tuvo en su visita sin medio registrado."""
     inicio = _entrada(inicio)
     resultado = elegibilidad(db, familia, mascota, tipo, _utc(inicio))
     if not resultado.elegible:
         raise ReglaNegocio("No se puede agendar: " + "; ".join(resultado.motivos))
-    franja, fin = _reservar(db, familia.ciudad, tipo, inicio)
     servicio = Servicio(
         familia_id=familia.id,
         mascota_id=mascota.id if mascota else None,
         tipo_codigo=tipo.codigo,
         tipo=tipo.modalidad,
         ciudad=familia.ciudad,
-        programado_para=_utc(inicio),
-        termina_en=_utc(fin),
-        franja_id=franja.id,
         requiere_autorizacion=tipo.requiere_autorizacion,
+        pide_autorizacion_familia=tipo.autorizacion_familia and not familia_no_hace_falta,
         pendiente_origen_id=pendiente.id if pendiente else None,
         observaciones=observaciones,
         estado=EstadoServicio.SOLICITADO,
     )
+    if familia_autorizo is not None and servicio.pide_autorizacion_familia:
+        _registrar_familia(servicio, familia_autorizo)
+    espera = bool(faltan_autorizaciones(servicio))
+    franja, fin = _reservar(db, familia.ciudad, tipo, inicio, con_cupo=not espera)
+    servicio.programado_para = _utc(inicio)
+    servicio.termina_en = _utc(fin)
+    servicio.franja_id = franja.id
     db.add(servicio)
     db.flush()
-    destino = (
-        EstadoServicio.PENDIENTE_AUTORIZACION
-        if tipo.requiere_autorizacion
-        else EstadoServicio.AGENDADO
+    cambiar_estado(
+        db, servicio, EstadoServicio.PENDIENTE_AUTORIZACION if espera else EstadoServicio.AGENDADO
     )
-    cambiar_estado(db, servicio, destino)
+    return servicio
+
+
+def faltan_autorizaciones(servicio: Servicio) -> list[str]:
+    """6.5-11 Las autorizaciones que pide el servicio y aun no tiene: `profesional`, `familia`."""
+    faltan = []
+    if servicio.requiere_autorizacion and not servicio.autorizado:
+        faltan.append("profesional")
+    if servicio.pide_autorizacion_familia and servicio.familia_autorizo_en is None:
+        faltan.append("familia")
+    return faltan
+
+
+def _registrar_familia(servicio: Servicio, autorizacion: AutorizacionFamilia) -> None:
+    servicio.familia_autorizo_medio = autorizacion.medio
+    servicio.familia_autorizo_por_id = autorizacion.por_id
+    servicio.familia_autorizo_en = autorizacion.en or ahora()
+
+
+SIN_CUPO_AL_AUTORIZAR = "autorizado_sin_cupo"
+
+
+def _al_autorizar(db: Session, servicio: Servicio, actor_id: UUID | None) -> None:
+    """Con la ultima autorizacion, el servicio pasa a `autorizado` y se programa en su fecha
+    propuesta si todavia cabe. Si no (sin cupo, en el pasado o un dia bloqueado), se queda
+    autorizado con una tarea para que Atencion lo programe en otra fecha (decidido con el usuario
+    el 2026-12-11)."""
+    if servicio.estado != EstadoServicio.PENDIENTE_AUTORIZACION or faltan_autorizaciones(servicio):
+        return
+    cambiar_estado(db, servicio, EstadoServicio.AUTORIZADO, actor_id=actor_id)
+    tipo = tipo_servicio(db, servicio.tipo_codigo)
+    assert servicio.programado_para is not None
+    try:
+        with db.begin_nested():
+            franja, fin = _reservar(
+                db, servicio.ciudad, tipo, servicio.programado_para, excluir=servicio.id
+            )
+    except ReglaNegocio as e:
+        propuesta = momento_en_palabras(servicio.programado_para)
+        tareas.crear(
+            db,
+            titulo="Programar el servicio autorizado: su fecha ya no se puede",
+            area="servicio_cliente",
+            prioridad="alta",
+            vence_en_dias=0,
+            descripcion=(
+                f"Se autorizó, pero su fecha propuesta ({propuesta}) ya no se puede: {e}. "
+                "Acuerda otra con la familia y prográmalo."
+            ),
+            familia_id=servicio.familia_id,
+            servicio_id=servicio.id,
+            origen=SIN_CUPO_AL_AUTORIZAR,
+            clave=f"{SIN_CUPO_AL_AUTORIZAR}:{servicio.id}",
+        )
+        return
+    servicio.franja_id = franja.id
+    servicio.termina_en = _utc(fin)
+    cambiar_estado(db, servicio, EstadoServicio.AGENDADO, actor_id=actor_id)
+
+
+def programar(db: Session, servicio: Servicio, inicio: datetime, usuario_id: UUID) -> Servicio:
+    """Lo autorizado cuya fecha propuesta ya no se podia, en otra fecha con cupo; su tarea se
+    cierra."""
+    if servicio.estado != EstadoServicio.AUTORIZADO:
+        raise ReglaNegocio("Solo se programa un servicio autorizado")
+    inicio = _entrada(inicio)
+    tipo = tipo_servicio(db, servicio.tipo_codigo)
+    franja, fin = _reservar(db, servicio.ciudad, tipo, inicio, excluir=servicio.id)
+    servicio.programado_para = _utc(inicio)
+    servicio.termina_en = _utc(fin)
+    servicio.franja_id = franja.id
+    cambiar_estado(db, servicio, EstadoServicio.AGENDADO, actor_id=usuario_id)
+    tareas.cerrar_las_de_servicios(db, [servicio.id], "Se cerró sola: el servicio se programó")
+    return servicio
+
+
+def autorizacion_familia(
+    db: Session,
+    servicio: Servicio,
+    *,
+    aprobado: bool,
+    medio: str,
+    usuario_id: UUID,
+    motivo: str | None = None,
+) -> Servicio:
+    """6.5-11 Registra la respuesta de la familia, con quien la tomo y por que medio. Si dice
+    que no, el servicio queda No autorizado con su motivo (6.10-09)."""
+    if not servicio.pide_autorizacion_familia:
+        raise ReglaNegocio("Este servicio no pide la autorizacion de la familia")
+    if servicio.estado != EstadoServicio.PENDIENTE_AUTORIZACION:
+        raise ReglaNegocio("El servicio no esta esperando autorizacion")
+    if servicio.familia_autorizo_en is not None:
+        raise ReglaNegocio("La familia ya lo autorizo")
+    if not aprobado:
+        if not motivo:
+            raise ReglaNegocio("Indique por que la familia no lo autorizo")
+        return no_autorizar(db, servicio, f"{motivo}"[:255], usuario_id)
+    _registrar_familia(servicio, AutorizacionFamilia(medio=medio, por_id=usuario_id))
+    db.flush()
+    _al_autorizar(db, servicio, usuario_id)
+    db.flush()
+    return servicio
+
+
+def no_autorizar(db: Session, servicio: Servicio, motivo: str, usuario_id: UUID) -> Servicio:
+    """6.10-09 Lo que espera autorizacion y no se autoriza (la familia o el profesional) se cierra
+    con su motivo; sus tareas se cierran."""
+    if servicio.estado != EstadoServicio.PENDIENTE_AUTORIZACION:
+        raise ReglaNegocio("El servicio no esta esperando autorizacion")
+    if not motivo or not motivo.strip():
+        raise ReglaNegocio("Indique el motivo")
+    cambiar_estado(db, servicio, EstadoServicio.NO_AUTORIZADO, motivo[:255], actor_id=usuario_id)
+    tareas.cerrar_las_de_servicios(db, [servicio.id], f"Se cerró sola: no se autorizó ({motivo})")
     return servicio
 
 
@@ -528,8 +664,8 @@ def reprogramar(db: Session, servicio: Servicio, nuevo_inicio: datetime, motivo:
     servicio.programado_para = _utc(nuevo_inicio)
     servicio.termina_en = _utc(fin)
     servicio.franja_id = franja.id
-    # Reprogramado solo sale a agendado; si faltaba autorizacion, se sigue exigiendo antes
-    # de pasar a ruta o atencion.
+    # Reprogramado solo sale a agendado; si faltaba autorizacion (lo agendado antes de la unidad
+    # 7 que la sigue esperando), se sigue exigiendo antes de pasar a ruta o atencion.
     cambiar_estado(db, servicio, EstadoServicio.AGENDADO)
     return servicio
 
@@ -553,7 +689,7 @@ def cambiar_estado(
     except TransicionInvalida as e:
         raise ReglaNegocio(f"No se puede pasar de {anterior} a {destino}") from e
     if destino in (EstadoServicio.EN_RUTA, EstadoServicio.EN_ATENCION):
-        if servicio.requiere_autorizacion and not servicio.autorizado:
+        if faltan_autorizaciones(servicio):
             raise ReglaNegocio("El servicio requiere autorizacion registrada antes de atenderse")
     if destino == EstadoServicio.COMPLETADO:
         faltantes = pasos_faltantes(db, servicio)
@@ -602,6 +738,7 @@ def conectar_al_cambiar_estado(dominio: str, seguir: AlCambiarEstado) -> None:
 SIN_EMPEZAR = (
     EstadoServicio.SOLICITADO,
     EstadoServicio.PENDIENTE_AUTORIZACION,
+    EstadoServicio.AUTORIZADO,
     EstadoServicio.AGENDADO,
     EstadoServicio.REPROGRAMADO,
 )
@@ -705,11 +842,14 @@ def _disparadores(
 ) -> None:
     familia = db.get(Familia, servicio.familia_id)
     assert familia is not None
+    faltan = faltan_autorizaciones(servicio)
     contexto = ServicioTransicion(
         estado_anterior=anterior.value,
         estado_nuevo=destino.value,
         servicio=DelServicio(tipo=servicio.tipo_codigo, modalidad=servicio.tipo),
         familia=DeLaFamilia(ciudad=familia.ciudad, estado=familia.estado),
+        falta_autorizacion_profesional="profesional" in faltan,
+        falta_autorizacion_familia="familia" in faltan,
     )
     for r in reglas.evaluar(db, contexto):
         if r.accion["tipo"] == "tarea":
@@ -739,6 +879,8 @@ def _disparadores(
 
 
 def autorizar(db: Session, servicio: Servicio, usuario_id: UUID) -> Servicio:
+    """6.5-08 y 6.5-11 La autorizacion del profesional, con quien y cuando. Si era la ultima que
+    faltaba, el servicio pasa por `autorizado` (6.10-03) y se programa si cabe."""
     if not servicio.requiere_autorizacion:
         raise ReglaNegocio("El servicio no requiere autorizacion")
     if servicio.autorizado:
@@ -746,11 +888,8 @@ def autorizar(db: Session, servicio: Servicio, usuario_id: UUID) -> Servicio:
     servicio.autorizado = True
     servicio.autorizado_por_id = usuario_id
     servicio.autorizado_en = ahora()
-    if servicio.estado == EstadoServicio.PENDIENTE_AUTORIZACION:
-        # 6.10-03 Pasa por `autorizado` (problema de diseno 9). Hasta la unidad 7, que deja la
-        # fecha como propuesta y la vuelve a validar al programar, sigue a la agenda enseguida.
-        cambiar_estado(db, servicio, EstadoServicio.AUTORIZADO, actor_id=usuario_id)
-        cambiar_estado(db, servicio, EstadoServicio.AGENDADO, actor_id=usuario_id)
+    db.flush()
+    _al_autorizar(db, servicio, usuario_id)
     db.flush()
     return servicio
 

@@ -422,12 +422,14 @@ async def _evento(client: AsyncClient, headers, evento_id) -> dict:
 
 
 @pytest.mark.obligacion("6.8-15")
-async def test_la_visita_de_un_preventivo_autorizado_nace_autorizada(
+async def test_la_visita_de_un_preventivo_autorizado_nace_con_la_autorizacion_de_la_familia(
     client: AsyncClient, db, headers
 ):
+    """Unidad 7: la familia autorizo el preventivo, y la visita la hereda con su medio (no se le
+    pide dos veces). Vacunacion no pide la del profesional."""
     _, servicio_id = await _visita(client, db, headers, autorizado=True)
     servicio = (await client.get(f"/api/v1/servicios/{servicio_id}", headers=headers)).json()
-    assert (servicio["estado"], servicio["autorizado"]) == ("agendado", True)
+    assert (servicio["estado"], servicio["familia_autorizo_medio"]) == ("agendado", "whatsapp")
 
 
 async def test_autorizar_el_preventivo_autoriza_su_visita(client: AsyncClient, db, headers):
@@ -441,9 +443,17 @@ async def test_autorizar_el_preventivo_autoriza_su_visita(client: AsyncClient, d
 
 
 async def test_autorizar_la_visita_autoriza_el_preventivo(client: AsyncClient, db, headers):
+    """La autorizacion de la familia registrada en la visita vale para su preventivo, con su
+    medio (unidad 7)."""
     evento_id, servicio_id = await _visita(client, db, headers, autorizado=False)
-    await client.post(f"/api/v1/servicios/{servicio_id}/autorizar", headers=headers)
-    assert (await _evento(client, headers, evento_id))["autorizado"] is True
+    resp = await client.post(
+        f"/api/v1/servicios/{servicio_id}/autorizacion-familia",
+        json={"medio": "llamada", "aprobado": True},
+        headers=headers,
+    )
+    assert resp.json()["estado"] == "agendado"
+    evento = await _evento(client, headers, evento_id)
+    assert (evento["autorizado"], evento["medio_autorizacion"]) == (True, "llamada")
 
 
 @pytest.mark.obligacion("6.8-04", "6.8-06", "6.8-07", "6.8-16", "6.15-04", "6.15-07")

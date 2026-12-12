@@ -56,7 +56,10 @@ class TipoServicioCatalogo(Base, UUIDMixin, TimestampMixin):
     nombre: Mapped[str] = mapped_column(String(120))
     modalidad: Mapped[str] = mapped_column(EnumDb(TipoServicio), index=True)  # enums.TipoServicio
     duracion_min: Mapped[int] = mapped_column(Integer, default=30)
+    # 6.5-11 y 6.5-15 Que autorizaciones pide, antes de programar (problema de diseno 9): la del
+    # profesional (`requiere_autorizacion`, la que habia) y la de la familia.
     requiere_autorizacion: Mapped[bool] = mapped_column(Boolean, default=False)
+    autorizacion_familia: Mapped[bool] = mapped_column(Boolean, default=False)
     # 6.5 Flujo del tipo: [{"codigo", "nombre", "obligatorio", "campos": [...]}].
     # El servicio no se completa hasta cerrar los pasos obligatorios.
     pasos: Mapped[list[dict[str, Any]]] = mapped_column(JSONTipo, default=list)

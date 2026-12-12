@@ -37,11 +37,20 @@ _ATENCION_ADMINISTRACION_Y_CAMPO = (Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION, *P
 ATENCION_ADMINISTRACION_Y_CAMPO = Depends(requiere(*_ATENCION_ADMINISTRACION_Y_CAMPO))
 AtencionAdministracionYCampo = Annotated[Usuario, ATENCION_ADMINISTRACION_Y_CAMPO]
 ATENCION_Y_ADMINISTRACION = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION))
+AtencionYAdministracion = Annotated[Usuario, ATENCION_Y_ADMINISTRACION]
 Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
 MEDICO = Depends(requiere(Rol.MEDICO))
 Medico = Annotated[Usuario, Depends(requiere(Rol.MEDICO))]
 Campo = Annotated[Usuario, Depends(requiere(*PERFILES_DE_CAMPO))]
 ADMINISTRACION = Depends(requiere(Rol.ADMINISTRACION))
+
+
+# Por donde dio la familia su respuesta, cuando la registra el equipo (los del pendiente).
+MedioDelEquipo = Literal["whatsapp", "llamada", "presencial", "correo"]
+
+
+class AutorizacionAlAgendar(BaseModel):
+    medio: MedioDelEquipo
 
 
 class ServicioCreate(BaseModel):
@@ -51,6 +60,8 @@ class ServicioCreate(BaseModel):
     inicio: datetime = Field(description="Con zona horaria; sin ella se asume hora de Colombia")
     observaciones: str | None = None
     pendiente_id: UUID | None = None
+    # 6.5-11 La familia ya lo autorizo, y por donde (unidad 7): si su tipo la pide, se registra.
+    autorizacion_familia: AutorizacionAlAgendar | None = None
 
 
 class ServicioRead(BaseModel):
@@ -68,6 +79,9 @@ class ServicioRead(BaseModel):
     requiere_autorizacion: bool
     autorizado: bool
     autorizado_en: datetime | None
+    pide_autorizacion_familia: bool
+    familia_autorizo_en: datetime | None
+    familia_autorizo_medio: str | None
     profesional_id: UUID | None
     pendiente_origen_id: UUID | None
     observaciones: str | None
@@ -124,6 +138,21 @@ class Transicion(BaseModel):
 class Reprogramacion(BaseModel):
     inicio: datetime
     motivo: str = Field(min_length=3)
+
+
+class AutorizacionDeLaFamilia(BaseModel):
+    aprobado: bool = True
+    medio: MedioDelEquipo
+    # Con un no, por que.
+    motivo: Annotated[str, Field(min_length=3, max_length=255)] | None = None
+
+
+class NoAutorizacion(BaseModel):
+    motivo: str = Field(min_length=3, max_length=255)
+
+
+class Programacion(BaseModel):
+    inicio: datetime = Field(description="Con zona horaria; sin ella se asume hora de Colombia")
 
 
 class PasoIn(BaseModel):
@@ -400,13 +429,10 @@ async def resumen(
     return await db.run_sync(service.resumen, familia, desde, hasta, mascota_id, incluir_cancelados)
 
 
-@router.post(
-    "",
-    response_model=ServicioRead,
-    status_code=status.HTTP_201_CREATED,
-    dependencies=[ATENCION_Y_ADMINISTRACION],
-)
-async def agendar(db: DbSession, data: ServicioCreate) -> Servicio:
+@router.post("", response_model=ServicioRead, status_code=status.HTTP_201_CREATED)
+async def agendar(
+    db: DbSession, usuario: AtencionYAdministracion, data: ServicioCreate
+) -> Servicio:
     """6.5 Agenda contra disponibilidad real; rechaza cupos tomados y familias no
     elegibles (6.5) con el motivo."""
     familia = await db.run_sync(familias.obtener, data.familia_id)
@@ -427,6 +453,11 @@ async def agendar(db: DbSession, data: ServicioCreate) -> Servicio:
         inicio=data.inicio,
         observaciones=data.observaciones,
         pendiente=pendiente,
+        familia_autorizo=(
+            service.AutorizacionFamilia(medio=data.autorizacion_familia.medio, por_id=usuario.id)
+            if data.autorizacion_familia
+            else None
+        ),
     )
 
 
@@ -481,6 +512,46 @@ async def autorizar(db: DbSession, usuario: Medico, servicio_id: UUID) -> Servic
     return await db.run_sync(
         service.autorizar, await db.run_sync(service.obtener, servicio_id), usuario.id
     )
+
+
+@router.post("/{servicio_id}/no-autorizar", response_model=ServicioRead)
+async def no_autorizar(
+    db: DbSession, usuario: Medico, servicio_id: UUID, data: NoAutorizacion
+) -> Servicio:
+    """6.10-09 El profesional no lo autoriza: queda No autorizado con su motivo."""
+    servicio = await db.run_sync(service.obtener, servicio_id)
+    return await db.run_sync(service.no_autorizar, servicio, data.motivo, usuario.id)
+
+
+@router.post("/{servicio_id}/autorizacion-familia", response_model=ServicioRead)
+async def autorizacion_familia(
+    db: DbSession,
+    usuario: AtencionYAdministracion,
+    servicio_id: UUID,
+    data: AutorizacionDeLaFamilia,
+) -> Servicio:
+    """6.5-11 La respuesta de la familia, con quien la registro y por que medio. Si era la ultima
+    autorizacion, el servicio se programa en su fecha propuesta si cabe (unidad 7)."""
+    servicio = await db.run_sync(service.obtener, servicio_id)
+    return await db.run_sync(
+        lambda s: service.autorizacion_familia(
+            s,
+            servicio,
+            aprobado=data.aprobado,
+            medio=data.medio,
+            usuario_id=usuario.id,
+            motivo=data.motivo,
+        )
+    )
+
+
+@router.post("/{servicio_id}/programar", response_model=ServicioRead)
+async def programar(
+    db: DbSession, usuario: AtencionYAdministracion, servicio_id: UUID, data: Programacion
+) -> Servicio:
+    """Lo autorizado cuya fecha propuesta ya no se podia, en otra fecha con cupo."""
+    servicio = await db.run_sync(service.obtener, servicio_id)
+    return await db.run_sync(service.programar, servicio, data.inicio, usuario.id)
 
 
 @router.get("/{servicio_id}/pasos", response_model=list[PasoRead])

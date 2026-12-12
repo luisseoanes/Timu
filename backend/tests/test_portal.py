@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 
 from app.core.auditoria import RegistroAuditoria
 from app.core.config import settings
@@ -18,13 +18,14 @@ from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.modules.auth.models import Usuario
 from app.modules.cartera import pasarela
 from app.modules.cartera.models import Contrato, Pago, PeriodoSinCobertura
+from app.modules.catalogos.models import TipoServicioCatalogo
 from app.modules.clinica import service as clinica
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
 from app.modules.familias.models import Familia, Mascota
 from app.modules.institucional.models import DatosTimu
 from app.modules.portal import service as servicio_portal
 from app.modules.preventivos.models import EventoPreventivo
-from app.modules.servicios.models import Franja
+from app.modules.servicios.models import Franja, Servicio
 from tests import fabricas
 from tests.conftest import PASSWORD, crear_usuario, login
 from tests.test_cartera import _evento
@@ -267,6 +268,31 @@ def _hora(h: int, dia=DIA) -> str:
 
 @pytest.mark.obligacion("6.5-01", "14-04", "A-02", "B-28")
 @pytest.mark.obligacion("6.5-10", parte="los huecos de la agenda de TIMU")
+@pytest.mark.obligacion("6.5-11", parte="lo que la familia agenda en el portal es su autorizacion")
+async def test_lo_que_la_familia_agenda_en_el_portal_es_su_autorizacion(client, db, portal):
+    """Problema de diseno 9 (unidad 7): un tipo que pide la autorizacion de la familia no espera
+    si lo agenda ella en el portal; queda registrada, con el portal como medio."""
+    await db.execute(
+        update(TipoServicioCatalogo)
+        .where(TipoServicioCatalogo.codigo == "consulta_domiciliaria")
+        .values(autorizacion_familia=True)
+    )
+    await db.commit()
+    agendado = await client.post(
+        "/api/v1/portal/servicios",
+        json={
+            "mascota_id": str(portal["mascota_id"]),
+            "tipo_codigo": "consulta_domiciliaria",
+            "inicio": _hora(9),
+        },
+        headers=portal["headers"],
+    )
+    assert agendado.status_code == 201, agendado.text
+    assert agendado.json()["estado"] == "agendado"
+    servicio = await db.get(Servicio, UUID(agendado.json()["id"]))
+    assert (servicio.pide_autorizacion_familia, servicio.familia_autorizo_medio) == (True, "portal")
+
+
 async def test_agenda_reprograma_y_cancela_dentro_de_las_reglas(client, portal):
     h = portal["headers"]
     cupos = await client.get(

@@ -1129,6 +1129,16 @@ def test_0082_y_0083_suben_bajan_y_vuelven_a_subir_con_datos(base_en_0081):
                 [t for t in Base.metadata.tables if t in de_entonces]
             )
         }
+        # Y las politicas como estaban: las que cambia una migracion posterior (su `CAMBIOS`, como
+        # la agenda del medico en la 0086) vuelven a su expresion anterior, de la mas nueva a la
+        # mas vieja.
+        versiones = Path(cfg.get_main_option("script_location")) / "versions"
+        posteriores = sorted(
+            f for f in versiones.glob("0*.py") if f.name[:4].isdigit() and f.name[:4] > "0083"
+        )
+        for fichero in reversed(posteriores):
+            for nombre, _, anterior, _ in runpy.run_path(str(fichero)).get("CAMBIOS", []):
+                esperadas[nombre] = descripcion(*anterior)
         assert _politicas_en_base(conn) == esperadas
         # Carlos lleva ademas Comercial: el reparto por carga lo cuenta (va despues de Valentina
         # por antiguedad, asi que se le da carga a ella).
@@ -1330,3 +1340,137 @@ def test_0085_la_historia_de_estados_sale_de_la_auditoria(base_en_0084):
         assert not conn.execute(text("SELECT to_regclass('historial_estados_servicio')")).scalar()
     command.upgrade(cfg, "0085")
     assert historia() == [*antes, ("agendado", "en_ruta")]
+
+
+@pytest.fixture
+def base_en_0085():
+    yield from _base_en("0085")
+
+
+def test_0086_las_dos_autorizaciones_con_lo_que_ya_estaba(base_en_0085):
+    """Unidad 7 (problema de diseno 9). Lo agendado sin la autorizacion que pedia (entro por el
+    atajo que cerro la 6a) vuelve a esperarla y sale de su ruta si no ha arrancado; lo que ya la
+    tenia se queda (decidido con el usuario el 2026-12-11: la autorizacion vieja cuenta), y lo
+    de una ruta en curso no se toca. La regla sembrada que manda toda espera al medico pasa a
+    mirar si falta la del profesional. El downgrade quita las columnas y devuelve la regla."""
+    import json
+
+    cfg, engine = base_en_0085
+    viejo = {"campo": "estado_nuevo", "op": "eq", "valor": "pendiente_autorizacion"}
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO ciudades (codigo, nombre, departamento, activa, modo_atencion,"
+                " a_la_clinica) VALUES ('11001', 'Bogotá', 'Bogotá D.C.', true, 'a_domicilio',"
+                " false)"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO tipos_servicio (codigo, nombre, modalidad, duracion_min,"
+                " requiere_autorizacion, pasos, activo) VALUES ('vacunacion', 'Vacunación',"
+                " 'preventivo', 20, true, '[]', true)"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO reglas (codigo, nombre, evento, condicion, accion, prioridad, detener,"
+                " activa) VALUES ('servicio_requiere_autorizacion', 'Autorizar servicio pendiente',"
+                " 'servicio.transicion', CAST(:c AS jsonb), '{}', 100, false, true)"
+            ),
+            {"c": json.dumps(viejo)},
+        )
+        familia = conn.execute(
+            text(
+                "INSERT INTO familias (titular_nombre, documento, telefono, ciudad, estado,"
+                " tipo_documento, origen, barrio) VALUES ('Ana Ruiz', '1020304050',"
+                " '+573001112233', 'Bogotá', 'activa', 'CC', 'panel', 'Chapinero') RETURNING id"
+            )
+        ).scalar()
+
+        def ruta(estado: str):
+            return conn.execute(
+                text(
+                    "INSERT INTO rutas (fecha, ciudad, estado, inicio_real) VALUES (current_date,"
+                    " 'Bogotá', CAST(:e AS estado_ruta), CASE WHEN :e = 'en_curso' THEN now() END)"
+                    " RETURNING id"
+                ),
+                {"e": estado},
+            ).scalar()
+
+        def servicio(autorizado: bool, ruta_id=None):
+            return conn.execute(
+                text(
+                    "INSERT INTO servicios (familia_id, tipo_codigo, tipo, ciudad, estado,"
+                    " requiere_autorizacion, autorizado, ruta_id) VALUES (:f, 'vacunacion',"
+                    " 'preventivo', 'Bogotá', 'agendado', true, :a, :r) RETURNING id"
+                ),
+                {"f": familia, "a": autorizado, "r": ruta_id},
+            ).scalar()
+
+        def parada(ruta_id, servicio_id, orden: int):
+            conn.execute(
+                text(
+                    "INSERT INTO paradas_ruta (ruta_id, servicio_id, orden, estado) VALUES"
+                    " (:r, :s, :o, 'pendiente')"
+                ),
+                {"r": ruta_id, "s": servicio_id, "o": orden},
+            )
+
+        planificada, en_curso = ruta("planificada"), ruta("en_curso")
+        sin_autorizar, autorizado = servicio(False, planificada), servicio(True, planificada)
+        parada(planificada, sin_autorizar, 1)
+        parada(planificada, autorizado, 2)
+        suelto_autorizado = servicio(True)
+        en_ruta_ya = servicio(False, en_curso)
+        parada(en_curso, en_ruta_ya, 1)
+
+    def estado(servicio_id) -> tuple:
+        with engine.connect() as conn:
+            return tuple(
+                conn.execute(
+                    text("SELECT estado::text, ruta_id IS NOT NULL FROM servicios WHERE id = :s"),
+                    {"s": servicio_id},
+                ).one()
+            )
+
+    def paradas() -> list[tuple]:
+        with engine.connect() as conn:
+            return [
+                tuple(f)
+                for f in conn.execute(
+                    text(
+                        "SELECT servicio_id, orden, estado::text FROM paradas_ruta"
+                        " WHERE ruta_id = :r ORDER BY orden"
+                    ),
+                    {"r": planificada},
+                )
+            ]
+
+    def condicion():
+        with engine.connect() as conn:
+            return conn.execute(
+                text("SELECT condicion FROM reglas WHERE codigo = 'servicio_requiere_autorizacion'")
+            ).scalar()
+
+    command.upgrade(cfg, "0086")
+    assert estado(sin_autorizar) == ("pendiente_autorizacion", False)
+    assert estado(autorizado) == ("agendado", True)
+    assert estado(suelto_autorizado) == ("agendado", False)
+    assert estado(en_ruta_ya) == ("agendado", True)
+    assert paradas() == [(autorizado, 1, "pendiente"), (sin_autorizar, 2, "omitida")]
+    assert condicion() == {
+        "todas": [viejo, {"campo": "falta_autorizacion_profesional", "op": "eq", "valor": True}]
+    }
+
+    command.downgrade(cfg, "0085")
+    assert condicion() == viejo
+    with engine.connect() as conn:
+        assert not conn.execute(
+            text(
+                "SELECT 1 FROM information_schema.columns WHERE table_name = 'servicios'"
+                " AND column_name = 'pide_autorizacion_familia'"
+            )
+        ).scalar()
+    command.upgrade(cfg, "0086")
+    assert estado(sin_autorizar) == ("pendiente_autorizacion", False)

@@ -138,11 +138,36 @@ REGLAS: list[dict[str, Any]] = [
         "codigo": "servicio_requiere_autorizacion",
         "nombre": "Autorizar servicio pendiente",
         "evento": "servicio.transicion",
-        "condicion": {"campo": "estado_nuevo", "op": "eq", "valor": "pendiente_autorizacion"},
+        # Unidad 7: solo si falta la del profesional (la de la familia, la regla de abajo). Donde
+        # ya estaba sembrada, la 0086 le cambia la condicion si no la edito Administracion.
+        "condicion": {
+            "todas": [
+                {"campo": "estado_nuevo", "op": "eq", "valor": "pendiente_autorizacion"},
+                {"campo": "falta_autorizacion_profesional", "op": "eq", "valor": True},
+            ]
+        },
         "accion": {
             "tipo": "tarea",
             "titulo": "Autorizar servicio",
             "area": "medico",
+            "prioridad": "alta",
+            "vence_en_dias": 1,
+        },
+    },
+    {
+        "codigo": "servicio_autorizacion_familia",
+        "nombre": "Pedir la autorización de la familia",
+        "evento": "servicio.transicion",
+        "condicion": {
+            "todas": [
+                {"campo": "estado_nuevo", "op": "eq", "valor": "pendiente_autorizacion"},
+                {"campo": "falta_autorizacion_familia", "op": "eq", "valor": True},
+            ]
+        },
+        "accion": {
+            "tipo": "tarea",
+            "titulo": "Pedir la autorización de la familia",
+            "area": "servicio_cliente",
             "prioridad": "alta",
             "vence_en_dias": 1,
         },

@@ -287,7 +287,11 @@ TIPOS_SERVICIO: list[dict[str, Any]] = [
         "nombre": "Vacunación",
         "modalidad": "preventivo",
         "duracion_min": 20,
-        "requiere_autorizacion": True,
+        # Solo la autorizacion de la familia (provisional, decidido con el usuario el 2026-11-30 y
+        # mantenido el 2026-12-10): TIMU ofrece el preventivo y agenda a quien acepta (doc. 03,
+        # I.1.5). Se escribe la del profesional en falso para que la recarga la cambie donde estaba.
+        "requiere_autorizacion": False,
+        "autorizacion_familia": True,
         "pasos": _PASOS_PREVENTIVO,
     },
     {
@@ -295,7 +299,11 @@ TIPOS_SERVICIO: list[dict[str, Any]] = [
         "nombre": "Desparasitación",
         "modalidad": "preventivo",
         "duracion_min": 15,
-        "requiere_autorizacion": True,
+        # Solo la autorizacion de la familia (provisional, decidido con el usuario el 2026-11-30 y
+        # mantenido el 2026-12-10): TIMU ofrece el preventivo y agenda a quien acepta (doc. 03,
+        # I.1.5). Se escribe la del profesional en falso para que la recarga la cambie donde estaba.
+        "requiere_autorizacion": False,
+        "autorizacion_familia": True,
         "pasos": _PASOS_DESPARASITACION,
     },
     {

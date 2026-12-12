@@ -150,6 +150,10 @@ class ServicioTransicion(Contexto):
     estado_nuevo: Annotated[str, ESTADOS_SERVICIO]
     servicio: DelServicio
     familia: DeLaFamilia
+    # 6.5-11 Que autorizacion le falta (unidad 7): la espera del profesional es del medico, la
+    # de la familia, de Atencion.
+    falta_autorizacion_profesional: bool = False
+    falta_autorizacion_familia: bool = False
 
 
 @dataclass(frozen=True)

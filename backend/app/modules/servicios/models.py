@@ -65,6 +65,11 @@ class Servicio(Base, UUIDMixin, TimestampMixin, Auditable):
     __checks__ = {
         "horario": "termina_en IS NULL OR programado_para IS NULL OR termina_en > programado_para",
         "cancelado_con_motivo": "estado <> 'cancelado' OR motivo_estado IS NOT NULL",
+        # Unidad 7: el no de una autorizacion dice por que, y la de la familia, por que medio.
+        "no_autorizado_con_motivo": "estado::text <> 'no_autorizado' OR motivo_estado IS NOT NULL",
+        "familia_autorizo_con_medio": (
+            "familia_autorizo_en IS NULL OR familia_autorizo_medio IS NOT NULL"
+        ),
     }
     __columna_familia__ = "familia_id"
 
@@ -83,10 +88,19 @@ class Servicio(Base, UUIDMixin, TimestampMixin, Auditable):
     franja_id: Mapped[UUID | None] = mapped_column(ForeignKey("franjas_agenda.id"), index=True)
     profesional_id: Mapped[UUID | None] = mapped_column(ForeignKey("usuarios.id"), index=True)
     ruta_id: Mapped[UUID | None] = mapped_column(ForeignKey("rutas.id"), index=True)
+    # 6.5-11 Las dos autorizaciones, copiadas del tipo al crearse (cambiar el catalogo no cambia
+    # lo que ya existe). La del profesional: quien y cuando.
     requiere_autorizacion: Mapped[bool] = mapped_column(Boolean, default=False)
     autorizado: Mapped[bool] = mapped_column(Boolean, default=False)
     autorizado_por_id: Mapped[UUID | None] = mapped_column(ForeignKey("usuarios.id"), index=True)
     autorizado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # La de la familia: quien la registro, cuando y por que medio (unidad 7).
+    pide_autorizacion_familia: Mapped[bool] = mapped_column(Boolean, default=False)
+    familia_autorizo_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    familia_autorizo_por_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("usuarios.id"), index=True
+    )
+    familia_autorizo_medio: Mapped[str | None] = mapped_column(EnumDb(MedioAutorizacion))
     # use_alter: pendientes tambien apunta a servicios (servicio_origen_id). Sin el, las dos
     # tablas no tienen orden de creacion y SQLAlchemy lo avisa
     # (test_los_modelos_se_ordenan_sin_ciclos).

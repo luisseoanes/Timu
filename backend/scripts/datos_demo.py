@@ -643,7 +643,8 @@ def proximo_habil(desde: date, dias: int) -> date:
 
 
 # Las visitas de la ruta de prueba: (familia, mascota, observaciones). Todas son consultas a
-# domicilio: vacunar y desparasitar piden autorizacion medica antes de poder rutearse. Ana Ruiz,
+# domicilio: vacunar y desparasitar piden la autorizacion de la familia antes de programarse
+# (unidad 7), y lo que espera no se rutea. Ana Ruiz,
 # la primera familia, queda fuera: es la que se ve con cuotas vencidas en Familias y en Cartera
 # (`corte_de_ana`).
 # De Jorge va Kira (Colita Feliz): Rocky esta en Mi Amigo Fiel, con una consulta al mes, y al

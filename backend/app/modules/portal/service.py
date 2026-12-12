@@ -16,6 +16,7 @@ from app.core.enums import (
     MODALIDADES_EN_CASA,
     EstadoAfiliacion,
     EstadoServicio,
+    MedioAutorizacion,
     ModoAtencion,
     TipoServicio,
 )
@@ -261,6 +262,10 @@ def agendar(
         tipo=tipo,
         inicio=inicio,
         observaciones=f"[portal] {observaciones}" if observaciones else "[portal]",
+        # Lo que la familia agenda en el portal es su autorizacion (problema de diseno 9).
+        familia_autorizo=servicios.AutorizacionFamilia(
+            medio=MedioAutorizacion.PORTAL, por_id=familia.usuario_portal_id
+        ),
     )
 
 
@@ -273,7 +278,11 @@ def que_puede(servicio: Servicio) -> dict[str, Any]:
     """Lo que la familia puede hacer sola con una cita, y por que no si hay algo que no. Lo
     usan el listado (el portal no copia las reglas) y `reprogramar` y `cancelar`."""
     cambiar = servicio.estado == EstadoServicio.AGENDADO and servicio.ruta_id is None
-    cancelar = servicio.estado in (EstadoServicio.AGENDADO, EstadoServicio.PENDIENTE_AUTORIZACION)
+    cancelar = servicio.estado in (
+        EstadoServicio.AGENDADO,
+        EstadoServicio.PENDIENTE_AUTORIZACION,
+        EstadoServicio.AUTORIZADO,
+    )
     motivo = None
     if (cambiar or cancelar) and not _a_tiempo(servicio):
         cambiar = cancelar = False
@@ -316,6 +325,7 @@ def servicios_de(db: Session, familia: Familia, incluir_pasados: bool) -> list[S
                 (
                     EstadoServicio.AGENDADO,
                     EstadoServicio.PENDIENTE_AUTORIZACION,
+                    EstadoServicio.AUTORIZADO,
                     EstadoServicio.EN_RUTA,
                     EstadoServicio.EN_ATENCION,
                 )

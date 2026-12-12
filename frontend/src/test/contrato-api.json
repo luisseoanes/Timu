@@ -4707,6 +4707,10 @@
    "cuerpo": {
     "abierto": false,
     "campos": {
+     "autorizacion_familia": {
+      "nulo": true,
+      "tipo": "object"
+     },
      "familia_id": {
       "tipo": "string"
      },
@@ -4786,6 +4790,34 @@
    "consulta": {}
   }
  },
+ "/api/v1/servicios/{servicio_id}/autorizacion-familia": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "aprobado": {
+      "tipo": "boolean"
+     },
+     "medio": {
+      "valores": [
+       "whatsapp",
+       "llamada",
+       "presencial",
+       "correo"
+      ]
+     },
+     "motivo": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "medio"
+    ]
+   }
+  }
+ },
  "/api/v1/servicios/{servicio_id}/autorizar": {
   "POST": {
    "consulta": {}
@@ -4819,6 +4851,22 @@
     },
     "obligatorios": [
      "estado"
+    ]
+   }
+  }
+ },
+ "/api/v1/servicios/{servicio_id}/no-autorizar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "motivo"
     ]
    }
   }
@@ -4857,6 +4905,22 @@
     },
     "obligatorios": [
      "descripcion"
+    ]
+   }
+  }
+ },
+ "/api/v1/servicios/{servicio_id}/programar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "inicio": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "inicio"
     ]
    }
   }

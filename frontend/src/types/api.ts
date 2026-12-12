@@ -475,6 +475,9 @@ export interface ServicioRead {
   requiere_autorizacion: boolean
   autorizado: boolean
   autorizado_en: string | null
+  pide_autorizacion_familia: boolean
+  familia_autorizo_en: string | null
+  familia_autorizo_medio: string | null
   profesional_id: string | null
   pendiente_origen_id: string | null
   observaciones: string | null
@@ -494,6 +497,9 @@ export interface ServicioListado {
   requiere_autorizacion: boolean
   autorizado: boolean
   autorizado_en: string | null
+  pide_autorizacion_familia: boolean
+  familia_autorizo_en: string | null
+  familia_autorizo_medio: string | null
   profesional_id: string | null
   pendiente_origen_id: string | null
   observaciones: string | null

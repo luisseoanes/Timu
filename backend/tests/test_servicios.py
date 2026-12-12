@@ -6,7 +6,7 @@ from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError
 
 from app.core.auditoria import Accion, RegistroAuditoria
@@ -17,6 +17,7 @@ from app.modules.afiliaciones import ciclo
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import PeriodoSinCobertura
+from app.modules.catalogos.models import TipoServicioCatalogo
 from app.modules.familias.models import Familia, Mascota
 from app.modules.reglas.models import Regla
 from app.modules.servicios import service as servicios
@@ -73,17 +74,19 @@ async def afiliada(db, agenda) -> Ids:
     return ids(familia)
 
 
-async def _agendar(client, headers, familia: Ids, tipo="consulta_domiciliaria", inicio=None):
-    return await client.post(
-        "/api/v1/servicios",
-        json={
-            "familia_id": str(familia.id),
-            "mascota_id": str(familia.mascota_id),
-            "tipo_codigo": tipo,
-            "inicio": inicio or _hora(9),
-        },
-        headers=headers,
-    )
+async def _agendar(
+    client, headers, familia: Ids, tipo="consulta_domiciliaria", inicio=None, autorizacion=None
+):
+    """Con `autorizacion` (un medio), la familia ya lo autorizo (unidad 7)."""
+    cuerpo = {
+        "familia_id": str(familia.id),
+        "mascota_id": str(familia.mascota_id),
+        "tipo_codigo": tipo,
+        "inicio": inicio or _hora(9),
+    }
+    if autorizacion:
+        cuerpo["autorizacion_familia"] = {"medio": autorizacion}
+    return await client.post("/api/v1/servicios", json=cuerpo, headers=headers)
 
 
 # --- 6.5 --------------------------------------------------------------------------------
@@ -227,6 +230,9 @@ async def test_cupo_del_beneficio(client: AsyncClient, db, headers, agenda):
 
 @pytest.mark.obligacion("6.5-08", "6.8-07", "6.10-06")
 async def test_ciclo_de_vacunacion(client: AsyncClient, db, headers, equipo, afiliada, tareas):
+    # La validacion del profesional (6.5-08): un tipo que la pide (vacunacion, desde la unidad 7,
+    # solo pide la de la familia).
+    await _tipo(db, "vacunacion", profesional=True, familia=False)
     creado = await _agendar(client, headers, afiliada, tipo="vacunacion")
     servicio = creado.json()
     await del_medico(db, servicio["id"], equipo[Rol.MEDICO])
@@ -267,9 +273,10 @@ async def test_un_paso_se_corrige_en_atencion_y_queda_fijo_al_completar(
     client: AsyncClient, db, headers, afiliada
 ):
     # Antes la matriz de RLS no daba UPDATE sobre servicio_pasos: corregir un paso daba 500.
-    servicio = (await _agendar(client, headers, afiliada, tipo="vacunacion")).json()
+    servicio = (
+        await _agendar(client, headers, afiliada, tipo="vacunacion", autorizacion="whatsapp")
+    ).json()
     url = f"/api/v1/servicios/{servicio['id']}"
-    await client.post(f"{url}/autorizar", headers=headers)
     vet = await crear_usuario(db, "vet@timu.co", Rol.MEDICO)
     await del_medico(db, servicio["id"], vet)
     medico = await login(client, "vet@timu.co")
@@ -308,9 +315,10 @@ async def test_el_auxiliar_atiende_su_vacunacion_y_no_una_consulta(
     """Unidad 59 (respuesta 50): el auxiliar sale a la ruta y completa la aplicacion de lo que
     tiene asignado; una consulta es del medico, aunque por error quedara a su nombre, y
     autorizar un servicio (la validacion profesional) tampoco es suyo."""
-    vacuna = (await _agendar(client, headers, afiliada, tipo="vacunacion")).json()
+    vacuna = (
+        await _agendar(client, headers, afiliada, tipo="vacunacion", autorizacion="whatsapp")
+    ).json()
     url = f"/api/v1/servicios/{vacuna['id']}"
-    await client.post(f"{url}/autorizar", headers=headers)
     consulta = (await _agendar(client, headers, afiliada)).json()
     # La agenda de la prueba tiene un cupo por modalidad: el ajeno se inserta ya agendado.
     inicio = datetime.combine(DIA, time(11), ZONA_NEGOCIO)
@@ -434,6 +442,7 @@ async def test_lo_que_espera_autorizacion_no_se_programa_sin_ella(
     """Reproducido el 2026-11-25: «Confirmar agenda» pasaba a `agendado` un servicio que esperaba
     su autorizacion, y el planificador lo metia en la ruta. Ahora la API lo rechaza, y
     autorizar lo lleva por `autorizado` hasta la agenda (problema de diseno 9, unidad 6a)."""
+    await _tipo(db, "vacunacion", profesional=True, familia=False)
     servicio = (await _agendar(client, headers, afiliada, tipo="vacunacion")).json()
     assert servicio["estado"] == "pendiente_autorizacion"
     await del_medico(db, servicio["id"], equipo[Rol.MEDICO])
@@ -1508,3 +1517,145 @@ async def test_la_historia_no_se_edita_ni_se_borra(db, afiliada):
         with pytest.raises(DBAPIError):
             async with db.begin_nested():
                 await db.execute(text(sql))
+
+
+# --- 6.5-02, 6.5-11 y 6.6-09 Las dos autorizaciones (problema de diseno 9, unidad 7) ----------
+
+
+async def _tipo(db, codigo: str, *, profesional: bool, familia: bool) -> None:
+    """Que autorizaciones pide un tipo (la pantalla que lo edita es la unidad 10)."""
+    await db.execute(
+        update(TipoServicioCatalogo)
+        .where(TipoServicioCatalogo.codigo == codigo)
+        .values(requiere_autorizacion=profesional, autorizacion_familia=familia)
+    )
+    await db.commit()
+
+
+async def _pedir(client, headers, familia: Ids, hora: int, medio: str | None = None):
+    """Agenda una vacunacion; con `medio`, la familia ya la autorizo por ahi."""
+    cuerpo: dict = {
+        "familia_id": str(familia.id),
+        "mascota_id": str(familia.mascota_id),
+        "tipo_codigo": "vacunacion",
+        "inicio": _hora(hora),
+    }
+    if medio:
+        cuerpo["autorizacion_familia"] = {"medio": medio}
+    resp = await client.post("/api/v1/servicios", json=cuerpo, headers=headers)
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+async def _tareas_de(db, servicio_id: str) -> list[tuple]:
+    return [
+        (t.area, t.estado)
+        for t in await db.scalars(
+            select(Tarea).where(Tarea.servicio_id == UUID(servicio_id)).order_by(Tarea.id)
+        )
+    ]
+
+
+@pytest.mark.obligacion("6.5-11", parte="la autorizacion de la familia, con quien, cuando y medio")
+async def test_la_familia_autoriza_al_agendar_y_queda_programado(
+    client: AsyncClient, db, headers, afiliada
+):
+    """Decidido con el usuario el 2026-12-11: quien agenda desde el panel despues de hablar con
+    la familia registra ahi su autorizacion (documento 03, I.1.5: el preventivo se ofrece por
+    WhatsApp y se agenda a quien acepta). Vacunacion pide solo la de la familia (provisional)."""
+    servicio = await _pedir(client, headers, afiliada, 9, medio="whatsapp")
+    assert servicio["estado"] == "agendado"
+    fila = await db.get(Servicio, UUID(servicio["id"]))
+    assert fila.pide_autorizacion_familia and not fila.requiere_autorizacion
+    assert fila.familia_autorizo_medio == "whatsapp"
+    assert fila.familia_autorizo_en is not None and fila.familia_autorizo_por_id is not None
+
+
+@pytest.mark.obligacion("6.6-09", "6.10-03")
+@pytest.mark.obligacion("6.5-02", parte="la fecha propuesta no ocupa cupo")
+async def test_lo_que_espera_autorizacion_no_ocupa_cupo(client: AsyncClient, db, headers, afiliada):
+    """Problema de diseno 9: mientras espera, la fecha es una propuesta y no toma el cupo (la
+    franja preventiva tiene uno). Al llegar la ultima autorizacion se programa si cabe; si no,
+    queda Autorizado con una tarea a Atencion, que lo programa en otra fecha (decidido con el
+    usuario el 2026-12-11)."""
+    primera = await _pedir(client, headers, afiliada, 9)
+    segunda = await _pedir(client, headers, afiliada, 9)
+    assert {primera["estado"], segunda["estado"]} == {"pendiente_autorizacion"}
+    # Las dos que esperan no toman el cupo de las 9: otra, ya autorizada, si lo toma.
+    tercera = await _pedir(client, headers, afiliada, 9, medio="llamada")
+    assert tercera["estado"] == "agendado"
+
+    url = f"/api/v1/servicios/{primera['id']}"
+    sin_cupo = await client.post(
+        f"{url}/autorizacion-familia",
+        json={"medio": "whatsapp", "aprobado": True},
+        headers=headers,
+    )
+    assert sin_cupo.status_code == 200, sin_cupo.text
+    assert sin_cupo.json()["estado"] == "autorizado"
+    assert ("servicio_cliente", "abierta") in await _tareas_de(db, primera["id"])
+
+    programado = await client.post(f"{url}/programar", json={"inicio": _hora(10)}, headers=headers)
+    assert programado.status_code == 200, programado.text
+    assert programado.json()["estado"] == "agendado"
+    assert all(estado == "cerrada" for _, estado in await _tareas_de(db, primera["id"]))
+
+
+@pytest.mark.obligacion("6.10-09", parte="la familia no autoriza el servicio")
+async def test_si_la_familia_no_autoriza_el_servicio_se_cierra(
+    client: AsyncClient, db, headers, afiliada
+):
+    servicio = await _pedir(client, headers, afiliada, 9)
+    resp = await client.post(
+        f"/api/v1/servicios/{servicio['id']}/autorizacion-familia",
+        json={"medio": "llamada", "aprobado": False, "motivo": "Ya la vacunaron en otra clinica"},
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    assert (resp.json()["estado"], resp.json()["motivo_estado"]) == (
+        "no_autorizado",
+        "Ya la vacunaron en otra clinica",
+    )
+
+
+async def test_la_espera_por_la_familia_es_trabajo_de_atencion(
+    client: AsyncClient, db, headers, afiliada
+):
+    """Antes, toda espera de autorizacion le dejaba la tarea al medico. La de la familia la
+    gestiona Atencion; la del profesional, el medico."""
+    servicio = await _pedir(client, headers, afiliada, 9)
+    assert await _tareas_de(db, servicio["id"]) == [("servicio_cliente", "abierta")]
+
+
+@pytest.mark.obligacion("6.5-11", parte="la autorizacion de la familia, con quien, cuando y medio")
+@pytest.mark.obligacion("6.5-15", parte="cada tipo dice que autorizaciones pide")
+async def test_un_tipo_que_pide_las_dos_espera_a_ambas(
+    client: AsyncClient, db, headers, equipo, afiliada
+):
+    """La ecografia del documento pide la del profesional y la del usuario. Con la de la familia
+    sola sigue esperando; cuando el medico da la ultima, el servicio toma su cupo."""
+    await _tipo(db, "vacunacion", profesional=True, familia=True)
+    servicio = await _pedir(client, headers, afiliada, 9)
+    assert sorted(await _tareas_de(db, servicio["id"])) == [
+        ("medico", "abierta"),
+        ("servicio_cliente", "abierta"),
+    ]
+    url = f"/api/v1/servicios/{servicio['id']}"
+    familia = await client.post(
+        f"{url}/autorizacion-familia", json={"medio": "whatsapp", "aprobado": True}, headers=headers
+    )
+    assert familia.json()["estado"] == "pendiente_autorizacion"
+    await del_medico(db, servicio["id"], equipo[Rol.MEDICO])
+    medico = await client.post(f"{url}/autorizar", headers=headers)
+    assert medico.status_code == 200, medico.text
+    assert medico.json()["estado"] == "agendado"
+
+    otro = await _pedir(client, headers, afiliada, 10)
+    await del_medico(db, otro["id"], equipo[Rol.MEDICO])
+    negado = await client.post(
+        f"/api/v1/servicios/{otro['id']}/no-autorizar",
+        json={"motivo": "No es seguro con su tratamiento actual"},
+        headers=headers,
+    )
+    assert negado.status_code == 200, negado.text
+    assert negado.json()["estado"] == "no_autorizado"
