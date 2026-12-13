@@ -179,6 +179,7 @@ export interface TipoServicioRead {
   modalidad: string
   duracion_min: number
   requiere_autorizacion: boolean
+  autorizacion_familia: boolean
   activo: boolean
   pasos?: PasoTipoRead[]
 }

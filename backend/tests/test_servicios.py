@@ -1594,6 +1594,9 @@ async def test_lo_que_espera_autorizacion_no_ocupa_cupo(client: AsyncClient, db,
     assert sin_cupo.status_code == 200, sin_cupo.text
     assert sin_cupo.json()["estado"] == "autorizado"
     assert ("servicio_cliente", "abierta") in await _tareas_de(db, primera["id"])
+    # El cambio de estado suelto no lo programa: no tomaria el cupo ni diria la fecha.
+    suelto = await client.post(f"{url}/estado", json={"estado": "agendado"}, headers=headers)
+    assert suelto.status_code == 422, suelto.text
 
     programado = await client.post(f"{url}/programar", json={"inicio": _hora(10)}, headers=headers)
     assert programado.status_code == 200, programado.text
@@ -1659,3 +1662,13 @@ async def test_un_tipo_que_pide_las_dos_espera_a_ambas(
     )
     assert negado.status_code == 200, negado.text
     assert negado.json()["estado"] == "no_autorizado"
+
+
+@pytest.mark.obligacion("6.5-15", parte="cada tipo dice que autorizaciones pide")
+async def test_el_catalogo_dice_que_autorizaciones_pide_cada_tipo(client: AsyncClient, headers):
+    """El panel pregunta por la autorizacion de la familia al agendar solo si el tipo la pide
+    (unidad 7b)."""
+    tipos = (await client.get("/api/v1/catalogos/tipos-servicio", headers=headers)).json()
+    pide = {t["codigo"]: (t["requiere_autorizacion"], t["autorizacion_familia"]) for t in tipos}
+    assert pide["vacunacion"] == (False, True)
+    assert pide["consulta_domiciliaria"] == (False, False)

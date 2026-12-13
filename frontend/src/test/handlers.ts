@@ -99,6 +99,7 @@ export const TIPOS_SERVICIO: TipoServicioRead[] = [
     modalidad: 'domiciliario',
     duracion_min: 45,
     requiere_autorizacion: false,
+    autorizacion_familia: false,
     activo: true,
     pasos: [
       { codigo: 'valoracion', nombre: 'Valoracion clinica', obligatorio: true, campos: ['hallazgos'], lo_registra_la_consulta: true },
@@ -110,7 +111,9 @@ export const TIPOS_SERVICIO: TipoServicioRead[] = [
     nombre: 'Vacunación',
     modalidad: 'preventivo',
     duracion_min: 30,
-    requiere_autorizacion: true,
+    // Como el catálogo desde la unidad 7: solo la autorización de la familia.
+    requiere_autorizacion: false,
+    autorizacion_familia: true,
     activo: true,
     pasos: [],
   },

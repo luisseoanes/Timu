@@ -89,7 +89,9 @@ class TipoServicioRead(BaseModel):
     nombre: str
     modalidad: str
     duracion_min: int
+    # 6.5-11 Que autorizaciones pide (unidad 7): la del profesional y la de la familia.
     requiere_autorizacion: bool
+    autorizacion_familia: bool
     activo: bool
     pasos: list[PasoTipoRead] = []
 

@@ -481,16 +481,13 @@ async def cambiar_estado(
     """6.10 Transicion validada, auditada y con sus disparadores."""
     if data.estado in CON_SU_ACCION:
         raise ReglaNegocio(f"El estado {data.estado} se registra con su propia accion")
-    return await db.run_sync(
-        service.cambiar_estado,
-        _lo_atiende(
-            usuario,
-            await db.run_sync(service.obtener, servicio_id),
-            _ATENCION_ADMINISTRACION_Y_CAMPO,
-        ),
-        data.estado,
-        data.motivo,
+    servicio = _lo_atiende(
+        usuario, await db.run_sync(service.obtener, servicio_id), _ATENCION_ADMINISTRACION_Y_CAMPO
     )
+    if servicio.estado == EstadoServicio.AUTORIZADO and data.estado == EstadoServicio.AGENDADO:
+        # Programarlo toma el cupo en una fecha (unidad 7): con /programar.
+        raise ReglaNegocio("Un servicio autorizado se programa con su fecha")
+    return await db.run_sync(service.cambiar_estado, servicio, data.estado, data.motivo)
 
 
 @router.post(
