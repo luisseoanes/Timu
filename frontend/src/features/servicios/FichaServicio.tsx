@@ -15,16 +15,24 @@ import { puede } from '@/lib/permisos'
 import type { EstadoServicio, PasoRead, PasoTipoRead, ServicioRead } from '@/types'
 
 import {
+  MEDIOS_DEL_EQUIPO,
+  type MedioDelEquipo,
   TRANSICIONES,
+  medioEnPalabras,
+  useAutorizacionFamilia,
   useAutorizar,
   useCambiarEstadoServicio,
   useCompletarPaso,
   useCrearPendiente,
   usePasos,
+  useNoAutorizar,
   usePendientes,
+  useProgramar,
   useReprogramar,
   useServicio,
 } from './api'
+
+type ModalFicha = 'reprogramar' | 'cancelar' | 'programar'
 
 // Texto de cada botón de avance: dice la acción, no el estado de destino.
 const ACCION: Partial<Record<EstadoServicio, string>> = {
@@ -64,7 +72,7 @@ function Ficha({ servicio: s }: { servicio: ServicioRead }) {
   const tipos = useTiposServicio()
   const nombreTipo = useNombreTipoServicio()
   const pasos = usePasos(s.id)
-  const [modal, setModal] = useState<'reprogramar' | 'cancelar' | null>(null)
+  const [modal, setModal] = useState<ModalFicha | null>(null)
   const definicion = tipos.data?.find((t) => t.codigo === s.tipo_codigo)?.pasos ?? []
   const enAtencion = s.estado === 'en_atencion'
   const faltan = pasos.data ? pasosQueFaltan(definicion, pasos.data) : []
@@ -96,20 +104,13 @@ function Ficha({ servicio: s }: { servicio: ServicioRead }) {
           <Distintivo dominio="servicio" valor={s.estado} />
           {s.programado_para && (
             <span className="numero">
+              {/* Mientras espera autorización, la fecha es una propuesta: no toma cupo (unidad 7). */}
+              {s.estado === 'pendiente_autorizacion' && 'Propuesta: '}
               {fechaCortaConDia(diaISO(s.programado_para))} · {hora(s.programado_para)}
+              {s.estado === 'pendiente_autorizacion' && ' (sin cupo tomado)'}
             </span>
           )}
           <span>{s.ciudad}</span>
-          {s.requiere_autorizacion &&
-            (s.autorizado ? (
-              <Insignia tono="ok">
-                {s.autorizado_en ? `Autorizado el ${fechaCorta(diaISO(s.autorizado_en))}` : 'Autorizado'}
-              </Insignia>
-            ) : (
-              <Insignia tono="alerta" icono="llave">
-                Por autorizar
-              </Insignia>
-            ))}
         </div>
         <AccionesServicio
           servicio={s}
@@ -120,6 +121,8 @@ function Ficha({ servicio: s }: { servicio: ServicioRead }) {
           onModal={setModal}
         />
       </header>
+
+      <AutorizacionesServicio servicio={s} />
 
       {(s.observaciones || s.motivo_estado) && (
         <div className="servicio-notas">
@@ -145,6 +148,7 @@ function Ficha({ servicio: s }: { servicio: ServicioRead }) {
       <PendientesServicio servicio={s} />
 
       <ReprogramarModal servicio={s} abierto={modal === 'reprogramar'} onCerrar={() => setModal(null)} />
+      <ProgramarModal servicio={s} abierto={modal === 'programar'} onCerrar={() => setModal(null)} />
       <CancelarModal servicio={s} abierto={modal === 'cancelar'} onCerrar={() => setModal(null)} />
     </>
   )
@@ -169,23 +173,28 @@ function AccionesServicio({
   pasosPorSaber: boolean
   verdeOcupado: boolean
   desdeRuta: boolean
-  onModal: (m: 'reprogramar' | 'cancelar') => void
+  onModal: (m: ModalFicha) => void
 }) {
   const { usuario } = useAuth()
   const cambiar = useCambiarEstadoServicio(servicio.id)
-  const autorizar = useAutorizar(servicio.id)
   const estado = servicio.estado as EstadoServicio
+  // Autorizado sin cupo en su fecha (unidad 7): lo que toca es programarlo en otra.
+  const programar = estado === 'autorizado' && puede(usuario, 'agendar')
   const destinos = TRANSICIONES[estado]
   const adelante = destinos.filter((d) => d !== 'reprogramado' && d !== 'cancelado')
   // A domicilio se sale en ruta; en la clínica o en una aliada se empieza directamente.
   const principal = estado === 'agendado' && servicio.tipo !== 'domiciliario' ? 'en_atencion' : adelante[0]
   const otras = adelante.filter((d) => d !== principal && !(d === 'en_ruta' && servicio.tipo !== 'domiciliario'))
   const bloqueada = principal === 'completado' && (faltan.length > 0 || pasosPorSaber)
-  const porAutorizar = servicio.requiere_autorizacion && !servicio.autorizado && puede(usuario, 'clinico')
   const cerrado = destinos.length === 0
 
   return (
     <div className="ficha-acciones servicio-acciones">
+      {programar && (
+        <button className={`btn ${verdeOcupado ? 'btn-secundario' : 'btn-primario'}`} type="button" onClick={() => onModal('programar')}>
+          Programar
+        </button>
+      )}
       {principal && (
         <button
           className={`btn ${verdeOcupado || bloqueada ? 'btn-secundario' : 'btn-primario'}`}
@@ -201,11 +210,6 @@ function AccionesServicio({
           {ACCION[d] ?? etiquetaEstado('servicio', d).label}
         </button>
       ))}
-      {porAutorizar && (
-        <button className="btn btn-suave" type="button" disabled={autorizar.isPending} onClick={() => autorizar.mutate()}>
-          Autorizar servicio
-        </button>
-      )}
       {desdeRuta && (
         <Link className={`btn ${cerrado && !verdeOcupado ? 'btn-primario' : 'btn-secundario'}`} to="/panel/rutas">
           Volver a mi ruta
@@ -228,11 +232,9 @@ function AccionesServicio({
         </p>
       )}
       {cerrado && <p className="apagado">El servicio ya está cerrado.</p>}
-      {(cambiar.isError || autorizar.isError) && (
+      {cambiar.isError && (
         <p className="error" role="alert">
-          {cambiar.isError
-            ? mensajeError(cambiar.error, 'No fue posible cambiar el estado.')
-            : mensajeError(autorizar.error, 'No fue posible autorizar.')}
+          {mensajeError(cambiar.error, 'No fue posible cambiar el estado.')}
         </p>
       )}
     </div>
@@ -482,6 +484,257 @@ function PendientesServicio({ servicio }: { servicio: ServicioRead }) {
         </form>
       )}
     </section>
+  )
+}
+
+/**
+ * 6.5-11 Las autorizaciones que pide el servicio (unidad 7, composición decidida con el usuario
+ * el 2026-12-11): una fila por cada una, con quién, cuándo y por qué medio, o los botones para
+ * registrarla mientras el servicio la espera. La de la familia la registra quien agenda; la del
+ * profesional, el médico.
+ */
+function AutorizacionesServicio({ servicio: s }: { servicio: ServicioRead }) {
+  const { usuario } = useAuth()
+  const [modal, setModal] = useState<'familia-si' | 'familia-no' | 'profesional-no' | null>(null)
+  const autorizar = useAutorizar(s.id)
+  if (!s.requiere_autorizacion && !s.pide_autorizacion_familia) return null
+  const espera = s.estado === 'pendiente_autorizacion'
+  // Lo agendado antes de la unidad 7 puede seguir esperando la del profesional sin estar «por
+  // autorizar»: el médico la da mientras el servicio no esté cerrado.
+  const abierto = !['completado', 'cancelado', 'no_autorizado'].includes(s.estado)
+  const agenda = puede(usuario, 'agendar')
+  const clinico = puede(usuario, 'clinico')
+  const cerrar = () => setModal(null)
+
+  return (
+    <section className="servicio-bloque" aria-labelledby="autorizaciones-titulo">
+      <h3 id="autorizaciones-titulo" className="servicio-bloque-titulo">
+        Autorizaciones
+      </h3>
+      <ul className="servicio-pendientes servicio-autorizaciones">
+        <li>
+          <span>Familia</span>
+          <span className="servicio-autorizacion">
+            {!s.pide_autorizacion_familia ? (
+              <span className="apagado">No la pide este tipo</span>
+            ) : s.familia_autorizo_en ? (
+              <Insignia tono="ok">
+                Autorizó el {fechaCorta(diaISO(s.familia_autorizo_en))}, {medioEnPalabras(s.familia_autorizo_medio)}
+              </Insignia>
+            ) : espera ? (
+              <>
+                <Insignia tono="alerta" icono="llave">
+                  Falta
+                </Insignia>
+                {agenda && (
+                  <>
+                    <button className="btn btn-suave" type="button" aria-label="Registrar la autorización de la familia" onClick={() => setModal('familia-si')}>
+                      Registrar
+                    </button>
+                    <button className="btn btn-plano" type="button" aria-label="La familia no lo autorizó" onClick={() => setModal('familia-no')}>
+                      No autorizó
+                    </button>
+                  </>
+                )}
+              </>
+            ) : (
+              <span className="apagado">Sin registrar</span>
+            )}
+          </span>
+        </li>
+        <li>
+          <span>Profesional</span>
+          <span className="servicio-autorizacion">
+            {!s.requiere_autorizacion ? (
+              <span className="apagado">No la pide este tipo</span>
+            ) : s.autorizado ? (
+              <Insignia tono="ok">{s.autorizado_en ? `Autorizó el ${fechaCorta(diaISO(s.autorizado_en))}` : 'Autorizó'}</Insignia>
+            ) : abierto ? (
+              <>
+                <Insignia tono="alerta" icono="llave">
+                  Falta
+                </Insignia>
+                {clinico && (
+                  <button className="btn btn-suave" type="button" aria-label="Autorizar como profesional" disabled={autorizar.isPending} onClick={() => autorizar.mutate()}>
+                    Autorizar
+                  </button>
+                )}
+                {clinico && espera && (
+                  <button className="btn btn-plano" type="button" aria-label="No autorizar como profesional" onClick={() => setModal('profesional-no')}>
+                    No autorizar
+                  </button>
+                )}
+              </>
+            ) : (
+              <span className="apagado">Sin registrar</span>
+            )}
+          </span>
+        </li>
+      </ul>
+      {autorizar.isError && (
+        <p className="error" role="alert">
+          {mensajeError(autorizar.error, 'No fue posible autorizar.')}
+        </p>
+      )}
+      <RespuestaFamiliaModal servicio={s} aprobado={modal === 'familia-si'} abierto={modal === 'familia-si' || modal === 'familia-no'} onCerrar={cerrar} />
+      <NoAutorizarModal servicio={s} abierto={modal === 'profesional-no'} onCerrar={cerrar} />
+    </section>
+  )
+}
+
+/** La respuesta de la familia: por dónde la dio y, si dijo que no, por qué. */
+function RespuestaFamiliaModal({
+  servicio,
+  aprobado,
+  abierto,
+  onCerrar,
+}: {
+  servicio: ServicioRead
+  aprobado: boolean
+  abierto: boolean
+  onCerrar: () => void
+}) {
+  const responder = useAutorizacionFamilia(servicio.id)
+
+  function guardar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const d = new FormData(e.currentTarget)
+    const motivo = String(d.get('motivo') ?? '').trim()
+    responder.mutate(
+      { aprobado, medio: String(d.get('medio')) as MedioDelEquipo, motivo: aprobado ? undefined : motivo },
+      { onSuccess: onCerrar },
+    )
+  }
+
+  return (
+    <Modal
+      abierto={abierto}
+      onCambio={(v) => {
+        if (!v) {
+          responder.reset()
+          onCerrar()
+        }
+      }}
+      titulo={aprobado ? 'La familia lo autorizó' : 'La familia no lo autorizó'}
+      descripcion={
+        aprobado
+          ? 'Queda registrado con quién y cuándo. Si era la última autorización, se programa en su fecha propuesta si aún cabe.'
+          : 'El servicio queda No autorizado, con el motivo que escribas.'
+      }
+      pie={
+        <button className={`btn ${aprobado ? 'btn-primario' : 'btn-peligro'}`} type="submit" form="respuesta-familia" disabled={responder.isPending}>
+          {aprobado ? 'Registrar autorización' : 'Registrar que no lo autorizó'}
+        </button>
+      }
+    >
+      <form id="respuesta-familia" className="formulario" onSubmit={guardar}>
+        <label className="campo">
+          <span>Por dónde respondió</span>
+          <select className="input" name="medio" required defaultValue="whatsapp">
+            {MEDIOS_DEL_EQUIPO.map(([codigo, nombre]) => (
+              <option key={codigo} value={codigo}>
+                {nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!aprobado && (
+          <label className="campo ancho">
+            <span>Por qué no lo autorizó</span>
+            <textarea className="input" name="motivo" rows={2} required minLength={3} maxLength={255} />
+          </label>
+        )}
+        {responder.isError && (
+          <p className="error ancho" role="alert">
+            {mensajeError(responder.error, 'No fue posible registrar la respuesta de la familia.')}
+          </p>
+        )}
+      </form>
+    </Modal>
+  )
+}
+
+/** El no del profesional, con su motivo. */
+function NoAutorizarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
+  const negar = useNoAutorizar(servicio.id)
+
+  function guardar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    negar.mutate({ motivo: String(new FormData(e.currentTarget).get('motivo')).trim() }, { onSuccess: onCerrar })
+  }
+
+  return (
+    <Modal
+      abierto={abierto}
+      onCambio={(v) => {
+        if (!v) {
+          negar.reset()
+          onCerrar()
+        }
+      }}
+      titulo="No autorizar el servicio"
+      descripcion="El servicio queda No autorizado, con el motivo que escribas."
+      pie={
+        <button className="btn btn-peligro" type="submit" form="no-autorizar" disabled={negar.isPending}>
+          No autorizar
+        </button>
+      }
+    >
+      <form id="no-autorizar" className="formulario" onSubmit={guardar}>
+        <label className="campo ancho">
+          <span>Motivo</span>
+          <textarea className="input" name="motivo" rows={2} required minLength={3} maxLength={255} />
+        </label>
+        {negar.isError && (
+          <p className="error ancho" role="alert">
+            {mensajeError(negar.error, 'No fue posible registrar que no se autoriza.')}
+          </p>
+        )}
+      </form>
+    </Modal>
+  )
+}
+
+/** Lo autorizado cuya fecha propuesta ya no se podía: la misma ventana de reprogramar, sin motivo. */
+function ProgramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
+  const programar = useProgramar(servicio.id)
+
+  function guardar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    // datetime-local no lleva zona: se interpreta en hora de Colombia (-05:00).
+    const inicio = `${String(new FormData(e.currentTarget).get('inicio'))}:00-05:00`
+    programar.mutate({ inicio }, { onSuccess: onCerrar })
+  }
+
+  return (
+    <Modal
+      abierto={abierto}
+      onCambio={(v) => {
+        if (!v) {
+          programar.reset()
+          onCerrar()
+        }
+      }}
+      titulo="Programar servicio"
+      descripcion="Su fecha propuesta ya no se podía. Acuerda otra con la familia: al guardarla queda programado y se cierra su tarea."
+      pie={
+        <button className="btn btn-primario" type="submit" form="programar" disabled={programar.isPending}>
+          Programar
+        </button>
+      }
+    >
+      <form id="programar" className="formulario" onSubmit={guardar}>
+        <label className="campo">
+          <span>Fecha y hora</span>
+          <input className="input" name="inicio" type="datetime-local" required />
+        </label>
+        {programar.isError && (
+          <p className="error ancho" role="alert">
+            {mensajeError(programar.error, 'No fue posible programar.')}
+          </p>
+        )}
+      </form>
+    </Modal>
   )
 }
 

@@ -103,9 +103,10 @@ describe('autorización', () => {
         return HttpResponse.json({ ...SERVICIO, autorizado: true })
       }),
     )
-    const user = abrir({ requiere_autorizacion: true })
-    expect(await screen.findByText('Por autorizar')).toBeInTheDocument()
-    await user.click(await screen.findByRole('button', { name: 'Autorizar servicio' }))
+    const user = abrir({ estado: 'pendiente_autorizacion', requiere_autorizacion: true })
+    const autorizaciones = await screen.findByRole('region', { name: 'Autorizaciones' })
+    expect(within(autorizaciones).getByText('Falta')).toBeInTheDocument()
+    await user.click(within(autorizaciones).getByRole('button', { name: 'Autorizar como profesional' }))
     await waitFor(() => expect(autorizado).toBe(true))
   })
 
@@ -115,7 +116,7 @@ describe('autorización', () => {
     async () => {
       server.use(sesionDe('medico'))
       abrir({ estado: 'pendiente_autorizacion', requiere_autorizacion: true })
-      expect(await screen.findByRole('button', { name: 'Autorizar servicio' })).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'Autorizar como profesional' })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Confirmar agenda' })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Cancelar servicio' })).toBeInTheDocument()
     },
@@ -126,16 +127,98 @@ describe('autorización', () => {
       sesionDe('medico'),
       http.post(`${API}/servicios/s1/autorizar`, () => HttpResponse.json({ detail: 'Solo el médico autoriza' }, { status: 403 })),
     )
-    const user = abrir({ requiere_autorizacion: true })
-    await user.click(await screen.findByRole('button', { name: 'Autorizar servicio' }))
+    const user = abrir({ estado: 'pendiente_autorizacion', requiere_autorizacion: true })
+    await user.click(await screen.findByRole('button', { name: 'Autorizar como profesional' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Solo el médico autoriza')
   })
 
   it('ya autorizado muestra cuándo, y quien no es clínico no autoriza', async () => {
     server.use(http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol: 'comercial', perfiles: ['comercial'] })))
     abrir({ requiere_autorizacion: true, autorizado: true, autorizado_en: '2026-10-25T10:00:00Z' })
-    expect(await screen.findByText('Autorizado el 25 oct')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Autorizar servicio' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Autorizó el 25 oct')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Autorizar como profesional' })).not.toBeInTheDocument()
+  })
+
+  // Unidad 7 (problema de diseño 9): la de la familia la registra quien agenda, con su medio.
+  it(
+    'registra la autorización de la familia con su medio',
+    obligacion('6.5-11'),
+    async () => {
+      let enviado: unknown = null
+      server.use(
+        sesionDe('atencion_cliente'),
+        http.post(`${API}/servicios/s1/autorizacion-familia`, async ({ request }) => {
+          enviado = await request.json()
+          return HttpResponse.json({ ...SERVICIO, estado: 'agendado' })
+        }),
+      )
+      const user = abrir({ estado: 'pendiente_autorizacion', pide_autorizacion_familia: true })
+      const autorizaciones = await screen.findByRole('region', { name: 'Autorizaciones' })
+      // El tipo no pide la del profesional: lo dice, sin botones.
+      expect(within(autorizaciones).getByText('No la pide este tipo')).toBeInTheDocument()
+      await user.click(within(autorizaciones).getByRole('button', { name: 'Registrar la autorización de la familia' }))
+      const modal = await screen.findByRole('dialog', { name: 'La familia lo autorizó' })
+      await user.selectOptions(within(modal).getByLabelText('Por dónde respondió'), 'llamada')
+      await user.click(within(modal).getByRole('button', { name: 'Registrar autorización' }))
+      await waitFor(() => expect(enviado).toEqual({ aprobado: true, medio: 'llamada' }))
+    },
+  )
+
+  it('registra que la familia no lo autorizó, con su motivo', obligacion('6.10-09', 'la familia no autoriza el servicio'), async () => {
+    let enviado: unknown = null
+    server.use(
+      sesionDe('atencion_cliente'),
+      http.post(`${API}/servicios/s1/autorizacion-familia`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ ...SERVICIO, estado: 'no_autorizado', motivo_estado: 'Ya la vacunaron' })
+      }),
+    )
+    const user = abrir({ estado: 'pendiente_autorizacion', pide_autorizacion_familia: true })
+    await user.click(await screen.findByRole('button', { name: 'La familia no lo autorizó' }))
+    const modal = await screen.findByRole('dialog', { name: 'La familia no lo autorizó' })
+    await user.type(within(modal).getByLabelText('Por qué no lo autorizó'), 'Ya la vacunaron')
+    await user.click(within(modal).getByRole('button', { name: 'Registrar que no lo autorizó' }))
+    await waitFor(() => expect(enviado).toEqual({ aprobado: false, medio: 'whatsapp', motivo: 'Ya la vacunaron' }))
+  })
+
+  it('el profesional no lo autoriza, con su motivo', async () => {
+    let enviado: unknown = null
+    server.use(
+      sesionDe('medico'),
+      http.post(`${API}/servicios/s1/no-autorizar`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ ...SERVICIO, estado: 'no_autorizado' })
+      }),
+    )
+    const user = abrir({ estado: 'pendiente_autorizacion', requiere_autorizacion: true })
+    await user.click(await screen.findByRole('button', { name: 'No autorizar como profesional' }))
+    const modal = await screen.findByRole('dialog', { name: 'No autorizar el servicio' })
+    await user.type(within(modal).getByLabelText('Motivo'), 'No es seguro con su tratamiento')
+    await user.click(within(modal).getByRole('button', { name: 'No autorizar' }))
+    await waitFor(() => expect(enviado).toEqual({ motivo: 'No es seguro con su tratamiento' }))
+  })
+
+  it('mientras espera, la fecha es una propuesta sin cupo tomado', obligacion('6.5-02', 'la fecha propuesta no ocupa cupo'), async () => {
+    abrir({ estado: 'pendiente_autorizacion', pide_autorizacion_familia: true })
+    expect(await screen.findByText(/^Propuesta: .*\(sin cupo tomado\)$/)).toBeInTheDocument()
+  })
+
+  it('lo autorizado sin cupo en su fecha se programa en otra, sin motivo', async () => {
+    let enviado: unknown = null
+    server.use(
+      sesionDe('atencion_cliente'),
+      http.post(`${API}/servicios/s1/programar`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ ...SERVICIO, estado: 'agendado' })
+      }),
+    )
+    const user = abrir({ estado: 'autorizado', pide_autorizacion_familia: true, familia_autorizo_en: '2026-10-25T10:00:00Z', familia_autorizo_medio: 'whatsapp' })
+    expect(await screen.findByText('Autorizó el 25 oct, por WhatsApp')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Programar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Programar servicio' })
+    await user.type(within(modal).getByLabelText('Fecha y hora'), '2026-10-28T10:00')
+    await user.click(within(modal).getByRole('button', { name: 'Programar' }))
+    await waitFor(() => expect(enviado).toEqual({ inicio: '2026-10-28T10:00:00-05:00' }))
   })
 })
 

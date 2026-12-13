@@ -313,7 +313,7 @@ suyos o amplía los que ya están.
    primero: toma su fecha y su cupo, y después espera. La autorización es la del médico, no la de
    la familia, y solo se exige para salir en ruta o atender. Antes de eso, «Confirmar agenda» lo
    pasa a `agendado` sin ella, y el planificador lo mete en una ruta (reproducido el 2026-11-25).
-   Obligaciones: 6.5-02, 6.5-11 y 6.5-15 (6.6-09 y 6.10-03 cumplen desde el 2026-12-12).
+   Obligaciones: 6.5-02 y 6.5-15 (6.6-09, 6.10-03 y 6.5-11 cumplen desde el 2026-12-12).
    **Decidido el 2026-11-30**, con el usuario:
    - **«Autorizado» es un estado del servicio**: `solicitado` → `pendiente_autorizacion` →
      `autorizado` → `agendado`. Cerrar solo el atajo dejaba la cita en la agenda mientras espera, que
@@ -341,7 +341,10 @@ suyos o amplía los que ya están.
      la familia le deja la tarea a Atención y la del profesional al médico (la regla sembrada cambió
      donde no la editó Administración). El médico lee la agenda, porque su autorización puede ser la
      que programa. Lo agendado sin su autorización volvió a esperarla y salió de las rutas sin
-     arrancar.
+     arrancar. **Hecha la 7b el 2026-12-12**. Al agendar, un selector pregunta si la familia ya lo
+     autorizó y por dónde. La ficha tiene el apartado «Autorizaciones» y, en lo autorizado sin cupo,
+     «Programar» con la ventana de reprogramar (decidido con el usuario ese día). Se cerró además un
+     hueco de la 7a: el cambio de estado suelto programaba lo autorizado sin tomar el cupo.
 10. **Lo que TIMU tendría que poder ajustar está en el código o en variables de entorno.** El
     motor de reglas y las tarifas se editan sin desplegar, pero otras cosas no: el flujo de cada
     tipo de servicio (su duración, si requiere autorización y sus pasos) y los tipos nuevos; los

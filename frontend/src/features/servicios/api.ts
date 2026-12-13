@@ -33,6 +33,39 @@ export interface NuevoServicio {
   inicio: string
   observaciones?: string
   pendiente_id?: string
+  /** La familia ya lo autorizó, y por dónde (unidad 7): solo si su tipo la pide. */
+  autorizacion_familia?: { medio: MedioDelEquipo }
+}
+
+/** Por dónde dio la familia su respuesta, cuando la registra el equipo (la API: `MedioDelEquipo`). */
+export const MEDIOS_DEL_EQUIPO = [
+  ['whatsapp', 'Por WhatsApp'],
+  ['llamada', 'Por llamada'],
+  ['presencial', 'Presencial'],
+  ['correo', 'Por correo'],
+] as const
+
+export type MedioDelEquipo = (typeof MEDIOS_DEL_EQUIPO)[number][0]
+
+// Todos los medios de la API (`MedioAutorizacion`): también los que llegan del preventivo y del portal.
+const MEDIO_EN_PALABRAS: Record<string, string> = {
+  whatsapp: 'por WhatsApp',
+  llamada: 'por llamada',
+  telefono: 'por teléfono',
+  presencial: 'en persona',
+  correo: 'por correo',
+  portal: 'en el portal',
+  formulario: 'por formulario',
+}
+
+/** «por WhatsApp», «en el portal»: el medio para una frase. */
+export function medioEnPalabras(medio: string | null | undefined): string {
+  return (medio && MEDIO_EN_PALABRAS[medio]) || 'sin medio registrado'
+}
+
+/** Si al servicio le falta alguna de las autorizaciones que pide (unidad 7). */
+export function faltaAutorizacion(s: Pick<ServicioRead, 'requiere_autorizacion' | 'autorizado' | 'pide_autorizacion_familia' | 'familia_autorizo_en'>): boolean {
+  return (s.requiere_autorizacion && !s.autorizado) || (s.pide_autorizacion_familia && !s.familia_autorizo_en)
 }
 
 /** Grafo de la máquina de estados (backend: servicios/state_machine.py). Sólo para decidir
@@ -43,7 +76,8 @@ export interface NuevoServicio {
 export const TRANSICIONES: Record<EstadoServicio, EstadoServicio[]> = {
   solicitado: ['agendado', 'pendiente_autorizacion', 'cancelado'],
   pendiente_autorizacion: ['cancelado'],
-  autorizado: ['agendado', 'cancelado'],
+  // Se programa con su fecha («Programar»), no con un cambio de estado.
+  autorizado: ['cancelado'],
   agendado: ['en_ruta', 'en_atencion', 'reprogramado', 'cancelado'],
   confirmado: ['en_ruta', 'en_atencion', 'reprogramado', 'cancelado'],
   en_ruta: ['en_atencion', 'reprogramado', 'cancelado'],
@@ -147,6 +181,36 @@ export function useAutorizar(id: string) {
   const invalidar = useInvalidar()
   return useMutation({
     mutationFn: async () => (await api.post<ServicioRead>(`/servicios/${id}/autorizar`)).data,
+    onSuccess: invalidar,
+  })
+}
+
+/** El no del profesional, con su motivo (6.10-09). */
+export function useNoAutorizar(id: string) {
+  const invalidar = useInvalidar()
+  return useMutation({
+    mutationFn: async (datos: { motivo: string }) =>
+      (await api.post<ServicioRead>(`/servicios/${id}/no-autorizar`, datos)).data,
+    onSuccess: invalidar,
+  })
+}
+
+/** La respuesta de la familia, con su medio; con un no, su motivo (6.5-11, unidad 7). */
+export function useAutorizacionFamilia(id: string) {
+  const invalidar = useInvalidar()
+  return useMutation({
+    mutationFn: async (datos: { aprobado: boolean; medio: MedioDelEquipo; motivo?: string }) =>
+      (await api.post<ServicioRead>(`/servicios/${id}/autorizacion-familia`, datos)).data,
+    onSuccess: invalidar,
+  })
+}
+
+/** Lo autorizado cuya fecha propuesta ya no se podía, en otra fecha con cupo. */
+export function useProgramar(id: string) {
+  const invalidar = useInvalidar()
+  return useMutation({
+    mutationFn: async (datos: { inicio: string }) =>
+      (await api.post<ServicioRead>(`/servicios/${id}/programar`, datos)).data,
     onSuccess: invalidar,
   })
 }

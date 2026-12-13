@@ -121,6 +121,50 @@ describe('ServiciosPage', () => {
     )
   })
 
+  it(
+    'con un tipo que pide la autorización de la familia, pregunta si ya la dio y por dónde',
+    obligacion('6.5-11', 'la autorizacion de la familia, con quien, cuando y medio'),
+    async () => {
+      let enviado: unknown = null
+      server.use(
+        http.get(`${API}/servicios/elegibilidad`, () => HttpResponse.json({ elegible: true, motivos: [], avisos: [] })),
+        http.get(`${API}/agenda/disponibilidad`, () =>
+          HttpResponse.json([{ inicio: '2026-10-26T14:00:00Z', fin: '2026-10-26T14:30:00Z', disponibles: 2 }]),
+        ),
+        http.post(`${API}/servicios`, async ({ request }) => {
+          enviado = await request.json()
+          return HttpResponse.json(SERVICIO, { status: 201 })
+        }),
+      )
+      const user = userEvent.setup()
+      renderizar(<ServiciosPage />)
+      await user.click(await screen.findByRole('button', { name: /agendar servicio/i }))
+      const modal = await screen.findByRole('dialog')
+      await user.type(within(modal).getByRole('searchbox'), 'Ana')
+      await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
+      await waitFor(() => expect(within(modal).getByRole('option', { name: /vacunación/i })).toBeInTheDocument())
+      // La consulta no la pide: no se pregunta.
+      await user.selectOptions(within(modal).getByLabelText('Tipo de servicio'), 'consulta_domiciliaria')
+      expect(within(modal).queryByLabelText('Autorización de la familia')).not.toBeInTheDocument()
+      await user.selectOptions(within(modal).getByLabelText('Tipo de servicio'), 'vacunacion')
+      // Sin respuesta todavía, queda esperando: el botón lo dice.
+      expect(within(modal).getByLabelText('Autorización de la familia')).toHaveValue('')
+      const [franja] = await within(modal).findAllByRole('button', { pressed: false })
+      await user.click(franja!)
+      expect(within(modal).getByRole('button', { name: 'Dejar esperando autorización' })).toBeInTheDocument()
+      await user.selectOptions(within(modal).getByLabelText('Autorización de la familia'), 'whatsapp')
+      await user.click(within(modal).getByRole('button', { name: 'Agendar' }))
+      await waitFor(() =>
+        expect(enviado).toEqual({
+          familia_id: FAMILIA.id,
+          tipo_codigo: 'vacunacion',
+          inicio: '2026-10-26T14:00:00Z',
+          autorizacion_familia: { medio: 'whatsapp' },
+        }),
+      )
+    },
+  )
+
   it('en la zona céntrica avisa a quien agenda sin impedirlo', obligacion('6.5-06', 'la atención según el municipio'), async () => {
     const aviso = 'En Copacabana se va a domicilio solo en la zona céntrica y con cita programada: confirma que la dirección está allí.'
     server.use(

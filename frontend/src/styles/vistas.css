@@ -208,6 +208,11 @@
 .servicio-pendientes { list-style: none; margin: 0; padding: 0; }
 .servicio-pendientes li { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); padding-block: var(--e3); border-top: 1px solid var(--borde); }
 .servicio-pendientes li:first-child { border-top: 0; }
+/* Cada autorización (unidad 7): su estado y, mientras el servicio la espera, sus botones. */
+.servicio-autorizacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e2); }
+/* Si no cabe en una línea (el celular), quién arriba y su estado y botones debajo, a la derecha. */
+.servicio-autorizaciones li { flex-wrap: wrap; }
+.servicio-autorizaciones .servicio-autorizacion { margin-inline-start: auto; }
 
 /* En el celular, la acción de estado al alcance del pulgar: a todo el ancho y de 48 px. */
 @media (max-width: 899px) {

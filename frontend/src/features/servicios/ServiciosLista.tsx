@@ -13,7 +13,7 @@ import { puede } from '@/lib/permisos'
 import type { EstadoServicio, ServicioListado } from '@/types'
 
 import { ayer, porDia, rotuloDia } from './agenda'
-import { useServicios } from './api'
+import { faltaAutorizacion, useServicios } from './api'
 import { NuevoServicioModal } from './NuevoServicioModal'
 
 const ESTADOS: EstadoServicio[] = [
@@ -211,8 +211,9 @@ function FilaServicio({
         <span>{s.familia.titular_nombre}</span>
         <span>{s.ciudad}</span>
       </span>
-      {/* Solo si el estado no lo dice ya: «Pendiente de autorización» lo lleva en su distintivo. */}
-      {s.requiere_autorizacion && !s.autorizado && !['cancelado', 'pendiente_autorizacion'].includes(s.estado) && (
+      {/* Solo si el estado no lo dice ya: «Pendiente de autorización» lo lleva en su distintivo. Lo
+          agendado antes de la unidad 7 puede seguir esperando una (la del profesional o la de la familia). */}
+      {faltaAutorizacion(s) && !['cancelado', 'no_autorizado', 'pendiente_autorizacion'].includes(s.estado) && (
         <span className="servicio-fila-alerta">
           <Icono nombre="llave" size={14} />
           Por autorizar

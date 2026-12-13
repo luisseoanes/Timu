@@ -8,7 +8,7 @@ import { mensajeError } from '@/lib/errores'
 import { hora, hoyISO } from '@/lib/formato'
 import type { FamiliaRead } from '@/types'
 
-import { useCrearServicio, useDisponibilidad, useElegibilidad } from './api'
+import { MEDIOS_DEL_EQUIPO, type MedioDelEquipo, useCrearServicio, useDisponibilidad, useElegibilidad } from './api'
 
 /**
  * Agendar un servicio: familia → mascota → tipo → día → franja con cupo. Antes de
@@ -30,6 +30,8 @@ export function NuevoServicioModal({
   const [dia, setDia] = useState(hoyISO())
   const [inicio, setInicio] = useState('')
   const [observaciones, setObservaciones] = useState('')
+  // La autorización de la familia (unidad 7): vacío es «Todavía no».
+  const [autorizacion, setAutorizacion] = useState<MedioDelEquipo | ''>('')
   const tipos = useTiposServicio()
   const crear = useCrearServicio()
 
@@ -38,6 +40,8 @@ export function NuevoServicioModal({
   )
   const cupos = useDisponibilidad(familia && tipo ? { fecha: dia, ciudad: familia.ciudad, tipo_codigo: tipo } : null)
   const mascotas = familia?.mascotas?.filter((m) => m.activa) ?? []
+  const pideFamilia = tipos.data?.find((t) => t.codigo === tipo)?.autorizacion_familia ?? false
+  const espera = pideFamilia && !autorizacion
 
   function cerrar(v: boolean) {
     if (!v) {
@@ -57,6 +61,7 @@ export function NuevoServicioModal({
         tipo_codigo: tipo,
         inicio,
         observaciones: observaciones.trim() || undefined,
+        autorizacion_familia: pideFamilia && autorizacion ? { medio: autorizacion } : undefined,
       },
       { onSuccess: (s) => navegar(`/panel/servicios/${s.id}`) },
     )
@@ -75,7 +80,7 @@ export function NuevoServicioModal({
           form="nuevo-servicio"
           disabled={!familia || !tipo || !inicio || crear.isPending}
         >
-          {crear.isPending ? 'Agendando…' : 'Agendar'}
+          {crear.isPending ? 'Agendando…' : espera ? 'Dejar esperando autorización' : 'Agendar'}
         </button>
       }
     >
@@ -108,6 +113,7 @@ export function NuevoServicioModal({
             onChange={(e) => {
               setTipo(e.target.value)
               setInicio('')
+              setAutorizacion('')
             }}
             required
           >
@@ -183,6 +189,20 @@ export function NuevoServicioModal({
             </div>
           )}
         </fieldset>
+
+        {pideFamilia && (
+          <label className="campo ancho">
+            <span>Autorización de la familia</span>
+            <select className="input" value={autorizacion} onChange={(e) => setAutorizacion(e.target.value as MedioDelEquipo | '')}>
+              <option value="">Todavía no (queda esperando)</option>
+              {MEDIOS_DEL_EQUIPO.map(([codigo, nombre]) => (
+                <option key={codigo} value={codigo}>
+                  {nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <label className="campo ancho">
           <span>Observaciones (opcional)</span>

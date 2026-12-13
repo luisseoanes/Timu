@@ -33,6 +33,9 @@ export const PERMISOS = {
   atenderFamilia: ['atencion_cliente'],
   /** Servicios: solicitudes, agenda y los suyos (el médico y el auxiliar veterinario). */
   servicios: ['atencion_cliente', 'administracion', 'medico', 'auxiliar'],
+  /** Agendar, registrar la autorización de la familia y programar lo autorizado (unidad 7): lo
+   * que la API admite de Atención y Administración. */
+  agendar: ['atencion_cliente', 'administracion'],
   /** Franjas, bloqueos y programación de la agenda. */
   gestionarAgenda: ['administracion'],
   /** La bandeja de preventivos. */
