@@ -532,3 +532,20 @@ y es editable) e I-30 sigue como Externo.
 - **Los textos que faltan ya se pidieron el 2026-11-30** (partes 5 y 6 del documento de preguntas, la
   misión completa, el horario de los sábados y las 17 aliadas). Se le recuerdan citando ese documento,
   sin repreguntar. El WhatsApp de contacto no, porque lo dicen la 54 y la 61.
+
+**Enviado a TIMU el 2026-12-14** (por WhatsApp, el texto final en `entregas-timu/mensajes/`). Cambia
+respecto de lo preparado en cuatro cosas.
+
+- **La 58** va como se preparó. El 01 y el 02 serían probablemente la estimación de costos y el
+  documento de integraciones, y si es así la 58 queda cerrada. Falta que TIMU lo confirme.
+- **El dominio** perdió la frase del recordatorio. Quedó «Será después del cambio, cuando comprobemos
+  que la nueva web y el correo funcionan bien», sin decir que el alojamiento de la web anterior no se
+  cancela hasta que avisemos. Eso no se le ha dicho de forma explícita.
+- **La portada** dice que el diseño «nos pasó la diseñadora» (ya entregado) y que lo de staging no es
+  la versión que les vamos a proponer.
+- **Se le pidió además**, para montar producción, crear la cuenta de Google Cloud y darnos acceso, y
+  la cuenta de GitHub para que el código quede en un repositorio de TIMU. Ya estaba pendiente de TIMU
+  (respuestas 42 y 43, [plan](plan-de-arreglos.md)). TIMU ya creó en noviembre un proyecto de Google
+  Cloud con facturación para Maps y Gemini (`mensajes/2026-11-21-respuesta-integraciones.txt:6`), así
+  que puede leer la petición como algo ya hecho. Lo que falta es la cuenta con su correo corporativo
+  bajo su organización (42) y el rol Editor (documento 04, 8.1).
