@@ -430,7 +430,7 @@ describe('citas', () => {
         return HttpResponse.json(
           pasados
             ? [cita({ id: 'a' }), cita({ id: 'b', estado: 'completado', mascota_id: null, programado_para: '2026-01-10T14:00:00Z' })]
-            : [cita({ id: 'a' }), cita({ id: 'c', estado: 'pendiente_autorizacion' })],
+            : [cita({ id: 'a' }), cita({ id: 'c', estado: 'pendiente_autorizacion', falta_autorizacion: ['familia'] })],
         )
       }),
     )
@@ -441,7 +441,8 @@ describe('citas', () => {
     // Solo la programada cambia de fecha; las dos se pueden cancelar.
     expect(within(proximas).getAllByRole('button', { name: 'Cambiar la fecha' })).toHaveLength(1)
     expect(within(proximas).getAllByRole('button', { name: 'Cancelar' })).toHaveLength(2)
-    expect(within(proximas).getByText('TIMU la autoriza antes de atenderla.')).toBeInTheDocument()
+    // La que espera la autorización de la familia se la pide (unidad 7c).
+    expect(within(proximas).getByText('Falta tu autorización: escríbenos por WhatsApp para darla. La fecha es una propuesta.')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Pasadas' }))
     const anteriores = await screen.findByRole('list', { name: 'Citas pasadas' })
     expect(within(anteriores).getByText('Atendida')).toBeInTheDocument()

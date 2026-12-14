@@ -344,7 +344,12 @@ suyos o amplía los que ya están.
      arrancar. **Hecha la 7b el 2026-12-12**. Al agendar, un selector pregunta si la familia ya lo
      autorizó y por dónde. La ficha tiene el apartado «Autorizaciones» y, en lo autorizado sin cupo,
      «Programar» con la ventana de reprogramar (decidido con el usuario ese día). Se cerró además un
-     hueco de la 7a: el cambio de estado suelto programaba lo autorizado sin tomar el cupo.
+     hueco de la 7a: el cambio de estado suelto programaba lo autorizado sin tomar el cupo. **Hecha la
+     7c el 2026-12-12**. El portal dice qué autorización falta en cada cita: la de la familia se la
+     pide («escríbenos por WhatsApp para darla»), la del médico la revisa él, y la fecha es una
+     propuesta. Lo autorizado sin cupo se dice «Autorizada» («te escribimos para acordar otra»,
+     que respalda la tarea de Atención), y lo no autorizado, «No autorizada» (textos decididos con el
+     usuario ese día). Lo que espera no pasa a «Pasadas» aunque su fecha propuesta ya pasara.
 10. **Lo que TIMU tendría que poder ajustar está en el código o en variables de entorno.** El
     motor de reglas y las tarifas se editan sin desplegar, pero otras cosas no: el flujo de cada
     tipo de servicio (su duración, si requiere autorización y sus pasos) y los tipos nuevos; los

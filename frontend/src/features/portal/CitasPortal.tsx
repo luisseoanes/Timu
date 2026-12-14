@@ -128,7 +128,7 @@ function Cita({ cita, children }: { cita: ServicioPortalRead; children?: React.R
   const nombreTipo = useNombreTipoServicio()
   const familia = useMiFamilia()
   const peludo = familia.data?.mascotas?.find((m) => m.id === cita.mascota_id)?.nombre
-  const estado = estadoDeCita(cita.estado)
+  const estado = estadoDeCita(cita.estado, cita.falta_autorizacion)
   return (
     <li className="cita">
       <p className="cita-cuando">

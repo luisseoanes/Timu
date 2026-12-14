@@ -26,9 +26,33 @@ describe('las citas dichas a la familia', () => {
 
   it('lo agendado está programado, no confirmado, y ningún estado promete un WhatsApp', obligacion(['6.10-05', '6.5-13'], 'no dice confirmado lo que nadie confirmó'), () => {
     expect(estadoDeCita('agendado')).toEqual({ label: 'Programada', tono: 'ok' })
-    expect(estadoDeCita('pendiente_autorizacion').explicacion).toBe('TIMU la autoriza antes de atenderla.')
-    const estados = ['solicitado', 'pendiente_autorizacion', 'agendado', 'reprogramado', 'en_ruta', 'en_atencion', 'completado', 'cancelado']
-    for (const estado of estados) expect(JSON.stringify(estadoDeCita(estado))).not.toMatch(/confirm|whatsapp/i)
+    const estados = ['solicitado', 'pendiente_autorizacion', 'autorizado', 'agendado', 'reprogramado', 'en_ruta', 'en_atencion', 'completado', 'cancelado', 'no_autorizado']
+    const faltas = [[], ['familia'], ['profesional']]
+    for (const estado of estados)
+      for (const falta of faltas) {
+        const texto = JSON.stringify(estadoDeCita(estado, falta))
+        expect(texto).not.toMatch(/confirm/i)
+        // Que TIMU escriba por WhatsApp depende de una plantilla que puede faltar: ningún estado lo
+        // promete. Pedirle a la familia que escriba ella (unidad 7c) no es una promesa.
+        expect(texto).not.toMatch(/(te|le) (escribimos|enviamos|mandamos|llega)[^.]*whatsapp/i)
+      }
+  })
+
+  it('lo que espera dice qué autorización falta, y la fecha es una propuesta', obligacion('6.5-02', 'la fecha propuesta no ocupa cupo'), () => {
+    expect(estadoDeCita('pendiente_autorizacion', ['familia']).explicacion).toBe(
+      'Falta tu autorización: escríbenos por WhatsApp para darla. La fecha es una propuesta.',
+    )
+    expect(estadoDeCita('pendiente_autorizacion', ['profesional']).explicacion).toBe(
+      'El médico la revisa antes de programarla. La fecha es una propuesta.',
+    )
+    // Si faltan las dos, se le pide la suya.
+    expect(estadoDeCita('pendiente_autorizacion', ['profesional', 'familia']).explicacion).toMatch(/^Falta tu autorización/)
+    expect(estadoDeCita('autorizado')).toEqual({
+      label: 'Autorizada',
+      tono: 'alerta',
+      explicacion: 'Su fecha ya no tenía cupo: te escribimos para acordar otra.',
+    })
+    expect(estadoDeCita('no_autorizado')).toEqual({ label: 'No autorizada', tono: 'neutro' })
   })
 
   it('ofrece lo que dice el backend en cada cita, no lo que deduciría de su estado', () => {
@@ -48,7 +72,12 @@ describe('las citas dichas a la familia', () => {
       cita('en_ruta', '2026-11-12T13:00:00Z', 'en-curso'),
       cita('agendado', '2026-11-05T15:00:00Z', 'sin-cerrar'),
       cita('cancelado', '2026-12-01T15:00:00Z', 'cancelada'),
+      // Unidad 7c: lo que no se autorizó está cerrado; lo que espera, o quedó autorizado sin
+      // cupo en su fecha propuesta, sigue abierto aunque esa fecha ya pasara.
+      cita('no_autorizado', '2026-11-20T15:00:00Z', 'no-autorizada'),
+      cita('pendiente_autorizacion', '2026-11-10T15:00:00Z', 'espera'),
+      cita('autorizado', '2026-11-10T15:00:00Z', 'por-programar'),
     ]
-    expect(pasadas(todas, ahora).map((c) => c.id)).toEqual(['cancelada', 'sin-cerrar', 'vieja'])
+    expect(pasadas(todas, ahora).map((c) => c.id)).toEqual(['cancelada', 'no-autorizada', 'sin-cerrar', 'vieja'])
   })
 })

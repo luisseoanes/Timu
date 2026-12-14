@@ -9,7 +9,11 @@ type EstadoCita = { label: string; tono: Tono; icono?: NombreIcono; explicacion?
 
 const ESTADOS: Record<string, EstadoCita> = {
   solicitado: { label: 'Recibida', tono: 'info' },
-  pendiente_autorizacion: { label: 'Por autorizar', tono: 'alerta', explicacion: 'TIMU la autoriza antes de atenderla.' },
+  // Unidad 7c (textos decididos con el usuario el 2026-12-12): la explicación cambia según qué
+  // autorización falta (`estadoDeCita`); esta, si el backend no lo dice.
+  pendiente_autorizacion: { label: 'Por autorizar', tono: 'alerta', explicacion: 'Espera una autorización antes de programarse: la fecha es una propuesta.' },
+  // Autorizada, pero su fecha propuesta ya no tenía cupo: Atención tiene la tarea de acordar otra.
+  autorizado: { label: 'Autorizada', tono: 'alerta', explicacion: 'Su fecha ya no tenía cupo: te escribimos para acordar otra.' },
   // Programada, no confirmada: nadie la confirma todavía (6.10-05). Lleva el visto; lo que pasa ahora
   // (en camino, en atención) va en informativo.
   agendado: { label: 'Programada', tono: 'ok' },
@@ -19,10 +23,18 @@ const ESTADOS: Record<string, EstadoCita> = {
   // Atendida comparte el tono de Programada, pero no el visto: lleva la huella del peludo atendido.
   completado: { label: 'Atendida', tono: 'ok', icono: 'huella' },
   cancelado: { label: 'Cancelada', tono: 'neutro' },
+  no_autorizado: { label: 'No autorizada', tono: 'neutro' },
 }
 
-export function estadoDeCita(estado: string): EstadoCita {
-  return ESTADOS[estado] ?? { label: estado, tono: 'neutro' }
+const FALTA_LA_FAMILIA = 'Falta tu autorización: escríbenos por WhatsApp para darla. La fecha es una propuesta.'
+const FALTA_EL_MEDICO = 'El médico la revisa antes de programarla. La fecha es una propuesta.'
+
+/** El estado de la cita en palabras. Si espera autorización, `falta` (lo dice el backend) decide a
+ * quién: la de la familia se la pide a ella; la del médico, la revisa él. */
+export function estadoDeCita(estado: string, falta: readonly string[] = []): EstadoCita {
+  const base = ESTADOS[estado] ?? { label: estado, tono: 'neutro' }
+  if (estado !== 'pendiente_autorizacion' || falta.length === 0) return base
+  return { ...base, explicacion: falta.includes('familia') ? FALTA_LA_FAMILIA : FALTA_EL_MEDICO }
 }
 
 /** Qué se puede hacer con una cita lo dice el backend en cada una (estado, ruta y antelación): el
@@ -31,9 +43,10 @@ export const puedeCambiar = (s: ServicioPortalRead) => s.puede_cambiar ?? false
 
 export const puedeCancelar = (s: ServicioPortalRead) => s.puede_cancelar ?? false
 
-const CERRADAS = new Set(['completado', 'cancelado'])
+const CERRADAS = new Set(['completado', 'cancelado', 'no_autorizado'])
 /** Una visita en camino o en atención es de ahora, aunque su hora ya pasó. */
-const ESTA_EN_CURSO = new Set(['en_ruta', 'en_atencion'])
+// Siguen abiertas aunque su fecha ya pasara: en curso, o esperando autorización o una fecha nueva.
+const ESTA_EN_CURSO = new Set(['en_ruta', 'en_atencion', 'pendiente_autorizacion', 'autorizado'])
 
 /** Las pasadas: atendidas, canceladas o con la hora ya cumplida; de la más reciente a la más antigua. */
 export function pasadas(todas: ServicioPortalRead[], ahora = new Date()): ServicioPortalRead[] {
