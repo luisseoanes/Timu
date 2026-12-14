@@ -10,8 +10,8 @@ y este documento se corrige en el mismo commit.
 Solo los servicios de modalidad `domiciliario` y `preventivo` (`MODALIDADES_EN_CASA` en
 `backend/app/modules/rutas/service.py`), agendados y sin ruta. Con el catálogo actual
 (`backend/app/modules/catalogos/datos.py`), eso es la consulta domiciliaria, la vacunación y la
-desparasitación. Las dos últimas piden autorización: sin ella, el servicio no pasa a
-`en_ruta` ni a `en_atencion` (`servicios.cambiar_estado`).
+desparasitación. Las dos últimas piden la autorización de la familia (unidad 7): sin ella esperan
+en `pendiente_autorizacion`, con su fecha como propuesta, sin tomar cupo ni entrar en una ruta.
 
 ## Estados, de los dos lados
 
@@ -80,10 +80,11 @@ Decidido con el usuario en `R2-PAN-08`: el servicio manda. La familia autoriza u
 producto se escribe una vez, en la ficha del servicio.
 
 - **Agendar** un preventivo (`preventivos.agendar`) crea su servicio y lo enlaza
-  (`eventos_preventivos.servicio_id`). Si el preventivo ya está autorizado, o no lo necesita, el
-  servicio nace autorizado.
-- **Autorizar** el preventivo autoriza también su visita, si ya estaba agendada; autorizar la
-  visita (`servicios.autorizar`) autoriza el preventivo.
+  (`eventos_preventivos.servicio_id`). Si la familia ya autorizó el preventivo, la visita nace con
+  esa autorización y su medio, y se programa. Si el preventivo no la pide, la visita tampoco.
+- **Autorizar** el preventivo registra la autorización de la familia en su visita, si esperaba, y
+  la programa si cabe. La que se registra en la visita (`servicios.autorizacion_familia`) vale para
+  el preventivo, con su medio. El no al preventivo deja su visita No autorizada.
 - **Completar** la visita aplica el preventivo con el producto y el lote del paso «Aplicación»,
   la fecha de hoy y quien registró el paso, y programa la dosis siguiente. El carnet lo muestra
   sin que nadie lo vuelva a escribir.

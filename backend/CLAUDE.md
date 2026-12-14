@@ -202,6 +202,8 @@ destructiva. La primera migración no tiene ese problema porque parte de una bas
   `op.create_check_constraint` y `op.drop_constraint` sin `op.f()` le añaden otra vez el prefijo.
 - Un valor de enum que lee una política RLS no se puede quitar en el downgrade (rehacer el tipo
   choca con la política): `ADD VALUE IF NOT EXISTS`, y el downgrade lo deja (0072, 0073).
+- Un dato que una migración mueve fuera del grafo de estados (devolver servicios a la espera, 0086)
+  apaga y enciende `tr_<tabla>_transicion_estado`, porque el trigger no exime al dueño.
 
 ## Pruebas
 

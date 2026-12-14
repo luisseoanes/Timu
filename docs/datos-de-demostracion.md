@@ -65,7 +65,7 @@ con historia (decidido con el usuario el 2026-11-16, `DEU-14`). Siembra:
   encuestas con seguimiento post atención por tipo de servicio (6.20, 6.21), tres segmentos (6.16),
   un reporte semanal de Gerencia (Sección 8), dos contactos de Claudia Rincón y un examen subido a
   la ficha de Patricia Lozano (6.1), cuatro pendientes de consultas del médico de Bogotá (uno sin
-  autorización, uno esperando, uno autorizado en gestión y uno rechazado; 6.6), un examen adjunto
+  autorización, uno esperando, uno autorizado en gestión y uno no autorizado; 6.6), un examen adjunto
   y una fórmula (6.14), el cambio de plan de Tom y el retiro de Oliver de la manada de Claudia
   (6.3), dos registros en línea, uno por pagar y otro pagado por transferencia (6.12), y **la agenda
   de los próximos 12 días** sin rutear: consultas a domicilio mientras las familias tengan cupo y,

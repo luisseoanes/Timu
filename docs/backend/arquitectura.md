@@ -167,6 +167,10 @@ Reglas que atraviesan todo el backend:
   (`cartera.conectar_al_cancelar`, con su nombre en `SIGUEN_A_LA_CANCELACION`). Aliadas corta la
   vigencia de las remisiones por usar; servicios cancela lo que no ha empezado (problema de diseño 1
   de la auditoría). Sin uno de los dos, cancelar falla.
+- **`contratos` no importa `aliadas` ni `servicios`** por la misma razón: cada uno le conecta al
+  importarse qué hacer con lo de un peludo que sale del contrato (`contratos.conectar_al_retirar`,
+  con su nombre en `SIGUEN_AL_RETIRO`, unidad 5). Aliadas corta la vigencia de su remisión por usar;
+  servicios cancela lo suyo que no ha empezado y cierra sus tareas. Sin uno de los dos, retirar falla.
 - **`catalogos` no importa `clinica`** (que lee el catálogo): `clinica/service.py` le conecta al
   importarse qué campos llena la consulta firmada (`catalogos.conectar_campos_de_la_consulta`), y el
   catálogo de tipos dice en cada paso si lo registra la consulta (`lo_registra_la_consulta`), para
