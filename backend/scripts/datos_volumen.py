@@ -137,10 +137,11 @@ _PASOS: list[tuple[str, str]] = [
         "servicios",
         """
         INSERT INTO servicios (familia_id, mascota_id, tipo_codigo, tipo, ciudad, estado,
-            programado_para, termina_en, motivo_estado, requiere_autorizacion, autorizado)
+            programado_para, termina_en, motivo_estado, requiere_autorizacion, autorizado,
+            pide_autorizacion_familia)
         SELECT f.id, m.id, t.codigo, t.modalidad, f.ciudad, est.estado, prog,
             prog + make_interval(mins => t.duracion_min),
-            CASE WHEN est.estado = 'cancelado' THEN 'La familia cancelo' END, false, false
+            CASE WHEN est.estado = 'cancelado' THEN 'La familia cancelo' END, false, false, false
         FROM familias f
         JOIN LATERAL (SELECT id FROM mascotas WHERE familia_id = f.id LIMIT 1) m ON true
         CROSS JOIN LATERAL generate_series(1, 6) AS k
