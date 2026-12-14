@@ -293,6 +293,33 @@ async def test_lo_que_la_familia_agenda_en_el_portal_es_su_autorizacion(client, 
     assert (servicio.pide_autorizacion_familia, servicio.familia_autorizo_medio) == (True, "portal")
 
 
+async def test_la_cita_que_espera_dice_que_autorizacion_le_falta(client, db, portal):
+    """Unidad 7c: el portal le dice a la familia si falta su autorizacion o la del medico
+    (texto decidido con el usuario el 2026-12-12), sin copiar las reglas del backend."""
+    for pide_familia, profesional in ((True, False), (False, True)):
+        db.add(
+            Servicio(
+                familia_id=portal["familia_id"],
+                mascota_id=portal["mascota_id"],
+                tipo_codigo="vacunacion",
+                tipo="preventivo",
+                ciudad="Cali",
+                estado="pendiente_autorizacion",
+                programado_para=datetime.combine(
+                    DIA, time(9 if pide_familia else 10), ZONA_NEGOCIO
+                ),
+                pide_autorizacion_familia=pide_familia,
+                requiere_autorizacion=profesional,
+            )
+        )
+    await db.commit()
+    citas = (await client.get("/api/v1/portal/servicios", headers=portal["headers"])).json()
+    faltan = sorted(
+        tuple(c["falta_autorizacion"]) for c in citas if c["estado"] == "pendiente_autorizacion"
+    )
+    assert faltan == [("familia",), ("profesional",)]
+
+
 async def test_agenda_reprograma_y_cancela_dentro_de_las_reglas(client, portal):
     h = portal["headers"]
     cupos = await client.get(

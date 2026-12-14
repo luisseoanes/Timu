@@ -1324,6 +1324,7 @@ export interface ServicioPortalRead {
   puede_cambiar?: boolean
   puede_cancelar?: boolean
   sin_cambios?: string | null
+  falta_autorizacion?: ('profesional' | 'familia')[]
 }
 
 export interface PreventivoPorAgendar {

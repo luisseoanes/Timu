@@ -3,7 +3,7 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, File, Response, UploadFile, status
@@ -31,6 +31,7 @@ from app.modules.planes.schemas import PlanPublico
 from app.modules.portal import service
 from app.modules.preventivos import service as preventivos
 from app.modules.servicios.models import Servicio
+from app.modules.servicios.service import faltan_autorizaciones
 
 router = APIRouter(prefix="/portal", tags=["portal"])
 
@@ -93,6 +94,8 @@ class ServicioPortalRead(BaseModel):
     puede_cambiar: bool = False
     puede_cancelar: bool = False
     sin_cambios: str | None = Field(default=None, description="Por que no se puede, en palabras")
+    # Las autorizaciones que le faltan (unidad 7c): la de la familia se la pide el portal.
+    falta_autorizacion: list[Literal["profesional", "familia"]] = []
 
     @model_validator(mode="before")
     @classmethod
@@ -101,6 +104,7 @@ class ServicioPortalRead(BaseModel):
             return {
                 **{c: getattr(servicio, c) for c in _CAMPOS_CITA},
                 **service.que_puede(servicio),
+                "falta_autorizacion": faltan_autorizaciones(servicio),
             }
         return servicio
 
