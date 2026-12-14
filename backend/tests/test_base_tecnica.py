@@ -394,3 +394,15 @@ def test_los_tipos_y_el_contrato_del_panel_estan_al_dia():
     )
     regenerar = "cd backend && python scripts/generar_tipos_frontend.py"
     assert r.returncode == 0, f"desfasados: {r.stdout.strip()} {r.stderr[-300:]}. {regenerar}"
+
+
+def test_el_generador_pone_entre_parentesis_la_union_de_una_lista():
+    """Una lista de valores literales salia `'a' | 'b'[]`, que TypeScript lee como «'a' o una
+    lista de 'b'» (lo vio la unidad 7c, con `falta_autorizacion` del portal)."""
+    import runpy
+
+    backend = Path(__file__).resolve().parents[1]
+    tipo = runpy.run_path(str(backend / "scripts/generar_tipos_frontend.py"), run_name="g")["tipo"]
+    lista_de_valores = {"type": "array", "items": {"enum": ["profesional", "familia"]}}
+    assert tipo(lista_de_valores) == "('profesional' | 'familia')[]"
+    assert tipo({"type": "array", "items": {"type": "string"}}) == "string[]"

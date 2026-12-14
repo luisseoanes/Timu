@@ -213,7 +213,9 @@ def tipo(prop: dict[str, Any]) -> str:
         return f"'{prop['const']}'"
     t = prop.get("type")
     if t == "array":
-        return f"{tipo(prop.get('items', {}))}[]"
+        elemento = tipo(prop.get("items", {}))
+        # Una union va entre parentesis: `'a' | 'b'[]` seria «'a' o una lista de 'b'».
+        return f"({elemento})[]" if " | " in elemento else f"{elemento}[]"
     if t == "object":
         extra = prop.get("additionalProperties")
         return f"Record<string, {tipo(extra) if isinstance(extra, dict) and extra else 'unknown'}>"
