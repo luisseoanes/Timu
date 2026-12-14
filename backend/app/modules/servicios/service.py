@@ -10,8 +10,16 @@ import structlog
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.enums import MODALIDADES_EN_CASA, EstadoServicio, ModoAtencion, TipoServicio
+from app.core.enums import (
+    MODALIDADES_EN_CASA,
+    EstadoServicio,
+    MedioAutorizacion,
+    ModoAtencion,
+    TipoServicio,
+)
 from app.core.errores import NoEncontrado, ReglaNegocio
+from app.core.eventos import EventoDominio
+from app.core.outbox import publicar
 from app.core.tiempo import ZONA_NEGOCIO, ahora, con_zona, hoy, momento_en_palabras
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
@@ -39,7 +47,7 @@ from app.modules.servicios.models import (
     Servicio,
     ServicioPaso,
 )
-from app.modules.servicios.state_machine import TransicionInvalida, aplicar, transicionar
+from app.modules.servicios.state_machine import EVENTOS, TransicionInvalida, aplicar, transicionar
 from app.modules.tareas import service as tareas
 
 logger = structlog.get_logger(__name__)
@@ -50,6 +58,17 @@ OCUPAN_CUPO = (
     EstadoServicio.AGENDADO,
     EstadoServicio.EN_RUTA,
     EstadoServicio.EN_ATENCION,
+)
+
+# Estados que gastan el cupo del beneficio del plan: desde que se programa (problema de diseno 14,
+# unidad 8a). Lo pedido, lo que espera autorizacion, lo autorizado sin fecha y lo no autorizado no.
+GASTAN_BENEFICIO = (
+    EstadoServicio.AGENDADO,
+    EstadoServicio.CONFIRMADO,
+    EstadoServicio.EN_RUTA,
+    EstadoServicio.EN_ATENCION,
+    EstadoServicio.COMPLETADO,
+    EstadoServicio.REPROGRAMADO,
 )
 
 
@@ -235,8 +254,8 @@ def elegibilidad(
 
 
 def _usos(db: Session, mascota_id: UUID, beneficio: Beneficio) -> int:
-    """Servicios del peludo con ese beneficio en el periodo del cupo (mes o ano) en curso,
-    sin los cancelados."""
+    """Servicios del peludo con ese beneficio en el periodo del cupo (mes o ano) en curso, desde
+    que se programan (`GASTAN_BENEFICIO`)."""
     dia = hoy()
     mensual = beneficio.periodo_cupo == "mensual"
     desde = dia.replace(day=1) if mensual else dia.replace(month=1, day=1)
@@ -248,7 +267,7 @@ def _usos(db: Session, mascota_id: UUID, beneficio: Beneficio) -> int:
             .where(
                 Servicio.mascota_id == mascota_id,
                 Servicio.tipo_codigo == beneficio.tipo_servicio_codigo,
-                Servicio.estado != EstadoServicio.CANCELADO,
+                Servicio.estado.in_(GASTAN_BENEFICIO),
                 Servicio.programado_para >= _utc(inicio),
             )
         )
@@ -512,11 +531,27 @@ def agendar(
     unidad 7). `familia_autorizo`, la de la familia si ya la dio (al agendar desde el panel
     despues de hablar con ella, en el portal, o la de su preventivo). `familia_no_hace_falta`, un
     preventivo que no la pide o que ya la tuvo en su visita sin medio registrado."""
-    inicio = _entrada(inicio)
-    resultado = elegibilidad(db, familia, mascota, tipo, _utc(inicio))
-    if not resultado.elegible:
-        raise ReglaNegocio("No se puede agendar: " + "; ".join(resultado.motivos))
-    servicio = Servicio(
+    servicio = _nuevo(
+        familia,
+        mascota,
+        tipo,
+        observaciones=observaciones,
+        pendiente=pendiente,
+        familia_no_hace_falta=familia_no_hace_falta,
+    )
+    return _programar(db, servicio, familia, mascota, tipo, inicio, familia_autorizo)
+
+
+def _nuevo(
+    familia: Familia,
+    mascota: Mascota | None,
+    tipo: TipoServicioCatalogo,
+    *,
+    observaciones: str | None = None,
+    pendiente: Pendiente | None = None,
+    familia_no_hace_falta: bool = False,
+) -> Servicio:
+    return Servicio(
         familia_id=familia.id,
         mascota_id=mascota.id if mascota else None,
         tipo_codigo=tipo.codigo,
@@ -528,19 +563,101 @@ def agendar(
         observaciones=observaciones,
         estado=EstadoServicio.SOLICITADO,
     )
+
+
+def _programar(
+    db: Session,
+    servicio: Servicio,
+    familia: Familia,
+    mascota: Mascota | None,
+    tipo: TipoServicioCatalogo,
+    inicio: datetime,
+    familia_autorizo: AutorizacionFamilia | None,
+    actor_id: UUID | None = None,
+) -> Servicio:
+    """De `solicitado` a la agenda: tiene que ser elegible para esa fecha. Con las autorizaciones
+    que pide su tipo, toma el cupo; sin ellas, la fecha queda como propuesta y espera."""
+    inicio = _entrada(inicio)
+    resultado = elegibilidad(db, familia, mascota, tipo, _utc(inicio))
+    if not resultado.elegible:
+        raise ReglaNegocio("No se puede agendar: " + "; ".join(resultado.motivos))
     if familia_autorizo is not None and servicio.pide_autorizacion_familia:
         _registrar_familia(servicio, familia_autorizo)
     espera = bool(faltan_autorizaciones(servicio))
-    franja, fin = _reservar(db, familia.ciudad, tipo, inicio, con_cupo=not espera)
+    franja, fin = _reservar(db, servicio.ciudad, tipo, inicio, con_cupo=not espera)
     servicio.programado_para = _utc(inicio)
     servicio.termina_en = _utc(fin)
     servicio.franja_id = franja.id
     db.add(servicio)
     db.flush()
     cambiar_estado(
-        db, servicio, EstadoServicio.PENDIENTE_AUTORIZACION if espera else EstadoServicio.AGENDADO
+        db,
+        servicio,
+        EstadoServicio.PENDIENTE_AUTORIZACION if espera else EstadoServicio.AGENDADO,
+        actor_id=actor_id,
     )
     return servicio
+
+
+def solicitar(
+    db: Session,
+    *,
+    familia: Familia,
+    mascota: Mascota,
+    tipo: TipoServicioCatalogo,
+    canal: MedioAutorizacion,
+    por_id: UUID,
+    observaciones: str | None = None,
+) -> Servicio:
+    """6.5-03 La solicitud (problema de diseno 14): el servicio se queda en `solicitado` (Pendiente,
+    6.10-01), sin fecha, con su canal y quien la registro. Si no es elegible, se registra igual con
+    los motivos de ese dia, y el equipo la programa cuando lo sea o la rechaza. La regla
+    `servicio_solicitado` le deja la tarea a Atencion."""
+    if familia.dada_de_baja_en is not None:
+        raise ReglaNegocio("La familia esta dada de baja")
+    if mascota.familia_id != familia.id:
+        raise ReglaNegocio("La mascota no pertenece a la familia")
+    if not mascota.activa:
+        raise ReglaNegocio(f"{mascota.nombre} esta dada de baja")
+    contrato = contratos.contrato_vigente(db, familia.id)
+    if contrato is not None and all(
+        linea.mascota_id != mascota.id for linea in contratos.lineas(db, contrato)
+    ):
+        raise ReglaNegocio(f"{mascota.nombre} no esta afiliada: se afilia antes de pedir servicios")
+    motivos = elegibilidad(db, familia, mascota, tipo).motivos
+    servicio = _nuevo(familia, mascota, tipo, observaciones=observaciones)
+    servicio.canal = canal
+    servicio.solicitado_por_id = por_id
+    servicio.motivos_solicitud = motivos
+    db.add(servicio)
+    db.flush()
+    # Nace en `solicitado`, sin transicion: el evento y las reglas salen aqui.
+    publicar(
+        db,
+        EventoDominio(
+            nombre=EVENTOS[EstadoServicio.SOLICITADO],
+            datos={
+                "servicio_id": str(servicio.id),
+                "estado_anterior": None,
+                "estado_nuevo": EstadoServicio.SOLICITADO.value,
+                "actor_id": str(por_id),
+            },
+        ),
+    )
+    _disparadores(db, servicio, None, EstadoServicio.SOLICITADO)
+    return servicio
+
+
+def rechazar(db: Session, servicio: Servicio, motivo: str, usuario_id: UUID) -> Servicio:
+    """6.10-09 La solicitud que TIMU no cubre se cierra en No autorizado con su motivo (decidido
+    con el usuario el 2026-12-14); la que la familia retira se cancela."""
+    if servicio.estado != EstadoServicio.SOLICITADO:
+        raise ReglaNegocio("Solo se rechaza una solicitud")
+    if not motivo or not motivo.strip():
+        raise ReglaNegocio("Indique el motivo")
+    return cambiar_estado(
+        db, servicio, EstadoServicio.NO_AUTORIZADO, motivo.strip()[:255], actor_id=usuario_id
+    )
 
 
 def faltan_autorizaciones(servicio: Servicio) -> list[str]:
@@ -572,7 +689,14 @@ def _al_autorizar(db: Session, servicio: Servicio, actor_id: UUID | None) -> Non
     cambiar_estado(db, servicio, EstadoServicio.AUTORIZADO, actor_id=actor_id)
     tipo = tipo_servicio(db, servicio.tipo_codigo)
     assert servicio.programado_para is not None
+    familia = db.get(Familia, servicio.familia_id)
+    assert familia is not None
+    mascota = db.get(Mascota, servicio.mascota_id) if servicio.mascota_id else None
     try:
+        # Lo que esperaba no gastaba el cupo del plan (unidad 8a): si ya se agoto, no se programa.
+        resultado = elegibilidad(db, familia, mascota, tipo, servicio.programado_para)
+        if not resultado.elegible:
+            raise ReglaNegocio("; ".join(resultado.motivos))
         with db.begin_nested():
             franja, fin = _reservar(
                 db, servicio.ciudad, tipo, servicio.programado_para, excluir=servicio.id
@@ -600,13 +724,31 @@ def _al_autorizar(db: Session, servicio: Servicio, actor_id: UUID | None) -> Non
     cambiar_estado(db, servicio, EstadoServicio.AGENDADO, actor_id=actor_id)
 
 
-def programar(db: Session, servicio: Servicio, inicio: datetime, usuario_id: UUID) -> Servicio:
-    """Lo autorizado cuya fecha propuesta ya no se podia, en otra fecha con cupo; su tarea se
-    cierra."""
-    if servicio.estado != EstadoServicio.AUTORIZADO:
-        raise ReglaNegocio("Solo se programa un servicio autorizado")
-    inicio = _entrada(inicio)
+def programar(
+    db: Session,
+    servicio: Servicio,
+    inicio: datetime,
+    usuario_id: UUID,
+    familia_autorizo: AutorizacionFamilia | None = None,
+) -> Servicio:
+    """Una solicitud (6.5-03), con la autorizacion de la familia si ya la dio; o lo autorizado
+    cuya fecha propuesta ya no se podia, en otra fecha con cupo. Las dos tienen que ser elegibles
+    para esa fecha, y su tarea se cierra."""
     tipo = tipo_servicio(db, servicio.tipo_codigo)
+    familia = db.get(Familia, servicio.familia_id)
+    assert familia is not None
+    mascota = db.get(Mascota, servicio.mascota_id) if servicio.mascota_id else None
+    if servicio.estado == EstadoServicio.SOLICITADO:
+        return _programar(
+            db, servicio, familia, mascota, tipo, inicio, familia_autorizo, usuario_id
+        )
+    if servicio.estado != EstadoServicio.AUTORIZADO:
+        raise ReglaNegocio("Solo se programa una solicitud o un servicio autorizado")
+    inicio = _entrada(inicio)
+    # Lo autorizado no gasta el cupo del plan hasta programarse (unidad 8a): se mira ahora.
+    resultado = elegibilidad(db, familia, mascota, tipo, _utc(inicio))
+    if not resultado.elegible:
+        raise ReglaNegocio("No se puede agendar: " + "; ".join(resultado.motivos))
     franja, fin = _reservar(db, servicio.ciudad, tipo, inicio, excluir=servicio.id)
     servicio.programado_para = _utc(inicio)
     servicio.termina_en = _utc(fin)
@@ -701,6 +843,12 @@ def cambiar_estado(
     aplicar(db, servicio, destino, actor_id=actor_id)
     servicio.motivo_estado = motivo
     db.flush()
+    if anterior == EstadoServicio.SOLICITADO:
+        # La solicitud se resolvio (unidad 8a): su tarea se cierra antes de que las reglas del
+        # estado nuevo dejen las suyas.
+        tareas.cerrar_las_de_servicios(
+            db, [servicio.id], f"Se cerró sola: la solicitud {_RESUELTA[destino]}"
+        )
     faltan = [d for d in SIGUEN_AL_SERVICIO if d not in _al_cambiar_estado]
     if faltan:
         # Sin preventivos, completar una vacuna dejaria su preventivo sin aplicar; sin rutas,
@@ -837,14 +985,24 @@ cartera.conectar_al_cancelar("servicios", _seguir_cancelacion)
 contratos.conectar_al_retirar("servicios", _seguir_retiro)
 
 
+_RESUELTA = {
+    EstadoServicio.AGENDADO: "se programó",
+    EstadoServicio.PENDIENTE_AUTORIZACION: "se programó y espera su autorización",
+    EstadoServicio.NO_AUTORIZADO: "no se autorizó",
+    EstadoServicio.CANCELADO: "se canceló",
+}
+
+
 def _disparadores(
-    db: Session, servicio: Servicio, anterior: EstadoServicio, destino: EstadoServicio
+    db: Session, servicio: Servicio, anterior: EstadoServicio | None, destino: EstadoServicio
 ) -> None:
+    """Las reglas `servicio.transicion`. Sin `anterior`, el servicio acaba de nacer en `destino`
+    (una solicitud)."""
     familia = db.get(Familia, servicio.familia_id)
     assert familia is not None
     faltan = faltan_autorizaciones(servicio)
     contexto = ServicioTransicion(
-        estado_anterior=anterior.value,
+        estado_anterior=anterior.value if anterior else "",
         estado_nuevo=destino.value,
         servicio=DelServicio(tipo=servicio.tipo_codigo, modalidad=servicio.tipo),
         familia=DeLaFamilia(ciudad=familia.ciudad, estado=familia.estado),

@@ -70,6 +70,8 @@ class Servicio(Base, UUIDMixin, TimestampMixin, Auditable):
         "familia_autorizo_con_medio": (
             "familia_autorizo_en IS NULL OR familia_autorizo_medio IS NOT NULL"
         ),
+        # Unidad 8a: una solicitud dice quien la registro.
+        "solicitud_con_quien": "canal IS NULL OR solicitado_por_id IS NOT NULL",
     }
     __columna_familia__ = "familia_id"
 
@@ -109,6 +111,12 @@ class Servicio(Base, UUIDMixin, TimestampMixin, Auditable):
     )
     observaciones: Mapped[str | None] = mapped_column(Text)
     motivo_estado: Mapped[str | None] = mapped_column(String(255))
+    # 6.5-03 La solicitud (problema de diseno 14, unidad 8a): por donde llego, quien la registro y
+    # por que no era elegible el dia que se pidio (vacio si lo era). Lo que se agenda con su fecha
+    # de una vez no los lleva.
+    canal: Mapped[str | None] = mapped_column(EnumDb(MedioAutorizacion))
+    solicitado_por_id: Mapped[UUID | None] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    motivos_solicitud: Mapped[list[str] | None] = mapped_column(JSONTipo)
 
 
 class ServicioPaso(Base, UUIDMixin, TimestampMixin, Auditable):

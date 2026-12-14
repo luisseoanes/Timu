@@ -564,6 +564,14 @@ suyos o amplía los que ya están.
       se construye salvo que TIMU responda (14) que basta con el equipo; identifica al paciente con el
       documento del titular y el nombre del peludo, y recibe solo «recibida, en revisión», con límite
       de intentos y auditoría.
+    - **Al abrir la unidad 8** (decidido con el usuario el 2026-12-14), en tres partes, la API (8a),
+      el panel (8b) y el portal (8c). La que TIMU no cubre se rechaza a `no_autorizado`, con su
+      motivo (la arista nueva desde `solicitado`), y la que retira la familia se cancela. El canal usa
+      los medios de la autorización. Una solicitud que sigue sin ser elegible no se programa (saltarse
+      el cupo sería una política de TIMU). La preferencia de horario va en las observaciones. Lo que
+      espera autorización, al autorizarse, mira el cupo del plan, y si ya no queda se queda autorizado
+      con una tarea a Atención. **Hecha la 8a** (2026-12-14), con la migración 0087 y la regla
+      `servicio_solicitado`, que deja la tarea a Atención. 6.10-01 pasa a Equivalente.
 15. **Producción no existe, y lo que se prometió de ella no corre en ningún entorno.** El
     respaldo diario de la base existe y el CI lo restaura en cada empuje, pero staging no lo tiene, y
     los archivos no se respaldan (visto el 2026-11-30). El

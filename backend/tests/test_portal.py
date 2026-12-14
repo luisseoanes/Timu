@@ -26,6 +26,7 @@ from app.modules.institucional.models import DatosTimu
 from app.modules.portal import service as servicio_portal
 from app.modules.preventivos.models import EventoPreventivo
 from app.modules.servicios.models import Franja, Servicio
+from app.modules.tareas.models import Tarea
 from tests import fabricas
 from tests.conftest import PASSWORD, crear_usuario, login
 from tests.test_cartera import _evento
@@ -367,6 +368,48 @@ async def test_no_agenda_lo_que_no_es_autogestionable(client, portal):
         headers=portal["headers"],
     )
     assert resp.status_code == 422
+
+
+@pytest.mark.obligacion("6.5-03", parte="la solicitud en la API")
+async def test_la_familia_pide_que_timu_lo_revise(client, db, portal):
+    """Problema de diseno 14: desde el portal la familia pide el servicio sin fecha y TIMU lo
+    revisa. Queda en Pendiente, por el portal y a nombre de quien entro, con los motivos si no es
+    elegible, y con la mascota de otra familia no se puede."""
+    resp = await client.post(
+        "/api/v1/portal/solicitudes",
+        json={
+            "mascota_id": str(portal["mascota_id"]),
+            "tipo_codigo": "consulta_domiciliaria",
+            "observaciones": "Tiene tos hace dos dias",
+        },
+        headers=portal["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    assert (resp.json()["estado"], resp.json()["programado_para"]) == ("solicitado", None)
+    servicio = await db.get(Servicio, UUID(resp.json()["id"]))
+    assert (servicio.canal, servicio.solicitado_por_id) == ("portal", portal["usuario_id"])
+    assert servicio.motivos_solicitud == []
+    # Que «Pedir que TIMU lo revise» funcione: Atencion recibe la tarea de resolverla.
+    tareas_ = list(await db.scalars(select(Tarea).where(Tarea.servicio_id == servicio.id)))
+    assert [(t.area, t.estado, t.titulo) for t in tareas_] == [
+        ("servicio_cliente", "abierta", "Programar o rechazar la solicitud")
+    ]
+
+    ajena = await client.post(
+        "/api/v1/portal/solicitudes",
+        json={
+            "mascota_id": str(portal["mascota_ajena_id"]),
+            "tipo_codigo": "consulta_domiciliaria",
+        },
+        headers=portal["headers"],
+    )
+    assert ajena.status_code in (403, 404, 422)
+    aliada = await client.post(
+        "/api/v1/portal/solicitudes",
+        json={"mascota_id": str(portal["mascota_id"]), "tipo_codigo": "atencion_aliada"},
+        headers=portal["headers"],
+    )
+    assert aliada.status_code == 422
 
 
 async def test_no_toca_servicios_de_otra_familia(client, db, portal, monkeypatch):

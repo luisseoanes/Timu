@@ -172,6 +172,20 @@ REGLAS: list[dict[str, Any]] = [
             "vence_en_dias": 1,
         },
     },
+    # 6.5-03 La solicitud (unidad 8a): Atencion la programa o la rechaza.
+    {
+        "codigo": "servicio_solicitado",
+        "nombre": "Resolver la solicitud de un servicio",
+        "evento": "servicio.transicion",
+        "condicion": {"campo": "estado_nuevo", "op": "eq", "valor": "solicitado"},
+        "accion": {
+            "tipo": "tarea",
+            "titulo": "Programar o rechazar la solicitud",
+            "area": "servicio_cliente",
+            "prioridad": "media",
+            "vence_en_dias": 1,
+        },
+    },
     {
         "codigo": "servicio_reprogramado",
         "nombre": "Reagendar servicio reprogramado",

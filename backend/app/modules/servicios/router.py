@@ -10,7 +10,13 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 
 from app.api.deps import DbSession, requiere, solo_lo_suyo
-from app.core.enums import MODALIDADES_DEL_AUXILIAR, PERFILES_DE_CAMPO, EstadoServicio, Rol
+from app.core.enums import (
+    MODALIDADES_DEL_AUXILIAR,
+    PERFILES_DE_CAMPO,
+    EstadoServicio,
+    MedioAutorizacion,
+    Rol,
+)
 from app.core.errores import NoEncontrado, Prohibido, ReglaNegocio
 from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.modules.auth.models import Usuario
@@ -64,6 +70,16 @@ class ServicioCreate(BaseModel):
     autorizacion_familia: AutorizacionAlAgendar | None = None
 
 
+class SolicitudCreate(BaseModel):
+    """6.5-03 Lo que la familia pide sin fecha, por el canal por el que llego (unidad 8a)."""
+
+    familia_id: UUID
+    mascota_id: UUID
+    tipo_codigo: str
+    canal: MedioDelEquipo
+    observaciones: str | None = None
+
+
 class ServicioRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -86,6 +102,12 @@ class ServicioRead(BaseModel):
     pendiente_origen_id: UUID | None
     observaciones: str | None
     motivo_estado: str | None
+    # 6.5-03 La solicitud (unidad 8a): vacios si se agendo con su fecha de una vez.
+    canal: str | None = None
+    solicitado_por_id: UUID | None = None
+    motivos_solicitud: list[str] | None = Field(
+        default=None, description="Por que no era elegible el dia que se pidio"
+    )
 
 
 class FamiliaDeServicio(BaseModel):
@@ -153,6 +175,8 @@ class NoAutorizacion(BaseModel):
 
 class Programacion(BaseModel):
     inicio: datetime = Field(description="Con zona horaria; sin ella se asume hora de Colombia")
+    # Al programar una solicitud, la familia ya lo autorizo, y por donde (como al agendar).
+    autorizacion_familia: AutorizacionAlAgendar | None = None
 
 
 class PasoIn(BaseModel):
@@ -461,6 +485,28 @@ async def agendar(
     )
 
 
+@router.post("/solicitudes", response_model=ServicioRead, status_code=status.HTTP_201_CREATED)
+async def solicitar(
+    db: DbSession, usuario: AtencionYAdministracion, data: SolicitudCreate
+) -> Servicio:
+    """6.5-03 Registra la solicitud sin fecha (problema de diseno 14): queda Pendiente, con su
+    canal y quien la registro, y con los motivos si no es elegible."""
+    familia = await db.run_sync(familias.obtener, data.familia_id)
+    mascota = await db.run_sync(familias.obtener_mascota, data.mascota_id)
+    tipo = await db.run_sync(service.tipo_servicio, data.tipo_codigo)
+    return await db.run_sync(
+        lambda s: service.solicitar(
+            s,
+            familia=familia,
+            mascota=mascota,
+            tipo=tipo,
+            canal=MedioAutorizacion(data.canal),
+            por_id=usuario.id,
+            observaciones=data.observaciones,
+        )
+    )
+
+
 @router.get("/{servicio_id}", response_model=ServicioRead)
 async def obtener(
     db: DbSession, usuario: AtencionAdministracionYCampo, servicio_id: UUID
@@ -472,6 +518,7 @@ async def obtener(
 # Se registran con su accion, que guarda quien, cuando y por que medio (problemas de diseno 9 y
 # 2): el cambio de estado suelto no los hace.
 CON_SU_ACCION = {EstadoServicio.AUTORIZADO, EstadoServicio.NO_AUTORIZADO, EstadoServicio.CONFIRMADO}
+A_LA_AGENDA = {EstadoServicio.AGENDADO, EstadoServicio.PENDIENTE_AUTORIZACION}
 
 
 @router.post("/{servicio_id}/estado", response_model=ServicioRead)
@@ -487,6 +534,9 @@ async def cambiar_estado(
     if servicio.estado == EstadoServicio.AUTORIZADO and data.estado == EstadoServicio.AGENDADO:
         # Programarlo toma el cupo en una fecha (unidad 7): con /programar.
         raise ReglaNegocio("Un servicio autorizado se programa con su fecha")
+    if servicio.estado == EstadoServicio.SOLICITADO and data.estado in A_LA_AGENDA:
+        # Una solicitud se programa con su fecha y si es elegible (unidad 8a): con /programar.
+        raise ReglaNegocio("Una solicitud se programa con su fecha")
     return await db.run_sync(service.cambiar_estado, servicio, data.estado, data.motivo)
 
 
@@ -546,9 +596,29 @@ async def autorizacion_familia(
 async def programar(
     db: DbSession, usuario: AtencionYAdministracion, servicio_id: UUID, data: Programacion
 ) -> Servicio:
-    """Lo autorizado cuya fecha propuesta ya no se podia, en otra fecha con cupo."""
+    """Una solicitud, o lo autorizado cuya fecha propuesta ya no se podia, en una fecha con
+    cupo."""
     servicio = await db.run_sync(service.obtener, servicio_id)
-    return await db.run_sync(service.programar, servicio, data.inicio, usuario.id)
+    return await db.run_sync(
+        service.programar,
+        servicio,
+        data.inicio,
+        usuario.id,
+        (
+            service.AutorizacionFamilia(medio=data.autorizacion_familia.medio, por_id=usuario.id)
+            if data.autorizacion_familia
+            else None
+        ),
+    )
+
+
+@router.post("/{servicio_id}/rechazar", response_model=ServicioRead)
+async def rechazar(
+    db: DbSession, usuario: AtencionYAdministracion, servicio_id: UUID, data: NoAutorizacion
+) -> Servicio:
+    """6.10-09 La solicitud que TIMU no cubre queda No autorizado con su motivo."""
+    servicio = await db.run_sync(service.obtener, servicio_id)
+    return await db.run_sync(service.rechazar, servicio, data.motivo, usuario.id)
 
 
 @router.get("/{servicio_id}/pasos", response_model=list[PasoRead])

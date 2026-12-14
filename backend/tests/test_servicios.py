@@ -1324,8 +1324,9 @@ async def test_el_resumen_por_defecto_es_el_mes_en_curso_con_lo_abierto_de_una_a
     assert len(datos["utilizados"]) == 1 and len(datos["pendientes"]) == 3
     # El pendiente de la atencion sigue abierto; el resuelto no aparece.
     assert [p["descripcion"] for p in datos["pendientes_atencion"]] == ["Ecografia abdominal"]
-    # El cupo del mes de cada peludo (cada uno tiene el suyo): lo programado este mes, sin
-    # lo cancelado ni lo que no tiene fecha. Luna lleva 2 y Max 1.
+    # El cupo del mes de cada peludo (cada uno tiene el suyo): lo programado este mes, sin lo
+    # cancelado, lo que no tiene fecha ni lo que espera autorizacion (unidad 8a: gasta desde que
+    # se programa). Luna lleva 2 y Max ninguno.
     assert sorted(datos["cupos"], key=lambda c: -c["usados"]) == [
         {
             "tipo_codigo": "consulta_domiciliaria",
@@ -1337,7 +1338,7 @@ async def test_el_resumen_por_defecto_es_el_mes_en_curso_con_lo_abierto_de_una_a
         {
             "tipo_codigo": "consulta_domiciliaria",
             "cupo": 5,
-            "usados": 1,
+            "usados": 0,
             "periodo": "mensual",
             "mascota_id": str(max_id),
         },
@@ -1672,3 +1673,272 @@ async def test_el_catalogo_dice_que_autorizaciones_pide_cada_tipo(client: AsyncC
     pide = {t["codigo"]: (t["requiere_autorizacion"], t["autorizacion_familia"]) for t in tipos}
     assert pide["vacunacion"] == (False, True)
     assert pide["consulta_domiciliaria"] == (False, False)
+
+
+# --- 6.5-03 La solicitud (unidad 8a, problema de diseno 14) ------------------------------------
+
+
+async def _solicitar(
+    client, headers, familia: Ids, tipo="consulta_domiciliaria", canal="whatsapp", nota=None
+):
+    """Lo que la familia pide sin fecha, por el canal por el que llego."""
+    cuerpo = {
+        "familia_id": str(familia.id),
+        "mascota_id": str(familia.mascota_id),
+        "tipo_codigo": tipo,
+        "canal": canal,
+    }
+    if nota:
+        cuerpo["observaciones"] = nota
+    return await client.post("/api/v1/servicios/solicitudes", json=cuerpo, headers=headers)
+
+
+@pytest.mark.obligacion("6.5-03", parte="la solicitud en la API")
+@pytest.mark.obligacion("6.10-01")
+async def test_la_solicitud_queda_registrada_sin_fecha(
+    client: AsyncClient, db, headers, equipo, afiliada
+):
+    """Lo que la familia pide por WhatsApp sin fecha queda como servicio en `solicitado`
+    (Pendiente), con su canal y quien la registro, y le deja una tarea a Atencion. Antes,
+    `solicitado` solo existia un instante dentro de `agendar`."""
+    resp = await _solicitar(client, headers, afiliada, nota="Mejor en las mananas")
+    assert resp.status_code == 201, resp.text
+    s = resp.json()
+    assert (s["estado"], s["programado_para"], s["canal"], s["motivos_solicitud"]) == (
+        "solicitado",
+        None,
+        "whatsapp",
+        [],
+    )
+    quienes = {str(equipo[r].id) for r in (Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION)}
+    assert s["solicitado_por_id"] in quienes
+    assert s["observaciones"] == "Mejor en las mananas"
+    assert await _tareas_de(db, s["id"]) == [("servicio_cliente", "abierta")]
+    historia = await db.scalars(
+        select(EstadoDelServicio.hacia).where(EstadoDelServicio.servicio_id == UUID(s["id"]))
+    )
+    assert list(historia) == ["solicitado"]
+    # Sigue en Pendiente: nada la mueve sola.
+    leido = await client.get(f"/api/v1/servicios/{s['id']}", headers=headers)
+    assert leido.json()["estado"] == "solicitado"
+
+
+@pytest.mark.obligacion("6.5-03", parte="la solicitud en la API")
+async def test_la_solicitud_de_quien_no_es_elegible_guarda_sus_motivos(
+    client: AsyncClient, db, headers, agenda
+):
+    """Si no es elegible, la solicitud queda igual, con los motivos de ese dia, y no se puede
+    programar mientras lo siga siendo (decidido con el usuario el 2026-12-14)."""
+    p = await db.run_sync(
+        fabricas.plan,
+        "un_cupo",
+        beneficios=[{"tipo_servicio_codigo": "consulta_domiciliaria", "cupo": 1}],
+    )
+    familia, _ = await fabricas.afiliada(db, hoy(), p)
+    familia = ids(familia)
+    await db.commit()
+    assert (await _agendar(client, headers, familia)).status_code == 201
+
+    resp = await _solicitar(client, headers, familia, canal="llamada")
+    assert resp.status_code == 201, resp.text
+    s = resp.json()
+    assert s["estado"] == "solicitado"
+    assert any("Se agoto el cupo" in m for m in s["motivos_solicitud"])
+
+    programar = await client.post(
+        f"/api/v1/servicios/{s['id']}/programar", json={"inicio": _hora(10, 30)}, headers=headers
+    )
+    assert programar.status_code == 422
+    assert "Se agoto el cupo" in programar.json()["detail"]
+
+
+@pytest.mark.obligacion("6.5-03", parte="la solicitud en la API")
+async def test_una_familia_dada_de_baja_no_pide_servicios(client: AsyncClient, db, headers, agenda):
+    familia = await db.run_sync(fabricas.familia, telefono="+573109998855")
+    familia.estado = "cancelada"
+    familia.dada_de_baja_en = ahora()
+    baja = ids(familia)
+    await db.commit()
+    resp = await _solicitar(client, headers, baja)
+    assert resp.status_code == 422
+    assert "dada de baja" in resp.json()["detail"]
+
+
+@pytest.mark.obligacion("6.5-03", parte="la solicitud en la API")
+async def test_programar_la_solicitud(client: AsyncClient, db, headers, afiliada):
+    """Programarla toma el cupo de la agenda y cierra su tarea; si su tipo pide la autorizacion
+    de la familia, la fecha queda como propuesta hasta tenerla (unidad 7)."""
+    s = (await _solicitar(client, headers, afiliada)).json()
+    url = f"/api/v1/servicios/{s['id']}"
+    programado = await client.post(f"{url}/programar", json={"inicio": _hora(9)}, headers=headers)
+    assert programado.status_code == 200, programado.text
+    assert programado.json()["estado"] == "agendado"
+    assert programado.json()["programado_para"] is not None
+    assert await _tareas_de(db, s["id"]) == [("servicio_cliente", "cerrada")]
+
+    otra = (await _solicitar(client, headers, afiliada, tipo="vacunacion")).json()
+    espera = await client.post(
+        f"/api/v1/servicios/{otra['id']}/programar", json={"inicio": _hora(10)}, headers=headers
+    )
+    assert espera.status_code == 200, espera.text
+    assert espera.json()["estado"] == "pendiente_autorizacion"
+    # La tarea de la solicitud se cierra; queda la de pedir la autorizacion de la familia.
+    assert sorted(await _tareas_de(db, otra["id"])) == [
+        ("servicio_cliente", "abierta"),
+        ("servicio_cliente", "cerrada"),
+    ]
+
+    con_ella = (await _solicitar(client, headers, afiliada, tipo="vacunacion")).json()
+    autorizada = await client.post(
+        f"/api/v1/servicios/{con_ella['id']}/programar",
+        json={"inicio": _hora(11), "autorizacion_familia": {"medio": "whatsapp"}},
+        headers=headers,
+    )
+    assert autorizada.status_code == 200, autorizada.text
+    assert autorizada.json()["estado"] == "agendado"
+
+
+@pytest.mark.obligacion("6.5-03", parte="la solicitud en la API")
+@pytest.mark.obligacion("6.10-09", parte="la solicitud que TIMU no cubre")
+async def test_rechazar_la_solicitud_la_deja_no_autorizada(
+    client: AsyncClient, db, headers, afiliada
+):
+    """TIMU no la cubre: queda No autorizado con su motivo (decidido con el usuario el
+    2026-12-14), y su tarea se cierra. Si la familia la retira, se cancela."""
+    s = (await _solicitar(client, headers, afiliada)).json()
+    url = f"/api/v1/servicios/{s['id']}"
+    sin_motivo = await client.post(f"{url}/rechazar", json={"motivo": " "}, headers=headers)
+    assert sin_motivo.status_code == 422
+    rechazada = await client.post(
+        f"{url}/rechazar", json={"motivo": "No lo cubre su plan"}, headers=headers
+    )
+    assert rechazada.status_code == 200, rechazada.text
+    assert (rechazada.json()["estado"], rechazada.json()["motivo_estado"]) == (
+        "no_autorizado",
+        "No lo cubre su plan",
+    )
+    assert await _tareas_de(db, s["id"]) == [("servicio_cliente", "cerrada")]
+    # Solo se rechaza una solicitud.
+    otra = await client.post(f"{url}/rechazar", json={"motivo": "Otra vez"}, headers=headers)
+    assert otra.status_code == 422
+
+    retirada = (await _solicitar(client, headers, afiliada)).json()
+    cancelada = await client.post(
+        f"/api/v1/servicios/{retirada['id']}/estado",
+        json={"estado": "cancelado", "motivo": "Ya no la necesita"},
+        headers=headers,
+    )
+    assert cancelada.json()["estado"] == "cancelado"
+    assert await _tareas_de(db, retirada["id"]) == [("servicio_cliente", "cerrada")]
+
+
+@pytest.mark.obligacion("6.5-03", parte="la solicitud en la API")
+async def test_el_cambio_de_estado_suelto_no_programa_una_solicitud(
+    client: AsyncClient, headers, afiliada
+):
+    """Programarla pide fecha y que sea elegible: el cambio de estado suelto no lo hace (como con
+    lo autorizado, unidad 7)."""
+    s = (await _solicitar(client, headers, afiliada)).json()
+    url = f"/api/v1/servicios/{s['id']}"
+    for destino in ("agendado", "pendiente_autorizacion"):
+        suelto = await client.post(f"{url}/estado", json={"estado": destino}, headers=headers)
+        assert suelto.status_code == 422, (destino, suelto.text)
+    assert (await client.get(url, headers=headers)).json()["estado"] == "solicitado"
+
+
+async def test_la_base_deja_rechazar_una_solicitud(db, afiliada):
+    """La arista de `solicitado` a `no_autorizado` esta en el grafo de la base, no solo en el
+    de Python."""
+    servicio = Servicio(
+        familia_id=afiliada.id,
+        mascota_id=afiliada.mascota_id,
+        tipo_codigo="consulta_domiciliaria",
+        tipo="domiciliario",
+        ciudad="Cali",
+        estado=EstadoServicio.SOLICITADO,
+    )
+    db.add(servicio)
+    await db.flush()
+    await db.execute(
+        update(Servicio)
+        .where(Servicio.id == servicio.id)
+        .values(estado=EstadoServicio.NO_AUTORIZADO, motivo_estado="No lo cubre")
+    )
+
+
+@pytest.mark.obligacion("6.5-07", parte="lo que no se programo no gasta el cupo")
+async def test_el_cupo_cuenta_desde_que_se_programa(client: AsyncClient, db, headers, agenda):
+    """Lo pedido, lo que espera autorizacion y lo no autorizado no gastan el cupo del plan; solo
+    lo programado (problema de diseno 14). Antes contaba todo lo que no estuviera cancelado."""
+    await _tipo(db, "consulta_domiciliaria", profesional=False, familia=True)
+    p = await db.run_sync(
+        fabricas.plan,
+        "un_cupo",
+        beneficios=[{"tipo_servicio_codigo": "consulta_domiciliaria", "cupo": 1}],
+    )
+    familia, _ = await fabricas.afiliada(db, hoy(), p)
+    familia = ids(familia)
+    await db.commit()
+
+    pedida = await _solicitar(client, headers, familia)
+    assert pedida.json()["motivos_solicitud"] == []
+    espera = (await _agendar(client, headers, familia, inicio=_hora(9))).json()
+    assert espera["estado"] == "pendiente_autorizacion"
+    otra = (await _agendar(client, headers, familia, inicio=_hora(10))).json()
+    assert otra["estado"] == "pendiente_autorizacion"
+    negada = await client.post(
+        f"/api/v1/servicios/{otra['id']}/autorizacion-familia",
+        json={"medio": "llamada", "aprobado": False, "motivo": "No la quiere"},
+        headers=headers,
+    )
+    assert negada.json()["estado"] == "no_autorizado"
+
+    # Nada de eso gasto el cupo: la familia autoriza la que espera y se programa.
+    autorizada = await client.post(
+        f"/api/v1/servicios/{espera['id']}/autorizacion-familia",
+        json={"medio": "whatsapp", "aprobado": True},
+        headers=headers,
+    )
+    assert autorizada.json()["estado"] == "agendado", autorizada.text
+    # Ahora si se gasto: lo pedido ya no se puede programar.
+    tarde = await client.post(
+        f"/api/v1/servicios/{pedida.json()['id']}/programar",
+        json={"inicio": _hora(11)},
+        headers=headers,
+    )
+    assert "Se agoto el cupo" in tarde.json()["detail"]
+
+
+@pytest.mark.obligacion("6.5-07", parte="lo que no se programo no gasta el cupo")
+async def test_al_autorizar_sin_cupo_del_plan_queda_autorizado_con_tarea(
+    client: AsyncClient, db, headers, agenda
+):
+    """Dos esperan la autorizacion con un solo cupo en el plan: la primera que se autoriza se
+    programa; la segunda queda autorizada, con una tarea a Atencion, como cuando su fecha ya no
+    se puede (decidido con el usuario el 2026-12-14)."""
+    await _tipo(db, "consulta_domiciliaria", profesional=False, familia=True)
+    p = await db.run_sync(
+        fabricas.plan,
+        "un_cupo",
+        beneficios=[{"tipo_servicio_codigo": "consulta_domiciliaria", "cupo": 1}],
+    )
+    familia, _ = await fabricas.afiliada(db, hoy(), p)
+    familia = ids(familia)
+    await db.commit()
+    primera = (await _agendar(client, headers, familia, inicio=_hora(9))).json()
+    segunda = (await _agendar(client, headers, familia, inicio=_hora(10))).json()
+    for s, esperado in ((primera, "agendado"), (segunda, "autorizado")):
+        resp = await client.post(
+            f"/api/v1/servicios/{s['id']}/autorizacion-familia",
+            json={"medio": "whatsapp", "aprobado": True},
+            headers=headers,
+        )
+        assert resp.json()["estado"] == esperado, resp.text
+    tarea = await db.scalar(
+        select(Tarea).where(
+            Tarea.servicio_id == UUID(segunda["id"]),
+            Tarea.origen == servicios.SIN_CUPO_AL_AUTORIZAR,
+            Tarea.estado == "abierta",
+        )
+    )
+    assert tarea is not None and "Se agoto el cupo" in tarea.descripcion

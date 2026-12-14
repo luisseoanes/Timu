@@ -4002,6 +4002,30 @@
    }
   }
  },
+ "/api/v1/portal/solicitudes": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "mascota_id": {
+      "tipo": "string"
+     },
+     "observaciones": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tipo_codigo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "mascota_id",
+     "tipo_codigo"
+    ]
+   }
+  }
+ },
  "/api/v1/preventivos": {
   "GET": {
    "consulta": {
@@ -4785,6 +4809,43 @@
    }
   }
  },
+ "/api/v1/servicios/solicitudes": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "canal": {
+      "valores": [
+       "whatsapp",
+       "llamada",
+       "presencial",
+       "correo"
+      ]
+     },
+     "familia_id": {
+      "tipo": "string"
+     },
+     "mascota_id": {
+      "tipo": "string"
+     },
+     "observaciones": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tipo_codigo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "canal",
+     "familia_id",
+     "mascota_id",
+     "tipo_codigo"
+    ]
+   }
+  }
+ },
  "/api/v1/servicios/{servicio_id}": {
   "GET": {
    "consulta": {}
@@ -4915,12 +4976,32 @@
    "cuerpo": {
     "abierto": false,
     "campos": {
+     "autorizacion_familia": {
+      "nulo": true,
+      "tipo": "object"
+     },
      "inicio": {
       "tipo": "string"
      }
     },
     "obligatorios": [
      "inicio"
+    ]
+   }
+  }
+ },
+ "/api/v1/servicios/{servicio_id}/rechazar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "motivo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "motivo"
     ]
    }
   }

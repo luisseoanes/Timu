@@ -54,6 +54,12 @@ class ServicioPortalIn(BaseModel):
     observaciones: str | None = Field(default=None, max_length=1000)
 
 
+class SolicitudPortalIn(BaseModel):
+    mascota_id: UUID
+    tipo_codigo: str
+    observaciones: str | None = Field(default=None, max_length=1000)
+
+
 class ReprogramacionIn(BaseModel):
     inicio: datetime
     motivo: str = Field(min_length=3, max_length=255)
@@ -282,6 +288,20 @@ async def agendar(db: DbSession, familia: FamiliaActual, data: ServicioPortalIn)
             mascota_id=data.mascota_id,
             tipo_codigo=data.tipo_codigo,
             inicio=data.inicio,
+            observaciones=data.observaciones,
+        )
+    )
+
+
+@router.post("/solicitudes", response_model=ServicioPortalRead, status_code=status.HTTP_201_CREATED)
+async def solicitar(db: DbSession, familia: FamiliaActual, data: SolicitudPortalIn) -> Servicio:
+    """6.5-03 «Pedir que TIMU lo revise»: la solicitud sin fecha (problema de diseno 14)."""
+    return await db.run_sync(
+        lambda s: service.solicitar(
+            s,
+            familia,
+            mascota_id=data.mascota_id,
+            tipo_codigo=data.tipo_codigo,
             observaciones=data.observaciones,
         )
     )

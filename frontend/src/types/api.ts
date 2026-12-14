@@ -483,6 +483,9 @@ export interface ServicioRead {
   pendiente_origen_id: string | null
   observaciones: string | null
   motivo_estado: string | null
+  canal?: string | null
+  solicitado_por_id?: string | null
+  motivos_solicitud?: string[] | null
 }
 
 export interface ServicioListado {
@@ -505,6 +508,9 @@ export interface ServicioListado {
   pendiente_origen_id: string | null
   observaciones: string | null
   motivo_estado: string | null
+  canal?: string | null
+  solicitado_por_id?: string | null
+  motivos_solicitud?: string[] | null
   familia: FamiliaDeServicio
   mascota: MascotaDeServicio | null
 }

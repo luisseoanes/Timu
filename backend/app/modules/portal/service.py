@@ -269,6 +269,32 @@ def agendar(
     )
 
 
+def solicitar(
+    db: Session,
+    familia: Familia,
+    *,
+    mascota_id: UUID,
+    tipo_codigo: str,
+    observaciones: str | None,
+) -> Servicio:
+    """6.5-03 «Pedir que TIMU lo revise» (problema de diseno 14): la solicitud sin fecha, por el
+    portal y a nombre de quien entro, con los motivos si no es elegible. La revisa Atencion."""
+    mascota = mascota_propia(db, familia, mascota_id)
+    tipo = _tipo_autogestionable(db, tipo_codigo)
+    if tipo.modalidad == TipoServicio.PREVENTIVO:
+        raise ReglaNegocio("Elige cuál de sus preventivos vas a agendar")
+    assert familia.usuario_portal_id is not None
+    return servicios.solicitar(
+        db,
+        familia=familia,
+        mascota=mascota,
+        tipo=tipo,
+        canal=MedioAutorizacion.PORTAL,
+        por_id=familia.usuario_portal_id,
+        observaciones=observaciones,
+    )
+
+
 def _a_tiempo(servicio: Servicio) -> bool:
     limite = ahora() + timedelta(hours=settings.PORTAL_ANTELACION_HORAS)
     return servicio.programado_para is not None and con_zona(servicio.programado_para) >= limite

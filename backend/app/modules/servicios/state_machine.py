@@ -15,8 +15,10 @@ from app.core.outbox import publicar
 # (6.6-09): va por `autorizado`, o se cierra en `no_autorizado`. La familia confirma lo
 # programado (problema 2), y sin confirmar la visita no se cae: de `confirmado` se sigue igual
 # que de `agendado`.
+# Problema de diseno 14 (unidad 8a): la solicitud se queda en `solicitado` hasta que se programa,
+# y la que TIMU no cubre se cierra en `no_autorizado` (la que la familia retira, en `cancelado`).
 TRANSICIONES: dict[E, set[E]] = {
-    E.SOLICITADO: {E.AGENDADO, E.PENDIENTE_AUTORIZACION, E.CANCELADO},
+    E.SOLICITADO: {E.AGENDADO, E.PENDIENTE_AUTORIZACION, E.NO_AUTORIZADO, E.CANCELADO},
     E.PENDIENTE_AUTORIZACION: {E.AUTORIZADO, E.NO_AUTORIZADO, E.CANCELADO},
     E.AUTORIZADO: {E.AGENDADO, E.CANCELADO},
     E.AGENDADO: {E.CONFIRMADO, E.EN_RUTA, E.EN_ATENCION, E.REPROGRAMADO, E.CANCELADO},
