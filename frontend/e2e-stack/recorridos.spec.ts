@@ -157,7 +157,10 @@ test.describe('comercial', () => {
     await expect(page.getByRole('heading', { name: 'Hoy en la operación' })).toBeVisible()
     await pestanas.getByRole('tab', { name: 'Tablero' }).click()
     await expect(page).toHaveURL(/perfil=tablero/)
-    await expect(page.getByRole('list', { name: 'Cifras del período' }).getByRole('button')).toHaveCount(4)
+    // Cinco desde la 6b (2026-12-11): con Reprogramados, servido por la API.
+    const tablero = page.getByRole('list', { name: 'Cifras del período' })
+    await expect(tablero.getByRole('button')).toHaveCount(5)
+    await expect(tablero.getByRole('button', { name: /^Reprogramados/ })).toBeVisible()
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
 })
@@ -172,7 +175,8 @@ test.describe('gerencia en el inicio', () => {
     await page.goto('/panel')
     expect((await serie).status()).toBe(200)
     const cifras = page.getByRole('list', { name: 'Cifras del período' })
-    await expect(cifras.getByRole('button')).toHaveCount(6)
+    // Siete desde la 6b (2026-12-11): la séptima, Reprogramados.
+    await expect(cifras.getByRole('button')).toHaveCount(7)
     await cifras.getByRole('button', { name: /^Recaudo/ }).click()
     const abierta = page.getByRole('region', { name: 'Recaudo en los últimos 12 meses' })
     await expect(abierta.getByRole('group', { name: /mes a mes/ })).toBeVisible()
