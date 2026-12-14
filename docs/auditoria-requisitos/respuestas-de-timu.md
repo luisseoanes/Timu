@@ -326,7 +326,7 @@ cuentas o números de TIMU se cita aquí por su función.
 | 55 | Cancelado, el plan cancelado; Retirado, quien decide retirarse; **Fallecido, de la mascota o del afiliado**. Al cancelar o retirar, la historia de vacunas y desparasitaciones se conserva y los recordatorios se suspenden; la historia queda para consulta interna | Lo hecho lo cumple (6.23-07, unidad 4). La unidad 60 se desbloquea, con un caso nuevo: el titular que fallece (pregunta 62) |
 | 56 | Se reemplazan Notarius (se migran afiliados, mascotas, historia, planes y pagos), Excel (vacunas, desparasitaciones, inventarios y controles), Google Forms y Google Calendar. La plataforma contable sigue para las facturas, y **la plataforma TIMU gestionará los ingresos y egresos operativos**. Lo histórico se evalúa para migrarlo | Confirma AD-04 (inventario) y la migración. Lo de los ingresos y egresos es AD-11, nuevo. La contabilidad y la facturación siguen fuera |
 | 57 | **Toda la parte III es prioritaria**: el alcance completo, sin excluir nada; el equipo propone el orden técnico | Toda la parte III pasa a alcance aprobado, sin costo; el orden lo proponemos nosotros, y cada proceso se acuerda por escrito antes de construirlo, después del documento de requerimientos. Su apartado 10 (los cuatro estados de lo autorizado) cambia lo decidido en el problema 2 |
-| 58 | Pendiente: no saben si recibieron los documentos 01 y 02 | Nada |
+| 58 | Pendiente: no saben si recibieron los documentos 01 y 02 | Nada. El 2026-12-14 preguntan si son nuestros ([abajo](#la-58-de-vuelta-el-dominio-y-la-portada-recibidos-el-2026-12-14)) |
 
 **La pregunta del mensaje**: si retiran la web actual, ¿conservan `timu.com.co`? Con él tienen las
 integraciones, el correo de notificaciones y el portafolio.
@@ -500,3 +500,35 @@ Parcial, 6.5-07 Contradice, y 6.5-10 sigue Parcial hasta la 72b.
 la consulta de Bogotá la piden a TIMU, que la gestiona con la aliada, y la lectura del cupo único (un
 solo cupo de consultas médicas, por ejemplo una al mes en Mi Amigo Fiel, que gasta cada consulta a
 domicilio, en la clínica de Laureles, en una aliada o por reembolso), con «si no es así, nos cuentan».
+
+## La 58 de vuelta, el dominio y la portada (recibidos el 2026-12-14)
+
+Dos mensajes de TIMU, literales en `entregas-timu/recibidos/` (fuera de git). Revisados ese día contra
+todo lo recibido y lo entregado, lo hecho y lo planeado. La persona que nombran se cita por su función.
+
+| Qué | Qué dice | Qué cambia |
+| --- | --- | --- |
+| La 58 | Pregunta si los documentos 01 y 02 son archivos que les compartimos o documentos que TIMU tiene que entregarnos. Llama al 04 «sobre integraciones de la plataforma TIMU» | Nada en el código. La numeración es de TIMU, y lo que enviamos nunca llevó número. Antes del 03 y el 04 (2026-11-30) les compartimos dos documentos que no estaban archivados en `entregas-timu/documentos/` y se archivaron el 2026-12-14 con la fecha en que se generaron, la estimación de costos de infraestructura e integraciones (2026-11-10, hoy [costos](../costos-infraestructura.md)) e «Integraciones de la plataforma TIMU» (2026-11-16, hoy [integraciones](../integraciones-timu.md)). El 04 responde a los temas de ese documento y TIMU lo llama ahora por su título, así que lo probable es que quien numeró contara esos dos como 01 y 02. No falta ningún documento de ningún lado |
+| El dominio | `timu.com.co` se administra en Hostinger, y se entra a la cuenta con el correo personal de una persona de TIMU. Repiten los tres cuidados (conservar el registro del dominio, cancelar solo el alojamiento de la web anterior cuando corresponda y no tocar los registros DNS del correo) | Responde lo que se le preguntó el 2026-12-04 (`mensajes/2026-12-04-respuesta-41-a-58-y-dominio.txt`, línea 65), y los cuidados son los que se le dieron (líneas 59 a 63). Quién administra el dominio deja de ser una incógnita ([pendientes externos](../pendientes-externos.md)) |
+| La política de datos | La guardarán para volver a publicarla en la plataforma nueva | Guardarla no basta, porque cuando WordPress se retire no habrá dónde alojarla y `politica_datos_url` exige un enlace https (`backend/app/modules/institucional/models.py:23`). Falta código |
+| La portada | La entienden como la página informativa de `timu.com.co` antes de entrar a la plataforma, con Nosotros, Clínica, Aliados y Contacto. Preguntan si esas secciones las desarrollamos nosotros y si tienen que entregar los textos y las fotografías. Quieren conservar la web actual y cambiar el dominio solo cuando la portada nueva esté lista y revisada | Es la **opción A** de la §4.3 de [integraciones](../integraciones-timu.md), que la 46 dejó por definir (`recibidos/2026-12-04-respuestas-41-a-46-y-52-a-58.md`, línea 116). Pasa a elegida. Las secciones salen de nuestro propio documento (`docs/integraciones-timu.md`, §4.3). El cambio de dominio no lo marca solo la portada, porque ese día la plataforma entera pasa a `timu.com.co`, y antes tienen que estar la producción en Google Cloud y la verificación de Meta |
+
+**Ninguna fila cambia de estado** y no cambia ningún recuento. 9-07 sigue en Cumple (la portada existe
+y es editable) e I-30 sigue como Externo.
+
+**Decidido con el usuario el 2026-12-14**, todo lo que sigue.
+
+- **La portada de staging no es la definitiva.** La diseñamos según lo que entendemos de TIMU, pero el
+  diseño lo entrega una diseñadora y se aplica después (TIMU lo sabe). Sobre ese diseño, TIMU puede pedir
+  que cambien los textos, las fotos, la composición, el diseño o las secciones, también una sección
+  propia para la clínica (hoy la clínica sale en las fotos, como estación de la red y en el contacto).
+- **La política de datos, opción A.** Administración sube el PDF en Datos de TIMU, la plataforma lo
+  guarda y lo enlaza, y la dirección del PDF en WordPress
+  (`/wp-content/uploads/2025/05/Habeas-Data-TIMU.pdf`) lleva a la nueva. Fila en [lo que falta en el
+  código](../pendiente-en-el-codigo.md).
+- **Sobre Hostinger no se le recomienda nada del correo de la cuenta**, que TIMU maneja como quiera. Se
+  le recuerda que el alojamiento de la web anterior se cancela cuando nosotros les avisemos, después
+  del cambio.
+- **Los textos que faltan ya se pidieron el 2026-11-30** (partes 5 y 6 del documento de preguntas, la
+  misión completa, el horario de los sábados y las 17 aliadas). Se le recuerdan citando ese documento,
+  sin repreguntar. El WhatsApp de contacto no, porque lo dicen la 54 y la 61.

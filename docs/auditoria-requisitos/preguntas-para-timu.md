@@ -162,7 +162,9 @@ abren doce preguntas nuevas, de la 47 a la 58, **enviadas el 2026-12-01** (TIMU 
 documentos. **El 2026-12-04 respondió de la 41 a la 46 y de la 52 a la 58** (la 44 y la 58 siguen
 pendientes de su lado), y las dos dudas de la 48 que se le preguntaron el 2026-12-03. **Ese mismo día
 respondió de la 59 a la 63 y la 65** ([lo que respondió](respuestas-de-timu.md#las-respuestas-59-a-65-recibidas-el-2026-12-04));
-la 64 sigue sin respuesta. Las demás siguen sin respuesta.
+la 64 sigue sin respuesta. Las demás siguen sin respuesta. **El 2026-12-14 TIMU volvió sobre la 58**
+(pregunta si el 01 y el 02 son documentos nuestros) y respondió quién administra el dominio
+([lo que respondió](respuestas-de-timu.md#la-58-de-vuelta-el-dominio-y-la-portada-recibidos-el-2026-12-14)).
 
 **Preguntas 59 a 65**, **enviadas el 2026-12-04** con la respuesta a lo anterior (el texto final, en
 `entregas-timu/mensajes/`):

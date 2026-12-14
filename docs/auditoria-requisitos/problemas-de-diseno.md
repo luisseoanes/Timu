@@ -692,3 +692,11 @@ M-02, M-03, P-01, P-02, P-03, P-04, P-07, P-11, P-13, P-15, P-18 y R-01.
   Administración (al empezar, esos cuatro), el sector en la dirección de la familia, y la ruta que se
   planea y se filtra por sector (**TIMU lo confirmó el 2026-12-05**). 6.23-05 (Retirado y Fallecido) suma
   el titular que fallece (62 y 66): unidad 60, con lo decidido en el problema 1.
+- **Mensajes de TIMU del 2026-12-14** ([lo que
+  respondió](respuestas-de-timu.md#la-58-de-vuelta-el-dominio-y-la-portada-recibidos-el-2026-12-14)). La
+  portada pasa a la **opción A** (el dominio cambia cuando la portada esté lista y revisada), y el
+  dominio se administra en Hostinger, con una cuenta que TIMU maneja. **Decidido con el usuario ese
+  día**, la composición de staging no es la definitiva (el diseño lo entrega una diseñadora y TIMU
+  puede pedir cambios de textos, fotos, composición o secciones), la política de datos la sube
+  Administración a la plataforma (opción A, fila en lo que falta en el código), y el alojamiento de la
+  web anterior se cancela cuando nosotros avisemos. 9-07 sigue en Cumple e I-30 como Externo.

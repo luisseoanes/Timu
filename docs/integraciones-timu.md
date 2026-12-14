@@ -31,7 +31,7 @@ Todas las cuentas quedan a nombre de TIMU: si algún día cambia de proveedor de
 | Inteligencia artificial (Gemini) | Bot comercial y borradores de orientación virtual | **Decidida** | TIMU: misma cuenta de Google Cloud |
 | Mapa visual de las rutas | Ver servicios y recorrido en un mapa | **Decidida** (Google Maps, sección 4.1) | TIMU: activar Maps JavaScript API en la misma cuenta de Google Cloud |
 | Calendario | Agenda del equipo y confirmaciones | **Decidida** el 4 de diciembre: A y C (sección 4.2) | Nosotros: construirla |
-| Portada pública en timu.com.co | La web de TIMU, con los planes y la afiliación | Por decidir (TIMU conserva el dominio) | Elegir opción (sección 4.3) |
+| Portada pública en timu.com.co | La web de TIMU, con los planes y la afiliación | **Decidida** el 14 de diciembre, la A (sección 4.3) | Aplicar nosotros el diseño definitivo, y TIMU revisarla y entregar lo que falta |
 | Hojas de cálculo | Exportar, importar y migrar datos | **Decidida** el 4 de diciembre: A (sección 4.4) | TIMU: una muestra de lo que exporta de Notarius y de Excel |
 | Formularios | Que lo que llena la familia entre al perfil | **Decidida** el 4 de diciembre: A (sección 4.5) | TIMU: el inventario de sus formularios |
 | Redes sociales | Captar interesados desde redes | **Decidida** el 4 de diciembre: A y C (sección 4.6) | Nosotros: construirla; para los formularios de anuncios, el acceso a la página de TIMU |
@@ -354,7 +354,7 @@ A la familia le llega su cita como evento de calendario, junto con la confirmaci
 
 ### 4.3 La portada pública en timu.com.co
 
-> **Pendiente de definir por TIMU** (respuesta del 4 de diciembre de 2026).
+> **Decidido por TIMU el 14 de diciembre de 2026**, la opción A. Se conserva la web actual y el dominio cambia cuando la portada nueva esté lista y revisada. La portada que hoy se ve en el ambiente de pruebas no es la definitiva. El diseño lo entrega una diseñadora y se aplica después, y sobre él TIMU puede pedir que cambien los textos, las fotos, la composición o las secciones. El dominio se administra en Hostinger. Las opciones se dejan como se entregaron.
 
 Sección 9: «página web»; el 6.12 pide conectar formulario, pago, afiliación y contrato; y el 6.11, que lo que se ofrece respete la ciudad y la disponibilidad de cada plan. Como la plataforma reemplazará la web actual en timu.com.co, la plataforma tiene que traer su propia portada pública: lo que ve quien entra a timu.com.co sin ser familia ni equipo.
 
@@ -577,17 +577,17 @@ Lo que la plataforma ya hace (por ejemplo, las tareas de cobro del 6.2) se deja 
 - Darnos un usuario en Wompi, o compartir las llaves de pruebas por un canal seguro.
 - Crear el proyecto de Google Cloud con facturación y darnos acceso; activar Geocoding API, Routes API y Maps JavaScript API, y Gemini en la capa de pago.
 - Crear la cuenta de envío en Workspace con su contraseña de aplicación, y publicar SPF, DKIM y DMARC en el dominio.
-- Confirmar quién administra el dominio timu.com.co y la web actual. El día del cambio, esa persona apunta timu.com.co y www.timu.com.co a la plataforma sin tocar los registros del correo.
+- El dominio timu.com.co se administra en Hostinger (respondido el 14 de diciembre de 2026). El día del cambio, quien administra la cuenta apunta timu.com.co y www.timu.com.co a la plataforma sin tocar los registros del correo. El alojamiento de la web actual se cancela cuando les avisemos, después del cambio.
 
 **Para decidir**
 
-- Portada pública y cuándo se cambia el dominio (4.3). Las demás las decidió TIMU el 4 de diciembre de 2026.
+- Nada. La portada la decidió TIMU el 14 de diciembre de 2026 (4.3), y las demás el 4 de diciembre.
 
 **Para entregarnos**
 
 - El inventario de herramientas, formularios y hojas de cálculo que se usan hoy.
 - De dónde llegan hoy los interesados (WhatsApp, Instagram, Facebook, web, referidos…).
 - Los textos de las plantillas de WhatsApp, revisados.
-- Los contenidos de la portada pública (Nosotros, clínica, aliados, contacto) y sus fotos.
+- Lo que falta de la portada, pedido el 30 de noviembre de 2026 (la misión completa, el horario de los sábados de la clínica y si las aliadas siguen vigentes y aceptan aparecer), y la política de tratamiento de datos en PDF. Las fotos ya las tenemos.
 
 *Las tarifas de terceros son aproximadas, consultadas en noviembre de 2026, sin IVA. Las fija cada proveedor (Meta, Wompi, Google) y pueden cambiar.*

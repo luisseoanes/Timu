@@ -168,7 +168,7 @@ si ya no espera nada de ella.
 | I-27 | … hoy la plataforma ya propone la secuencia de la ruta, y cada parada abre la navegación del celular | Propuesta | Cumple | «Cómo llegar» con las coordenadas que usó el optimizador (`frontend/src/features/rutas/ruta.ts:104`; `ruta.test.ts:128`; `RutasPage.test.tsx:138`). |
 | I-28 | La plataforma tiene sus propios formularios (el registro en línea con pago, la afiliación asistida, la autorización de preventivos desde el portal, las encuestas y el alta de peludos), y todos llenan el perfil solos | Propuesta | Cumple | 9-02. |
 | I-29 | Todas las cuentas quedan a nombre de TIMU: si algún día cambia de proveedor de desarrollo, solo tiene que retirarnos el acceso | Propuesta | Parcial | Las cuentas de los proveedores (Meta, Wompi, Google) las abre TIMU a su nombre. **El repositorio y staging, no** (11-12). |
-| I-30 | La plataforma se publicará en timu.com.co, reemplazando la web actual, y configuramos nosotros las direcciones de ese dominio a las que avisan WhatsApp y Wompi | Propuesta | Externo | La portada ya existe (9-07). Falta producción y que TIMU cambie el dominio, después de la verificación de Meta. |
+| I-30 | La plataforma se publicará en timu.com.co, reemplazando la web actual, y configuramos nosotros las direcciones de ese dominio a las que avisan WhatsApp y Wompi | Propuesta | Externo | La portada ya existe (9-07). Falta producción y que TIMU cambie el dominio, después de la verificación de Meta. TIMU eligió el 2026-12-14 cambiarlo cuando la portada esté lista y revisada (opción A), y el dominio se administra en Hostinger, con una cuenta de TIMU. |
 
 ## Promesas fechadas
 
