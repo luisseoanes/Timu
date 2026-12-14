@@ -37,7 +37,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 6 | El grafo del servicio, una migración: `autorizado`, `confirmado`, `no_autorizado`, `solicitado` que dura y la tabla de estados (**6a, el grafo, hecha el 2026-12-10**; **6b, la tabla de estados y el indicador de reprogramados, hecha el 2026-12-11**) | 6.6-09, 6.10-01, 6.10-03, 6.10-09, 8-16 | 1 |
 | 7 | Las dos autorizaciones por tipo y la fecha que no ocupa cupo (**7a, la API y la migración, 7b, el panel, y 7c, el portal, hechas el 2026-12-12**) | 6.5-02, 6.5-11, 6.6-09 | 6 |
 | 8 | La solicitud en el panel y el portal, en tres partes (decidido con el usuario el 2026-12-14): 8a, la API y la migración (**hecha el 2026-12-14**), 8b, el panel, y 8c, el portal | 6.5-03, 6.10-01 | 6 |
-| 9 | La confirmación, y los estados con las palabras del documento | 6.10-05, 6.5-13, 6.10-01, 6.10-04, 6.10-06 | 6 |
+| 9 | La confirmación, y los estados con las palabras del documento. **Al abrirla**, revisar que `confirmado` ocupe la franja de la agenda, porque `OCUPAN_CUPO` (`servicios/service.py`) no lo incluye y una cita confirmada la liberaría (visto el 2026-12-14 en la 8a, sin tocar porque nada pasa aún a `confirmado`) | 6.10-05, 6.5-13, 6.10-01, 6.10-04, 6.10-06 | 6 |
 | 10 | El registro de gestiones: modelo, API y evento; lo autorizado sin hacer, con los cuatro estados de TIMU (No contactado, En espera de usuario, Gestionado y Pendiente; respuesta 57) | 6.2-20, 6.10-02, 6.10-10, 6.10-11 | 1, 59 |
 | 11 | Las gestiones en la ficha, cartera, servicio y preventivos, con los estados de lo autorizado | 6.8-12, 6.8-13, 6.2-20 | 10 |
 | 12 | «Ahora no» en un preventivo | 6.8-14 | 1 |
