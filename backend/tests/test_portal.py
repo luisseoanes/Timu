@@ -1179,3 +1179,42 @@ async def test_no_pide_dos_veces_la_misma_revision(client, db, portal):
         )
     )
     assert len(list(abiertas)) == 1
+
+
+# --- Unidad 8d-1: la familia cancela su solicitud desde el portal ------------------------------
+
+
+@pytest.mark.obligacion("6.5-03", parte="la solicitud en la API")
+async def test_la_familia_cancela_su_solicitud(client, db, portal):
+    """Decidido con el usuario el 2026-12-15 (problema de diseno 14): la solicitud se cancela
+    siempre, con su motivo, porque no tiene fecha que exija antelacion, y su tarea se cierra sola.
+    No se cambia: se cancela y se pide otra."""
+    h = portal["headers"]
+    pedida = await client.post(
+        "/api/v1/portal/solicitudes",
+        json={"mascota_id": str(portal["mascota_id"]), "tipo_codigo": "consulta_domiciliaria"},
+        headers=h,
+    )
+    solicitud_id = pedida.json()["id"]
+    [listada] = (await client.get("/api/v1/portal/servicios", headers=h)).json()
+    assert (listada["puede_cancelar"], listada["puede_cambiar"], listada["sin_cambios"]) == (
+        True,
+        False,
+        None,
+    )
+    resp = await client.post(
+        f"/api/v1/portal/servicios/{solicitud_id}/cancelacion",
+        json={"motivo": "Ya no hace falta"},
+        headers=h,
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["estado"] == "cancelado"
+    tarea = await db.scalar(select(Tarea).where(Tarea.servicio_id == UUID(solicitud_id)))
+    assert tarea is not None and tarea.estado == "cerrada"
+    # Cancelada, se puede volver a pedir.
+    otra = await client.post(
+        "/api/v1/portal/solicitudes",
+        json={"mascota_id": str(portal["mascota_id"]), "tipo_codigo": "consulta_domiciliaria"},
+        headers=h,
+    )
+    assert otra.status_code == 201, otra.text

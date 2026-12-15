@@ -349,6 +349,10 @@ def _a_tiempo(servicio: Servicio) -> bool:
 def que_puede(servicio: Servicio) -> dict[str, Any]:
     """Lo que la familia puede hacer sola con una cita, y por que no si hay algo que no. Lo
     usan el listado (el portal no copia las reglas) y `reprogramar` y `cancelar`."""
+    if servicio.estado == EstadoServicio.SOLICITADO:
+        # Unidad 8d-1 (decidido con el usuario el 2026-12-15): la solicitud no tiene fecha que pida
+        # antelacion, y se cancela siempre; no se cambia (se cancela y se pide otra).
+        return {"puede_cambiar": False, "puede_cancelar": True, "sin_cambios": None}
     cambiar = servicio.estado == EstadoServicio.AGENDADO and servicio.ruta_id is None
     cancelar = servicio.estado in (
         EstadoServicio.AGENDADO,

@@ -270,7 +270,7 @@ PERMISOS: dict[str, dict[str, str]] = {
         "servicios": "SIU",
         "sesiones": "SU",
         "solicitudes_virtuales": "SI",
-        "tareas": "SI",
+        "tareas": "SIU",
         "tarifas_periodicidad": "S",
         "tarifas_plan": "S",
         "tipos_servicio": "S",
