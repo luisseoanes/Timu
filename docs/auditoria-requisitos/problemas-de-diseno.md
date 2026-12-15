@@ -670,6 +670,12 @@ suyos o amplía los que ya están.
       De 219 promesas, 38 son falsas, unas por un fallo del código y otras por el texto, y 53 dependen de
       una plantilla, del número, del correo o de una persona, y 36 de ellas no lo dicen. Corrige lo que se
       dijo en la 8b-2 de «responde a este mensaje», que depende de que alguien mire.
+    - **La guarda de las promesas** (decidido con el usuario el 2026-12-15). Las promesas entran en un
+      registro (`backend/tests/promesas.py`) que vigila `backend/tests/test_promesas.py`. Una frase de
+      promesa nueva sin registrar, un texto registrado que cambia, una verdadera sin su prueba o una
+      pendiente sin su unidad hacen fallar el CI. Lo que depende de algo se pregunta a la API. El reparto
+      de las 86 pendientes, en la 8d-3 (la tanda 1 y lo falso que leen las familias, justo antes de la 9)
+      y en las unidades que tocan cada pantalla.
     - **Hecha la 8b-2** (2026-12-15, decidida con el usuario ese día). Al cancelar un servicio con fecha
       desde el panel, el equipo puede avisar a la familia con la plantilla `servicio_cancelado`, y el
       modal solo lo ofrece si la API dice que sale (plantilla aprobada y número conectado). Si no, la

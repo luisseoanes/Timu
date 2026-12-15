@@ -36,8 +36,8 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 5 | Retirar un peludo corta lo suyo; la bandeja de preventivos sin cancelados (**hecha el 2026-12-10**) | 6.22-06, 6.8-01 | 4 |
 | 6 | El grafo del servicio, una migración: `autorizado`, `confirmado`, `no_autorizado`, `solicitado` que dura y la tabla de estados (**6a, el grafo, hecha el 2026-12-10**; **6b, la tabla de estados y el indicador de reprogramados, hecha el 2026-12-11**) | 6.6-09, 6.10-01, 6.10-03, 6.10-09, 8-16 | 1 |
 | 7 | Las dos autorizaciones por tipo y la fecha que no ocupa cupo (**7a, la API y la migración, 7b, el panel, y 7c, el portal, hechas el 2026-12-12**) | 6.5-02, 6.5-11, 6.6-09 | 6 |
-| 8 | La solicitud en el panel y el portal, en cinco partes (decidido con el usuario el 2026-12-14 y el 2026-12-15), **en este orden**, 8a, la API y la migración (**hecha el 2026-12-14**), 8b, el panel (**hecha el 2026-12-15**, ship del revisor de diseño), **8b-2**, la pista del motivo y el aviso a la familia al cancelar (**hecha el 2026-12-15**), **8c**, el portal (**hecha el 2026-12-15**), **8d**, que la familia cancele su solicitud desde el portal (8d-1, **hecha el 2026-12-15**) y el barrido de promesas (8d-2, el inventario, **hecho el 2026-12-15**, en [inventario de promesas](../inventario-de-promesas.md), y de la 8d-3 en adelante, los arreglos por tandas). La 8d va después de la 8c porque el botón de cancelar vive en la tarjeta «Recibida» que trae la 8c, y así el barrido cubre también los textos de la 8c. Qué hay que hacer en cada una, en [lo que falta en el código](../pendiente-en-el-codigo.md) (fila 6.5-03 y 6.10-01 y las de 8b-2 y 8d) | 6.5-03, 6.10-01, 6.10-08, 6.10-11 | 6 |
-| 9 | La confirmación, y los estados con las palabras del documento. **Al abrirla**, revisar que `confirmado` ocupe la franja de la agenda, porque `OCUPAN_CUPO` (`servicios/service.py`) no lo incluye y una cita confirmada la liberaría (visto el 2026-12-14 en la 8a, sin tocar porque nada pasa aún a `confirmado`) | 6.10-05, 6.5-13, 6.10-01, 6.10-04, 6.10-06 | 6 |
+| 8 | La solicitud en el panel y el portal, en cinco partes (decidido con el usuario el 2026-12-14 y el 2026-12-15), **en este orden**, 8a, la API y la migración (**hecha el 2026-12-14**), 8b, el panel (**hecha el 2026-12-15**, ship del revisor de diseño), **8b-2**, la pista del motivo y el aviso a la familia al cancelar (**hecha el 2026-12-15**), **8c**, el portal (**hecha el 2026-12-15**), **8d**, que la familia cancele su solicitud desde el portal (8d-1, **hecha el 2026-12-15**) y el barrido de promesas (8d-2, el inventario, **hecho el 2026-12-15**, en [inventario de promesas](../inventario-de-promesas.md), con su guarda). **8d-3**, la tanda 1 del inventario (el envío que dice la verdad) y lo falso que leen las familias, va justo después y antes de la 9. Lo demás del inventario va en la unidad que toca cada pantalla, y cada una lo lleva anotado. La 8d va después de la 8c porque el botón de cancelar vive en la tarjeta «Recibida» que trae la 8c, y así el barrido cubre también los textos de la 8c. Qué hay que hacer en cada una, en [lo que falta en el código](../pendiente-en-el-codigo.md) (fila 6.5-03 y 6.10-01 y las de 8b-2 y 8d) | 6.5-03, 6.10-01, 6.10-08, 6.10-11 | 6 |
+| 9 | La confirmación, y los estados con las palabras del documento. **Al abrirla**, revisar que `confirmado` ocupe la franja de la agenda, porque `OCUPAN_CUPO` (`servicios/service.py`) no lo incluye y una cita confirmada la liberaría (visto el 2026-12-14 en la 8a, sin tocar porque nada pasa aún a `confirmado`). Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-17, IP-18, IP-27, IP-32, IP-34, IB-24, IB-31. | 6.10-05, 6.5-13, 6.10-01, 6.10-04, 6.10-06 | 6 |
 | 10 | El registro de gestiones: modelo, API y evento; lo autorizado sin hacer, con los cuatro estados de TIMU (No contactado, En espera de usuario, Gestionado y Pendiente; respuesta 57) | 6.2-20, 6.10-02, 6.10-10, 6.10-11 | 1, 59 |
 | 11 | Las gestiones en la ficha, cartera, servicio y preventivos, con los estados de lo autorizado | 6.8-12, 6.8-13, 6.2-20 | 10 |
 | 12 | «Ahora no» en un preventivo | 6.8-14 | 1 |
@@ -46,15 +46,15 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 15 | La aliada: el porcentaje del plan y la solicitud con su negación | 6.22-01, 6.22-02, 6.22-10 | 6, 13 |
 | 16 | La remisión que se lee, y el código a la familia | 6.22-11 | 15 |
 | 17 | La mora de TIMU: en mora del día 1 al 5 con acceso a todo, congelada el día 6 sin dejar de emitir, cancelada sola el día 30, las reglas sembradas, los avisos y la demostración | 6.23-02, 6.23-04, 6.2-05, 6.2-06, 6.2-14 | 4 |
-| 18 | Suspender lo agendado al congelar (de entrada, todo: respuesta del 2026-12-04), y la visita que cae en la espera | 6.23-08, 6.2-05 | 6, 17, 64 |
+| 18 | Suspender lo agendado al congelar (de entrada, todo: respuesta del 2026-12-04), y la visita que cae en la espera. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IB-13, IB-16, IB-51. | 6.23-08, 6.2-05 | 6, 17, 64 |
 | 19 | La lista de precios con vigencia | 6.4-04 | 1 |
-| 20 | La renovación con su regla y su registro | 6.4-03, 6.4-04, 6.4-06, 8-11 | 19 |
+| 20 | La renovación con su regla y su registro. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IF-13, IB-33. | 6.4-03, 6.4-04, 6.4-06, 8-11 | 19 |
 | 21 | Quien no renueva y el retiro por regla | 6.4, 6.3-04 | 19 |
-| 22 | El motor, tanda (a), y las alertas en el panel | 7-02, 7-07, 6.2-09 | 4, 59 |
+| 22 | El motor, tanda (a), y las alertas en el panel. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IG-1. | 7-02, 7-07, 6.2-09 | 4, 59 |
 | 23 | Las seis tareas como reglas | 6.2-10, 6.3-06, 6.6-04, 6.17-06 | 22, 59 |
-| 24 | El recordatorio antes de vencer y la vista «Por vencer» | 6.2-02, 6.2-07 | 22 |
-| 25 | Los tipos de servicio en Administración | 6.5-15, 6.7-12 | 7 |
-| 26 | Los valores fijos en Administración | 6.3-09, 6.4-02, 6.7-06 | 19 |
+| 24 | El recordatorio antes de vencer y la vista «Por vencer». Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IB-15. | 6.2-02, 6.2-07 | 22 |
+| 25 | Los tipos de servicio en Administración. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-6. | 6.5-15, 6.7-12 | 7 |
+| 26 | Los valores fijos en Administración. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-12. | 6.3-09, 6.4-02, 6.7-06 | 19 |
 | 27 | El motor, tanda (b): momentos y datos | 7-01 a 7-06, 7-09, 7-10 | 22 |
 | 28 | El motor, tanda (b): el diario por fechas, su tope y su vista previa | 7-01 | 27 |
 | 29 | El pendiente con tipo, cobertura y programación | 6.6-01, 6.6-02, 6.6-03, 6.6-07 | 13, 25 |
@@ -62,24 +62,24 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 31 | Lo preventivo en la afiliación | 6.12-06, 6.13-01 a 6.13-07 | 30 |
 | 32 | El formulario de autorización | 6.9-01 | 12 |
 | 33 | La revisión del equipo | 6.9-02 | 32 |
-| 34 | Del interesado a la familia | 6.1-27, 13-05 | 2 |
-| 35 | La bandeja de conversaciones con colas | 6.19 | 3, 59 |
+| 34 | Del interesado a la familia. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-1, IP-2, IP-16, IF-26, IF-36, IB-43, IB-54. | 6.1-27, 13-05 | 2 |
+| 35 | La bandeja de conversaciones con colas. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-21, IP-22, IP-23, IF-43, IB-2, IB-20, IB-23, IB-28, IB-32. | 6.19 | 3, 59 |
 | 36 | La puerta del afiliado | 6.11-02 | 35 |
-| 37 | La orientación por WhatsApp y su seguimiento | 6.17-01, 6.17-02, 6.17-06, 6.20-02 | 13, 36 |
+| 37 | La orientación por WhatsApp y su seguimiento. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-4, IP-19, IP-20, IF-2, IF-3. | 6.17-01, 6.17-02, 6.17-06, 6.20-02 | 13, 36 |
 | 38 | «Escribir» desde donde se trabaja | 6.3-08, 6.6-05, 6.8-12 | 10, 35 |
-| 39 | Los episodios y la nota de la familia | 6.14-07, 6.14-09, 6.14-04 | 1 |
+| 39 | Los episodios y la nota de la familia. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-5, IF-30. | 6.14-07, 6.14-09, 6.14-04 | 1 |
 | 40 | Los procedimientos | 6.14-08 | 39 |
-| 41 | Las órdenes con su PDF | 6.14-11 | 29, 40 |
+| 41 | Las órdenes con su PDF. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-3. | 6.14-11 | 29, 40 |
 | 42 | El kardex | 6.14-12 | 39 |
 | 43 | La línea de tiempo: contrato y servicio | 6.3-07, 6.4-07, 6.5-14, 6.2-20 | 10, 20 |
 | 44 | La línea de tiempo: pendiente y remisión; el visor de auditoría | 6.6-08, 6.22-11, 4-05, 11-07 | 43 |
 | 45 | El dashboard comercial y por plan; el origen del interesado con Instagram, Facebook y la web (respuesta 46) | 8-02, 8-03, 8-05, 8-06, 8-07 | 20 |
 | 46 | El dashboard de servicios y experiencia | 8-14, 8-19, 8-20 | 6 |
-| 47 | Los segmentos y los interesados | 6.16-08, 6.16-13 a 6.16-15, 6.18-04 | 27 |
-| 48 | Las encuestas: profesional, preguntas y exportación | 6.20-08, 6.20-10, 6.20-12, 6.20-13, 6.20-15 | 1 |
+| 47 | Los segmentos y los interesados. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-8, IP-9, IP-15, IP-24, IP-25. | 6.16-08, 6.16-13 a 6.16-15, 6.18-04 | 27 |
+| 48 | Las encuestas: profesional, preguntas y exportación. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-26. | 6.20-08, 6.20-10, 6.20-12, 6.20-13, 6.20-15 | 1 |
 | 49 | El seguimiento por tipo en el panel y la ficha | 6.21-01, 6.1-13, 6.1-14, 6.1-26 | 1 |
 | 50 | Exportar los listados | 11-13, 11-14 | 1 |
-| 51 | El guion del bot y la IA sin JSON | 13-04 | 1 |
+| 51 | El guion del bot y la IA sin JSON. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IB-3, IB-4, IB-10, IB-11, IB-12. | 13-04 | 1 |
 | 52 | Los días bloqueados y el pago manual de un registro | 6.5, 6.12 | 1 |
 | 53 | La Routes API y los topes de Maps en Administración | I-20 a I-22, P-01 a P-03 | 26 |
 | 54 | El mapa de las rutas | 6.7-10, I-26 | 53 |
@@ -90,7 +90,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 59 | Los perfiles con la organización real de TIMU: Administración con la cartera, Atención al Afiliado, el auxiliar veterinario y varios perfiles por persona. **Partida** (2026-12-08): 59a, Operaciones pasa a ser Administración y lleva la cartera (hecha); 59b, el auxiliar veterinario (hecha; 12-07 cumple); 59c, una persona con varios perfiles, con el Inicio por pestañas, el tablero de Administración y la franja de cifras (hecha el 2026-12-09; 12-09 cumple) | 12-07, 12-09 | 1 |
 | 60 | «Retirado» y «Fallecido» (de la mascota o del titular), con motivos cerrados; si fallece el titular, el plan se cancela y un familiar lo retoma dentro de 30 días con un contrato nuevo que conserva el tiempo de afiliación, la carencia y el precio, a paz y salvo (respuestas 62 y 66) | 6.23-05, 8-10 | 4, 66 |
 | 61 | Cobrar lo que se debe de un contrato cancelado | 6.2-12 | 4 |
-| 62 | La bienvenida con lo que dice TIMU | I-01 | El texto, con TIMU |
+| 62 | La bienvenida con lo que dice TIMU. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IB-21. | I-01 | El texto, con TIMU |
 | 63 | El conector de 360dialog (hechas 63a a 63d el 2026-12-03; hechas el 2026-12-05 la 63e, los archivos (63e-1, la descarga y el guardado, y 63e-2, verlos en el panel), y la 63f, los dos números de TIMU con su clave y su cola cada uno, respuesta 54: hechas el 2026-12-04 la 63f-1, el backend, y la 63f-2, el saldo y la conexión por número; hechas el 2026-12-05 la 63f-3, el teléfono de urgencias, y la 63f-4, el bot en el único número conectado, por la respuesta 61): envío, webhook con cabecera secreta, plantillas por su API, copias de la app y el bot que calla, historial, archivos y saldo agotado | I-08, I-10, I-11, I-12, 6.17, 6.19 | 1 |
 | 64 | Sin cobertura (confirmado por TIMU el 2026-12-04): 64a, congelada sin orientación ni remisiones, y los textos que dicen lo contrario (los recordatorios le siguen llegando: respuesta 60); 64b, la espera de 24 horas hábiles para reactivar, con la fecha desde la que vuelve la cobertura y el calendario de días hábiles | 6.2-06, 6.2-13, 6.23-08 | 17 |
 | 65 | El tope mensual de las campañas (US$ 15, que cambia Administración) | 6.18, 6.19 | 63 |
@@ -99,7 +99,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 68 | Los formularios de anuncios de Facebook e Instagram, que entran al embudo con su origen (respuesta 46, C) | 9-08, 8-05 | 45; la app de Meta y el acceso a la página de TIMU |
 | 69 | La conexión estándar para otras herramientas: claves para terceros y avisos salientes (respuesta 46, A) | 9-09, 9-10 | 1 |
 | 70 | La atención según el municipio (respuesta 63; **hecha el 2026-12-06**): un modo por municipio que edita Administración (a domicilio, solo programada en la zona céntrica, o sin domicilio); Girardota y Barbosa sin domicilio y Copacabana con aviso a quien agenda, y el registro y el portal lo dicen de frente | 6.5-06 | 1 |
-| 71 | Los sectores de ruta (respuesta 65): un catálogo por ciudad que edita Administración (al empezar norte, sur, oriente y occidente), el sector en la dirección de la familia, y la ruta que se planea y se filtra por sector | 6.7-03 | 1 |
+| 71 | Los sectores de ruta (respuesta 65): un catálogo por ciudad que edita Administración (al empezar norte, sur, oriente y occidente), el sector en la dirección de la familia, y la ruta que se planea y se filtra por sector. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-7. | 6.7-03 | 1 |
 | 72 | La consulta según las respuestas 67 y 68, en dos: **72a** (**hecha el 2026-12-10**), el aviso de sin domicilio de Girardota y Barbosa dice también que pueden agendar la consulta en la clínica de Laureles; **72b**, un solo cupo de consultas médicas por plan que gasta cada consulta por cualquier canal (cada tipo de servicio dice qué beneficio gasta, con una «Consulta en clínica aliada», y una migración funde los dos beneficios de consulta), la remisión de una consulta gasta la consulta médica, y a la familia de Bogotá se le propone pedirla a Atención | 6.5-10, 6.5-06, 6.22-08 | 1; la 72b, justo antes de la 13 |
 
 **El orden** (aprobado por el usuario el 2026-12-03). Hechas la 4 y la 61, que la cancelación
