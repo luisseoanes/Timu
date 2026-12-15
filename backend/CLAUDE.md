@@ -66,6 +66,10 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
 - **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (`Motivo(equipo, familia)`),
   y se mantiene al día con el del equipo. El portal se lo muestra a la familia, y una regla que impide
   agendar pide «Lo que ve la familia».
+- **Un texto que promete algo entra en el registro de promesas** (`tests/promesas.py`), venga del panel,
+  del portal, del bot, de una plantilla, de un correo, de un PDF o de la API, con su veredicto. Uno
+  verdadero nombra su prueba, y uno falso o pendiente, su fila del inventario y su unidad
+  (`test_promesas.py`).
 - **La traza de mensajes tapa los tokens de un solo uso** (`MensajeRead`); un script que necesite uno
   lo lee de la base con `sesion_worker`.
 - **Cada evento de reglas declara lo que da y lo que admite**: su contexto es una dataclass en

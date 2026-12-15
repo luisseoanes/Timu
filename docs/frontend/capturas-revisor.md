@@ -200,6 +200,12 @@ la referencia de crítica es el boceto elegido en el sorteo o, si no hubo sorteo
 ya cerradas del mismo mundo. Tras un `fix`, los arreglos se recapturan sobre los mismos ficheros y
 se le piden puntuados (resolved, partial o unresolved) al mismo revisor.
 
+**Las promesas de la superficie** (decidido con el usuario el 2026-12-15, problema de diseño 16). El
+encargo le pide que cada texto que promete algo (un aviso, un mensaje, un plazo, alguien que escribe o
+revisa) esté en el registro (`backend/tests/promesas.py`) con su veredicto, que uno que depende de algo
+lo diga o se pregunte a la API, y que nombre como arreglo material la promesa nueva que no esté. La
+guarda solo busca frases, y el revisor lee el sentido.
+
 **Si corre una suite del backend mientras revisa, el encargo le prohíbe ejecutar `pytest` o
 cualquier cosa contra `db-test`**: su `pytest` recrea el esquema y la suite en marcha deja de valer
 (pasó el 2026-11-18). Vitest y la lectura de código sí puede usarlos.

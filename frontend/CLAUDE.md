@@ -76,7 +76,8 @@ son lo único que usan los componentes, nunca un color de la paleta.
   deterministic…»), el detector a mano: `.claude/skills/impeccable/scripts/impeccable detect --json <fichero>`.
 - **Una superficie se cierra con el agente `impeccable-finish-reviewer` hasta su `ship`**; las capturas
   que necesita, y cómo mirar cualquier pantalla con Playwright contra :5173 (sesiones, cupos, hora e
-  idioma), en [`capturas-revisor.md`](../docs/frontend/capturas-revisor.md).
+  idioma), en [`capturas-revisor.md`](../docs/frontend/capturas-revisor.md). Su encargo incluye las
+  promesas de la superficie, cada una en el registro y con su veredicto.
 - **Sorteos de la skill**: `serve-question --wait --key <k>` sale con 3 cada 60 s sin respuesta:
   repítelo en bucle en segundo plano hasta que salga 0. `concept-seed --help` no imprime ayuda: ejecuta
   una tirada. La forma del payload la da `serve-question --schema`.
@@ -85,9 +86,12 @@ son lo único que usan los componentes, nunca un color de la paleta.
   surface-brief write <Pantalla.tsx> <contrato.md> [ficheros…]`, que lo deja en `.impeccable/surfaces/`.
 - **Una sola acción verde llena (`btn-primario`) por vista**; las confirmaciones destructivas, con
   `btn-peligro`.
-- **Un texto que promete algo a la familia o a la aliada** («te confirmamos por WhatsApp», «lo lee el
-  equipo») dice lo que la plataforma hace de verdad: si depende de una plantilla o una regla que
-  puede faltar, no lo promete (problema de diseño 16 de la auditoría).
+- **Un texto que promete algo** (un aviso, un mensaje, un plazo, alguien que escribe o revisa) dice lo
+  que la plataforma hace de verdad y entra en el registro de promesas (`backend/tests/promesas.py`), con
+  su veredicto y la prueba que lo demuestra. Si no, falla `test_promesas.py` (problema de diseño 16).
+- **Lo que depende de una plantilla, del número o del correo se pregunta a la API**, que dice si sale y,
+  si no, por qué (`aviso_al_cancelar`, `comunicaciones.por_que_no_sale`), y el texto lo dice. El panel
+  no lo promete por su cuenta.
 - **Las tablas nuevas usan `tabla-apilable`**, con `data-etiqueta` en cada celda y las acciones de fila
   en `td.tabla-acciones`.
 - **El título de una tarjeta de primer nivel es un `h2` en `.tarjeta-cabeza`** (Inter, no GeosansLight)

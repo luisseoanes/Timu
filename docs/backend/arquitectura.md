@@ -142,6 +142,18 @@ Reglas que atraviesan todo el backend:
   (`AccionNoAgendar`), y una guardada antes, sin ese campo, dice un texto genérico. El motivo que depende
   de la fecha (`por_fecha`, la cobertura que vuelve) no impide pedir el servicio antes de elegirla.
   Cambiar el texto del equipo de una causa obliga a revisar el de la familia, que se mantiene al día.
+- **Un texto que promete algo entra en el registro de promesas** (unidad 8d-2, decidido con el usuario el
+  2026-12-15, problema de diseño 16). El inventario de ese día encontró 38 promesas falsas y 38 que
+  dependían de algo sin decirlo, porque la regla escrita del panel no la comprobaba nadie.
+  `tests/test_promesas.py` busca las frases de promesa («te avisamos», «te escribimos», «recibe», «le
+  llega», «se envía», «un asesor»…) en el panel, el portal, el bot, las plantillas y las cadenas del
+  backend, y exige que cada una esté en `tests/promesas.py` con su veredicto. Cada texto registrado
+  sigue en su fichero, de modo que cambiar lo que promete obliga a revisar su entrada. Lo verdadero
+  nombra una prueba que existe, para que romper lo que promete haga fallar algo más que un texto. Lo
+  falso, lo dudoso y lo que depende de algo sin decirlo nombran su fila de
+  [`docs/inventario-de-promesas.md`](../inventario-de-promesas.md) y la unidad del plan que lo arregla.
+  La búsqueda es por frases. Una promesa dicha con otras palabras se escapa hasta que su frase entre en
+  `PROMESA`, y lo que coincide sin prometer nada se registra como `no_es_promesa`, con el porqué.
 - **La traza de mensajes tapa los tokens de un solo uso.** `MensajeRead` cambia `?token=…` y
   `/encuesta/<token>` por `[oculto]` al responder (lo leía el equipo en Campañas y en la API). Un script
   que necesite uno, como `datos_demo` para activar la cuenta de Ana, lo lee de la base con
