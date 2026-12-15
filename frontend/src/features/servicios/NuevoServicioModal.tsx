@@ -1,18 +1,22 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 
 import { Modal } from '@/components/Modal'
 import { useTiposServicio } from '@/features/catalogos'
 import { SelectorFamilia } from '@/features/familias'
 import { mensajeError } from '@/lib/errores'
-import { hora, hoyISO } from '@/lib/formato'
+import { hoyISO } from '@/lib/formato'
 import type { FamiliaRead } from '@/types'
 
-import { MEDIOS_DEL_EQUIPO, type MedioDelEquipo, useCrearServicio, useDisponibilidad, useElegibilidad } from './api'
+import { MEDIOS_DEL_EQUIPO, type MedioDelEquipo, useCrearServicio, useElegibilidad, useSolicitar } from './api'
+import { SelectorFranja } from './SelectorFranja'
 
 /**
  * Agendar un servicio: familia → mascota → tipo → día → franja con cupo. Antes de
- * guardar se muestra si el plan de la familia lo cubre (elegibilidad, 6.5).
+ * guardar se muestra si el plan de la familia lo cubre (elegibilidad, 6.5). Sin fecha todavía,
+ * queda como solicitud con el canal por el que llegó (6.5-03, unidad 8b): también lo que el plan
+ * no cubre, para que Atención la revise.
  */
 export function NuevoServicioModal({
   abierto,
@@ -27,6 +31,11 @@ export function NuevoServicioModal({
   const [familia, setFamilia] = useState<FamiliaRead | null>(familiaInicial)
   const [mascotaId, setMascotaId] = useState('')
   const [tipo, setTipo] = useState('')
+  const [sinFecha, setSinFecha] = useState(false)
+  const [canal, setCanal] = useState<MedioDelEquipo | ''>('')
+  // Al pasar a «Sin fecha todavía» desde el aviso, el botón que se pulsó desaparece: el foco va al
+  // siguiente dato que falta, el canal, en vez de volver al principio del diálogo (WCAG 2.4.3).
+  const canalRef = useRef<HTMLSelectElement>(null)
   const [dia, setDia] = useState(hoyISO())
   const [inicio, setInicio] = useState('')
   const [observaciones, setObservaciones] = useState('')
@@ -34,18 +43,23 @@ export function NuevoServicioModal({
   const [autorizacion, setAutorizacion] = useState<MedioDelEquipo | ''>('')
   const tipos = useTiposServicio()
   const crear = useCrearServicio()
+  const solicitar = useSolicitar()
+  const guardando = crear.isPending || solicitar.isPending
+  const fallo = sinFecha ? solicitar : crear
 
   const elegibilidad = useElegibilidad(
     familia && tipo ? { familia_id: familia.id, tipo_codigo: tipo, mascota_id: mascotaId || undefined } : null,
   )
-  const cupos = useDisponibilidad(familia && tipo ? { fecha: dia, ciudad: familia.ciudad, tipo_codigo: tipo } : null)
   const mascotas = familia?.mascotas?.filter((m) => m.activa) ?? []
   const pideFamilia = tipos.data?.find((t) => t.codigo === tipo)?.autorizacion_familia ?? false
   const espera = pideFamilia && !autorizacion
+  // La solicitud es de un peludo y dice por dónde llegó; con fecha, hace falta la franja.
+  const listo = sinFecha ? Boolean(familia && mascotaId && tipo && canal) : Boolean(familia && tipo && inicio)
 
   function cerrar(v: boolean) {
     if (!v) {
       crear.reset()
+      solicitar.reset()
       setInicio('')
     }
     onCambio(v)
@@ -53,17 +67,26 @@ export function NuevoServicioModal({
 
   function guardar(e: React.FormEvent) {
     e.preventDefault()
-    if (!familia || !inicio) return
+    if (!familia || !listo) return
+    const nota = observaciones.trim() || undefined
+    const abrirServicio = { onSuccess: (s: { id: string }) => navegar(`/panel/servicios/${s.id}`) }
+    if (sinFecha) {
+      solicitar.mutate(
+        { familia_id: familia.id, mascota_id: mascotaId, tipo_codigo: tipo, canal: canal as MedioDelEquipo, observaciones: nota },
+        abrirServicio,
+      )
+      return
+    }
     crear.mutate(
       {
         familia_id: familia.id,
         mascota_id: mascotaId || undefined,
         tipo_codigo: tipo,
         inicio,
-        observaciones: observaciones.trim() || undefined,
+        observaciones: nota,
         autorizacion_familia: pideFamilia && autorizacion ? { medio: autorizacion } : undefined,
       },
-      { onSuccess: (s) => navegar(`/panel/servicios/${s.id}`) },
+      abrirServicio,
     )
   }
 
@@ -72,15 +95,20 @@ export function NuevoServicioModal({
       abierto={abierto}
       onCambio={cerrar}
       titulo="Agendar servicio"
-      descripcion="Elige la familia, la mascota y una franja con cupo en su ciudad."
+      descripcion={
+        sinFecha
+          ? 'Elige la familia, la mascota y el servicio. Queda como solicitud para programarla después.'
+          : 'Elige la familia, la mascota y una franja con cupo en su ciudad.'
+      }
       pie={
-        <button
-          className="btn btn-primario"
-          type="submit"
-          form="nuevo-servicio"
-          disabled={!familia || !tipo || !inicio || crear.isPending}
-        >
-          {crear.isPending ? 'Agendando…' : espera ? 'Dejar esperando autorización' : 'Agendar'}
+        <button className="btn btn-primario" type="submit" form="nuevo-servicio" disabled={!listo || guardando}>
+          {guardando
+            ? 'Guardando…'
+            : sinFecha
+              ? 'Registrar solicitud'
+              : espera
+                ? 'Dejar esperando autorización'
+                : 'Agendar'}
         </button>
       }
     >
@@ -98,8 +126,14 @@ export function NuevoServicioModal({
         </div>
         <label className="campo">
           <span>Mascota</span>
-          <select className="input" value={mascotaId} onChange={(e) => setMascotaId(e.target.value)} disabled={!familia}>
-            <option value="">Toda la familia</option>
+          <select
+            className="input"
+            value={mascotaId}
+            onChange={(e) => setMascotaId(e.target.value)}
+            disabled={!familia}
+            required={sinFecha}
+          >
+            {sinFecha ? <option value="" disabled>Elige la mascota</option> : <option value="">Toda la familia</option>}
             {mascotas.map((m) => (
               <option key={m.id} value={m.id}>{m.nombre}</option>
             ))}
@@ -130,12 +164,51 @@ export function NuevoServicioModal({
           </select>
         </label>
 
+        <div className="segmento ancho" role="group" aria-label="¿Ya tiene fecha?">
+          {[
+            { valor: false, label: 'Con fecha' },
+            { valor: true, label: 'Sin fecha todavía' },
+          ].map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              className="segmento-opcion"
+              data-state={sinFecha === o.valor ? 'active' : 'inactive'}
+              aria-pressed={sinFecha === o.valor}
+              onClick={() => setSinFecha(o.valor)}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+
         {elegibilidad.data && (
-          <p className={`ancho ${elegibilidad.data.elegible ? 'aviso-ok' : 'aviso-error'}`} role="status">
-            {elegibilidad.data.elegible
-              ? 'El plan de la familia cubre este servicio.'
-              : `No está cubierto: ${elegibilidad.data.motivos.join(' ')}`}
-          </p>
+          // Sin fecha, lo no cubierto ya se puede registrar: deja de ser un error y pasa a alerta, como
+          // en la ficha de la solicitud (el rojo solo dice error, peligro o una acción destructiva).
+          <div
+            className={`ancho ${elegibilidad.data.elegible ? 'aviso-ok' : sinFecha ? 'aviso-alerta' : 'aviso-error aviso-con-accion'}`}
+            role="status"
+          >
+            <p>
+              {elegibilidad.data.elegible
+                ? 'El plan de la familia cubre este servicio.'
+                : `No está cubierto: ${elegibilidad.data.motivos.join('. ')}`}
+            </p>
+            {/* Lo que no se puede agendar se registra igual, para que Atención lo revise (problema 14). */}
+            {!elegibilidad.data.elegible && !sinFecha && (
+              <button
+                className="btn btn-secundario"
+                type="button"
+                onClick={() => {
+                  // flushSync pinta el modo sin fecha antes de mover el foco al canal, que aún no existía.
+                  flushSync(() => setSinFecha(true))
+                  canalRef.current?.focus()
+                }}
+              >
+                Registrarla como solicitud
+              </button>
+            )}
+          </div>
         )}
         {/* La zona céntrica (unidad 70): no impide agendar, pero quien agenda lo comprueba. */}
         {elegibilidad.data?.avisos.map((aviso) => (
@@ -144,57 +217,13 @@ export function NuevoServicioModal({
           </p>
         ))}
 
-        <label className="campo">
-          <span>Día</span>
-          <input
-            className="input"
-            type="date"
-            min={hoyISO()}
-            value={dia}
-            onChange={(e) => {
-              setDia(e.target.value)
-              setInicio('')
-            }}
-            required
-          />
-        </label>
-
-        <fieldset className="ancho">
-          <legend className="subtitulo">Franja</legend>
-          {!familia || !tipo ? (
-            <p className="apagado">Elige la familia y el tipo para ver los cupos.</p>
-          ) : cupos.isPending ? (
-            <p className="apagado">Buscando cupos…</p>
-          ) : cupos.isError ? (
-            <p className="error" role="alert">
-              {mensajeError(cupos.error, 'No fue posible consultar la agenda.')}
-            </p>
-          ) : cupos.data.length === 0 ? (
-            <p className="apagado">No hay franjas en {familia.ciudad} ese día. Prueba otra fecha.</p>
-          ) : (
-            <div className="cupos">
-              {cupos.data.map((c) => (
-                <button
-                  key={c.inicio}
-                  type="button"
-                  className="cupo"
-                  aria-pressed={inicio === c.inicio}
-                  disabled={c.disponibles === 0}
-                  onClick={() => setInicio(c.inicio)}
-                  title={`${c.disponibles} cupos`}
-                >
-                  {hora(c.inicio)} – {hora(c.fin)}
-                </button>
-              ))}
-            </div>
-          )}
-        </fieldset>
-
-        {pideFamilia && (
-          <label className="campo ancho">
-            <span>Autorización de la familia</span>
-            <select className="input" value={autorizacion} onChange={(e) => setAutorizacion(e.target.value as MedioDelEquipo | '')}>
-              <option value="">Todavía no (queda esperando)</option>
+        {sinFecha ? (
+          <label className="campo">
+            <span>¿Por dónde lo pidió?</span>
+            <select ref={canalRef} className="input" value={canal} onChange={(e) => setCanal(e.target.value as MedioDelEquipo | '')} required>
+              <option value="" disabled>
+                Elige el canal
+              </option>
               {MEDIOS_DEL_EQUIPO.map(([codigo, nombre]) => (
                 <option key={codigo} value={codigo}>
                   {nombre}
@@ -202,6 +231,23 @@ export function NuevoServicioModal({
               ))}
             </select>
           </label>
+        ) : (
+          <>
+            <SelectorFranja ciudad={familia?.ciudad ?? null} tipo={tipo} dia={dia} onDia={setDia} inicio={inicio} onInicio={setInicio} />
+            {pideFamilia && (
+              <label className="campo ancho">
+                <span>Autorización de la familia</span>
+                <select className="input" value={autorizacion} onChange={(e) => setAutorizacion(e.target.value as MedioDelEquipo | '')}>
+                  <option value="">Todavía no (queda esperando)</option>
+                  {MEDIOS_DEL_EQUIPO.map(([codigo, nombre]) => (
+                    <option key={codigo} value={codigo}>
+                      {nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </>
         )}
 
         <label className="campo ancho">
@@ -209,9 +255,9 @@ export function NuevoServicioModal({
           <textarea className="input" rows={2} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
         </label>
 
-        {crear.isError && (
+        {fallo.isError && (
           <p className="error ancho" role="alert">
-            {mensajeError(crear.error, 'No fue posible agendar el servicio.')}
+            {mensajeError(fallo.error, sinFecha ? 'No fue posible registrar la solicitud.' : 'No fue posible agendar el servicio.')}
           </p>
         )}
       </form>

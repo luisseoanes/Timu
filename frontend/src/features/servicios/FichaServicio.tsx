@@ -10,7 +10,7 @@ import { useNombreTipoServicio, useTiposServicio } from '@/features/catalogos'
 import { useFamilia } from '@/features/familias'
 import { mensajeError } from '@/lib/errores'
 import { estado as etiquetaEstado } from '@/lib/estados'
-import { diaISO, fechaCorta, fechaCortaConDia, hora } from '@/lib/formato'
+import { diaISO, fechaCorta, fechaCortaConDia, hora, hoyISO } from '@/lib/formato'
 import { puede } from '@/lib/permisos'
 import type { EstadoServicio, PasoRead, PasoTipoRead, ServicioRead } from '@/types'
 
@@ -28,11 +28,13 @@ import {
   useNoAutorizar,
   usePendientes,
   useProgramar,
+  useRechazar,
   useReprogramar,
   useServicio,
 } from './api'
+import { SelectorFranja } from './SelectorFranja'
 
-type ModalFicha = 'reprogramar' | 'cancelar' | 'programar'
+type ModalFicha = 'reprogramar' | 'cancelar' | 'programar' | 'rechazar'
 
 // Texto de cada botón de avance: dice la acción, no el estado de destino.
 const ACCION: Partial<Record<EstadoServicio, string>> = {
@@ -110,8 +112,20 @@ function Ficha({ servicio: s }: { servicio: ServicioRead }) {
               {s.estado === 'pendiente_autorizacion' && ' (sin cupo tomado)'}
             </span>
           )}
+          {/* La solicitud no tiene fecha: dice cómo y cuándo se pidió (6.5-03, unidad 8b). */}
+          {s.estado === 'solicitado' && (
+            <span className="servicio-pedida">
+              Pedida {medioEnPalabras(s.canal)} el {fechaCorta(diaISO(s.created_at))}
+            </span>
+          )}
           <span>{s.ciudad}</span>
         </div>
+        {s.estado === 'solicitado' && s.motivos_solicitud && s.motivos_solicitud.length > 0 && (
+          // El texto va en su párrafo para que el aviso aplique su medida (unos 60ch, DEU-73).
+          <div className="aviso-alerta">
+            <p>Cuando se pidió no estaba cubierta: {s.motivos_solicitud.join('. ')}</p>
+          </div>
+        )}
         <AccionesServicio
           servicio={s}
           faltan={faltan}
@@ -149,6 +163,7 @@ function Ficha({ servicio: s }: { servicio: ServicioRead }) {
 
       <ReprogramarModal servicio={s} abierto={modal === 'reprogramar'} onCerrar={() => setModal(null)} />
       <ProgramarModal servicio={s} abierto={modal === 'programar'} onCerrar={() => setModal(null)} />
+      <RechazarModal servicio={s} abierto={modal === 'rechazar'} onCerrar={() => setModal(null)} />
       <CancelarModal servicio={s} abierto={modal === 'cancelar'} onCerrar={() => setModal(null)} />
     </>
   )
@@ -178,8 +193,10 @@ function AccionesServicio({
   const { usuario } = useAuth()
   const cambiar = useCambiarEstadoServicio(servicio.id)
   const estado = servicio.estado as EstadoServicio
-  // Autorizado sin cupo en su fecha (unidad 7): lo que toca es programarlo en otra.
-  const programar = estado === 'autorizado' && puede(usuario, 'agendar')
+  // Autorizado sin cupo en su fecha (unidad 7) o una solicitud (unidad 8b): lo que toca es
+  // programarlo en una franja. La solicitud que TIMU no cubre se rechaza.
+  const programar = (estado === 'autorizado' || estado === 'solicitado') && puede(usuario, 'agendar')
+  const rechazar = estado === 'solicitado' && puede(usuario, 'agendar')
   const destinos = TRANSICIONES[estado]
   const adelante = destinos.filter((d) => d !== 'reprogramado' && d !== 'cancelado')
   // A domicilio se sale en ruta; en la clínica o en una aliada se empieza directamente.
@@ -220,9 +237,14 @@ function AccionesServicio({
           Reprogramar
         </button>
       )}
+      {rechazar && (
+        <button className="btn btn-plano btn-plano-peligro" type="button" onClick={() => onModal('rechazar')}>
+          Rechazar
+        </button>
+      )}
       {destinos.includes('cancelado') && (
         <button className="btn btn-plano btn-plano-peligro" type="button" onClick={() => onModal('cancelar')}>
-          Cancelar servicio
+          {estado === 'solicitado' ? 'Cancelar solicitud' : 'Cancelar servicio'}
         </button>
       )}
       {bloqueada && faltan.length > 0 && (
@@ -695,15 +717,26 @@ function NoAutorizarModal({ servicio, abierto, onCerrar }: { servicio: ServicioR
   )
 }
 
-/** Lo autorizado cuya fecha propuesta ya no se podía: la misma ventana de reprogramar, sin motivo. */
+/**
+ * Programar en una franja con cupo una solicitud (unidad 8b) o lo autorizado cuya fecha propuesta
+ * ya no se podía (unidad 7). Si el tipo pide la autorización de la familia y no la tiene, pregunta
+ * si ya la dio y por dónde, como al agendar.
+ */
 function ProgramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
   const programar = useProgramar(servicio.id)
+  const [dia, setDia] = useState(hoyISO())
+  const [inicio, setInicio] = useState('')
+  const [autorizacion, setAutorizacion] = useState<MedioDelEquipo | ''>('')
+  const pideFamilia = servicio.pide_autorizacion_familia && !servicio.familia_autorizo_en
+  const solicitud = servicio.estado === 'solicitado'
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    // datetime-local no lleva zona: se interpreta en hora de Colombia (-05:00).
-    const inicio = `${String(new FormData(e.currentTarget).get('inicio'))}:00-05:00`
-    programar.mutate({ inicio }, { onSuccess: onCerrar })
+    if (!inicio) return
+    programar.mutate(
+      { inicio, autorizacion_familia: pideFamilia && autorizacion ? { medio: autorizacion } : undefined },
+      { onSuccess: onCerrar },
+    )
   }
 
   return (
@@ -712,25 +745,84 @@ function ProgramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRea
       onCambio={(v) => {
         if (!v) {
           programar.reset()
+          setInicio('')
           onCerrar()
         }
       }}
       titulo="Programar servicio"
-      descripcion="Su fecha propuesta ya no se podía. Acuerda otra con la familia: al guardarla queda programado y se cierra su tarea."
+      descripcion={
+        solicitud
+          ? 'Elige una franja con cupo. Al guardarla se cierra la tarea de la solicitud.'
+          : 'Su fecha propuesta ya no se podía. Acuerda otra con la familia: al guardarla queda programado y se cierra su tarea.'
+      }
       pie={
-        <button className="btn btn-primario" type="submit" form="programar" disabled={programar.isPending}>
+        <button className="btn btn-primario" type="submit" form="programar" disabled={!inicio || programar.isPending}>
           Programar
         </button>
       }
     >
       <form id="programar" className="formulario" onSubmit={guardar}>
-        <label className="campo">
-          <span>Fecha y hora</span>
-          <input className="input" name="inicio" type="datetime-local" required />
-        </label>
+        <SelectorFranja ciudad={servicio.ciudad} tipo={servicio.tipo_codigo} dia={dia} onDia={setDia} inicio={inicio} onInicio={setInicio} />
+        {solicitud && pideFamilia && (
+          <label className="campo ancho">
+            <span>Autorización de la familia</span>
+            <select className="input" value={autorizacion} onChange={(e) => setAutorizacion(e.target.value as MedioDelEquipo | '')}>
+              <option value="">Todavía no (queda esperando)</option>
+              {MEDIOS_DEL_EQUIPO.map(([codigo, nombre]) => (
+                <option key={codigo} value={codigo}>
+                  {nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {programar.isError && (
           <p className="error ancho" role="alert">
             {mensajeError(programar.error, 'No fue posible programar.')}
+          </p>
+        )}
+      </form>
+    </Modal>
+  )
+}
+
+/** La solicitud que TIMU no cubre: queda No autorizado con su motivo y se cierra su tarea. */
+function RechazarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
+  const rechazar = useRechazar(servicio.id)
+  // Sin motivo no se puede rechazar: el botón lo dice apagado, no el globo del navegador.
+  const [motivo, setMotivo] = useState('')
+
+  function guardar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    rechazar.mutate({ motivo: motivo.trim() }, { onSuccess: onCerrar })
+  }
+
+  return (
+    <Modal
+      abierto={abierto}
+      onCambio={(v) => {
+        if (!v) {
+          rechazar.reset()
+          setMotivo('')
+          onCerrar()
+        }
+      }}
+      titulo="Rechazar la solicitud"
+      descripcion="Queda como No autorizado y se cierra su tarea. Di por qué."
+      pie={
+        <button className="btn btn-peligro" type="submit" form="rechazar-solicitud" disabled={motivo.trim().length < 3 || rechazar.isPending}>
+          Rechazar
+        </button>
+      }
+    >
+      <form id="rechazar-solicitud" className="formulario" onSubmit={guardar}>
+        <label className="campo ancho">
+          <span>Motivo</span>
+          <textarea className="input" name="motivo" rows={2} maxLength={255} aria-required="true" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        </label>
+        {rechazar.isError && (
+          <p className="error ancho" role="alert">
+            {mensajeError(rechazar.error, 'No fue posible rechazar la solicitud.')}
           </p>
         )}
       </form>
@@ -787,11 +879,13 @@ function ReprogramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioR
 
 function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
   const cambiar = useCambiarEstadoServicio(servicio.id)
+  // Sin motivo no se cancela: el botón lo dice apagado, no el globo del navegador.
+  const [motivo, setMotivo] = useState('')
+  const solicitud = servicio.estado === 'solicitado'
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const motivo = String(new FormData(e.currentTarget).get('motivo')).trim()
-    cambiar.mutate({ estado: 'cancelado', motivo }, { onSuccess: onCerrar })
+    cambiar.mutate({ estado: 'cancelado', motivo: motivo.trim() }, { onSuccess: onCerrar })
   }
 
   return (
@@ -800,13 +894,20 @@ function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead
       onCambio={(v) => {
         if (!v) {
           cambiar.reset()
+          setMotivo('')
           onCerrar()
         }
       }}
-      titulo="Cancelar servicio"
-      descripcion="El cupo se libera y la familia recibe el aviso."
+      // Nada le avisa a la familia al cancelar (ninguna regla ni plantilla lo hace): el texto no lo
+      // promete (problema de diseño 16). Si se construye ese aviso, este texto cambia con él.
+      titulo={solicitud ? 'Cancelar la solicitud' : 'Cancelar servicio'}
+      descripcion={
+        solicitud
+          ? 'La solicitud queda cancelada y se cierra su tarea. La plataforma no le avisa a la familia.'
+          : 'El cupo se libera. La plataforma no le avisa a la familia, avísale tú si hace falta.'
+      }
       pie={
-        <button className="btn btn-peligro" type="submit" form="cancelar-servicio" disabled={cambiar.isPending}>
+        <button className="btn btn-peligro" type="submit" form="cancelar-servicio" disabled={motivo.trim().length < 3 || cambiar.isPending}>
           Confirmar cancelación
         </button>
       }
@@ -814,7 +915,7 @@ function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead
       <form id="cancelar-servicio" className="formulario" onSubmit={guardar}>
         <label className="campo ancho">
           <span>Motivo de la cancelación</span>
-          <textarea className="input" name="motivo" rows={3} required minLength={3} />
+          <textarea className="input" name="motivo" rows={3} aria-required="true" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         </label>
         {cambiar.isError && (
           <p className="error ancho" role="alert">

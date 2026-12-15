@@ -108,6 +108,7 @@ class ServicioRead(BaseModel):
     motivos_solicitud: list[str] | None = Field(
         default=None, description="Por que no era elegible el dia que se pidio"
     )
+    created_at: datetime
 
 
 class FamiliaDeServicio(BaseModel):

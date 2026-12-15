@@ -8,7 +8,7 @@ import { Paginacion } from '@/components/Paginacion'
 import { useAuth } from '@/features/auth'
 import { useCiudades, useNombreTipoServicio } from '@/features/catalogos'
 import { estado as etiquetaEstado } from '@/lib/estados'
-import { diaISO, fechaCortaConDia, hora, hoyISO } from '@/lib/formato'
+import { diaISO, fechaCorta, fechaCortaConDia, hora, hoyISO } from '@/lib/formato'
 import { puede } from '@/lib/permisos'
 import type { EstadoServicio, ServicioListado } from '@/types'
 
@@ -62,7 +62,12 @@ export function ServiciosLista({ seleccionado, nuevoInicial = false }: { selecci
     vistaAgenda,
   )
   const atrasados = vistaAgenda ? (anteriores.data?.items ?? []) : []
-  // El recuento de la cabecera cuenta también los atrasados: son filas del listado.
+  // Las solicitudes no tienen fecha (6.5-03, unidad 8b): «desde hoy» no las trae, así que van en su
+  // grupo, arriba de todo, para que lo pedido no se pierda.
+  const pedidas = useServicios({ estado: 'solicitado', ciudad: ciudad || undefined, limit: 50 }, vistaAgenda)
+  const solicitudes = vistaAgenda ? (pedidas.data?.items ?? []) : []
+  const totalSolicitudes = vistaAgenda ? (pedidas.data?.total ?? 0) : 0
+  // El recuento de la cabecera cuenta también los atrasados y las solicitudes: son filas del listado.
   const totalAtrasados = vistaAgenda ? (anteriores.data?.total ?? 0) : 0
   const sufijo = params.toString() ? `?${params}` : ''
   const filtrado = Boolean(estado || ciudad || hasta || desde !== hoyISO())
@@ -79,7 +84,7 @@ export function ServiciosLista({ seleccionado, nuevoInicial = false }: { selecci
     <section className="listado" aria-labelledby="servicios-titulo">
       <div className="listado-cabeza">
         <h2 id="servicios-titulo">
-          Servicios <span className="apagado numero">{(servicios.data?.total ?? 0) + totalAtrasados}</span>
+          Servicios <span className="apagado numero">{(servicios.data?.total ?? 0) + totalAtrasados + totalSolicitudes}</span>
         </h2>
         {/* Una sola acción verde llena por vista: con un servicio abierto, la principal es la suya. */}
         {/* Agendan Atención y Administración; el médico ve los suyos (Sección 12). */}
@@ -127,11 +132,28 @@ export function ServiciosLista({ seleccionado, nuevoInicial = false }: { selecci
             ? 'Ningún servicio coincide con estos filtros. Quita alguno o amplía las fechas.'
             : agenda ? 'No hay servicios agendados desde hoy. Agenda uno con «Agendar servicio».' : 'No tienes servicios asignados desde hoy.'
         }
-        estaVacio={(d) => d.items.length === 0 && atrasados.length === 0}
+        estaVacio={(d) => d.items.length === 0 && atrasados.length === 0 && solicitudes.length === 0}
       >
         {(d) => (
           <>
             <ul className="listado-filas" aria-label="Servicios">
+              {solicitudes.length > 0 && (
+                <li className="servicios-dia">
+                  <span className="servicios-dia-rotulo">
+                    Solicitudes sin fecha · <span className="numero">{totalSolicitudes}</span>
+                  </span>
+                  <ul className="servicios-dia-filas">
+                    {solicitudes.map((s) => (
+                      <FilaServicio key={s.id} servicio={s} seleccionado={seleccionado} sufijo={sufijo} />
+                    ))}
+                  </ul>
+                  {totalSolicitudes > solicitudes.length && (
+                    <p className="servicios-mas">
+                      Y {totalSolicitudes - solicitudes.length} solicitudes más: filtra por el estado Solicitado y vacía «Desde» para verlas todas.
+                    </p>
+                  )}
+                </li>
+              )}
               {atrasados.length > 0 && (
                 <li className="servicios-dia" data-atrasados="true">
                   <span className="servicios-dia-rotulo">
@@ -208,6 +230,8 @@ function FilaServicio({
             {hora(s.programado_para)}
           </span>
         )}
+        {/* Una solicitud no tiene hora: dice cuánto lleva esperando (unidad 8b). */}
+        {!s.programado_para && s.estado === 'solicitado' && <span>Pedida el {fechaCorta(diaISO(s.created_at))}</span>}
         <span>{s.familia.titular_nombre}</span>
         <span>{s.ciudad}</span>
       </span>

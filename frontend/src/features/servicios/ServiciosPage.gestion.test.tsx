@@ -16,11 +16,13 @@ const API = '*/api/v1'
 
 const pagina = (items: unknown[]) => ({ items, total: items.length, limit: 25, offset: 0 })
 
-/** La agenda: esos servicios, y ninguno atrasado (la consulta con `abiertos=true`). */
+/** La agenda: esos servicios, ninguno atrasado (la consulta con `abiertos=true`) y ninguna
+ * solicitud sin fecha (la de `estado=solicitado`, unidad 8b). */
 const agenda = (items: unknown[]) =>
-  http.get(`${API}/servicios`, ({ request }) =>
-    HttpResponse.json(pagina(new URL(request.url).searchParams.has('abiertos') ? [] : items)),
-  )
+  http.get(`${API}/servicios`, ({ request }) => {
+    const p = new URL(request.url).searchParams
+    return HttpResponse.json(pagina(p.has('abiertos') || p.get('estado') === 'solicitado' ? [] : items))
+  })
 
 const servicio = (cambios: Partial<ServicioListado>): ServicioListado => ({
   id: 's1',
@@ -42,6 +44,7 @@ const servicio = (cambios: Partial<ServicioListado>): ServicioListado => ({
   pendiente_origen_id: null,
   observaciones: null,
   motivo_estado: null,
+  created_at: '2026-10-20T15:00:00Z',
   familia: { id: 'f1', titular_nombre: 'Jorge Ramírez' },
   mascota: null,
   ...cambios,

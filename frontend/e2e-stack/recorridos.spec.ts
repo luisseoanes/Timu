@@ -247,6 +247,35 @@ test.describe('atención en servicios', () => {
     expect(await page.locator('.btn-primario:visible').count()).toBeLessThanOrEqual(1)
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
+
+  test('registra lo que una familia pide sin fecha, lo ve arriba de la agenda y lo rechaza', async ({ page }) => {
+    // 6.5-03 (unidad 8b): la solicitud queda aunque no tenga fecha, con su canal, y se resuelve
+    // desde su ficha. Se rechaza al final, así que cada pasada deja la suya cerrada.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/panel/servicios')
+    await page.getByRole('button', { name: 'Agendar servicio' }).click()
+    const modal = page.getByRole('dialog', { name: 'Agendar servicio' })
+    await modal.getByRole('searchbox').fill('Carlos')
+    await modal.getByRole('button', { name: /Carlos Pérez/ }).click()
+    await modal.getByLabel('Tipo de servicio').selectOption('consulta_domiciliaria')
+    await modal.getByRole('button', { name: 'Sin fecha todavía' }).click()
+    await modal.getByLabel('Mascota').selectOption({ label: 'Toby' })
+    await modal.getByLabel('¿Por dónde lo pidió?').selectOption('whatsapp')
+    await modal.getByRole('button', { name: 'Registrar solicitud' }).click()
+
+    const ficha = page.getByRole('region', { name: 'Servicio abierto' })
+    await expect(ficha.getByText(/^Pedida por WhatsApp el /)).toBeVisible()
+    const id = new URL(page.url()).pathname.split('/').pop()
+    const grupo = page.getByRole('listitem').filter({ hasText: /^Solicitudes sin fecha/ })
+    await expect(grupo.locator(`a[href^="/panel/servicios/${id}"]`)).toBeVisible()
+
+    await ficha.getByRole('button', { name: 'Rechazar' }).click()
+    const rechazo = page.getByRole('dialog', { name: 'Rechazar la solicitud' })
+    await rechazo.getByLabel('Motivo').fill('Prueba del recorrido: no aplica')
+    await rechazo.getByRole('button', { name: 'Rechazar' }).click()
+    await expect(ficha.getByText('No autorizado', { exact: true })).toBeVisible()
+    await expect(grupo.locator(`a[href^="/panel/servicios/${id}"]`)).toHaveCount(0)
+  })
 })
 
 test.describe('Administración en cartera', () => {

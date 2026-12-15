@@ -81,6 +81,31 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   estado, la identidad a 14 px con su motivo; después, «Operaciones» partido a 390, el recuento con
   los atrasados y el separador de la fecha vencida).
 
+## Decisiones tomadas (2026-12-15, unidad 8b: la solicitud)
+
+Decididas con el usuario, con todo lo recomendado (problema de diseño 14, 6.5-03).
+
+- **La solicitud se registra en «Agendar servicio»**, con el segmentado «Con fecha» / «Sin fecha
+  todavía». Sin fecha se ocultan el día, la franja y la autorización, aparece «¿Por dónde lo
+  pidió?», la mascota es obligatoria y el botón dice «Registrar solicitud». Si el plan no lo cubre,
+  el aviso rojo ofrece «Registrarla como solicitud» (secundario, apilado bajo el texto), y en «Sin
+  fecha todavía» el mismo aviso pasa a alerta, porque ya no es un error.
+- **Las solicitudes van en un grupo «Solicitudes sin fecha · N» arriba de la agenda**, con el patrón
+  de «Atrasados», y cada fila dice «Pedida el {fecha}» en lugar de la hora.
+- **La ficha de una solicitud** dice «Pedida {canal} el {fecha}» y, si no estaba cubierta, el aviso
+  de alerta con los motivos. Acciones: «Programar» (verde, con el `SelectorFranja` compartido con
+  agendar, que también programa lo autorizado), «Rechazar» y «Cancelar solicitud» (rojo plano).
+  Cuando la ficha es estrecha (a 900 px), las acciones toman la composición del celular.
+- **No se muestra quién registró la solicitud** (queda en la base).
+- **«Solicitado» sigue siendo la etiqueta**, con icono propio (`entrante`) y el tono informativo.
+  «Pendiente» choca con la pestaña «Pendientes» y se resuelve en la unidad 9.
+- **Cancelar no promete un aviso a la familia**, que nada manda (problema 16).
+- **Revisión final (2026-12-15)**: `ship` tras dos pasadas de arreglos (el aviso en alerta cuando
+  ya se puede registrar, la medida del aviso de motivos, el foco al pasar a «Sin fecha todavía», las
+  acciones de la ficha a 900 px, los botones apagados sin motivo, la fecha de la solicitud en su
+  línea a 390 px, el icono de «Solicitado» y los motivos anunciados como obligatorios). Queda como
+  recomendación una pista visible del mínimo de 3 caracteres del motivo, que decide el usuario.
+
 ## Pendiente
 
 - Lo que quedó, en las notas de cierre del rediseño (`docs/rediseno/notas-de-cierre.md`, «Lo que quedó de Servicios y Tareas tras cerrar `R2-PAN-05`»).

@@ -486,6 +486,7 @@ export interface ServicioRead {
   canal?: string | null
   solicitado_por_id?: string | null
   motivos_solicitud?: string[] | null
+  created_at: string
 }
 
 export interface ServicioListado {
@@ -511,6 +512,7 @@ export interface ServicioListado {
   canal?: string | null
   solicitado_por_id?: string | null
   motivos_solicitud?: string[] | null
+  created_at: string
   familia: FamiliaDeServicio
   mascota: MascotaDeServicio | null
 }

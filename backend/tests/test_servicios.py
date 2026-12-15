@@ -1713,6 +1713,8 @@ async def test_la_solicitud_queda_registrada_sin_fecha(
     quienes = {str(equipo[r].id) for r in (Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION)}
     assert s["solicitado_por_id"] in quienes
     assert s["observaciones"] == "Mejor en las mananas"
+    # El panel dice cuando se pidio (unidad 8b).
+    assert datetime.fromisoformat(s["created_at"]).astimezone(ZONA_NEGOCIO).date() == hoy()
     assert await _tareas_de(db, s["id"]) == [("servicio_cliente", "abierta")]
     historia = await db.scalars(
         select(EstadoDelServicio.hacia).where(EstadoDelServicio.servicio_id == UUID(s["id"]))

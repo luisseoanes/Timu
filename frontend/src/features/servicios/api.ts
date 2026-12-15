@@ -37,6 +37,15 @@ export interface NuevoServicio {
   autorizacion_familia?: { medio: MedioDelEquipo }
 }
 
+/** 6.5-03 Lo que la familia pide sin fecha, por donde lo pidió (unidad 8b). */
+export interface NuevaSolicitud {
+  familia_id: string
+  mascota_id: string
+  tipo_codigo: string
+  canal: MedioDelEquipo
+  observaciones?: string
+}
+
 /** Por dónde dio la familia su respuesta, cuando la registra el equipo (la API: `MedioDelEquipo`). */
 export const MEDIOS_DEL_EQUIPO = [
   ['whatsapp', 'Por WhatsApp'],
@@ -74,7 +83,9 @@ export function faltaAutorizacion(s: Pick<ServicioRead, 'requiere_autorizacion' 
  * acepta como cambio de estado suelto). Lo que espera autorización ya no pasa a la agenda sin
  * ella (problema de diseño 9). */
 export const TRANSICIONES: Record<EstadoServicio, EstadoServicio[]> = {
-  solicitado: ['agendado', 'pendiente_autorizacion', 'cancelado'],
+  // Una solicitud se programa con su fecha («Programar») o se rechaza («Rechazar»), con su propia
+  // acción (unidad 8a); el cambio de estado suelto solo la cancela, si la familia la retira.
+  solicitado: ['cancelado'],
   pendiente_autorizacion: ['cancelado'],
   // Se programa con su fecha («Programar»), no con un cambio de estado.
   autorizado: ['cancelado'],
@@ -159,6 +170,24 @@ export function useCrearServicio() {
   })
 }
 
+export function useSolicitar() {
+  const invalidar = useInvalidar()
+  return useMutation({
+    mutationFn: async (datos: NuevaSolicitud) => (await api.post<ServicioRead>('/servicios/solicitudes', datos)).data,
+    onSuccess: invalidar,
+  })
+}
+
+/** La solicitud que TIMU no cubre: queda No autorizado con su motivo (6.10-09, unidad 8a). */
+export function useRechazar(id: string) {
+  const invalidar = useInvalidar()
+  return useMutation({
+    mutationFn: async (datos: { motivo: string }) =>
+      (await api.post<ServicioRead>(`/servicios/${id}/rechazar`, datos)).data,
+    onSuccess: invalidar,
+  })
+}
+
 export function useCambiarEstadoServicio(id: string) {
   const invalidar = useInvalidar()
   return useMutation({
@@ -209,7 +238,7 @@ export function useAutorizacionFamilia(id: string) {
 export function useProgramar(id: string) {
   const invalidar = useInvalidar()
   return useMutation({
-    mutationFn: async (datos: { inicio: string }) =>
+    mutationFn: async (datos: { inicio: string; autorizacion_familia?: { medio: MedioDelEquipo } }) =>
       (await api.post<ServicioRead>(`/servicios/${id}/programar`, datos)).data,
     onSuccess: invalidar,
   })

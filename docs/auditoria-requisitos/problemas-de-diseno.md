@@ -574,7 +574,14 @@ suyos o amplía los que ya están.
       el cupo sería una política de TIMU). La preferencia de horario va en las observaciones. Lo que
       espera autorización, al autorizarse, mira el cupo del plan, y si ya no queda se queda autorizado
       con una tarea a Atención. **Hecha la 8a** (2026-12-14), con la migración 0087 y la regla
-      `servicio_solicitado`, que deja la tarea a Atención. 6.10-01 pasa a Equivalente.
+      `servicio_solicitado`, que deja la tarea a Atención. 6.10-01 pasa a Equivalente. **Hecha la 8b**
+      (2026-12-15), con todo lo recomendado (decidido con el usuario ese día). Se registra en «Agendar
+      servicio» con «Con fecha» o «Sin fecha todavía», y el aviso de lo que el plan no cubre ofrece
+      registrarla como solicitud. Se ven en un grupo arriba de la agenda. La ficha dice cómo y cuándo
+      se pidió y por qué no estaba cubierta, y la programa en una franja o la rechaza. No se muestra
+      quién la registró (queda en la base), y el estado sigue diciendo «Solicitado» hasta la unidad 9,
+      donde se resuelve el choque de «Pendiente» con la pestaña de los pendientes de una atención.
+      6.5-03 pasa a Cumple.
 15. **Producción no existe, y lo que se prometió de ella no corre en ningún entorno.** El
     respaldo diario de la base existe y el CI lo restaura en cada empuje, pero staging no lo tiene, y
     los archivos no se respaldan (visto el 2026-11-30). El

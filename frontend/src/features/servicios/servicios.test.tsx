@@ -37,6 +37,7 @@ const SERVICIO: ServicioRead = {
   pendiente_origen_id: null,
   observaciones: 'Revisar oído',
   motivo_estado: null,
+  created_at: '2026-10-20T15:00:00Z',
 }
 
 /** La fila del listado: el servicio con a quién se atiende. */
@@ -51,9 +52,11 @@ const pagina = (items: unknown[]) => ({ items, total: items.length, limit: 25, o
 describe('ServiciosPage', () => {
   it('lista los servicios con el nombre del tipo y su estado', async () => {
     server.use(
-      http.get(`${API}/servicios`, ({ request }) =>
-        HttpResponse.json(pagina(new URL(request.url).searchParams.has('abiertos') ? [] : [FILA])),
-      ),
+      http.get(`${API}/servicios`, ({ request }) => {
+        // Ni atrasados ni solicitudes sin fecha: solo la agenda de hoy.
+        const p = new URL(request.url).searchParams
+        return HttpResponse.json(pagina(p.has('abiertos') || p.get('estado') === 'solicitado' ? [] : [FILA]))
+      }),
     )
     renderizar(<ServiciosPage />)
     // La fila dice a quién se atiende: la mascota en el título y la familia debajo.
@@ -107,7 +110,7 @@ describe('ServiciosPage', () => {
     await waitFor(() => expect(within(modal).getByRole('option', { name: /consulta domiciliaria/i })).toBeInTheDocument())
     await user.selectOptions(within(modal).getByLabelText('Tipo de servicio'), 'consulta_domiciliaria')
     expect(await within(modal).findByText('El plan de la familia cubre este servicio.')).toBeInTheDocument()
-    const franjas = await within(modal).findAllByRole('button', { pressed: false })
+    const franjas = await within(within(modal).getByRole('group', { name: 'Franja' })).findAllByRole('button', { pressed: false })
     expect(franjas[0]).toBeDisabled()
     await user.click(franjas[1]!)
     await user.click(within(modal).getByRole('button', { name: 'Agendar' }))
@@ -149,7 +152,7 @@ describe('ServiciosPage', () => {
       await user.selectOptions(within(modal).getByLabelText('Tipo de servicio'), 'vacunacion')
       // Sin respuesta todavía, queda esperando: el botón lo dice.
       expect(within(modal).getByLabelText('Autorización de la familia')).toHaveValue('')
-      const [franja] = await within(modal).findAllByRole('button', { pressed: false })
+      const [franja] = await within(within(modal).getByRole('group', { name: 'Franja' })).findAllByRole('button', { pressed: false })
       await user.click(franja!)
       expect(within(modal).getByRole('button', { name: 'Dejar esperando autorización' })).toBeInTheDocument()
       await user.selectOptions(within(modal).getByLabelText('Autorización de la familia'), 'whatsapp')
@@ -306,5 +309,82 @@ describe('ServicioDetallePage', () => {
     await user.type(screen.getByLabelText('Qué queda pendiente'), 'Examen de sangre')
     await user.click(screen.getByRole('button', { name: 'Guardar pendiente' }))
     await waitFor(() => expect(enviado).toEqual({ descripcion: 'Examen de sangre', requiere_autorizacion: true }))
+  })
+})
+
+describe('la solicitud sin fecha (unidad 8b)', () => {
+  /** Familia, mascota y tipo en el modal de agendar, con la elegibilidad que se le pase. */
+  async function abrirModal(elegibilidad = { elegible: true, motivos: [] as string[], avisos: [] as string[] }) {
+    server.use(
+      http.get(`${API}/servicios/elegibilidad`, () => HttpResponse.json(elegibilidad)),
+      http.get(`${API}/agenda/disponibilidad`, () => HttpResponse.json([])),
+    )
+    const user = userEvent.setup()
+    renderizar(<ServiciosPage />)
+    await user.click(await screen.findByRole('button', { name: /agendar servicio/i }))
+    const modal = await screen.findByRole('dialog')
+    await user.type(within(modal).getByRole('searchbox'), 'Ana')
+    await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
+    await user.selectOptions(within(modal).getByLabelText('Mascota'), 'Luna')
+    await waitFor(() => expect(within(modal).getByRole('option', { name: /consulta domiciliaria/i })).toBeInTheDocument())
+    await user.selectOptions(within(modal).getByLabelText('Tipo de servicio'), 'consulta_domiciliaria')
+    return { user, modal }
+  }
+
+  it('registra lo que la familia pide sin fecha, con el canal por el que llegó', obligacion('6.5-03'), async () => {
+    let enviado: unknown = null
+    server.use(
+      http.post(`${API}/servicios/solicitudes`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ ...SERVICIO, estado: 'solicitado', programado_para: null }, { status: 201 })
+      }),
+    )
+    const { user, modal } = await abrirModal()
+    await user.click(within(modal).getByRole('button', { name: 'Sin fecha todavía' }))
+    expect(within(modal).getByRole('button', { name: 'Sin fecha todavía' })).toHaveAttribute('aria-pressed', 'true')
+    // Sin fecha no hay día ni franja, y toda la familia no vale: la solicitud es de un peludo.
+    expect(within(modal).queryByLabelText('Día')).not.toBeInTheDocument()
+    expect(within(modal).queryByText('Franja')).not.toBeInTheDocument()
+    expect(within(modal).queryByRole('option', { name: 'Toda la familia' })).not.toBeInTheDocument()
+    await user.selectOptions(within(modal).getByLabelText('¿Por dónde lo pidió?'), 'llamada')
+    await user.type(within(modal).getByLabelText('Observaciones (opcional)'), 'Mejor en las mañanas')
+    await user.click(within(modal).getByRole('button', { name: 'Registrar solicitud' }))
+    await waitFor(() =>
+      expect(enviado).toEqual({
+        familia_id: FAMILIA.id,
+        mascota_id: FAMILIA.mascotas?.[0]?.id,
+        tipo_codigo: 'consulta_domiciliaria',
+        canal: 'llamada',
+        observaciones: 'Mejor en las mañanas',
+      }),
+    )
+  })
+
+  it('si el plan no lo cubre, ofrece registrarla como solicitud', obligacion('6.5-03'), async () => {
+    const { user, modal } = await abrirModal({ elegible: false, motivos: ['Se agotó el cupo de Consulta domiciliaria (1 por mes)'], avisos: [] })
+    expect(await within(modal).findByText(/No está cubierto: Se agotó el cupo/)).toBeInTheDocument()
+    await user.click(within(modal).getByRole('button', { name: 'Registrarla como solicitud' }))
+    expect(within(modal).getByRole('button', { name: 'Sin fecha todavía' })).toHaveAttribute('aria-pressed', 'true')
+    // El botón pulsado ya no está: el foco va al siguiente dato que falta, no al principio (WCAG 2.4.3).
+    await waitFor(() => expect(within(modal).getByLabelText('¿Por dónde lo pidió?')).toHaveFocus())
+    // Ya se puede registrar: el aviso deja de ser un error.
+    expect(within(modal).getByText(/No está cubierto/).closest('div')).toHaveClass('aviso-alerta')
+    expect(within(modal).getByRole('button', { name: 'Registrar solicitud' })).toBeInTheDocument()
+  })
+
+  it('las solicitudes sin fecha van arriba de la agenda, donde no se pierden', obligacion('6.5-03'), async () => {
+    const pedida: ServicioListado = { ...FILA, id: 'sol1', estado: 'solicitado', programado_para: null, termina_en: null }
+    server.use(
+      http.get(`${API}/servicios`, ({ request }) => {
+        const params = new URL(request.url).searchParams
+        return HttpResponse.json(pagina(params.get('estado') === 'solicitado' ? [pedida] : params.has('abiertos') ? [] : [FILA]))
+      }),
+    )
+    renderizar(<ServiciosPage />)
+    const grupo = (await screen.findByText(/Solicitudes sin fecha/)).closest('li')!
+    expect(await within(grupo).findByRole('link', { name: 'Luna · Consulta domiciliaria' })).toHaveAttribute('href', '/panel/servicios/sol1')
+    // Cuánto lleva esperando: la fecha en que se pidió (lo que ordena una cola).
+    expect(within(grupo).getByText('Pedida el 20 oct')).toBeInTheDocument()
+    expect(within(grupo).getByText('1')).toBeInTheDocument()
   })
 })

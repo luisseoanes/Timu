@@ -36,6 +36,7 @@ const SERVICIO: ServicioRead = {
   pendiente_origen_id: null,
   observaciones: null,
   motivo_estado: null,
+  created_at: '2026-10-20T15:00:00Z',
 }
 
 function abrir(cambios: Partial<ServicioRead> = {}, ruta = '/panel/servicios/s1') {
@@ -203,10 +204,13 @@ describe('autorización', () => {
     expect(await screen.findByText(/^Propuesta: .*\(sin cupo tomado\)$/)).toBeInTheDocument()
   })
 
-  it('lo autorizado sin cupo en su fecha se programa en otra, sin motivo', async () => {
+  it('lo autorizado sin cupo en su fecha se programa en otra franja con cupo, sin motivo', async () => {
     let enviado: unknown = null
     server.use(
       sesionDe('atencion_cliente'),
+      http.get(`${API}/agenda/disponibilidad`, () =>
+        HttpResponse.json([{ inicio: '2026-10-28T15:00:00Z', fin: '2026-10-28T15:45:00Z', disponibles: 1 }]),
+      ),
       http.post(`${API}/servicios/s1/programar`, async ({ request }) => {
         enviado = await request.json()
         return HttpResponse.json({ ...SERVICIO, estado: 'agendado' })
@@ -216,9 +220,11 @@ describe('autorización', () => {
     expect(await screen.findByText('Autorizó el 25 oct, por WhatsApp')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Programar' }))
     const modal = await screen.findByRole('dialog', { name: 'Programar servicio' })
-    await user.type(within(modal).getByLabelText('Fecha y hora'), '2026-10-28T10:00')
+    // Ya tiene sus autorizaciones: no vuelve a preguntar por la de la familia.
+    expect(within(modal).queryByLabelText('Autorización de la familia')).not.toBeInTheDocument()
+    await user.click(await within(modal).findByRole('button', { name: /10:00/ }))
     await user.click(within(modal).getByRole('button', { name: 'Programar' }))
-    await waitFor(() => expect(enviado).toEqual({ inicio: '2026-10-28T10:00:00-05:00' }))
+    await waitFor(() => expect(enviado).toEqual({ inicio: '2026-10-28T15:00:00Z' }))
   })
 })
 
@@ -481,3 +487,90 @@ describe('la acción que toca', () => {
     expect(within(modal).getByRole('button', { name: 'Confirmar cancelación' })).toHaveClass('btn-peligro')
   })
 })
+
+describe('la solicitud (unidad 8b)', () => {
+  const SOLICITUD: Partial<ServicioRead> = {
+    estado: 'solicitado',
+    programado_para: null,
+    termina_en: null,
+    canal: 'whatsapp',
+    motivos_solicitud: [],
+    created_at: '2026-10-20T15:00:00Z',
+  }
+
+  it('dice cómo y cuándo se pidió, y por qué no estaba cubierta', obligacion('6.5-03'), async () => {
+    server.use(sesionDe('atencion_cliente'))
+    abrir({ ...SOLICITUD, motivos_solicitud: ['Se agotó el cupo de Consulta domiciliaria (1 por mes)'] })
+    expect(await screen.findByText('Pedida por WhatsApp el 20 oct')).toBeInTheDocument()
+    expect(screen.getByText('Cuando se pidió no estaba cubierta: Se agotó el cupo de Consulta domiciliaria (1 por mes)')).toBeInTheDocument()
+    // Se programa o se rechaza con su acción; el cambio de estado suelto no la agenda.
+    expect(screen.getByRole('button', { name: 'Programar' })).toHaveClass('btn-primario')
+    expect(screen.getByRole('button', { name: 'Rechazar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancelar solicitud' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agendado' })).not.toBeInTheDocument()
+  })
+
+  it('se programa en una franja con cupo, con la autorización de la familia si su tipo la pide', obligacion('6.5-03'), async () => {
+    let enviado: unknown = null
+    server.use(
+      sesionDe('atencion_cliente'),
+      http.get(`${API}/agenda/disponibilidad`, () =>
+        HttpResponse.json([{ inicio: '2026-10-28T15:00:00Z', fin: '2026-10-28T15:45:00Z', disponibles: 1 }]),
+      ),
+      http.post(`${API}/servicios/s1/programar`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ ...SERVICIO, estado: 'agendado' })
+      }),
+    )
+    const user = abrir({ ...SOLICITUD, pide_autorizacion_familia: true })
+    await user.click(await screen.findByRole('button', { name: 'Programar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Programar servicio' })
+    await user.click(await within(modal).findByRole('button', { name: /10:00/ }))
+    await user.selectOptions(within(modal).getByLabelText('Autorización de la familia'), 'whatsapp')
+    await user.click(within(modal).getByRole('button', { name: 'Programar' }))
+    await waitFor(() => expect(enviado).toEqual({ inicio: '2026-10-28T15:00:00Z', autorizacion_familia: { medio: 'whatsapp' } }))
+  })
+
+  it('se rechaza con su motivo y queda No autorizado', obligacion('6.5-03'), async () => {
+    let enviado: unknown = null
+    server.use(
+      sesionDe('atencion_cliente'),
+      http.post(`${API}/servicios/s1/rechazar`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ ...SERVICIO, estado: 'no_autorizado', motivo_estado: 'No lo cubre su plan' })
+      }),
+    )
+    const user = abrir(SOLICITUD)
+    await user.click(await screen.findByRole('button', { name: 'Rechazar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Rechazar la solicitud' })
+    expect(within(modal).getByText('Queda como No autorizado y se cierra su tarea. Di por qué.')).toBeInTheDocument()
+    // Sin motivo, el botón está apagado (no el globo del navegador), y el campo se anuncia obligatorio.
+    expect(within(modal).getByRole('button', { name: 'Rechazar' })).toBeDisabled()
+    expect(within(modal).getByLabelText('Motivo')).toBeRequired()
+    await user.type(within(modal).getByLabelText('Motivo'), 'No lo cubre su plan')
+    await user.click(within(modal).getByRole('button', { name: 'Rechazar' }))
+    await waitFor(() => expect(enviado).toEqual({ motivo: 'No lo cubre su plan' }))
+  })
+
+  it('cancelarla no promete un aviso que la plataforma no manda', obligacion('6.5-03'), async () => {
+    server.use(sesionDe('atencion_cliente'))
+    const user = abrir(SOLICITUD)
+    await user.click(await screen.findByRole('button', { name: 'Cancelar solicitud' }))
+    const modal = await screen.findByRole('dialog', { name: 'Cancelar la solicitud' })
+    expect(within(modal).getByText('La solicitud queda cancelada y se cierra su tarea. La plataforma no le avisa a la familia.')).toBeInTheDocument()
+    // Sin motivo, el botón está apagado, y el campo se anuncia obligatorio.
+    expect(within(modal).getByRole('button', { name: 'Confirmar cancelación' })).toBeDisabled()
+    expect(within(modal).getByLabelText('Motivo de la cancelación')).toBeRequired()
+  })
+})
+
+describe('cancelar un servicio', () => {
+  it('no promete que la familia recibe un aviso: nada se lo manda (problema 16)', async () => {
+    const user = abrir()
+    await user.click(await screen.findByRole('button', { name: 'Cancelar servicio' }))
+    const modal = await screen.findByRole('dialog', { name: 'Cancelar servicio' })
+    expect(within(modal).getByText('El cupo se libera. La plataforma no le avisa a la familia, avísale tú si hace falta.')).toBeInTheDocument()
+    expect(within(modal).queryByText(/recibe el aviso/)).not.toBeInTheDocument()
+  })
+})
+

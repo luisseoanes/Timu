@@ -221,6 +221,14 @@
   .servicio-acciones > .btn-primario { flex-basis: 100%; min-height: 48px; font-size: var(--t-seccion); }
   .servicio-paso-cabeza > .btn { flex: 1 0 100%; margin-left: 0; }
 }
+/* Lo mismo cuando la ficha es estrecha al lado del listado (a 900 px): con tres acciones, la
+   última bajaba sola a otra línea y desalineada (revisor de la unidad 8b). */
+.agenda-servicios > .ficha-abierta { container: ficha-servicio / inline-size; }
+@container ficha-servicio (max-width: 599px) {
+  .servicio-acciones > .btn { flex: 1 1 auto; }
+  .servicio-acciones > .btn:first-child { flex-basis: 100%; }
+  .servicio-acciones > .btn-primario { flex-basis: 100%; min-height: 48px; font-size: var(--t-seccion); }
+}
 
 /* ===== Bandejas (Tareas, Cartera y Preventivos): lo que hay por resolver, en tabla apilable ===== */
 .bandeja-filtros { margin-bottom: var(--e4); }
@@ -709,6 +717,9 @@
 .aviso-error { background: var(--estado-peligro-fondo); color: var(--estado-peligro-texto); }
 .aviso-ok { background: var(--estado-ok-fondo); color: var(--estado-ok-texto); }
 .aviso-alerta { background: var(--estado-alerta-fondo); color: var(--estado-alerta-texto); }
+/* Un aviso con su acción (registrar como solicitud lo que el plan no cubre, unidad 8b): el texto
+   arriba y la acción debajo, para que a 390 px el texto no quede en una columna estrecha. */
+.aviso-con-accion { flex-direction: column; }
 
 
 /* Registro en línea (R3-PUB-02, «Cada peludo, su plan»): la familia arma su manada, una ficha por
@@ -1188,6 +1199,9 @@
    ensanchar la ficha. */
 .ficha-cabeza .btn { white-space: normal; text-align: left; }
 .ficha-datos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e4); font-size: var(--t-menor); }
+/* Cuándo y por dónde se pidió una solicitud (unidad 8b): en el celular va en su línea, debajo del
+   estado y la ciudad, para que la ciudad no quede suelta en otra. */
+@media (max-width: 599px) { .servicio-pedida { flex-basis: 100%; order: 1; } }
 /* Una sola fila de acciones que se pliega en orden y siempre alineada a la izquierda: la
    principal primero, «Dar de baja» al final. */
 .ficha-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); }

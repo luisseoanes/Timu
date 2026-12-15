@@ -10,8 +10,9 @@ export interface Estado {
   tono: Tono
   /** Icono propio cuando varios estados comparten tono y hay que distinguirlos sin leer:
    * agendado, en ruta y en atención son todos del camino normal (tono informativo). «Por
-   * autorizar» lleva la llave: el triángulo del tono de aviso es de lo vencido. */
-  icono?: 'rutas' | 'pulso' | 'arriba' | 'llave'
+   * autorizar» lleva la llave: el triángulo del tono de aviso es de lo vencido. «Solicitado» lleva
+   * la entrada (unidad 8b): fuera del grupo de solicitudes no se distinguía de lo agendado. */
+  icono?: 'rutas' | 'pulso' | 'arriba' | 'llave' | 'entrante'
 }
 
 const AFILIACION: Record<string, Estado> = {
@@ -23,7 +24,7 @@ const AFILIACION: Record<string, Estado> = {
 }
 
 const SERVICIO: Record<string, Estado> = {
-  solicitado: { label: 'Solicitado', tono: 'info' },
+  solicitado: { label: 'Solicitado', tono: 'info', icono: 'entrante' },
   pendiente_autorizacion: { label: 'Por autorizar', tono: 'alerta', icono: 'llave' },
   autorizado: { label: 'Autorizado', tono: 'info' },
   agendado: { label: 'Agendado', tono: 'info' },
