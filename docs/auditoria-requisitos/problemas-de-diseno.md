@@ -666,6 +666,10 @@ suyos o amplía los que ya están.
       (unidad 8d), después de que el 2026-12-15 aparecieran dos falsas (el modal de cancelar decía que
       la familia recibe un aviso, y nada se lo manda, se quitó en la 8b, y el aviso se construye en la
       8b-2).
+    - **El inventario, hecho el 2026-12-15 (8d-2)**, en [inventario de promesas](../inventario-de-promesas.md).
+      De 219 promesas, 38 son falsas, unas por un fallo del código y otras por el texto, y 53 dependen de
+      una plantilla, del número, del correo o de una persona, y 36 de ellas no lo dicen. Corrige lo que se
+      dijo en la 8b-2 de «responde a este mensaje», que depende de que alguien mire.
     - **Hecha la 8b-2** (2026-12-15, decidida con el usuario ese día). Al cancelar un servicio con fecha
       desde el panel, el equipo puede avisar a la familia con la plantilla `servicio_cancelado`, y el
       modal solo lo ofrece si la API dice que sale (plantilla aprobada y número conectado). Si no, la
