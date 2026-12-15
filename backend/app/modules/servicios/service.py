@@ -112,6 +112,15 @@ def obtener(db: Session, servicio_id: UUID) -> Servicio:
 # --- 6.5 Elegibilidad -------------------------------------------------------------------
 
 
+class NoElegible(ReglaNegocio):
+    """No se puede agendar: el mensaje es el del equipo y `para_la_familia`, lo que el portal le
+    dice a la familia (unidad 8c)."""
+
+    def __init__(self, mensaje: str, para_la_familia: list[str]) -> None:
+        super().__init__(mensaje)
+        self.para_la_familia = " ".join(para_la_familia)
+
+
 # Lo que la familia lee del plan en el portal (`portal._motivo_sin_agendar` y el `plan.ts` del
 # portal): un motivo de elegibilidad por el plan se lo dice igual.
 PLAN_CANCELADO = "Tu plan está cancelado. Escríbenos por WhatsApp si quieres volver."
@@ -702,7 +711,9 @@ def _programar(
     inicio = _entrada(inicio)
     resultado = elegibilidad(db, familia, mascota, tipo, _utc(inicio))
     if not resultado.elegible:
-        raise ReglaNegocio("No se puede agendar: " + "; ".join(resultado.motivos))
+        raise NoElegible(
+            "No se puede agendar: " + "; ".join(resultado.motivos), resultado.para_la_familia
+        )
     if familia_autorizo is not None and servicio.pide_autorizacion_familia:
         _registrar_familia(servicio, familia_autorizo)
     espera = bool(faltan_autorizaciones(servicio))
@@ -818,7 +829,7 @@ def _al_autorizar(db: Session, servicio: Servicio, actor_id: UUID | None) -> Non
         # Lo que esperaba no gastaba el cupo del plan (unidad 8a): si ya se agoto, no se programa.
         resultado = elegibilidad(db, familia, mascota, tipo, servicio.programado_para)
         if not resultado.elegible:
-            raise ReglaNegocio("; ".join(resultado.motivos))
+            raise NoElegible("; ".join(resultado.motivos), resultado.para_la_familia)
         with db.begin_nested():
             franja, fin = _reservar(
                 db, servicio.ciudad, tipo, servicio.programado_para, excluir=servicio.id
@@ -870,7 +881,9 @@ def programar(
     # Lo autorizado no gasta el cupo del plan hasta programarse (unidad 8a): se mira ahora.
     resultado = elegibilidad(db, familia, mascota, tipo, _utc(inicio))
     if not resultado.elegible:
-        raise ReglaNegocio("No se puede agendar: " + "; ".join(resultado.motivos))
+        raise NoElegible(
+            "No se puede agendar: " + "; ".join(resultado.motivos), resultado.para_la_familia
+        )
     franja, fin = _reservar(db, servicio.ciudad, tipo, inicio, excluir=servicio.id)
     servicio.programado_para = _utc(inicio)
     servicio.termina_en = _utc(fin)

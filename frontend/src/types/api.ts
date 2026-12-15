@@ -495,6 +495,12 @@ export interface AvisoAlCancelarRead {
   por_que: 'sin_numero' | 'sin_plantilla' | null
 }
 
+export interface ElegibilidadPortal {
+  elegible: boolean
+  motivos: string[]
+  puede_pedir: boolean
+}
+
 export interface ServicioListado {
   id: string
   familia_id: string

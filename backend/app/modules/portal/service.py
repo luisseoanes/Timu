@@ -292,6 +292,30 @@ def solicitar(
     )
 
 
+def elegibilidad(
+    db: Session, familia: Familia, mascota_id: UUID, tipo_codigo: str
+) -> dict[str, Any]:
+    """Unidad 8c (problema de diseno 14): al elegir peludo y servicio, si puede agendarlo y, si
+    no, por que, con sus palabras. Lo que depende de la fecha (la cobertura que vuelve) se mira al
+    agendar. Puede pedir que TIMU lo revise salvo con el plan en pausa o vencido, que tienen su
+    aviso, y salvo un preventivo, que se agenda desde su preventivo."""
+    mascota = mascota_propia(db, familia, mascota_id)
+    tipo = _tipo_autogestionable(db, tipo_codigo)
+    resultado = servicios.elegibilidad(db, familia, mascota, tipo).sin_las_de_fecha()
+    contrato = contratos.contrato_vigente(db, familia.id)
+    puede_pedir = (
+        not resultado.elegible
+        and contrato is not None
+        and _motivo_sin_agendar(contrato) is None
+        and tipo.modalidad != TipoServicio.PREVENTIVO
+    )
+    return {
+        "elegible": resultado.elegible,
+        "motivos": resultado.para_la_familia,
+        "puede_pedir": puede_pedir,
+    }
+
+
 def _a_tiempo(servicio: Servicio) -> bool:
     limite = ahora() + timedelta(hours=settings.PORTAL_ANTELACION_HORAS)
     return servicio.programado_para is not None and con_zona(servicio.programado_para) >= limite
@@ -346,6 +370,8 @@ def servicios_de(db: Session, familia: Familia, incluir_pasados: bool) -> list[S
         stmt = stmt.where(
             Servicio.estado.in_(
                 (
+                    # La solicitud sin fecha, «Por confirmar» mientras TIMU la revisa (unidad 8c).
+                    EstadoServicio.SOLICITADO,
                     EstadoServicio.AGENDADO,
                     EstadoServicio.PENDIENTE_AUTORIZACION,
                     EstadoServicio.AUTORIZADO,

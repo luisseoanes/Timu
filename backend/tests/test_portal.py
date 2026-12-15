@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.core.database import ContextoDb, fijar_contexto
 from app.core.enums import EstadoEventoPreventivo, Rol, TipoPreventivo
 from app.core.security import hash_password
-from app.core.tiempo import ZONA_NEGOCIO, hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.auth.models import Usuario
 from app.modules.cartera import pasarela
 from app.modules.cartera.models import Contrato, Pago, PeriodoSinCobertura
@@ -25,6 +25,8 @@ from app.modules.familias.models import Familia, Mascota
 from app.modules.institucional.models import DatosTimu
 from app.modules.portal import service as servicio_portal
 from app.modules.preventivos.models import EventoPreventivo
+from app.modules.reglas.models import Regla
+from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Franja, Servicio
 from app.modules.tareas.models import Tarea
 from tests import fabricas
@@ -1016,3 +1018,126 @@ async def test_la_familia_agenda_un_preventivo_concreto(client, db, portal):
     assert (evento.servicio_id, evento.autorizado) == (UUID(visita.json()["id"]), True)
     assert evento.medio_autorizacion == "portal"
     assert (await client.get("/api/v1/portal/preventivos", headers=h)).json() == []
+
+
+# --- Unidad 8c: la familia sabe por que no puede agendar y pide que TIMU lo revise ----------
+# Decidido con el usuario el 2026-12-15 (problema de diseno 14): al elegir peludo y servicio, el
+# portal pregunta si puede; si no, le dice por que con sus palabras y le ofrece pedirlo, salvo con
+# el plan en pausa o vencido. Lo que depende de la fecha se mira al agendar.
+
+
+def _regla_en_cali(db) -> None:
+    db.add(
+        Regla(
+            codigo="sin_domicilio_en_cali",
+            nombre="Sin domicilio en Cali esta semana",
+            evento="servicio.elegibilidad",
+            condicion={"campo": "familia.ciudad", "op": "eq", "valor": "Cali"},
+            accion={
+                "tipo": "rechazar",
+                "motivo": "Cali sin medico a domicilio esta semana",
+                "motivo_familia": "Esta semana no tenemos médicos a domicilio en Cali.",
+            },
+            prioridad=10,
+        )
+    )
+
+
+async def _puede(client, portal, mascota_id=None) -> dict:
+    resp = await client.get(
+        "/api/v1/portal/elegibilidad",
+        params={
+            "mascota_id": str(mascota_id or portal["mascota_id"]),
+            "tipo_codigo": "consulta_domiciliaria",
+        },
+        headers=portal["headers"],
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+@pytest.mark.obligacion("6.5-03", parte="el porqué dicho a la familia")
+async def test_antes_de_elegir_la_fecha_sabe_si_puede_y_por_que(client, db, portal):
+    assert await _puede(client, portal) == {"elegible": True, "motivos": [], "puede_pedir": False}
+    _regla_en_cali(db)
+    await db.commit()
+    assert await _puede(client, portal) == {
+        "elegible": False,
+        "motivos": ["Esta semana no tenemos médicos a domicilio en Cali."],
+        "puede_pedir": True,
+    }
+    # Al agendar igual, el porque con sus palabras, no con las del equipo.
+    resp = await client.post(
+        "/api/v1/portal/servicios",
+        json={
+            "mascota_id": str(portal["mascota_id"]),
+            "tipo_codigo": "consulta_domiciliaria",
+            "inicio": _hora(9),
+        },
+        headers=portal["headers"],
+    )
+    assert resp.status_code == 422
+    assert resp.json()["detail"] == "Esta semana no tenemos médicos a domicilio en Cali."
+
+
+@pytest.mark.obligacion("6.5-03", parte="el porqué dicho a la familia")
+async def test_con_el_plan_en_pausa_no_se_ofrece_pedirlo(client, db, portal):
+    contrato = await db.get(Contrato, portal["contrato_id"])
+    contrato.estado = "congelada"
+    await db.commit()
+    respuesta = await _puede(client, portal)
+    assert respuesta["elegible"] is False and respuesta["puede_pedir"] is False
+    assert respuesta["motivos"] == [servicios.PLAN_EN_PAUSA]
+
+
+@pytest.mark.obligacion("6.5-03", parte="el porqué dicho a la familia")
+async def test_en_la_espera_para_reactivar_puede_elegir_fecha(client, db, portal):
+    """Respuesta 48: se agenda para despues de que vuelve; eso se mira con la fecha elegida."""
+    db.add(
+        PeriodoSinCobertura(
+            contrato_id=portal["contrato_id"],
+            familia_id=portal["familia_id"],
+            desde=ahora() - timedelta(days=3),
+            hasta=datetime.combine(DIA, time(10), ZONA_NEGOCIO),
+        )
+    )
+    await db.commit()
+    assert (await _puede(client, portal))["elegible"] is True
+    antes = await client.post(
+        "/api/v1/portal/servicios",
+        json={
+            "mascota_id": str(portal["mascota_id"]),
+            "tipo_codigo": "consulta_domiciliaria",
+            "inicio": _hora(9),
+        },
+        headers=portal["headers"],
+    )
+    assert antes.status_code == 422
+    assert antes.json()["detail"].startswith("Tu cobertura vuelve el ")
+    assert antes.json()["detail"].endswith("Elige una fecha desde entonces.")
+
+
+async def test_no_pregunta_por_el_peludo_de_otra_familia(client, portal):
+    resp = await client.get(
+        "/api/v1/portal/elegibilidad",
+        params={
+            "mascota_id": str(portal["mascota_ajena_id"]),
+            "tipo_codigo": "consulta_domiciliaria",
+        },
+        headers=portal["headers"],
+    )
+    assert resp.status_code in (403, 404, 422)
+
+
+@pytest.mark.obligacion("6.10-01")
+async def test_la_solicitud_sale_en_sus_proximas_citas(client, portal):
+    pedida = await client.post(
+        "/api/v1/portal/solicitudes",
+        json={"mascota_id": str(portal["mascota_id"]), "tipo_codigo": "consulta_domiciliaria"},
+        headers=portal["headers"],
+    )
+    assert pedida.status_code == 201, pedida.text
+    proximas = (await client.get("/api/v1/portal/servicios", headers=portal["headers"])).json()
+    assert [(s["id"], s["estado"], s["programado_para"]) for s in proximas] == [
+        (pedida.json()["id"], "solicitado", None)
+    ]

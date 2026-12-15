@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from app.api.deps import CurrentUser, DbSession, FamiliaActual
 from app.core.enums import EstadoAltaPeludo, EstadoPago, Periodicidad
-from app.core.errores import NoEncontrado
+from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.validaciones import TelefonoCO
 from app.modules.afiliaciones import altas, linea, registro
 from app.modules.afiliaciones.schemas import LineaFamiliaRead
@@ -31,7 +31,7 @@ from app.modules.planes.schemas import PlanPublico
 from app.modules.portal import service
 from app.modules.preventivos import service as preventivos
 from app.modules.servicios.models import Servicio
-from app.modules.servicios.service import faltan_autorizaciones
+from app.modules.servicios.service import NoElegible, faltan_autorizaciones
 
 router = APIRouter(prefix="/portal", tags=["portal"])
 
@@ -58,6 +58,15 @@ class SolicitudPortalIn(BaseModel):
     mascota_id: UUID
     tipo_codigo: str
     observaciones: str | None = Field(default=None, max_length=1000)
+
+
+class ElegibilidadPortal(BaseModel):
+    """Si la familia puede agendar ese servicio para ese peludo y, si no, por que, con sus
+    palabras, y si puede pedir que TIMU lo revise (unidad 8c)."""
+
+    elegible: bool
+    motivos: list[str]
+    puede_pedir: bool
 
 
 class ReprogramacionIn(BaseModel):
@@ -272,6 +281,14 @@ async def disponibilidad(
     ]
 
 
+@router.get("/elegibilidad", response_model=ElegibilidadPortal)
+async def elegibilidad(
+    db: DbSession, familia: FamiliaActual, mascota_id: UUID, tipo_codigo: str
+) -> dict[str, Any]:
+    """6.5-03 Al elegir peludo y servicio, antes de la fecha (problema de diseno 14)."""
+    return await db.run_sync(service.elegibilidad, familia, mascota_id, tipo_codigo)
+
+
 @router.get("/servicios", response_model=list[ServicioPortalRead])
 async def servicios(
     db: DbSession, familia: FamiliaActual, incluir_pasados: bool = False
@@ -281,16 +298,20 @@ async def servicios(
 
 @router.post("/servicios", response_model=ServicioPortalRead, status_code=status.HTTP_201_CREATED)
 async def agendar(db: DbSession, familia: FamiliaActual, data: ServicioPortalIn) -> Servicio:
-    return await db.run_sync(
-        lambda s: service.agendar(
-            s,
-            familia,
-            mascota_id=data.mascota_id,
-            tipo_codigo=data.tipo_codigo,
-            inicio=data.inicio,
-            observaciones=data.observaciones,
+    try:
+        return await db.run_sync(
+            lambda s: service.agendar(
+                s,
+                familia,
+                mascota_id=data.mascota_id,
+                tipo_codigo=data.tipo_codigo,
+                inicio=data.inicio,
+                observaciones=data.observaciones,
+            )
         )
-    )
+    except NoElegible as e:
+        # La familia lee el porque con sus palabras, no con las del equipo (unidad 8c).
+        raise ReglaNegocio(e.para_la_familia) from e
 
 
 @router.post("/solicitudes", response_model=ServicioPortalRead, status_code=status.HTTP_201_CREATED)
@@ -340,14 +361,17 @@ async def agendar_preventivo(
     data: VisitaPreventivoIn,
 ) -> Servicio:
     """DEU-3 La visita de un preventivo concreto: al completarse, lo aplica."""
-    evento = await db.run_sync(
-        preventivos.agendar_desde_el_portal,
-        familia.id,
-        evento_id,
-        data.inicio,
-        data.observaciones,
-        usuario.id,
-    )
+    try:
+        evento = await db.run_sync(
+            preventivos.agendar_desde_el_portal,
+            familia.id,
+            evento_id,
+            data.inicio,
+            data.observaciones,
+            usuario.id,
+        )
+    except NoElegible as e:
+        raise ReglaNegocio(e.para_la_familia) from e
     servicio = await db.get(Servicio, evento.servicio_id)
     if servicio is None:
         raise NoEncontrado("Visita no encontrada")

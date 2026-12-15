@@ -3702,6 +3702,18 @@
    }
   }
  },
+ "/api/v1/portal/elegibilidad": {
+  "GET": {
+   "consulta": {
+    "mascota_id": {
+     "tipo": "string"
+    },
+    "tipo_codigo": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
  "/api/v1/portal/estado-cuenta": {
   "GET": {
    "consulta": {}
