@@ -1058,13 +1058,19 @@ async def _puede(client, portal, mascota_id=None) -> dict:
 
 @pytest.mark.obligacion("6.5-03", parte="el porqué dicho a la familia")
 async def test_antes_de_elegir_la_fecha_sabe_si_puede_y_por_que(client, db, portal):
-    assert await _puede(client, portal) == {"elegible": True, "motivos": [], "puede_pedir": False}
+    assert await _puede(client, portal) == {
+        "elegible": True,
+        "motivos": [],
+        "puede_pedir": False,
+        "ya_pedida": False,
+    }
     _regla_en_cali(db)
     await db.commit()
     assert await _puede(client, portal) == {
         "elegible": False,
         "motivos": ["Esta semana no tenemos médicos a domicilio en Cali."],
         "puede_pedir": True,
+        "ya_pedida": False,
     }
     # Al agendar igual, el porque con sus palabras, no con las del equipo.
     resp = await client.post(
@@ -1141,3 +1147,35 @@ async def test_la_solicitud_sale_en_sus_proximas_citas(client, portal):
     assert [(s["id"], s["estado"], s["programado_para"]) for s in proximas] == [
         (pedida.json()["id"], "solicitado", None)
     ]
+
+
+@pytest.mark.obligacion("6.5-03", parte="la solicitud en la API")
+async def test_no_pide_dos_veces_la_misma_revision(client, db, portal):
+    """Decidido con el usuario el 2026-12-15: con una solicitud abierta del mismo peludo y servicio,
+    no se crea otra (ni otra tarea a Atencion), y el portal lo dice en lugar del boton."""
+    _regla_en_cali(db)
+    await db.commit()
+    cuerpo = {"mascota_id": str(portal["mascota_id"]), "tipo_codigo": "consulta_domiciliaria"}
+    primera = await client.post(
+        "/api/v1/portal/solicitudes", json=cuerpo, headers=portal["headers"]
+    )
+    assert primera.status_code == 201, primera.text
+    assert await _puede(client, portal) == {
+        "elegible": False,
+        "motivos": ["Esta semana no tenemos médicos a domicilio en Cali."],
+        "puede_pedir": False,
+        "ya_pedida": True,
+    }
+    segunda = await client.post(
+        "/api/v1/portal/solicitudes", json=cuerpo, headers=portal["headers"]
+    )
+    assert segunda.status_code == 422
+    assert segunda.json()["detail"] == (
+        "Ya le pediste a TIMU que revise esta cita. Verás la respuesta en «Tus citas»."
+    )
+    abiertas = await db.scalars(
+        select(Servicio).where(
+            Servicio.familia_id == portal["familia_id"], Servicio.estado == "solicitado"
+        )
+    )
+    assert len(list(abiertas)) == 1

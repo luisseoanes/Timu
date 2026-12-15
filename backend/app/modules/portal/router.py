@@ -67,6 +67,8 @@ class ElegibilidadPortal(BaseModel):
     elegible: bool
     motivos: list[str]
     puede_pedir: bool
+    # Ya hay una solicitud abierta del mismo peludo y servicio: no se pide otra.
+    ya_pedida: bool
 
 
 class ReprogramacionIn(BaseModel):

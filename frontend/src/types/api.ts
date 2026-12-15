@@ -499,6 +499,7 @@ export interface ElegibilidadPortal {
   elegible: boolean
   motivos: string[]
   puede_pedir: boolean
+  ya_pedida: boolean
 }
 
 export interface ServicioListado {

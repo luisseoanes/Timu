@@ -280,6 +280,8 @@ def solicitar(
     tipo = _tipo_autogestionable(db, tipo_codigo)
     if tipo.modalidad == TipoServicio.PREVENTIVO:
         raise ReglaNegocio("Elige cuál de sus preventivos vas a agendar")
+    if _solicitud_abierta(db, familia, mascota.id, tipo.codigo) is not None:
+        raise ReglaNegocio(YA_PEDIDA)
     assert familia.usuario_portal_id is not None
     return servicios.solicitar(
         db,
@@ -303,8 +305,10 @@ def elegibilidad(
     tipo = _tipo_autogestionable(db, tipo_codigo)
     resultado = servicios.elegibilidad(db, familia, mascota, tipo).sin_las_de_fecha()
     contrato = contratos.contrato_vigente(db, familia.id)
+    ya_pedida = _solicitud_abierta(db, familia, mascota.id, tipo.codigo) is not None
     puede_pedir = (
         not resultado.elegible
+        and not ya_pedida
         and contrato is not None
         and _motivo_sin_agendar(contrato) is None
         and tipo.modalidad != TipoServicio.PREVENTIVO
@@ -313,7 +317,28 @@ def elegibilidad(
         "elegible": resultado.elegible,
         "motivos": resultado.para_la_familia,
         "puede_pedir": puede_pedir,
+        "ya_pedida": ya_pedida,
     }
+
+
+YA_PEDIDA = "Ya le pediste a TIMU que revise esta cita. Verás la respuesta en «Tus citas»."
+
+
+def _solicitud_abierta(
+    db: Session, familia: Familia, mascota_id: UUID, tipo_codigo: str
+) -> Servicio | None:
+    """La solicitud del mismo peludo y servicio que TIMU aun no resuelve: no se pide otra
+    (decidido con el usuario el 2026-12-15)."""
+    return db.scalar(
+        select(Servicio)
+        .where(
+            Servicio.familia_id == familia.id,
+            Servicio.mascota_id == mascota_id,
+            Servicio.tipo_codigo == tipo_codigo,
+            Servicio.estado == EstadoServicio.SOLICITADO,
+        )
+        .limit(1)
+    )
 
 
 def _a_tiempo(servicio: Servicio) -> bool:
