@@ -576,3 +576,24 @@ producción se pide con la unidad 57.
 
 **Ninguna fila cambia de estado** y no cambia ningún recuento.
 
+**Enviado a TIMU el 2026-12-15** (por WhatsApp, el texto final en `entregas-timu/mensajes/`). Lo que se le
+dijo, además de pedir otra vez el rol Editor y confirmar que el correo sale por Workspace.
+
+- **Wompi.** Un rol a medida para nosotros («Desarrollo»), solo para ver y configurar la integración
+  técnica (las llaves, los secretos de «Mi cuenta» y la URL de eventos) y consultar las transacciones.
+  Si su panel no deja crear el rol, Admin, y lo cambiamos por uno más limitado al terminar la
+  integración. Los datos del usuario se le envían aparte. Comprobado en la documentación de Wompi
+  Colombia el 2026-12-14 (roles, usuarios, llaves y eventos). La lista de permisos del rol no está
+  publicada.
+- **Los secretos, por Bitwarden Send**, el enlace por correo y su contraseña por WhatsApp, que se abra
+  una vez y se borre en un día. Comprobado en su documentación el 2026-12-14 (gratis para texto, quien
+  recibe no necesita cuenta y quien envía sí).
+- **Los registros del correo**, revisados en el DNS público el 2026-12-14. El MX y el DKIM de Google ya
+  están. El SPF no incluye a Google, y se le dio el valor para cambiarlo. El DMARC no existe, y se le
+  dio uno con `p=none`, dos días después. No dependen del servidor de la plataforma.
+- **El recordatorio del alojamiento**, que no lo cancelen hasta que avisemos, después del cambio.
+
+Lo enviado dice que la cuenta es `notificaciones@timu.com.co` dentro de su Google Workspace (no una
+cuenta nueva de Gmail, que no enviaría como `timu.com.co`), y que les explicamos cómo usar Bitwarden
+Send cuando tengan la contraseña.
+
