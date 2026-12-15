@@ -582,6 +582,11 @@ suyos o amplía los que ya están.
       quién la registró (queda en la base), y el estado sigue diciendo «Solicitado» hasta la unidad 9,
       donde se resuelve el choque de «Pendiente» con la pestaña de los pendientes de una atención.
       6.5-03 pasa a Cumple.
+    - **Al cerrar la 8b** (decidido con el usuario el 2026-12-15), la 8c (el portal) va con todo lo
+      recomendado, con los motivos para la familia escritos en la API por cada causa y siempre al día,
+      se añaden la 8b-2 (la pista del motivo y el aviso a la familia al cancelar) y la 8d (que la
+      familia cancele su solicitud desde el portal y el barrido de promesas). El orden es 8b-2, 8c y
+      8d, el detalle, en [lo que falta en el código](../pendiente-en-el-codigo.md).
 15. **Producción no existe, y lo que se prometió de ella no corre en ningún entorno.** El
     respaldo diario de la base existe y el CI lo restaura en cada empuje, pero staging no lo tiene, y
     los archivos no se respaldan (visto el 2026-11-30). El
@@ -651,6 +656,11 @@ suyos o amplía los que ya están.
       ser Cumple ni Equivalente; va con la del punto 5 del método.
     - B-05, B-09, B-13, B-23, I-04, 9-05 y C-09 se arreglan construyendo lo prometido (problemas 10, 3,
       3, 1, 13, 4 y 15).
+    - **Decidido con el usuario el 2026-12-15**, un barrido de las promesas de todos los textos
+      (unidad 8d), después de que el 2026-12-15 aparecieran dos falsas (el modal de cancelar decía que
+      la familia recibe un aviso, y nada se lo manda, se quitó en la 8b, y el aviso se construye en la
+      8b-2).
+
 
 ## Tanda 17
 
