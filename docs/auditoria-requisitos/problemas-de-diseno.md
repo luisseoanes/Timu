@@ -660,6 +660,12 @@ suyos o amplía los que ya están.
       (unidad 8d), después de que el 2026-12-15 aparecieran dos falsas (el modal de cancelar decía que
       la familia recibe un aviso, y nada se lo manda, se quitó en la 8b, y el aviso se construye en la
       8b-2).
+    - **Hecha la 8b-2** (2026-12-15, decidida con el usuario ese día). Al cancelar un servicio con fecha
+      desde el panel, el equipo puede avisar a la familia con la plantilla `servicio_cancelado`, y el
+      modal solo lo ofrece si la API dice que sale (plantilla aprobada y número conectado). Si no, la
+      casilla sale gris con el porqué. Los cinco motivos de la ficha dicen su mínimo, y la API exige lo
+      mismo. Al cerrarla se anotó en la 8d que la traza de mensajes de staging dice «Enviado» de lo que
+      no salió, y en la 8c que nada recuerda escribirle a la familia cuya solicitud se rechaza.
 
 
 ## Tanda 17

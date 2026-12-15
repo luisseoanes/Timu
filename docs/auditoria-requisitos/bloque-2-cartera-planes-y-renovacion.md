@@ -150,7 +150,7 @@ dos lecturas dan lo mismo, y la evidencia es la de la lectura A.
   La ventana se lo dice así a Comercial: «se extiende un año con el mismo plan y la misma cuota»
   (`frontend/src/features/cartera/CarteraPage.tsx:291`).
 - **No renovar tampoco cambia nada, salvo agendar.** Con la fecha vencida, la familia no puede
-  pedir servicios («El plan venció… y no se renovó», `backend/app/modules/servicios/service.py:194`;
+  pedir servicios («El plan venció… y no se renovó», `backend/app/modules/servicios/service.py:202`;
   en el portal, `test_el_plan_dice_por_que_no_se_puede_agendar`, `backend/tests/test_portal.py:912`).
   Pero el contrato sigue vigente: las cuotas solo miran el estado (`GENERAN_CUOTAS`,
   `backend/app/modules/cartera/service.py:59`), así que se le siguen emitiendo (la del segundo año de
