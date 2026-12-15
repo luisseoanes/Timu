@@ -46,6 +46,15 @@ class AccionRechazar(BaseModel):
     motivo: str = Field(min_length=1, max_length=300, title="Motivo que se le dice al equipo")
 
 
+class AccionNoAgendar(BaseModel):
+    """La restriccion para agendar (6.5): lo que se le dice al equipo y lo que ve la familia en el
+    portal, que no lee el del equipo (unidad 8c, decidido con el usuario el 2026-12-15)."""
+
+    tipo: Literal["rechazar"]
+    motivo: str = Field(min_length=1, max_length=300, title="Motivo que se le dice al equipo")
+    motivo_familia: str = Field(min_length=1, max_length=300, title="Lo que ve la familia")
+
+
 class AccionRecomendar(BaseModel):
     tipo: Literal["recomendar"]
     plan_codigo: Annotated[str, PLANES] = Field(min_length=1, title="Plan")
@@ -112,7 +121,7 @@ ACCIONES_POR_EVENTO: dict[str, tuple[str, tuple[type[BaseModel], ...]]] = {
     ),
     "servicio.elegibilidad": (
         "Restricciones adicionales para agendar (6.5)",
-        (AccionRechazar,),
+        (AccionNoAgendar,),
     ),
 }
 

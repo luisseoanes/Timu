@@ -63,6 +63,9 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
 - **Lo que se le dice a la familia de la atención en casa sale de `catalogos.atencion_en_casa_de`**
   (portal, web pública, bot y contrato), con la ciudad de la clínica que el llamador lee de
   `institucional` (catalogos no puede: cerraría un ciclo): nunca escrito en el panel ni en un documento.
+- **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (`Motivo(equipo, familia)`),
+  y se mantiene al día con el del equipo. El portal se lo muestra a la familia, y una regla que impide
+  agendar pide «Lo que ve la familia».
 - **La traza de mensajes tapa los tokens de un solo uso** (`MensajeRead`); un script que necesite uno
   lo lee de la base con `sesion_worker`.
 - **Cada evento de reglas declara lo que da y lo que admite**: su contexto es una dataclass en

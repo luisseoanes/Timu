@@ -25,6 +25,7 @@ from app.core.tiempo import (
     ZONA_NEGOCIO,
     ahora,
     cita_en_palabras,
+    con_punto,
     con_zona,
     hoy,
     momento_en_palabras,
@@ -32,6 +33,7 @@ from app.core.tiempo import (
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import Contrato
+from app.modules.catalogos import service as catalogos
 from app.modules.catalogos.models import Ciudad, TipoServicioCatalogo
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias.models import Familia, Mascota
@@ -110,35 +112,88 @@ def obtener(db: Session, servicio_id: UUID) -> Servicio:
 # --- 6.5 Elegibilidad -------------------------------------------------------------------
 
 
+# Lo que la familia lee del plan en el portal (`portal._motivo_sin_agendar` y el `plan.ts` del
+# portal): un motivo de elegibilidad por el plan se lo dice igual.
+PLAN_CANCELADO = "Tu plan está cancelado. Escríbenos por WhatsApp si quieres volver."
+SIN_PLAN = "Necesitas un plan activo para agendar."
+PLAN_VENCIDO = "Tu plan venció y no se ha renovado: escríbenos por WhatsApp para renovarlo."
+PLAN_EN_PAUSA = (
+    "Tu plan está en pausa por cuotas vencidas: al pagarlas, la cobertura vuelve 24 horas "
+    "hábiles después y podrás agendar."
+)
+# El de una regla de Administracion guardada antes de que llevara «Lo que ve la familia».
+REGLA_SIN_TEXTO = "Esta cita necesita que TIMU la revise."
+
+
+@dataclass(frozen=True)
+class Motivo:
+    """Por que no se puede agendar, dicho al equipo y dicho a la familia (unidad 8c, decidido con
+    el usuario el 2026-12-15): el portal le explica a la familia con sus palabras. No se crea uno
+    sin los dos textos, y todo motivo nuevo lleva el suyo (`backend/CLAUDE.md`)."""
+
+    equipo: str
+    familia: str
+    # Depende de cuando seria el servicio (la cobertura vuelve): sin fecha, no impide pedirlo.
+    por_fecha: bool = False
+
+    def __post_init__(self) -> None:
+        if not self.equipo.strip() or not self.familia.strip():
+            raise ValueError("Un motivo lleva su texto para el equipo y su texto para la familia")
+
+
 @dataclass
 class Elegibilidad:
     elegible: bool
-    motivos: list[str]
+    causas: list[Motivo]
     # Lo que quien agenda tiene que saber sin que impida agendar (la zona centrica, unidad 70).
     avisos: list[str] = field(default_factory=list)
+
+    @property
+    def motivos(self) -> list[str]:
+        """Los del equipo: el panel, la solicitud y los errores del panel."""
+        return [m.equipo for m in self.causas]
+
+    @property
+    def para_la_familia(self) -> list[str]:
+        return [m.familia for m in self.causas]
+
+    def sin_las_de_fecha(self) -> "Elegibilidad":
+        """Lo que impide agendar sea cuando sea: el portal lo pregunta antes de elegir la fecha."""
+        causas = [m for m in self.causas if not m.por_fecha]
+        return Elegibilidad(not causas, causas, self.avisos)
 
 
 def _segun_el_municipio(
     db: Session, familia: Familia, tipo: TipoServicioCatalogo
-) -> tuple[str | None, str | None]:
+) -> tuple[Motivo | None, str | None]:
     """6.5 Respuesta 63 de TIMU (unidad 70): el motivo que impide ir a casa donde no hay
     domicilio, o el aviso de la zona centrica. Lo que no va a casa no depende del municipio."""
     if tipo.modalidad not in MODALIDADES_EN_CASA:
         return None, None
     modo = db.scalar(select(Ciudad.modo_atencion).where(Ciudad.nombre == familia.ciudad))
+    # A la familia, lo que el portal ya le dice de su municipio (`backend/CLAUDE.md`).
+    clinica = institucional.ciudad_de_la_clinica(db)
+    para_la_familia = catalogos.atencion_en_casa_de(db, familia.ciudad, clinica) or ""
     if modo == ModoAtencion.SIN_DOMICILIO and not sin_la_clinica(db, familia.ciudad):
         # Respuesta 67 (unidad 72a, texto decidido con el usuario el 2026-12-10): tambien puede
         # ir a consulta a la clinica de TIMU, si su municipio va a ella.
         return (
-            f"En {familia.ciudad} no hay atención a domicilio, lo que el plan da en casa se"
-            " atiende por reembolso, que el equipo autoriza antes de ir a la veterinaria, o con"
-            f" una consulta en la clínica de TIMU en {institucional.ciudad_de_la_clinica(db)}",
+            Motivo(
+                f"En {familia.ciudad} no hay atención a domicilio, lo que el plan da en casa se"
+                " atiende por reembolso, que el equipo autoriza antes de ir a la veterinaria, o"
+                f" con una consulta en la clínica de TIMU en {clinica}",
+                para_la_familia,
+            ),
             None,
         )
     if modo == ModoAtencion.SIN_DOMICILIO:
         return (
-            f"En {familia.ciudad} no hay atención a domicilio: lo que el plan da en casa se atiende"
-            " por reembolso, que Atención al Afiliado autoriza antes de ir a la veterinaria",
+            Motivo(
+                f"En {familia.ciudad} no hay atención a domicilio: lo que el plan da en casa se"
+                " atiende por reembolso, que Atención al Afiliado autoriza antes de ir a la"
+                " veterinaria",
+                para_la_familia,
+            ),
             None,
         )
     if modo == ModoAtencion.ZONA_CENTRICA:
@@ -149,15 +204,19 @@ def _segun_el_municipio(
     return None, None
 
 
-def sin_la_clinica(db: Session, ciudad: str) -> str | None:
+def sin_la_clinica(db: Session, ciudad: str) -> Motivo | None:
     """6.5 Por que una familia de `ciudad` no tiene consulta en la clinica de TIMU, o None si la
     tiene: su municipio no va a ella, o no se sabe donde esta la clinica."""
     if not db.scalar(select(Ciudad.a_la_clinica).where(Ciudad.nombre == ciudad)):
-        return f"Las familias de {ciudad} no tienen consulta en la clínica de TIMU"
+        return Motivo(
+            f"Las familias de {ciudad} no tienen consulta en la clínica de TIMU",
+            f"La consulta en la clínica de TIMU no está disponible en {ciudad}.",
+        )
     if not institucional.ciudad_de_la_clinica(db):
-        return (
+        return Motivo(
             "La clínica de TIMU no tiene ciudad en los Datos de TIMU: "
-            "la escribe el administrador de la plataforma"
+            "la escribe el administrador de la plataforma",
+            "Por ahora no podemos agendar consultas en la clínica. Escríbenos por WhatsApp.",
         )
     return None
 
@@ -193,55 +252,99 @@ def elegibilidad(
     El beneficio y su cupo son los del plan del peludo que recibe el servicio (6.3): cada
     uno tiene el suyo. Sin mascota, se toma el unico peludo del contrato; con varios hay que
     decir cual."""
-    motivos: list[str] = []
+    motivos: list[Motivo] = []
     if familia.dada_de_baja_en is not None:
-        return Elegibilidad(False, ["La familia esta dada de baja"])
+        return Elegibilidad(False, [Motivo("La familia esta dada de baja", PLAN_CANCELADO)])
     contrato = contratos.contrato_vigente(db, familia.id)
     if contrato is None:
-        return Elegibilidad(False, ["La familia no tiene un plan vigente"])
+        return Elegibilidad(False, [Motivo("La familia no tiene un plan vigente", SIN_PLAN)])
     if contrato.fecha_renovacion < hoy():
-        motivos.append(f"El plan vencio el {contrato.fecha_renovacion:%d/%m/%Y} y no se renovo")
+        motivos.append(
+            Motivo(
+                f"El plan vencio el {contrato.fecha_renovacion:%d/%m/%Y} y no se renovo",
+                PLAN_VENCIDO,
+            )
+        )
     # Respuesta 47 de TIMU (2026-12-02): en mora (los cinco dias de gracia) la familia conserva
     # todos los servicios del plan; congelada, no, ni hasta 24 horas habiles despues de pagar.
     sin_cobertura = contratos.sin_cobertura(db, contrato)
     vuelve = sin_cobertura.vuelve if sin_cobertura else None
     if sin_cobertura is not None and vuelve is None:
         motivos.append(
-            "La afiliacion esta congelada por mora: la cobertura vuelve 24 horas habiles "
-            "despues de ponerse al dia"
+            Motivo(
+                "La afiliacion esta congelada por mora: la cobertura vuelve 24 horas habiles "
+                "despues de ponerse al dia",
+                PLAN_EN_PAUSA,
+            )
         )
     elif vuelve is not None and (para is None or para < vuelve):
+        cuando = momento_en_palabras(vuelve)
         motivos.append(
-            f"La cobertura vuelve {momento_en_palabras(vuelve)}: se puede agendar desde entonces"
+            Motivo(
+                f"La cobertura vuelve {cuando}: se puede agendar desde entonces",
+                con_punto(f"Tu cobertura vuelve {cuando}") + " Elige una fecha desde entonces.",
+                por_fecha=True,
+            )
         )
     if mascota is not None:
         if mascota.familia_id != familia.id:
-            motivos.append("La mascota no pertenece a la familia")
+            motivos.append(
+                Motivo("La mascota no pertenece a la familia", "Ese peludo no está en tu familia.")
+            )
             return Elegibilidad(False, motivos)
         if not mascota.activa:
-            motivos.append(f"{mascota.nombre} esta dada de baja")
+            motivos.append(
+                Motivo(
+                    f"{mascota.nombre} esta dada de baja",
+                    f"{mascota.nombre} ya no está en tu plan.",
+                )
+            )
     vigentes = contratos.lineas(db, contrato)
     if mascota is None and len(vigentes) == 1:
         linea = vigentes[0]
     elif mascota is None:
-        motivos.append("Indica la mascota: cada peludo tiene su plan y su cupo")
+        motivos.append(
+            Motivo(
+                "Indica la mascota: cada peludo tiene su plan y su cupo",
+                "Elige para cuál de tus peludos es la cita.",
+            )
+        )
         return Elegibilidad(False, motivos)
     else:
         afiliada = next((v for v in vigentes if v.mascota_id == mascota.id), None)
         if afiliada is None:
-            motivos.append(f"{mascota.nombre} no esta afiliada en el contrato")
+            motivos.append(
+                Motivo(
+                    f"{mascota.nombre} no esta afiliada en el contrato",
+                    f"{mascota.nombre} todavía no está en tu plan.",
+                )
+            )
             return Elegibilidad(False, motivos)
         linea = afiliada
 
     plan = planes.obtener(db, linea.plan_id)
     beneficio = next((b for b in plan.beneficios if b.tipo_servicio_codigo == tipo.codigo), None)
+    peludo = mascota.nombre if mascota else _nombre_del_peludo(db, linea.mascota_id)
     if plan.beneficios and beneficio is None:
-        motivos.append(f"El plan {plan.nombre} no incluye {tipo.nombre}")
+        motivos.append(
+            Motivo(
+                f"El plan {plan.nombre} no incluye {tipo.nombre}",
+                f"El plan {plan.nombre} de {peludo} no incluye {tipo.nombre}.",
+            )
+        )
     elif beneficio is not None and beneficio.cupo is not None:
         usados = _usos(db, linea.mascota_id, beneficio)
         if usados >= beneficio.cupo:
-            periodo = "mes" if beneficio.periodo_cupo == "mensual" else "ano"
-            motivos.append(f"Se agoto el cupo de {tipo.nombre} ({beneficio.cupo} por {periodo})")
+            mensual = beneficio.periodo_cupo == "mensual"
+            periodo = "mes" if mensual else "ano"
+            motivos.append(
+                Motivo(
+                    f"Se agoto el cupo de {tipo.nombre} ({beneficio.cupo} por {periodo})",
+                    f"{peludo} ya usó lo que su plan incluye de {tipo.nombre} "
+                    f"{'este mes' if mensual else 'este año'} "
+                    f"({beneficio.cupo} por {'mes' if mensual else 'año'}).",
+                )
+            )
 
     contexto = ServicioElegibilidad(
         familia=DeLaFamilia(ciudad=familia.ciudad, estado=familia.estado),
@@ -250,7 +353,10 @@ def elegibilidad(
         mascota=DeLaMascota(especie=mascota.especie if mascota else None),
     )
     for r in reglas.evaluar(db, contexto, plan_id=plan.id):
-        motivos.append(r.accion["motivo"])
+        # «Lo que ve la familia» (unidad 8c); una regla guardada antes no lo lleva.
+        motivos.append(
+            Motivo(r.accion["motivo"], r.accion.get("motivo_familia") or REGLA_SIN_TEXTO)
+        )
     sin_domicilio, aviso = _segun_el_municipio(db, familia, tipo)
     if sin_domicilio:
         motivos.append(sin_domicilio)
@@ -259,6 +365,11 @@ def elegibilidad(
     ):
         motivos.append(sin_clinica)
     return Elegibilidad(not motivos, motivos, [aviso] if aviso else [])
+
+
+def _nombre_del_peludo(db: Session, mascota_id: UUID) -> str:
+    mascota = db.get(Mascota, mascota_id)
+    return mascota.nombre if mascota else "tu peludo"
 
 
 def _usos(db: Session, mascota_id: UUID, beneficio: Beneficio) -> int:
@@ -503,7 +614,10 @@ def _reservar(
     # La consulta en la clinica, en la agenda de la clinica (2026-12-08).
     agenda = _agenda(db, ciudad, tipo.modalidad)
     if agenda is None:
-        raise ReglaNegocio(sin_la_clinica(db, ciudad) or "No hay agenda para ese tipo de servicio")
+        sin_clinica = sin_la_clinica(db, ciudad)
+        raise ReglaNegocio(
+            sin_clinica.equipo if sin_clinica else "No hay agenda para ese tipo de servicio"
+        )
     ciudad = agenda
     fin = local + timedelta(minutes=tipo.duracion_min)
     bloqueo = _bloqueado(db, local.date(), ciudad, tipo.modalidad)

@@ -132,6 +132,16 @@ Reglas que atraviesan todo el backend:
   la consulta en la clínica si el municipio va a ella (unidad 72a, respuesta 67). La ciudad de la
   clínica la pasa quien llama, desde `institucional.ciudad_de_la_clinica`: `catalogos` no puede leerla,
   porque `institucional` valida esa ciudad con el catálogo y la dependencia cerraría un ciclo.
+- **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (unidad 8c, decidido con el
+  usuario el 2026-12-15). Cada causa se construye con `Motivo(equipo, familia)`, que no admite uno sin
+  el otro, y `Elegibilidad` da los dos (`motivos` para el panel y `para_la_familia` para el portal). La
+  familia no lee el texto del equipo, que va sin tildes y en su jerga («Se agoto el cupo de…»), y antes
+  solo lo veía como error al final de agendar. Lo que el portal ya le dice del plan (`PLAN_VENCIDO`,
+  `PLAN_EN_PAUSA`) y del municipio (`catalogos.atencion_en_casa_de`) se reutiliza, para que no se
+  separen. Una regla de Administración que impide agendar pide también «Lo que ve la familia»
+  (`AccionNoAgendar`), y una guardada antes, sin ese campo, dice un texto genérico. El motivo que depende
+  de la fecha (`por_fecha`, la cobertura que vuelve) no impide pedir el servicio antes de elegirla.
+  Cambiar el texto del equipo de una causa obliga a revisar el de la familia, que se mantiene al día.
 - **La traza de mensajes tapa los tokens de un solo uso.** `MensajeRead` cambia `?token=…` y
   `/encuesta/<token>` por `[oculto]` al responder (lo leía el equipo en Campañas y en la API). Un script
   que necesite uno, como `datos_demo` para activar la cuenta de Ana, lo lee de la base con

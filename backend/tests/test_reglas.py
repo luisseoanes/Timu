@@ -165,6 +165,20 @@ def test_cada_accion_se_lee_en_palabras(accion, texto):
     assert describir_accion(accion) == texto
 
 
+@pytest.mark.obligacion("6.5-03", parte="el porqué dicho a la familia")
+def test_la_restriccion_para_agendar_dice_lo_que_ve_la_familia():
+    """Unidad 8c (decidido con el usuario el 2026-12-15): una regla que impide agendar lleva su
+    texto para la familia, que el portal le muestra; el del equipo es para el equipo."""
+    with pytest.raises(CondicionInvalida):
+        validar_accion("servicio.elegibilidad", {"tipo": "rechazar", "motivo": "x"})
+    accion = {"tipo": "rechazar", "motivo": "x", "motivo_familia": "Hoy no hay médicos."}
+    assert (
+        validar_accion("servicio.elegibilidad", accion)["motivo_familia"] == "Hoy no hay médicos."
+    )
+    # Cambiar de plan no lo pide: lo rechazado no se le muestra a la familia.
+    assert validar_accion("plan.cambio", {"tipo": "rechazar", "motivo": "x"})
+
+
 def test_accion_debe_corresponder_al_evento():
     with pytest.raises(CondicionInvalida):
         validar_accion("cartera.estado", {"tipo": "estado", "estado": "feliz"})
@@ -447,7 +461,11 @@ async def test_describir_un_borrador_sin_guardarlo(client: AsyncClient, headers)
                     {"campo": "servicio.modalidad", "op": "eq", "valor": "domiciliario"},
                 ]
             },
-            "accion": {"tipo": "rechazar", "motivo": "Sin médicos a domicilio"},
+            "accion": {
+                "tipo": "rechazar",
+                "motivo": "Sin médicos a domicilio",
+                "motivo_familia": "En tu ciudad no vamos a domicilio por ahora.",
+            },
         },
         headers=headers,
     )
@@ -529,7 +547,7 @@ async def test_un_plan_que_no_existe_o_en_un_evento_que_no_lo_admite(
     otro = {
         **base,
         "evento": "servicio.elegibilidad",
-        "accion": {"tipo": "rechazar", "motivo": "No"},
+        "accion": {"tipo": "rechazar", "motivo": "No", "motivo_familia": "No por ahora."},
         "plan_id": "0190f5d6-0000-7000-8000-000000000000",
     }
     resp = await client.post("/api/v1/reglas", json=otro, headers=headers)

@@ -69,12 +69,9 @@ def _motivo_sin_agendar(contrato: Any) -> str | None:
     dice el backend al agendar. En la espera para reactivar si agenda, para despues de que
     vuelva la cobertura (respuesta 48): lo dice el aviso."""
     if contrato.fecha_renovacion < hoy():
-        return "Tu plan venció y no se ha renovado: escríbenos por WhatsApp para renovarlo."
+        return servicios.PLAN_VENCIDO
     if contrato.estado == EstadoAfiliacion.CONGELADA:
-        return (
-            "Tu plan está en pausa por cuotas vencidas: al pagarlas, la cobertura vuelve 24 horas "
-            "hábiles después y podrás agendar."
-        )
+        return servicios.PLAN_EN_PAUSA
     if contrato.estado not in (EstadoAfiliacion.ACTIVA, EstadoAfiliacion.EN_MORA):
         return "Escríbenos por WhatsApp para agendar."
     return None
