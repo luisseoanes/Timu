@@ -203,6 +203,9 @@ suyos o amplía los que ya están.
    - **Aviso del 2026-12-01** ([documento 03](respuestas-de-timu.md)): los días de la mora y quién recibe
      cada tarea cambian (47, 50 y 51): en TIMU la cartera la lleva Administración. La tarjeta guardada
      puede no depender de Wompi: su documentación no pide habilitar tarjetas ni Nequi.
+   - **Mensaje de TIMU del 2026-12-14**. La cuenta de Wompi está activada. La tarjeta guardada sigue
+     esperando el usuario para nosotros (con él, las llaves de pruebas) y lo que diga el asesor de las
+     fuentes de pago, pedidos otra vez ese día.
    - **Respuestas de TIMU del 2026-12-02** (47, 50 y 51): la mora va del día 1 al 5 (con acceso), se
      congela el día 6 y se cancela el 30. Las tareas de mora y congelamiento van a **Administración**,
      que lleva la cartera y el cobro; el reparto lo hace la unidad 59 antes que la 22 y la 23.
@@ -610,6 +613,11 @@ suyos o amplía los que ya están.
       exigía un job propio, y el proyecto de Railway desaparece. Mientras, staging solo tiene datos de
       demostración y la copia diaria de Railway del Postgres; ningún dato real entra en staging ni en
       producción antes de la 55, y la 55 va antes de salir a producción.
+    - **Mensajes de TIMU del 2026-12-14**. El proyecto de Google Cloud existe, con su facturación, y la
+      cuenta de GitHub está por confirmar o crear. El rol Editor se le pidió otra vez. **Decidido con
+      el usuario ese día**, solo Editor por ahora, que no alcanza para montar producción (dar permisos
+      a las cuentas de servicio es gestionar roles, comprobado en la documentación de Google). El
+      acceso de producción se le pide con la unidad 57, con el plan en la mano.
 16. **Lo que se le dice a TIMU no se comprueba contra el código.** La propuesta, el documento de
     integraciones y algunos textos de la propia plataforma prometen lo que no hace. La tabla B da
     por cumplidos los 23 requisitos de la Sección 6, y ninguno cumple entero; cuatro de sus

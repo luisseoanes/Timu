@@ -165,6 +165,9 @@ respondió de la 59 a la 63 y la 65** ([lo que respondió](respuestas-de-timu.md
 la 64 sigue sin respuesta. Las demás siguen sin respuesta. **El 2026-12-14 TIMU volvió sobre la 58**
 (pregunta si el 01 y el 02 son documentos nuestros) y respondió quién administra el dominio
 ([lo que respondió](respuestas-de-timu.md#la-58-de-vuelta-el-dominio-y-la-portada-recibidos-el-2026-12-14)).
+**Ese mismo día dio la 58 por cerrada** ([lo que
+respondió](respuestas-de-timu.md#la-58-cerrada-los-accesos-wompi-y-el-correo-recibidos-el-2026-12-14)). El 01
+y el 02 serían la estimación de costos y el documento de integraciones, y no falta ninguno.
 
 **Preguntas 59 a 65**, **enviadas el 2026-12-04** con la respuesta a lo anterior (el texto final, en
 `entregas-timu/mensajes/`):

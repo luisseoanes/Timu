@@ -140,6 +140,8 @@ Cada plantilla suele aprobarse en horas, si Meta rechaza una, se ajusta el texto
 
 ### 3.2 Pagos con Wompi
 
+> **Al 14 de diciembre de 2026** la cuenta de TIMU está activada. Faltan el usuario para nosotros en «Roles y Usuarios» y la pregunta al asesor sobre las fuentes de pago para el cobro automático.
+
 > **Corrección del 1 de diciembre de 2026** (dicha a TIMU ese día): la documentación de Wompi no pide habilitar tarjetas ni Nequi para el cobro automático, solo DaviPlata. TIMU lo confirma con su asesor; puede no ser lo que más tarda.
 
 **Para qué sirve.** La afiliación en línea con pago, el pago de cuotas y el alta de peludos desde el portal, el cobro automático de cuotas con la tarjeta guardada y la conciliación automática de cada pago (requisitos 6.2 y 6.12, y los pagos en línea de la sección 14).
@@ -170,6 +172,8 @@ Cada plantilla suele aprobarse en horas, si Meta rechaza una, se ajusta el texto
 **Tiempo del trámite.** La cuenta, unos días. El cobro recurrente depende de la aprobación de Wompi: mientras no esté, la plataforma cobra con enlace de pago, pero no cobra sola.
 
 ### 3.3 Correo con Google Workspace
+
+> **El 14 de diciembre de 2026** TIMU preguntó si el correo sale por Google Workspace con la cuenta de notificaciones. Sí, y se le repitieron los pasos de abajo. La cuenta todavía no existe.
 
 > **Precisión del 1 de diciembre de 2026** (dicha a TIMU ese día): se empieza con la contraseña de aplicación. Google recomienda la retransmisión, que puede necesitar una dirección fija del servidor: se pasa a ella si el definitivo la tiene. Revisar si ya existe un SPF antes de crear otro, y publicar DMARC al menos 48 horas después de SPF y DKIM.
 

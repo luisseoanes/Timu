@@ -549,3 +549,30 @@ respecto de lo preparado en cuatro cosas.
   Cloud con facturación para Maps y Gemini (`mensajes/2026-11-21-respuesta-integraciones.txt:6`), así
   que puede leer la petición como algo ya hecho. Lo que falta es la cuenta con su correo corporativo
   bajo su organización (42) y el rol Editor (documento 04, 8.1).
+
+## La 58 cerrada, los accesos, Wompi y el correo (recibidos el 2026-12-14)
+
+Tres mensajes de TIMU, en respuesta al enviado ese día, literales en `entregas-timu/recibidos/` (fuera de
+git, con el identificador del proyecto de Google, que no va en el repositorio). Revisados ese día contra
+todo lo recibido y lo entregado, lo hecho y lo planeado.
+
+| Qué | Qué dice | Qué cambia |
+| --- | --- | --- |
+| La 58 | La dan por cerrada | Cerrada |
+| El dominio | Esperan a que la portada esté lista y aprobada antes de cambiar nada | Encaja con la opción A. Sigue sin decirse claro que el alojamiento anterior no se cancela hasta que avisemos, después del cambio. Se le dice en la respuesta |
+| La misión, los sábados y las aliadas | Ya los tienen y los enviarán | Lo pedido el 2026-11-30 (partes 5 y 6). Sigue pendiente hasta que llegue |
+| Google Cloud | El proyecto existe, con la facturación vinculada y el presupuesto | Ya se sabía desde el 2026-11-21. **Falta el rol Editor**, pedido el 2026-11-21, el 2026-11-22 y el 2026-12-01 y nunca dado (documento 04, 8.1). Se le vuelve a pedir |
+| GitHub | Falta confirmar o crear la cuenta institucional, y después seguirán nuestras instrucciones | Respuesta 43, sigue pendiente |
+| Meta | La verificación de la empresa está en gestión | No constaba. Pasa a en gestión |
+| Wompi | La cuenta está activada | Faltan el usuario para nosotros («Roles y Usuarios») y la pregunta al asesor sobre las fuentes de pago (tarjetas y Nequi) para el cobro automático, las dos del 2026-12-01. Con el usuario se sacan las llaves de pruebas |
+| El correo | Preguntan si la plataforma enviará sus correos por Google Workspace, con el correo de notificaciones | **Sí**, por SMTP (`integrations/correo.py`), los enlaces de activar o recuperar la cuenta del portal (`auth/service.py:205`), el de completar la afiliación (`afiliaciones/enlaces.py:35`) y los reportes programados (`dashboard/reportes.py:61`), desde `notificaciones@timu.com.co` con una contraseña de aplicación. No se ha probado contra Workspace, porque la cuenta no existe |
+
+**Comprobado en la documentación de Google el 2026-12-14** ([roles](https://cloud.google.com/iam/docs/roles-overview)).
+El rol Editor alcanza para lo pedido (las claves de Maps, los límites y el tope de Gemini). No alcanza
+para montar producción, porque dar permisos a las cuentas de servicio es gestionar roles, que solo
+tienen Owner o el «Administrador de IAM del proyecto», y Google desaconseja los roles básicos en
+producción. **Decidido con el usuario el 2026-12-14**, ahora solo se pide Editor, y el acceso de
+producción se pide con la unidad 57.
+
+**Ninguna fila cambia de estado** y no cambia ningún recuento.
+
