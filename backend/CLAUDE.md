@@ -29,6 +29,9 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
 - **Enums de dominio en `app/core/enums.py`** (`StrEnum`); la columna es `EnumDb(Clase)`.
 - **Los estados de servicio pasan por `servicios/state_machine.py`** (`aplicar()`): nadie reimplementa
   el grafo ni asigna `servicio.estado` a mano; `aplicar` valida y publica el evento (6.10).
+- **Una arista que solo hace una acción propia (programar, autorizar, rechazar) se cierra en
+  `POST /estado`** (`CON_SU_ACCION`, `A_LA_AGENDA` en `servicios/router.py`), con su prueba. El grafo
+  la permite y el atajo no debe.
 - **Los listados devuelven `Page[T]`** (`app/schemas/common.py`), con filtros combinables.
 - **Los schemas de lectura no revalidan formatos** (`EmailStr`, `DocumentoCO`, `TelefonoCO` son `str`
   al leer); se valida al escribir. Referencia: `FamiliaRead` y `UsuarioRead`.

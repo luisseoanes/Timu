@@ -56,7 +56,7 @@ Servicios (puertos por defecto):
 - Almacenamiento S3 (SeaweedFS): http://localhost:9000
 - PgBouncer, el pool por el que la aplicación llega a la base: localhost:6432
 
-Datos de demostración (solo local) y migraciones nuevas con el stack ya arriba:
+Datos de demostración (local y staging, nunca producción) y migraciones nuevas con el stack ya arriba:
 
 ```bash
 docker compose exec api python -m scripts.datos_demo       # lo que piden las pruebas, ~1 min

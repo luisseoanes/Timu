@@ -17,6 +17,8 @@ son relativas a `frontend/`. Una trampa nueva se añade aquí.
   pasos por separado, con `npx vitest run --coverage --maxWorkers=2`, antes de dar por buena una falla.
 - `playwright test -g` compara con el título unido por espacios, no por «›»: la ruta `admin` del barrido es `-g "admin admin$"`.
 - **MSW usa el primer handler que coincide**: en `server.use(...base, override)` gana `base`. Los comunes van en un `beforeEach` y cada prueba los sustituye con su propio `server.use`.
+- ESLint rechaza un `setState` dentro de un `useEffect` (`react-hooks/set-state-in-effect`). Para mover el foco a un control que aparece con un cambio de estado (pasar a «Sin fecha todavía» y enfocar el canal, `NuevoServicioModal.tsx`), en el mismo `onClick`, `flushSync(() => setX(...))` y después `ref.current?.focus()`, sin efecto.
+- Una consulta nueva en un listado (el grupo de solicitudes de Servicios pide `estado=solicitado`) la reciben también los handlers de MSW que responden a todo con la misma lista, y la fila sale duplicada, esos handlers responden vacío a la consulta nueva.
 - En jsdom el parser multipart de undici no acepta el `File` de jsdom, y el nombre llega como `blob`: una subida se comprueba leyendo `await request.text()`, no con `request.formData()`.
 - Al simular `window.location` con `vi.stubGlobal`, dale el `pathname` de una página pública: si no, el cliente manda a `/login` ante el 401 de `/auth/me` (`PAGINAS_PUBLICAS` en `src/api/client.ts`).
 - El proyecto no usa Prettier: no corras `npx prettier`, que descarga uno y reformatea el fichero entero. El formato lo revisa ESLint.

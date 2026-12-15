@@ -59,6 +59,14 @@ Reglas que atraviesan todo el backend:
   portal y comunicaciones llaman a `aplicar()`; ningún módulo reimplementa el grafo de
   transiciones ni asigna `servicio.estado` a mano: `aplicar` valida la transición *y*
   publica el evento que dispara los efectos de 6.10.
+- **El grafo dice qué transiciones existen, no quién puede hacerlas.** Algunas solo las hace una
+  acción que guarda algo más que el estado. Programar toma la fecha y la franja y comprueba la
+  elegibilidad, autorizar guarda quién y cuándo, y rechazar exige su motivo. Por eso el cambio de
+  estado suelto (`POST /servicios/{id}/estado`) las rechaza, con `CON_SU_ACCION` (los estados que
+  solo da su acción) y con las comprobaciones de `cambiar_estado` en el router (lo autorizado y una
+  solicitud no pasan a la agenda sin fecha, `A_LA_AGENDA`). Pasó en la unidad 8a. `solicitado` dejó
+  de ser un instante, y el grafo permitía llevar una solicitud a `agendado` sin fecha ni
+  elegibilidad (`test_el_cambio_de_estado_suelto_no_programa_una_solicitud`).
 - **Los listados devuelven `Page[T]`** de `app/schemas/common.py` (`items`, `total`,
   `limit`, `offset`), con filtros combinables como en `familias.service.listar`.
 - **Los schemas de lectura no revalidan formatos** (`EmailStr`, `DocumentoCO`, `TelefonoCO`):

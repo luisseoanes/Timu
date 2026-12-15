@@ -54,6 +54,12 @@ lo aprendido al cerrar Familias, Rutas, Clínica, el portal, el Inicio y Servici
   usuario, y una carga del panel gasta de 8 a 12. No captures con los usuarios de la e2e justo
   antes de correrla, que los deja sin cupo (429). Cada pantalla, con el perfil que la usa
   ([perfiles y permisos](../perfiles-y-permisos.md)).
+- **Los cuatro anchos sin recargar**, se abre cada estado una vez (la ficha, la ventana) y se
+  captura a 1440, 1180, 900 y 390 con `page.setViewportSize`, que no hace peticiones. Así se
+  capturaron los seis estados de la solicitud (unidad 8b) en una sola sesión, sin 429.
+- **Un dato que la captura necesita y `datos_demo` no deja** (una solicitud) se crea por la API al
+  empezar el script y se cierra al terminar (la solicitud se rechaza), para no dejarle a la e2e
+  contra el stack algo abierto que no espera.
 
 ## Páginas públicas (sin sesión)
 

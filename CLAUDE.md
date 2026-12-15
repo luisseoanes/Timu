@@ -53,8 +53,11 @@ su respuesta 57 (2026-12-04), y cada proceso se acuerda antes de construirlo
   respondió](docs/auditoria-requisitos/respuestas-de-timu.md): su obligación, el valor en pendientes
   externos (que sigue pendiente hasta que TIMU lo dé por oficial), la decisión de su problema de diseño,
   y una fila en lo que falta en el código.
-- **Las citas `fichero:línea` se ponen al día después del commit** (`citas_auditoria.py --aplicar`):
-  sobre cambios sin commit propone movimientos falsos. Se revisan y se funden con `--fixup`.
+- **Las citas `fichero:línea` se ponen al día después del commit**, desde la raíz y con los ficheros
+  (`python backend/scripts/citas_auditoria.py --aplicar docs/auditoria-requisitos/*.md`, sin ellos
+  dice «0» y no revisa nada). Sobre cambios sin commit, o al volver a correrlo tras aplicar, propone
+  movimientos falsos. Se revisan contra el fichero anterior y se funden con `--fixup` (en el último
+  commit si la fila cambió después, o el rebase choca).
 - **Lo que TIMU manda con nombres de personas** se cita por su función en lo que va en git: el
   repositorio es público. El texto literal se queda en `entregas-timu/`.
 - **Lo que TIMU pide fuera del documento se hace sin costo** (2026-12-01), y no se construye sin acordar

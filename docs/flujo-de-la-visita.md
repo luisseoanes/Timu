@@ -12,6 +12,8 @@ Solo los servicios de modalidad `domiciliario` y `preventivo` (`MODALIDADES_EN_C
 (`backend/app/modules/catalogos/datos.py`), eso es la consulta domiciliaria, la vacunación y la
 desparasitación. Las dos últimas piden la autorización de la familia (unidad 7): sin ella esperan
 en `pendiente_autorizacion`, con su fecha como propuesta, sin tomar cupo ni entrar en una ruta.
+Una solicitud (`solicitado`, unidad 8) tampoco entra, no tiene fecha, y entra cuando Atención la
+programa en una franja.
 
 ## Estados, de los dos lados
 
