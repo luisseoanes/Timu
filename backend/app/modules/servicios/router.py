@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy import select
 
 from app.api.deps import DbSession, requiere, solo_lo_suyo
@@ -153,25 +153,30 @@ class ResumenServiciosRead(BaseModel):
     cupos: list[CupoBeneficioRead]
 
 
+# El motivo de un cambio de estado (unidad 8b-2, decidido con el usuario el 2026-12-15): de 3 a 255
+# caracteres sin los espacios de los extremos, como la pista del panel. Cabe en `motivo_estado`.
+Motivo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=255)]
+
+
 class Transicion(BaseModel):
     estado: EstadoServicio
-    motivo: str | None = None
+    motivo: Motivo | None = None
 
 
 class Reprogramacion(BaseModel):
     inicio: datetime
-    motivo: str = Field(min_length=3)
+    motivo: Motivo
 
 
 class AutorizacionDeLaFamilia(BaseModel):
     aprobado: bool = True
     medio: MedioDelEquipo
     # Con un no, por que.
-    motivo: Annotated[str, Field(min_length=3, max_length=255)] | None = None
+    motivo: Motivo | None = None
 
 
 class NoAutorizacion(BaseModel):
-    motivo: str = Field(min_length=3, max_length=255)
+    motivo: Motivo
 
 
 class Programacion(BaseModel):

@@ -384,6 +384,65 @@ async def test_cancelar_exige_motivo_y_libera_cupo(client: AsyncClient, headers,
     assert (await _agendar(client, headers, afiliada)).status_code == 201
 
 
+# Unidad 8b-2 (decidido con el usuario el 2026-12-15): el motivo de un cambio de estado pide de
+# 3 a 255 caracteres sin contar los espacios de los extremos, lo mismo que dice la pista del panel.
+# Antes, cancelar aceptaba «ok» y uno de 256 llegaba a la columna y daba 500.
+_MOTIVOS_INVALIDOS = ["  ab  ", "x" * 256]
+
+
+def _motivo_rechazado(resp) -> bool:
+    """El 422 es del motivo (la validacion del cuerpo), no de una regla del estado."""
+    errores = resp.json().get("errores") or []
+    return resp.status_code == 422 and [e["campo"] for e in errores] == ["body.motivo"]
+
+
+@pytest.mark.obligacion("6.10-08")
+async def test_el_motivo_de_cancelar_pide_de_3_a_255_caracteres(
+    client: AsyncClient, headers, afiliada
+):
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    url = f"/api/v1/servicios/{servicio['id']}/estado"
+    for motivo in _MOTIVOS_INVALIDOS:
+        resp = await client.post(
+            url, json={"estado": "cancelado", "motivo": motivo}, headers=headers
+        )
+        assert _motivo_rechazado(resp), (motivo, resp.json())
+    resp = await client.post(
+        url, json={"estado": "cancelado", "motivo": " Viaje "}, headers=headers
+    )
+    assert resp.json()["motivo_estado"] == "Viaje"
+
+
+@pytest.mark.obligacion("6.10-07")
+async def test_el_motivo_de_reprogramar_pide_de_3_a_255_caracteres(
+    client: AsyncClient, headers, afiliada
+):
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    url = f"/api/v1/servicios/{servicio['id']}/reprogramar"
+    for motivo in _MOTIVOS_INVALIDOS:
+        resp = await client.post(url, json={"inicio": _hora(10), "motivo": motivo}, headers=headers)
+        assert _motivo_rechazado(resp), (motivo, resp.json())
+
+
+@pytest.mark.obligacion("6.10-09", parte="el motivo del no pide de 3 a 255 caracteres")
+@pytest.mark.parametrize(
+    ("ruta", "cuerpo"),
+    [
+        ("rechazar", {}),
+        ("no-autorizar", {}),
+        ("autorizacion-familia", {"aprobado": False, "medio": "whatsapp"}),
+    ],
+)
+async def test_el_motivo_de_un_no_pide_de_3_a_255_caracteres(
+    client: AsyncClient, headers, afiliada, ruta, cuerpo
+):
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    url = f"/api/v1/servicios/{servicio['id']}/{ruta}"
+    for motivo in _MOTIVOS_INVALIDOS:
+        resp = await client.post(url, json={**cuerpo, "motivo": motivo}, headers=headers)
+        assert _motivo_rechazado(resp), (ruta, motivo, resp.json())
+
+
 @pytest.mark.obligacion("6.5-12", "6.10-07", "7-08")
 async def test_reprogramar_dispara_tarea_de_operaciones(client: AsyncClient, db, headers, afiliada):
     servicio = (await _agendar(client, headers, afiliada)).json()
