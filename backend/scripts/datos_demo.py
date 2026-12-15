@@ -557,6 +557,16 @@ PLANTILLAS_DEMO = [
         ["titular"],
     ),
     (
+        # Unidad 8b-2: el aviso cuando el equipo cancela un servicio con fecha. Texto decidido con
+        # el usuario el 2026-12-15, provisional hasta que TIMU lo apruebe y Meta lo revise.
+        "servicio_cancelado",
+        "Servicio cancelado",
+        "utility",
+        "Hola {{1}}, cancelamos la cita de {{2}} ({{3}}) del {{4}}. Si quieres agendarla de nuevo"
+        " o tienes alguna duda, responde a este mensaje.",
+        ["titular", "peludo", "servicio", "fecha"],
+    ),
+    (
         "activar_cuenta",
         "Activar la cuenta",
         "utility",

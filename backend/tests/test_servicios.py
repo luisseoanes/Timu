@@ -10,14 +10,16 @@ from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError
 
 from app.core.auditoria import Accion, RegistroAuditoria
+from app.core.config import settings
 from app.core.enums import EstadoServicio, Rol
 from app.core.outbox import EventoSaliente
-from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, cita_en_palabras, hoy
 from app.modules.afiliaciones import ciclo
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import PeriodoSinCobertura
 from app.modules.catalogos.models import TipoServicioCatalogo
+from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
 from app.modules.familias.models import Familia, Mascota
 from app.modules.reglas.models import Regla
 from app.modules.servicios import service as servicios
@@ -2003,3 +2005,195 @@ async def test_al_autorizar_sin_cupo_del_plan_queda_autorizado_con_tarea(
         )
     )
     assert tarea is not None and "Se agoto el cupo" in tarea.descripcion
+
+
+# --- Unidad 8b-2: el aviso a la familia cuando el equipo cancela -----------------------------
+# Decidido con el usuario el 2026-12-15: la plantilla propia `servicio_cancelado`, solo cuando
+# cancela el equipo desde el panel y lo pide (la casilla), y solo si el servicio tiene fecha y la
+# atencion no empezo. El panel pregunta antes si puede salir, para no prometer lo que no sale
+# (problema de diseno 16).
+
+
+def _plantilla_cancelado(db) -> None:
+    db.add(
+        PlantillaWhatsApp(
+            nombre=servicios.PLANTILLA_CANCELADO,
+            cuerpo=(
+                "Hola {{1}}, cancelamos la cita de {{2}} ({{3}}) del {{4}}. Si quieres agendarla"
+                " de nuevo o tienes alguna duda, responde a este mensaje."
+            ),
+            variables=["titular", "peludo", "servicio", "fecha"],
+            estado_aprobacion="aprobada",
+            activa=True,
+        )
+    )
+
+
+@pytest.fixture
+def numero_conectado(monkeypatch):
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "clave-360")
+
+
+async def _avisos_de_cancelacion(db, familia: Ids) -> list[Mensaje]:
+    return list(
+        await db.scalars(
+            select(Mensaje).where(
+                Mensaje.familia_id == familia.id,
+                Mensaje.plantilla == servicios.PLANTILLA_CANCELADO,
+            )
+        )
+    )
+
+
+async def _cancelar(client, headers, servicio_id, **extra):
+    return await client.post(
+        f"/api/v1/servicios/{servicio_id}/estado",
+        json={"estado": "cancelado", "motivo": "La familia viaja", **extra},
+        headers=headers,
+    )
+
+
+async def _aviso(client, headers, servicio_id) -> dict:
+    resp = await client.get(f"/api/v1/servicios/{servicio_id}/aviso-al-cancelar", headers=headers)
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+@pytest.mark.obligacion("6.10-08")
+@pytest.mark.obligacion("6.10-11", parte="cancelar avisa a la familia")
+async def test_el_equipo_cancela_y_avisa_a_la_familia(
+    client: AsyncClient, db, headers, afiliada, numero_conectado
+):
+    _plantilla_cancelado(db)
+    await db.commit()
+    servicio = (await _agendar(client, headers, afiliada, inicio=_hora(10, 30))).json()
+    assert await _aviso(client, headers, servicio["id"]) == {
+        "aplica": True,
+        "puede": True,
+        "por_que": None,
+    }
+    resp = await _cancelar(client, headers, servicio["id"], avisar_familia=True)
+    assert resp.json()["estado"] == "cancelado"
+    familia = await db.get(Familia, afiliada.id)
+    mascota = await db.get(Mascota, afiliada.mascota_id)
+    tipo = await db.scalar(
+        select(TipoServicioCatalogo).where(TipoServicioCatalogo.codigo == "consulta_domiciliaria")
+    )
+    [aviso] = await _avisos_de_cancelacion(db, afiliada)
+    # El motivo no va: lo escribe el equipo para el equipo.
+    assert aviso.variables == [
+        familia.titular_nombre,
+        mascota.nombre,
+        tipo.nombre,
+        cita_en_palabras(datetime.combine(DIA, time(10, 30), tzinfo=ZONA_NEGOCIO)),
+    ]
+    assert aviso.destino == familia.telefono
+
+
+@pytest.mark.obligacion("6.10-11", parte="cancelar avisa a la familia")
+async def test_sin_marcar_la_casilla_no_avisa(
+    client: AsyncClient, db, headers, afiliada, numero_conectado
+):
+    _plantilla_cancelado(db)
+    await db.commit()
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    assert (await _cancelar(client, headers, servicio["id"])).status_code == 200
+    assert await _avisos_de_cancelacion(db, afiliada) == []
+
+
+@pytest.mark.obligacion("6.10-08")
+async def test_sin_numero_o_sin_plantilla_dice_por_que_no_sale(
+    client: AsyncClient, db, headers, afiliada, monkeypatch
+):
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    _plantilla_cancelado(db)
+    await db.commit()
+    assert await _aviso(client, headers, servicio["id"]) == {
+        "aplica": True,
+        "puede": False,
+        "por_que": "sin_numero",
+    }
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "clave-360")
+    await db.execute(
+        update(PlantillaWhatsApp)
+        .where(PlantillaWhatsApp.nombre == servicios.PLANTILLA_CANCELADO)
+        .values(activa=False)
+    )
+    await db.commit()
+    assert await _aviso(client, headers, servicio["id"]) == {
+        "aplica": True,
+        "puede": False,
+        "por_que": "sin_plantilla",
+    }
+    # Si se pide igual (el modal se abrio antes de que dejara de poder), se cancela sin aviso.
+    resp = await _cancelar(client, headers, servicio["id"], avisar_familia=True)
+    assert resp.json()["estado"] == "cancelado"
+    assert await _avisos_de_cancelacion(db, afiliada) == []
+
+
+@pytest.mark.obligacion("6.10-08")
+async def test_sin_fecha_o_con_la_atencion_empezada_no_aplica(
+    client: AsyncClient, db, headers, afiliada, numero_conectado
+):
+    _plantilla_cancelado(db)
+    await db.commit()
+    solicitud = (await _solicitar(client, headers, afiliada)).json()
+    assert (await _aviso(client, headers, solicitud["id"]))["aplica"] is False
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    await client.post(
+        f"/api/v1/servicios/{servicio['id']}/estado",
+        json={"estado": "en_atencion"},
+        headers=headers,
+    )
+    assert (await _aviso(client, headers, servicio["id"]))["aplica"] is False
+    await _cancelar(client, headers, servicio["id"], avisar_familia=True)
+    await _cancelar(client, headers, solicitud["id"], avisar_familia=True)
+    assert await _avisos_de_cancelacion(db, afiliada) == []
+
+
+@pytest.mark.obligacion("6.10-08")
+async def test_avisar_solo_se_pide_al_cancelar(client: AsyncClient, headers, afiliada):
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    resp = await client.post(
+        f"/api/v1/servicios/{servicio['id']}/estado",
+        json={"estado": "en_atencion", "avisar_familia": True},
+        headers=headers,
+    )
+    assert resp.status_code == 422
+
+
+@pytest.mark.obligacion("6.10-08")
+async def test_lo_que_cancela_sin_el_panel_no_avisa(
+    client: AsyncClient, db, headers, afiliada, numero_conectado
+):
+    """El portal, la baja y el retiro de un peludo cancelan por `cambiar_estado`: tienen su aviso
+    o no lo piden, y no pasan por el del panel."""
+    _plantilla_cancelado(db)
+    await db.commit()
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    s = await db.get(Servicio, UUID(servicio["id"]))
+    await db.run_sync(
+        lambda sesion: servicios.cambiar_estado(
+            sesion, sesion.get(Servicio, s.id), EstadoServicio.CANCELADO, "[portal] Viaje"
+        )
+    )
+    assert await _avisos_de_cancelacion(db, afiliada) == []
+
+
+@pytest.mark.obligacion("6.10-08")
+@pytest.mark.obligacion("6.10-11", parte="cancelar avisa a la familia")
+async def test_el_medico_cancela_con_aviso(
+    client: AsyncClient, db, headers, equipo, afiliada, numero_conectado
+):
+    """Lo prueba la base con su perfil (RLS): lee la plantilla y escribe el mensaje."""
+    _plantilla_cancelado(db)
+    await db.commit()
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    await del_medico(db, servicio["id"], equipo[Rol.MEDICO])
+    medico = await login(client, equipo[Rol.MEDICO].email)
+    assert (await _aviso(client, medico, servicio["id"]))["puede"] is True
+    resp = await _cancelar(client, medico, servicio["id"], avisar_familia=True)
+    assert resp.status_code == 200, resp.text
+    assert len(await _avisos_de_cancelacion(db, afiliada)) == 1

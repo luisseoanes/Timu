@@ -4884,12 +4884,20 @@
    "consulta": {}
   }
  },
+ "/api/v1/servicios/{servicio_id}/aviso-al-cancelar": {
+  "GET": {
+   "consulta": {}
+  }
+ },
  "/api/v1/servicios/{servicio_id}/estado": {
   "POST": {
    "consulta": {},
    "cuerpo": {
     "abierto": false,
     "campos": {
+     "avisar_familia": {
+      "tipo": "boolean"
+     },
      "estado": {
       "valores": [
        "solicitado",

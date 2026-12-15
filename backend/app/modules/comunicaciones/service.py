@@ -8,7 +8,7 @@ queda trazado por destinatario (6.19), respeta la ventana de 24 horas y las baja
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 import structlog
@@ -29,6 +29,7 @@ from app.integrations.whatsapp import (
     atiende_el_bot,
     es_falta_de_pago,
     linea_de_avisos,
+    lineas_conectadas,
 )
 from app.modules.archivos import service as archivos
 from app.modules.archivos.models import Archivo
@@ -94,6 +95,17 @@ def plantilla_vigente(db: Session, nombre: str, idioma: str = "es") -> Plantilla
         .order_by(PlantillaWhatsApp.version.desc())
         .limit(1)
     )
+
+
+def por_que_no_sale(db: Session, plantilla: str) -> Literal["sin_numero", "sin_plantilla"] | None:
+    """Si una plantilla que envia el codigo saldria ahora, y si no, por que: lo que un texto de la
+    interfaz necesita para no prometer un aviso que no sale (problema de diseno 16). Sin numero
+    conectado, `encolar_plantilla` la encola igual y el envio se simula (local y staging)."""
+    if not lineas_conectadas():
+        return "sin_numero"
+    if plantilla_vigente(db, plantilla) is None:
+        return "sin_plantilla"
+    return None
 
 
 def titulos_plantillas(db: Session) -> dict[str, str]:

@@ -161,6 +161,23 @@ Motivo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, m
 class Transicion(BaseModel):
     estado: EstadoServicio
     motivo: Motivo | None = None
+    # Al cancelar desde el panel, la casilla «Avisar a la familia por WhatsApp» (unidad 8b-2).
+    avisar_familia: bool = False
+
+    @model_validator(mode="after")
+    def _avisar_solo_al_cancelar(self) -> "Transicion":
+        if self.avisar_familia and self.estado != EstadoServicio.CANCELADO:
+            raise ValueError("Solo se avisa a la familia al cancelar")
+        return self
+
+
+class AvisoAlCancelarRead(BaseModel):
+    """Si al cancelar se puede avisar a la familia: `aplica` con fecha y sin atender, `puede` si
+    sale hoy, y `por_que` si aplica y no sale (unidad 8b-2, problema de diseno 16)."""
+
+    aplica: bool
+    puede: bool
+    por_que: Literal["sin_numero", "sin_plantilla"] | None
 
 
 class Reprogramacion(BaseModel):
@@ -543,7 +560,24 @@ async def cambiar_estado(
     if servicio.estado == EstadoServicio.SOLICITADO and data.estado in A_LA_AGENDA:
         # Una solicitud se programa con su fecha y si es elegible (unidad 8a): con /programar.
         raise ReglaNegocio("Una solicitud se programa con su fecha")
+    if data.estado == EstadoServicio.CANCELADO:
+        return await db.run_sync(
+            lambda s: service.cancelar_desde_el_panel(
+                s, servicio, data.motivo, avisar_familia=data.avisar_familia
+            )
+        )
     return await db.run_sync(service.cambiar_estado, servicio, data.estado, data.motivo)
+
+
+@router.get("/{servicio_id}/aviso-al-cancelar", response_model=AvisoAlCancelarRead)
+async def aviso_al_cancelar(
+    db: DbSession, usuario: AtencionAdministracionYCampo, servicio_id: UUID
+) -> service.AvisoAlCancelar:
+    """Lo que el modal de cancelar dice del aviso a la familia, antes de cancelar."""
+    servicio = _lo_atiende(
+        usuario, await db.run_sync(service.obtener, servicio_id), _ATENCION_ADMINISTRACION_Y_CAMPO
+    )
+    return await db.run_sync(service.aviso_al_cancelar, servicio)
 
 
 @router.post(

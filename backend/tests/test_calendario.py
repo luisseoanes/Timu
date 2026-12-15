@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime
 import pytest
 
 from app.core.calendario import es_habil, festivos, sumar_horas_habiles
-from app.core.tiempo import ZONA_NEGOCIO, con_punto, momento_en_palabras
+from app.core.tiempo import ZONA_NEGOCIO, cita_en_palabras, con_punto, momento_en_palabras
 
 # Las listas oficiales (Ley 51 de 1983 y, desde 2026, la Ley 2578 de 2026: la Virgen de
 # Chiquinquira, el 9 de julio trasladado al lunes), comprobadas el 2026-12-05.
@@ -120,3 +120,39 @@ def test_la_vuelta_se_dice_en_palabras() -> None:
     # Al cerrar la frase no se duplica el punto de «p. m.».
     assert con_punto("vuelve el lunes a las 3:00 p. m.") == "vuelve el lunes a las 3:00 p. m."
     assert con_punto("vuelve el martes 15 de diciembre") == "vuelve el martes 15 de diciembre."
+
+
+@pytest.mark.obligacion("6.10-11", parte="cancelar avisa a la familia")
+def test_la_cita_se_dice_en_palabras_sin_a_m_ni_p_m() -> None:
+    """La fecha del aviso de una cita cancelada (unidad 8b-2): sin «el» delante (va tras «del») y
+    con «de la mañana», «de la tarde» o «de la noche» en vez de «a. m.» o «p. m.», para que la
+    frase de la plantilla pueda cerrar con punto (decidido con el usuario el 2026-12-15)."""
+    assert cita_en_palabras(_bogota(2026, 12, 22, 16, 20)) == (
+        "martes 22 de diciembre a las 4:20 de la tarde"
+    )
+    assert (
+        cita_en_palabras(_bogota(2026, 12, 22, 9, 5))
+        == "martes 22 de diciembre a las 9:05 de la mañana"
+    )
+    assert (
+        cita_en_palabras(_bogota(2026, 12, 22, 12, 30))
+        == "martes 22 de diciembre a las 12:30 de la tarde"
+    )
+    assert (
+        cita_en_palabras(_bogota(2026, 12, 22, 13))
+        == "martes 22 de diciembre a la 1:00 de la tarde"
+    )
+    assert (
+        cita_en_palabras(_bogota(2026, 12, 22, 18, 59))
+        == "martes 22 de diciembre a las 6:59 de la tarde"
+    )
+    assert (
+        cita_en_palabras(_bogota(2026, 12, 22, 19))
+        == "martes 22 de diciembre a las 7:00 de la noche"
+    )
+    assert (
+        cita_en_palabras(_bogota(2026, 12, 22, 1, 10))
+        == "martes 22 de diciembre a la 1:10 de la mañana"
+    )
+    # A medianoche, el dia entero: solo el dia, como `momento_en_palabras`.
+    assert cita_en_palabras(_bogota(2026, 12, 22, 0)) == "martes 22 de diciembre"

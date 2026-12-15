@@ -489,6 +489,12 @@ export interface ServicioRead {
   created_at: string
 }
 
+export interface AvisoAlCancelarRead {
+  aplica: boolean
+  puede: boolean
+  por_que: 'sin_numero' | 'sin_plantilla' | null
+}
+
 export interface ServicioListado {
   id: string
   familia_id: string

@@ -20,7 +20,15 @@ from app.core.enums import (
 from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.eventos import EventoDominio
 from app.core.outbox import publicar
-from app.core.tiempo import ZONA_NEGOCIO, ahora, con_zona, hoy, momento_en_palabras
+from app.core.plantillas import declarar_plantilla
+from app.core.tiempo import (
+    ZONA_NEGOCIO,
+    ahora,
+    cita_en_palabras,
+    con_zona,
+    hoy,
+    momento_en_palabras,
+)
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import Contrato
@@ -813,6 +821,86 @@ def reprogramar(db: Session, servicio: Servicio, nuevo_inicio: datetime, motivo:
 
 
 # --- 6.10 Estados con disparadores -------------------------------------------------------
+
+
+# --- El aviso a la familia cuando el equipo cancela (unidad 8b-2) ----------------------------
+# Decidido con el usuario el 2026-12-15: plantilla propia, solo cuando cancela el equipo desde el
+# panel y lo pide, con el titular, el peludo, el servicio y la fecha (el motivo no: lo escribe el
+# equipo para el equipo). El portal, la baja, el retiro de un peludo y la remision cancelan por
+# `cambiar_estado` y no pasan por aqui: tienen su aviso o no lo piden.
+
+PLANTILLA_CANCELADO = declarar_plantilla(
+    "servicio_cancelado",
+    "Servicio cancelado",
+    "el aviso a la familia de que el equipo canceló una cita con fecha",
+)
+
+# Lo que tiene fecha y aun no se atiende: en atencion el profesional ya esta con la familia.
+_SE_AVISA_AL_CANCELAR = {
+    EstadoServicio.PENDIENTE_AUTORIZACION,
+    EstadoServicio.AUTORIZADO,
+    EstadoServicio.AGENDADO,
+    EstadoServicio.CONFIRMADO,
+    EstadoServicio.EN_RUTA,
+    EstadoServicio.REPROGRAMADO,
+}
+
+
+@dataclass
+class AvisoAlCancelar:
+    """Lo que el panel dice antes de cancelar: si el aviso aplica (fecha y sin atender), si sale
+    hoy y, si no, por que (`comunicaciones.por_que_no_sale`)."""
+
+    aplica: bool
+    puede: bool = False
+    por_que: str | None = None
+
+
+def aviso_al_cancelar(db: Session, servicio: Servicio) -> AvisoAlCancelar:
+    if servicio.programado_para is None or servicio.estado not in _SE_AVISA_AL_CANCELAR:
+        return AvisoAlCancelar(aplica=False)
+    por_que = comunicaciones.por_que_no_sale(db, PLANTILLA_CANCELADO)
+    return AvisoAlCancelar(aplica=True, puede=por_que is None, por_que=por_que)
+
+
+def cancelar_desde_el_panel(
+    db: Session, servicio: Servicio, motivo: str | None, *, avisar_familia: bool
+) -> Servicio:
+    """Cancela y, si el equipo lo pide y puede salir, avisa a la familia. Lo que se puede se mira
+    antes: cancelado, el servicio ya no lo admite. Si deja de poder entre abrir el modal y
+    confirmar, se cancela igual sin aviso."""
+    aviso = aviso_al_cancelar(db, servicio)
+    cambiar_estado(db, servicio, EstadoServicio.CANCELADO, motivo)
+    if avisar_familia and aviso.puede:
+        _avisar_cancelacion(db, servicio)
+    return servicio
+
+
+def _avisar_cancelacion(db: Session, servicio: Servicio) -> None:
+    familia = db.get(Familia, servicio.familia_id)
+    assert familia is not None and servicio.programado_para is not None
+    mascota = db.get(Mascota, servicio.mascota_id) if servicio.mascota_id else None
+    tipo = db.scalar(
+        select(TipoServicioCatalogo).where(TipoServicioCatalogo.codigo == servicio.tipo_codigo)
+    )
+    variables = [
+        familia.titular_nombre,
+        mascota.nombre if mascota else "tu peludo",
+        tipo.nombre if tipo else servicio.tipo_codigo,
+        cita_en_palabras(servicio.programado_para),
+    ]
+    try:
+        with db.begin_nested():
+            comunicaciones.encolar_plantilla(
+                db,
+                telefono=familia.telefono,
+                plantilla=PLANTILLA_CANCELADO,
+                variables=variables,
+                familia_id=familia.id,
+            )
+    except ReglaNegocio as e:
+        # La cancelacion vale sin el aviso: queda en el registro, como el rechazo de afiliacion.
+        logger.error("Aviso de cancelacion sin enviar", servicio_id=str(servicio.id), error=str(e))
 
 
 def cambiar_estado(

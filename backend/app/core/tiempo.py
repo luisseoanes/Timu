@@ -49,6 +49,22 @@ def momento_en_palabras(dt: datetime) -> str:
     return f"{dia} a las {hora}"
 
 
+def cita_en_palabras(dt: datetime) -> str:
+    """'martes 22 de diciembre a las 4:20 de la tarde' en la hora de Colombia, para una plantilla
+    que la pone tras «del» y cierra con punto: sin «el» delante y sin «a. m.» ni «p. m.», que
+    dejarian «p. m..» (decidido con el usuario el 2026-12-15). A medianoche, solo el dia."""
+    local = con_zona(dt).astimezone(ZONA_NEGOCIO)
+    dia = f"{_DIAS[local.weekday()]} {local.day} de {_MESES[local.month - 1]}"
+    if local.hour == 0 and local.minute == 0:
+        return dia
+    hora12 = local.hour % 12 or 12
+    tramo = (
+        "de la mañana" if local.hour < 12 else "de la tarde" if local.hour < 19 else "de la noche"
+    )
+    articulo = "a la" if hora12 == 1 else "a las"
+    return f"{dia} {articulo} {hora12}:{local.minute:02d} {tramo}"
+
+
 def con_punto(frase: str) -> str:
     """Cierra una frase que puede acabar en 'p. m.' sin duplicar el punto."""
     return frase if frase.endswith(".") else frase + "."
