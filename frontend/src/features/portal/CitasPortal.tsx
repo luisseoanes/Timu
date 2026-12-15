@@ -204,6 +204,9 @@ function ReprogramarModal({ cita, onCerrar }: { cita: ServicioPortalRead; onCerr
 
 function CancelarCitaModal({ cita, onCerrar }: { cita: ServicioPortalRead | null; onCerrar: () => void }) {
   const cancelar = useCancelarPortal()
+  // La solicitud no tiene horario que liberar (unidad 8d-1, textos decididos con el usuario el 2026-12-15).
+  const solicitud = cita?.estado === 'solicitado'
+  const accion = solicitud ? 'Cancelar la solicitud' : 'Cancelar la cita'
   return (
     <Modal
       abierto={cita !== null}
@@ -213,11 +216,15 @@ function CancelarCitaModal({ cita, onCerrar }: { cita: ServicioPortalRead | null
           onCerrar()
         }
       }}
-      titulo="Cancelar la cita"
-      descripcion="La cita se cancela y su horario queda libre. Si la necesitas otra vez, agéndala de nuevo."
+      titulo={accion}
+      descripcion={
+        solicitud
+          ? 'TIMU deja de revisarla. Si la necesitas otra vez, pídela de nuevo.'
+          : 'La cita se cancela y su horario queda libre. Si la necesitas otra vez, agéndala de nuevo.'
+      }
       pie={
         <button className="btn btn-peligro" type="submit" form="cancelar-portal" disabled={cancelar.isPending}>
-          Cancelar la cita
+          {accion}
         </button>
       }
     >

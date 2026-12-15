@@ -496,3 +496,33 @@ describe('pedir que TIMU lo revise', () => {
     expect(within(pasadas).getByRole('link', { name: 'escríbenos por WhatsApp' })).toBeInTheDocument()
   })
 })
+
+// Unidad 8d-1 (textos decididos con el usuario el 2026-12-15): la familia cancela su solicitud desde
+// la tarjeta «Recibida», con el modal de cancelar y sus palabras (no tiene horario que liberar).
+describe('cancelar la solicitud', () => {
+  it('desde la tarjeta Recibida, con su motivo', obligacion('6.5-03'), async () => {
+    let cancelada: unknown = null
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/plan`, () => HttpResponse.json(plan('activa'))),
+      http.get(`${API}/portal/servicios`, () =>
+        HttpResponse.json([{ id: 'sol1', mascota_id: LUNA_ID, tipo_codigo: 'consulta_domiciliaria', estado: 'solicitado', programado_para: null, termina_en: null, puede_cambiar: false, puede_cancelar: true, sin_cambios: null, falta_autorizacion: [] }]),
+      ),
+      http.post(`${API}/portal/servicios/sol1/cancelacion`, async ({ request }) => {
+        cancelada = await request.json()
+        return HttpResponse.json({ id: 'sol1', estado: 'cancelado' })
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    const proximas = await screen.findByRole('list', { name: 'Citas próximas' })
+    expect(within(proximas).queryByRole('button', { name: 'Cambiar la fecha' })).not.toBeInTheDocument()
+    await user.click(within(proximas).getByRole('button', { name: 'Cancelar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Cancelar la solicitud' })
+    expect(within(modal).getByText('TIMU deja de revisarla. Si la necesitas otra vez, pídela de nuevo.')).toBeInTheDocument()
+    expect(within(modal).queryByText(/horario/)).not.toBeInTheDocument()
+    await user.type(within(modal).getByLabelText('¿Por qué la cancelas?'), 'Ya no hace falta')
+    await user.click(within(modal).getByRole('button', { name: 'Cancelar la solicitud' }))
+    await waitFor(() => expect(cancelada).toEqual({ motivo: 'Ya no hace falta' }))
+  })
+})
