@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { Consulta } from '@/components/Consulta'
@@ -617,14 +617,22 @@ function RespuestaFamiliaModal({
   onCerrar: () => void
 }) {
   const responder = useAutorizacionFamilia(servicio.id)
+  const [motivo, setMotivo] = useState('')
+
+  // Al guardar también se vacía: Radix no avisa cuando el modal se cierra desde fuera, y sin esto
+  // la siguiente vez abriría con lo de antes y el botón encendido.
+  function cerrar() {
+    responder.reset()
+    setMotivo('')
+    onCerrar()
+  }
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const d = new FormData(e.currentTarget)
-    const motivo = String(d.get('motivo') ?? '').trim()
     responder.mutate(
-      { aprobado, medio: String(d.get('medio')) as MedioDelEquipo, motivo: aprobado ? undefined : motivo },
-      { onSuccess: onCerrar },
+      { aprobado, medio: String(d.get('medio')) as MedioDelEquipo, motivo: aprobado ? undefined : motivo.trim() },
+      { onSuccess: cerrar },
     )
   }
 
@@ -632,10 +640,7 @@ function RespuestaFamiliaModal({
     <Modal
       abierto={abierto}
       onCambio={(v) => {
-        if (!v) {
-          responder.reset()
-          onCerrar()
-        }
+        if (!v) cerrar()
       }}
       titulo={aprobado ? 'La familia lo autorizó' : 'La familia no lo autorizó'}
       descripcion={
@@ -644,7 +649,7 @@ function RespuestaFamiliaModal({
           : 'El servicio queda No autorizado, con el motivo que escribas.'
       }
       pie={
-        <button className={`btn ${aprobado ? 'btn-primario' : 'btn-peligro'}`} type="submit" form="respuesta-familia" disabled={responder.isPending}>
+        <button className={`btn ${aprobado ? 'btn-primario' : 'btn-peligro'}`} type="submit" form="respuesta-familia" disabled={(!aprobado && !motivoValido(motivo)) || responder.isPending}>
           {aprobado ? 'Registrar autorización' : 'Registrar que no lo autorizó'}
         </button>
       }
@@ -660,12 +665,7 @@ function RespuestaFamiliaModal({
             ))}
           </select>
         </label>
-        {!aprobado && (
-          <label className="campo ancho">
-            <span>Por qué no lo autorizó</span>
-            <textarea className="input" name="motivo" rows={2} required minLength={3} maxLength={255} />
-          </label>
-        )}
+        {!aprobado && <CampoMotivo etiqueta="Por qué no lo autorizó" valor={motivo} onCambio={setMotivo} />}
         {responder.isError && (
           <p className="error ancho" role="alert">
             {mensajeError(responder.error, 'No fue posible registrar la respuesta de la familia.')}
@@ -679,34 +679,35 @@ function RespuestaFamiliaModal({
 /** El no del profesional, con su motivo. */
 function NoAutorizarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
   const negar = useNoAutorizar(servicio.id)
+  const [motivo, setMotivo] = useState('')
+
+  function cerrar() {
+    negar.reset()
+    setMotivo('')
+    onCerrar()
+  }
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    negar.mutate({ motivo: String(new FormData(e.currentTarget).get('motivo')).trim() }, { onSuccess: onCerrar })
+    negar.mutate({ motivo: motivo.trim() }, { onSuccess: cerrar })
   }
 
   return (
     <Modal
       abierto={abierto}
       onCambio={(v) => {
-        if (!v) {
-          negar.reset()
-          onCerrar()
-        }
+        if (!v) cerrar()
       }}
       titulo="No autorizar el servicio"
       descripcion="El servicio queda No autorizado, con el motivo que escribas."
       pie={
-        <button className="btn btn-peligro" type="submit" form="no-autorizar" disabled={negar.isPending}>
+        <button className="btn btn-peligro" type="submit" form="no-autorizar" disabled={!motivoValido(motivo) || negar.isPending}>
           No autorizar
         </button>
       }
     >
       <form id="no-autorizar" className="formulario" onSubmit={guardar}>
-        <label className="campo ancho">
-          <span>Motivo</span>
-          <textarea className="input" name="motivo" rows={2} required minLength={3} maxLength={255} />
-        </label>
+        <CampoMotivo etiqueta="Motivo" valor={motivo} onCambio={setMotivo} />
         {negar.isError && (
           <p className="error ancho" role="alert">
             {mensajeError(negar.error, 'No fue posible registrar que no se autoriza.')}
@@ -789,37 +790,35 @@ function ProgramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRea
 /** La solicitud que TIMU no cubre: queda No autorizado con su motivo y se cierra su tarea. */
 function RechazarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
   const rechazar = useRechazar(servicio.id)
-  // Sin motivo no se puede rechazar: el botón lo dice apagado, no el globo del navegador.
   const [motivo, setMotivo] = useState('')
+
+  function cerrar() {
+    rechazar.reset()
+    setMotivo('')
+    onCerrar()
+  }
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    rechazar.mutate({ motivo: motivo.trim() }, { onSuccess: onCerrar })
+    rechazar.mutate({ motivo: motivo.trim() }, { onSuccess: cerrar })
   }
 
   return (
     <Modal
       abierto={abierto}
       onCambio={(v) => {
-        if (!v) {
-          rechazar.reset()
-          setMotivo('')
-          onCerrar()
-        }
+        if (!v) cerrar()
       }}
       titulo="Rechazar la solicitud"
       descripcion="Queda como No autorizado y se cierra su tarea. Di por qué."
       pie={
-        <button className="btn btn-peligro" type="submit" form="rechazar-solicitud" disabled={motivo.trim().length < 3 || rechazar.isPending}>
+        <button className="btn btn-peligro" type="submit" form="rechazar-solicitud" disabled={!motivoValido(motivo) || rechazar.isPending}>
           Rechazar
         </button>
       }
     >
       <form id="rechazar-solicitud" className="formulario" onSubmit={guardar}>
-        <label className="campo ancho">
-          <span>Motivo</span>
-          <textarea className="input" name="motivo" rows={2} maxLength={255} aria-required="true" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-        </label>
+        <CampoMotivo etiqueta="Motivo" valor={motivo} onCambio={setMotivo} />
         {rechazar.isError && (
           <p className="error ancho" role="alert">
             {mensajeError(rechazar.error, 'No fue posible rechazar la solicitud.')}
@@ -832,41 +831,56 @@ function RechazarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead
 
 function ReprogramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
   const reprogramar = useReprogramar(servicio.id)
+  const id = useId()
+  const [inicio, setInicio] = useState('')
+  const [motivo, setMotivo] = useState('')
+
+  function cerrar() {
+    reprogramar.reset()
+    setInicio('')
+    setMotivo('')
+    onCerrar()
+  }
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const d = new FormData(e.currentTarget)
     // datetime-local no lleva zona: se interpreta en hora de Colombia (-05:00).
-    const inicio = `${String(d.get('inicio'))}:00-05:00`
-    reprogramar.mutate({ inicio, motivo: String(d.get('motivo')).trim() }, { onSuccess: onCerrar })
+    reprogramar.mutate({ inicio: `${inicio}:00-05:00`, motivo: motivo.trim() }, { onSuccess: cerrar })
   }
 
   return (
     <Modal
       abierto={abierto}
       onCambio={(v) => {
-        if (!v) {
-          reprogramar.reset()
-          onCerrar()
-        }
+        if (!v) cerrar()
       }}
       titulo="Reprogramar servicio"
       descripcion="Acuerda la nueva fecha con la familia antes de guardarla."
       pie={
-        <button className="btn btn-primario" type="submit" form="reprogramar" disabled={reprogramar.isPending}>
+        <button className="btn btn-primario" type="submit" form="reprogramar" disabled={!inicio || !motivoValido(motivo) || reprogramar.isPending}>
           Reprogramar
         </button>
       }
     >
       <form id="reprogramar" className="formulario" onSubmit={guardar}>
-        <label className="campo">
-          <span>Nueva fecha y hora</span>
-          <input className="input" name="inicio" type="datetime-local" required />
-        </label>
-        <label className="campo ancho">
-          <span>Motivo</span>
-          <textarea className="input" name="motivo" rows={2} required minLength={3} />
-        </label>
+        <div className="campo">
+          <label htmlFor={`${id}-inicio`}>Nueva fecha y hora</label>
+          <input
+            id={`${id}-inicio`}
+            className="input"
+            name="inicio"
+            type="datetime-local"
+            aria-required="true"
+            aria-describedby={`${id}-inicio-ayuda`}
+            value={inicio}
+            onChange={(e) => setInicio(e.target.value)}
+          />
+          {/* Chrome no da el valor hasta tener el día y la hora: sin esto, el botón apagado no dice por qué. */}
+          <small id={`${id}-inicio-ayuda`} className="campo-ayuda">
+            Con el día y la hora.
+          </small>
+        </div>
+        <CampoMotivo etiqueta="Motivo" valor={motivo} onCambio={setMotivo} />
         {reprogramar.isError && (
           <p className="error ancho" role="alert">
             {mensajeError(reprogramar.error, 'No fue posible reprogramar.')}
@@ -879,24 +893,25 @@ function ReprogramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioR
 
 function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
   const cambiar = useCambiarEstadoServicio(servicio.id)
-  // Sin motivo no se cancela: el botón lo dice apagado, no el globo del navegador.
   const [motivo, setMotivo] = useState('')
   const solicitud = servicio.estado === 'solicitado'
 
+  function cerrar() {
+    cambiar.reset()
+    setMotivo('')
+    onCerrar()
+  }
+
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    cambiar.mutate({ estado: 'cancelado', motivo: motivo.trim() }, { onSuccess: onCerrar })
+    cambiar.mutate({ estado: 'cancelado', motivo: motivo.trim() }, { onSuccess: cerrar })
   }
 
   return (
     <Modal
       abierto={abierto}
       onCambio={(v) => {
-        if (!v) {
-          cambiar.reset()
-          setMotivo('')
-          onCerrar()
-        }
+        if (!v) cerrar()
       }}
       // Nada le avisa a la familia al cancelar (ninguna regla ni plantilla lo hace): el texto no lo
       // promete (problema de diseño 16). Si se construye ese aviso, este texto cambia con él.
@@ -907,16 +922,13 @@ function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead
           : 'El cupo se libera. La plataforma no le avisa a la familia, avísale tú si hace falta.'
       }
       pie={
-        <button className="btn btn-peligro" type="submit" form="cancelar-servicio" disabled={motivo.trim().length < 3 || cambiar.isPending}>
+        <button className="btn btn-peligro" type="submit" form="cancelar-servicio" disabled={!motivoValido(motivo) || cambiar.isPending}>
           Confirmar cancelación
         </button>
       }
     >
       <form id="cancelar-servicio" className="formulario" onSubmit={guardar}>
-        <label className="campo ancho">
-          <span>Motivo de la cancelación</span>
-          <textarea className="input" name="motivo" rows={3} aria-required="true" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-        </label>
+        <CampoMotivo etiqueta="Motivo de la cancelación" valor={motivo} onCambio={setMotivo} filas={3} />
         {cambiar.isError && (
           <p className="error ancho" role="alert">
             {mensajeError(cambiar.error, 'No fue posible cancelar.')}
@@ -924,5 +936,47 @@ function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead
         )}
       </form>
     </Modal>
+  )
+}
+
+const MINIMO_MOTIVO = 3
+
+const motivoValido = (motivo: string) => motivo.trim().length >= MINIMO_MOTIVO
+
+/**
+ * El motivo de un cambio de estado, igual en los cinco modales de la ficha (decidido con el usuario
+ * el 2026-12-15): la pista dice cuánto pide y el botón se apaga hasta cumplirlo, nunca el globo del
+ * navegador.
+ */
+function CampoMotivo({
+  etiqueta,
+  valor,
+  onCambio,
+  filas = 2,
+}: {
+  etiqueta: string
+  valor: string
+  onCambio: (v: string) => void
+  filas?: number
+}) {
+  const id = useId()
+  return (
+    <div className="campo ancho">
+      <label htmlFor={`${id}-motivo`}>{etiqueta}</label>
+      <textarea
+        id={`${id}-motivo`}
+        className="input"
+        name="motivo"
+        rows={filas}
+        maxLength={255}
+        aria-required="true"
+        aria-describedby={`${id}-ayuda`}
+        value={valor}
+        onChange={(e) => onCambio(e.target.value)}
+      />
+      <small id={`${id}-ayuda`} className="campo-ayuda">
+        Al menos {MINIMO_MOTIVO} caracteres.
+      </small>
+    </div>
   )
 }

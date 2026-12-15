@@ -574,3 +574,79 @@ describe('cancelar un servicio', () => {
   })
 })
 
+
+// Los cinco motivos de la ficha piden lo mismo y lo dicen igual (pedido del revisor de diseño de la
+// 8b, decidido con el usuario el 2026-12-15): la pista bajo el campo y el botón apagado hasta
+// cumplirla, nunca el globo del navegador.
+describe('los motivos de la ficha', () => {
+  async function comprobarMotivo(user: ReturnType<typeof userEvent.setup>, dialogo: string, campo: string, boton: string) {
+    const modal = await screen.findByRole('dialog', { name: dialogo })
+    const motivo = within(modal).getByLabelText(campo)
+    expect(motivo).toHaveAccessibleDescription('Al menos 3 caracteres.')
+    expect(motivo).toBeRequired()
+    expect(motivo).not.toHaveAttribute('minlength')
+    await user.type(motivo, ' ab ')
+    expect(within(modal).getByRole('button', { name: boton })).toBeDisabled()
+    await user.type(motivo, 'c')
+    return modal
+  }
+
+  it('cancelar un servicio', obligacion('6.10-08'), async () => {
+    const user = abrir()
+    await user.click(await screen.findByRole('button', { name: 'Cancelar servicio' }))
+    const modal = await comprobarMotivo(user, 'Cancelar servicio', 'Motivo de la cancelación', 'Confirmar cancelación')
+    expect(within(modal).getByRole('button', { name: 'Confirmar cancelación' })).toBeEnabled()
+  })
+
+  it('rechazar la solicitud', obligacion('6.5-03'), async () => {
+    server.use(sesionDe('atencion_cliente'))
+    const user = abrir({ estado: 'solicitado', programado_para: null, termina_en: null, canal: 'whatsapp', motivos_solicitud: [] })
+    await user.click(await screen.findByRole('button', { name: 'Rechazar' }))
+    const modal = await comprobarMotivo(user, 'Rechazar la solicitud', 'Motivo', 'Rechazar')
+    expect(within(modal).getByRole('button', { name: 'Rechazar' })).toBeEnabled()
+  })
+
+  it('reprogramar, con la fecha además del motivo', obligacion('6.10-07'), async () => {
+    const user = abrir()
+    await user.click(await screen.findByRole('button', { name: 'Reprogramar' }))
+    const modal = await comprobarMotivo(user, 'Reprogramar servicio', 'Motivo', 'Reprogramar')
+    // Con el motivo y sin la fecha, sigue apagado, y la fecha dice qué le falta (Chrome no da el valor
+    // hasta tener el día y la hora).
+    expect(within(modal).getByRole('button', { name: 'Reprogramar' })).toBeDisabled()
+    expect(within(modal).getByLabelText('Nueva fecha y hora')).toHaveAccessibleDescription('Con el día y la hora.')
+    await user.type(within(modal).getByLabelText('Nueva fecha y hora'), '2026-11-02T09:30')
+    expect(within(modal).getByRole('button', { name: 'Reprogramar' })).toBeEnabled()
+  })
+
+  it('al guardar se vacía: la siguiente vez el modal abre en blanco', obligacion('6.10-07'), async () => {
+    server.use(http.post(`${API}/servicios/s1/reprogramar`, () => HttpResponse.json({ ...SERVICIO, estado: 'agendado' })))
+    const user = abrir()
+    await user.click(await screen.findByRole('button', { name: 'Reprogramar' }))
+    let modal = await screen.findByRole('dialog', { name: 'Reprogramar servicio' })
+    await user.type(within(modal).getByLabelText('Nueva fecha y hora'), '2026-11-02T09:30')
+    await user.type(within(modal).getByLabelText('Motivo'), 'Lluvia')
+    await user.click(within(modal).getByRole('button', { name: 'Reprogramar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Reprogramar' }))
+    modal = await screen.findByRole('dialog', { name: 'Reprogramar servicio' })
+    expect(within(modal).getByLabelText('Motivo')).toHaveValue('')
+    expect(within(modal).getByLabelText('Nueva fecha y hora')).toHaveValue('')
+    expect(within(modal).getByRole('button', { name: 'Reprogramar' })).toBeDisabled()
+  })
+
+  it('el profesional no lo autoriza', obligacion('6.10-09', 'el motivo del no lleva su pista'), async () => {
+    server.use(sesionDe('medico'))
+    const user = abrir({ estado: 'pendiente_autorizacion', requiere_autorizacion: true })
+    await user.click(await screen.findByRole('button', { name: 'No autorizar como profesional' }))
+    const modal = await comprobarMotivo(user, 'No autorizar el servicio', 'Motivo', 'No autorizar')
+    expect(within(modal).getByRole('button', { name: 'No autorizar' })).toBeEnabled()
+  })
+
+  it('la familia no lo autorizó', obligacion('6.10-09', 'el motivo del no lleva su pista'), async () => {
+    server.use(sesionDe('atencion_cliente'))
+    const user = abrir({ estado: 'pendiente_autorizacion', pide_autorizacion_familia: true })
+    await user.click(await screen.findByRole('button', { name: 'La familia no lo autorizó' }))
+    const modal = await comprobarMotivo(user, 'La familia no lo autorizó', 'Por qué no lo autorizó', 'Registrar que no lo autorizó')
+    expect(within(modal).getByRole('button', { name: 'Registrar que no lo autorizó' })).toBeEnabled()
+  })
+})

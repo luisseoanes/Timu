@@ -106,6 +106,20 @@ Decididas con el usuario, con todo lo recomendado (problema de diseño 14, 6.5-0
   línea a 390 px, el icono de «Solicitado» y los motivos anunciados como obligatorios). Queda como
   recomendación una pista visible del mínimo de 3 caracteres del motivo, que decide el usuario.
 
+## Decisiones tomadas (2026-12-15, unidad 8b-2, los motivos)
+
+Decididas con el usuario, con todo lo recomendado.
+
+- **Los cinco motivos de la ficha son un mismo `CampoMotivo`** (cancelar, reprogramar, rechazar la
+  solicitud, el no del profesional y el de la familia), con la pista «Al menos 3 caracteres.» bajo
+  el campo, enlazada con `aria-describedby`, y el botón apagado hasta cumplirla, nunca el globo del
+  navegador. Que nadie lo vuelva a partir en cinco variantes.
+- **La fecha de Reprogramar lleva su pista**, «Con el día y la hora.» (Chrome no da el valor hasta
+  tener los dos), y el botón se apaga también sin ella.
+- **Cada modal se vacía al guardar**, no solo al cerrarlo con la X o Escape.
+- **Revisión final (2026-12-15)**, `ship` tras una pasada de arreglos (el vaciado al guardar y la
+  pista de la fecha). Queda como observación el foco inicial en la X del modal, que ya estaba antes.
+
 ## Pendiente
 
 - Lo que quedó, en las notas de cierre del rediseño (`docs/rediseno/notas-de-cierre.md`, «Lo que quedó de Servicios y Tareas tras cerrar `R2-PAN-05`»).
