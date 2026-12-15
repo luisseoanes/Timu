@@ -587,6 +587,10 @@ suyos o amplía los que ya están.
       se añaden la 8b-2 (la pista del motivo y el aviso a la familia al cancelar) y la 8d (que la
       familia cancele su solicitud desde el portal y el barrido de promesas). El orden es 8b-2, 8c y
       8d, el detalle, en [lo que falta en el código](../pendiente-en-el-codigo.md).
+    - **Hecha la 8c** (2026-12-15, decidida con el usuario ese día). A quien no es elegible, el portal
+      le explica por qué con sus palabras, una por causa, y le ofrece «Pedir que TIMU lo revise». Las
+      reglas de Administración que impiden agendar piden «Lo que ve la familia». La confirmación ya no
+      promete que le escribirán, y «No autorizada» no dice quién no la autorizó.
 15. **Producción no existe, y lo que se prometió de ella no corre en ningún entorno.** El
     respaldo diario de la base existe y el CI lo restaura en cada empuje, pero staging no lo tiene, y
     los archivos no se respaldan (visto el 2026-11-30). El
