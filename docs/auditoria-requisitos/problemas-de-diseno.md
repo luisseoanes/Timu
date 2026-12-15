@@ -591,6 +591,8 @@ suyos o amplía los que ya están.
       le explica por qué con sus palabras, una por causa, y le ofrece «Pedir que TIMU lo revise». Las
       reglas de Administración que impiden agendar piden «Lo que ve la familia». La confirmación ya no
       promete que le escribirán, y «No autorizada» no dice quién no la autorizó.
+    - **Hecha la 8d-1** (2026-12-15). La familia cancela su solicitud desde el portal, y la tarea de
+      Atención se cierra sola (la familia actualiza las tareas de su familia, migración 0088).
 15. **Producción no existe, y lo que se prometió de ella no corre en ningún entorno.** El
     respaldo diario de la base existe y el CI lo restaura en cada empuje, pero staging no lo tiene, y
     los archivos no se respaldan (visto el 2026-11-30). El
