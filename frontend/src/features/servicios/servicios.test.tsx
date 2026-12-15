@@ -278,7 +278,8 @@ describe('ServicioDetallePage', () => {
     const modal = await screen.findByRole('dialog')
     await user.type(within(modal).getByLabelText('Motivo de la cancelación'), 'La familia viaja')
     await user.click(within(modal).getByRole('button', { name: 'Confirmar cancelación' }))
-    await waitFor(() => expect(enviado).toEqual({ estado: 'cancelado', motivo: 'La familia viaja' }))
+    // Sin aviso que aplique (el handler por defecto), no lo pide.
+    await waitFor(() => expect(enviado).toEqual({ estado: 'cancelado', motivo: 'La familia viaja', avisar_familia: false }))
   })
 
   it('muestra el error del servidor al cambiar de estado', async () => {

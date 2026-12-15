@@ -350,6 +350,9 @@ textarea.input { min-height: 0; padding-block: var(--e2); }
 .formulario { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e4); }
 /* Una casilla entre campos se alinea con la base de los campos, no con sus etiquetas. */
 .formulario > label.acciones { align-self: end; min-height: 40px; }
+/* Una casilla apagada apaga también su texto, como el resto de los controles; el porqué va en su
+   ayuda, que sigue en el tono suave. */
+label.acciones:has(input:disabled) { color: var(--texto-deshabilitado); cursor: not-allowed; }
 .formulario .ancho { grid-column: 1 / -1; }
 .formulario fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--e3); }
 /* Un fieldset que es él mismo la rejilla (los beneficios de un plan, las secciones de una ventana)

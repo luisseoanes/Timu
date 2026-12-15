@@ -12,7 +12,7 @@ import { mensajeError } from '@/lib/errores'
 import { estado as etiquetaEstado } from '@/lib/estados'
 import { diaISO, fechaCorta, fechaCortaConDia, hora, hoyISO } from '@/lib/formato'
 import { puede } from '@/lib/permisos'
-import type { EstadoServicio, PasoRead, PasoTipoRead, ServicioRead } from '@/types'
+import type { AvisoAlCancelarRead, EstadoServicio, PasoRead, PasoTipoRead, ServicioRead } from '@/types'
 
 import {
   MEDIOS_DEL_EQUIPO,
@@ -21,6 +21,7 @@ import {
   medioEnPalabras,
   useAutorizacionFamilia,
   useAutorizar,
+  useAvisoAlCancelar,
   useCambiarEstadoServicio,
   useCompletarPaso,
   useCrearPendiente,
@@ -893,18 +894,27 @@ function ReprogramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioR
 
 function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
   const cambiar = useCambiarEstadoServicio(servicio.id)
-  const [motivo, setMotivo] = useState('')
   const solicitud = servicio.estado === 'solicitado'
+  // Una solicitud no tiene fecha: el aviso nunca aplica y no se pregunta.
+  const aviso = useAvisoAlCancelar(servicio.id, abierto && !solicitud)
+  const preguntando = !solicitud && aviso.isPending
+  const [motivo, setMotivo] = useState('')
+  // Marcada por defecto: quitarla es para lo que la familia no debe recibir (un duplicado del equipo).
+  const [avisar, setAvisar] = useState(true)
+  const idAviso = useId()
+  const aplica = aviso.data?.aplica === true
+  const puede = aplica && aviso.data?.puede === true
 
   function cerrar() {
     cambiar.reset()
     setMotivo('')
+    setAvisar(true)
     onCerrar()
   }
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    cambiar.mutate({ estado: 'cancelado', motivo: motivo.trim() }, { onSuccess: cerrar })
+    cambiar.mutate({ estado: 'cancelado', motivo: motivo.trim(), avisar_familia: puede && avisar }, { onSuccess: cerrar })
   }
 
   return (
@@ -913,22 +923,47 @@ function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead
       onCambio={(v) => {
         if (!v) cerrar()
       }}
-      // Nada le avisa a la familia al cancelar (ninguna regla ni plantilla lo hace): el texto no lo
-      // promete (problema de diseño 16). Si se construye ese aviso, este texto cambia con él.
+      // El aviso sale solo si la API dice que puede (plantilla aprobada y número conectado). Si no
+      // aplica, el texto no promete nada (problema de diseño 16); si aplica y no puede, la casilla
+      // gris dice por qué (unidad 8b-2, decidido con el usuario el 2026-12-15).
       titulo={solicitud ? 'Cancelar la solicitud' : 'Cancelar servicio'}
       descripcion={
         solicitud
           ? 'La solicitud queda cancelada y se cierra su tarea. La plataforma no le avisa a la familia.'
-          : 'El cupo se libera. La plataforma no le avisa a la familia, avísale tú si hace falta.'
+          : aplica || preguntando
+            ? // Mientras pregunta, nada que luego cambie de sentido.
+              'El cupo se libera.'
+            : 'El cupo se libera. La plataforma no le avisa a la familia, avísale tú si hace falta.'
       }
       pie={
-        <button className="btn btn-peligro" type="submit" form="cancelar-servicio" disabled={!motivoValido(motivo) || cambiar.isPending}>
+        <button className="btn btn-peligro" type="submit" form="cancelar-servicio" disabled={!motivoValido(motivo) || preguntando || cambiar.isPending}>
           Confirmar cancelación
         </button>
       }
     >
       <form id="cancelar-servicio" className="formulario" onSubmit={guardar}>
         <CampoMotivo etiqueta="Motivo de la cancelación" valor={motivo} onCambio={setMotivo} filas={3} />
+        {aplica && (
+          <div className="campo ancho">
+            <label className="acciones">
+              <input
+                type="checkbox"
+                checked={puede && avisar}
+                disabled={!puede}
+                aria-describedby={`${idAviso}-ayuda`}
+                onChange={(e) => setAvisar(e.target.checked)}
+              />
+              <span>Avisar a la familia por WhatsApp</span>
+            </label>
+            <small id={`${idAviso}-ayuda`} className="campo-ayuda">
+              {!puede
+                ? POR_QUE_NO_SALE[aviso.data?.por_que ?? 'sin_numero']
+                : avisar
+                  ? 'Se le envía el aviso de la cita cancelada, sin el motivo.'
+                  : 'No se le avisa. Avísale tú si hace falta.'}
+            </small>
+          </div>
+        )}
         {cambiar.isError && (
           <p className="error ancho" role="alert">
             {mensajeError(cambiar.error, 'No fue posible cancelar.')}
@@ -937,6 +972,11 @@ function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead
       </form>
     </Modal>
   )
+}
+
+const POR_QUE_NO_SALE: Record<NonNullable<AvisoAlCancelarRead['por_que']>, string> = {
+  sin_numero: 'No sale porque no hay un número de WhatsApp conectado. Avísale tú si hace falta.',
+  sin_plantilla: 'No sale porque su plantilla aún no está aprobada. Avísale tú si hace falta.',
 }
 
 const MINIMO_MOTIVO = 3

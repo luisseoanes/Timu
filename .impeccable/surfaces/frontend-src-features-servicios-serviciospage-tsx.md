@@ -118,7 +118,15 @@ Decididas con el usuario, con todo lo recomendado.
   tener los dos), y el botón se apaga también sin ella.
 - **Cada modal se vacía al guardar**, no solo al cerrarlo con la X o Escape.
 - **Revisión final (2026-12-15)**, `ship` tras una pasada de arreglos (el vaciado al guardar y la
-  pista de la fecha). Queda como observación el foco inicial en la X del modal, que ya estaba antes.
+  pista de la fecha).
+- **El aviso al cancelar** (problema 16). Si aplica y puede salir, la descripción es «El cupo se
+  libera.» y la casilla «Avisar a la familia por WhatsApp» sale marcada, con «Se le envía el aviso de
+  la cita cancelada, sin el motivo.» (desmarcada, «No se le avisa. Avísale tú si hace falta.»). Si
+  aplica y hoy no puede, sale apagada, con la etiqueta también apagada y su porqué en la ayuda. Si no
+  aplica (una solicitud o una atención empezada), no hay casilla y queda el texto de antes. Mientras
+  pregunta a la API, la descripción no promete nada y «Confirmar cancelación» espera.
+- **Revisión final del aviso (2026-12-15)**, `ship` tras una pasada (la etiqueta de la casilla
+  apagada, que se leía activa). Queda como observación el foco inicial en la X del modal, que ya estaba antes.
 
 ## Pendiente
 

@@ -159,6 +159,8 @@ export const handlers = [
   http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json(conexionWhatsApp())),
   http.get(`${API}/pendientes`, () => HttpResponse.json([])),
   http.get(`${API}/servicios/:id/pasos`, () => HttpResponse.json([])),
+  // Al cancelar, si se le puede avisar a la familia (unidad 8b-2): por defecto no aplica.
+  http.get(`${API}/servicios/:id/aviso-al-cancelar`, () => HttpResponse.json({ aplica: false, puede: false, por_que: null })),
   http.get(`${API}/familias`, () =>
     HttpResponse.json({ items: [FAMILIA], total: 1, limit: 50, offset: 0 }),
   ),

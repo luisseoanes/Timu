@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
 import type {
+  AvisoAlCancelarRead,
   CupoRead,
   ElegibilidadRead,
   EstadoServicio,
@@ -188,10 +189,19 @@ export function useRechazar(id: string) {
   })
 }
 
+/** Si al cancelar se le puede avisar a la familia, y si no, por qué (unidad 8b-2, problema 16). */
+export function useAvisoAlCancelar(id: string, activo: boolean) {
+  return useQuery({
+    queryKey: ['servicios', id, 'aviso-al-cancelar'],
+    queryFn: async () => (await api.get<AvisoAlCancelarRead>(`/servicios/${id}/aviso-al-cancelar`)).data,
+    enabled: activo,
+  })
+}
+
 export function useCambiarEstadoServicio(id: string) {
   const invalidar = useInvalidar()
   return useMutation({
-    mutationFn: async (datos: { estado: EstadoServicio; motivo?: string }) =>
+    mutationFn: async (datos: { estado: EstadoServicio; motivo?: string; avisar_familia?: boolean }) =>
       (await api.post<ServicioRead>(`/servicios/${id}/estado`, datos)).data,
     onSuccess: invalidar,
   })

@@ -564,14 +564,91 @@ describe('la solicitud (unidad 8b)', () => {
   })
 })
 
+// Unidad 8b-2 (decidido con el usuario el 2026-12-15): al cancelar, la casilla «Avisar a la familia
+// por WhatsApp» sale marcada si el aviso puede salir, gris con el porqué si aplica y hoy no puede, y
+// no sale si no aplica (sin fecha o con la atención empezada). La API dice cuál (problema 16).
 describe('cancelar un servicio', () => {
-  it('no promete que la familia recibe un aviso: nada se lo manda (problema 16)', async () => {
+  const AVISO = `${API}/servicios/s1/aviso-al-cancelar`
+
+  async function abrirCancelar(aviso: { aplica: boolean; puede: boolean; por_que: 'sin_numero' | 'sin_plantilla' | null }) {
+    let enviado: unknown = null
+    server.use(
+      http.get(AVISO, () => HttpResponse.json(aviso)),
+      http.post(`${API}/servicios/s1/estado`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ ...SERVICIO, estado: 'cancelado' })
+      }),
+    )
     const user = abrir()
     await user.click(await screen.findByRole('button', { name: 'Cancelar servicio' }))
     const modal = await screen.findByRole('dialog', { name: 'Cancelar servicio' })
-    expect(within(modal).getByText('El cupo se libera. La plataforma no le avisa a la familia, avísale tú si hace falta.')).toBeInTheDocument()
-    expect(within(modal).queryByText(/recibe el aviso/)).not.toBeInTheDocument()
+    return { user, modal, enviado: () => enviado }
+  }
+
+  it('si el aviso no aplica, no promete nada: no hay casilla', obligacion('6.10-08'), async () => {
+    const { modal } = await abrirCancelar({ aplica: false, puede: false, por_que: null })
+    expect(await within(modal).findByText('El cupo se libera. La plataforma no le avisa a la familia, avísale tú si hace falta.')).toBeInTheDocument()
+    expect(within(modal).queryByRole('checkbox')).not.toBeInTheDocument()
   })
+
+  it('si puede salir, la casilla sale marcada y el aviso se pide', obligacion('6.10-11', 'cancelar avisa a la familia'), async () => {
+    const { user, modal, enviado } = await abrirCancelar({ aplica: true, puede: true, por_que: null })
+    const casilla = await within(modal).findByRole('checkbox', { name: 'Avisar a la familia por WhatsApp' })
+    expect(casilla).toBeChecked()
+    expect(casilla).toBeEnabled()
+    expect(casilla).toHaveAccessibleDescription('Se le envía el aviso de la cita cancelada, sin el motivo.')
+    expect(within(modal).getByText('El cupo se libera.')).toBeInTheDocument()
+    await user.type(within(modal).getByLabelText('Motivo de la cancelación'), 'Viaje')
+    await user.click(within(modal).getByRole('button', { name: 'Confirmar cancelación' }))
+    await waitFor(() => expect(enviado()).toEqual({ estado: 'cancelado', motivo: 'Viaje', avisar_familia: true }))
+  })
+
+  it('desmarcada, no se pide el aviso', obligacion('6.10-11', 'cancelar avisa a la familia'), async () => {
+    const { user, modal, enviado } = await abrirCancelar({ aplica: true, puede: true, por_que: null })
+    const casilla = await within(modal).findByRole('checkbox', { name: 'Avisar a la familia por WhatsApp' })
+    await user.click(casilla)
+    // Desmarcada, la ayuda ya no dice que se envía (problema 16; decidido con el usuario el 2026-12-15).
+    expect(casilla).toHaveAccessibleDescription('No se le avisa. Avísale tú si hace falta.')
+    await user.type(within(modal).getByLabelText('Motivo de la cancelación'), 'Duplicado')
+    await user.click(within(modal).getByRole('button', { name: 'Confirmar cancelación' }))
+    await waitFor(() => expect(enviado()).toEqual({ estado: 'cancelado', motivo: 'Duplicado', avisar_familia: false }))
+  })
+
+  it('mientras pregunta si puede avisar, no se confirma: el aviso marcado no se pierde', obligacion('6.10-08'), async () => {
+    let responder: () => void = () => {}
+    const respondida = new Promise<void>((r) => (responder = r))
+    server.use(
+      http.get(AVISO, async () => {
+        await respondida
+        return HttpResponse.json({ aplica: true, puede: true, por_que: null })
+      }),
+    )
+    const user = abrir()
+    await user.click(await screen.findByRole('button', { name: 'Cancelar servicio' }))
+    const modal = await screen.findByRole('dialog', { name: 'Cancelar servicio' })
+    await user.type(within(modal).getByLabelText('Motivo de la cancelación'), 'Viaje')
+    expect(within(modal).getByRole('button', { name: 'Confirmar cancelación' })).toBeDisabled()
+    responder()
+    expect(await within(modal).findByRole('checkbox', { name: 'Avisar a la familia por WhatsApp' })).toBeChecked()
+    expect(within(modal).getByRole('button', { name: 'Confirmar cancelación' })).toBeEnabled()
+  })
+
+  async function grisConSuPorque(porQue: 'sin_numero' | 'sin_plantilla', texto: string) {
+    const { user, modal, enviado } = await abrirCancelar({ aplica: true, puede: false, por_que: porQue })
+    const casilla = await within(modal).findByRole('checkbox', { name: 'Avisar a la familia por WhatsApp' })
+    expect(casilla).not.toBeChecked()
+    expect(casilla).toBeDisabled()
+    expect(casilla).toHaveAccessibleDescription(texto)
+    await user.type(within(modal).getByLabelText('Motivo de la cancelación'), 'Viaje')
+    await user.click(within(modal).getByRole('button', { name: 'Confirmar cancelación' }))
+    await waitFor(() => expect(enviado()).toEqual({ estado: 'cancelado', motivo: 'Viaje', avisar_familia: false }))
+  }
+
+  it('sin número conectado, la casilla sale gris y dice por qué', obligacion('6.10-08'), () =>
+    grisConSuPorque('sin_numero', 'No sale porque no hay un número de WhatsApp conectado. Avísale tú si hace falta.'))
+
+  it('con la plantilla sin aprobar, la casilla sale gris y dice por qué', obligacion('6.10-08'), () =>
+    grisConSuPorque('sin_plantilla', 'No sale porque su plantilla aún no está aprobada. Avísale tú si hace falta.'))
 })
 
 
