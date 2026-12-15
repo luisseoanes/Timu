@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
 import type {
+  ElegibilidadPortal,
   AltaIniciada,
   AltaPeludoRead,
   ColorPlan,
@@ -237,6 +238,24 @@ export function useAgendarPortal() {
           })
         : await api.post<ServicioPortalRead>('/portal/servicios', datos)
       ).data,
+  )
+}
+
+/** Unidad 8c: si puede agendar ese servicio para ese peludo y, si no, por qué (antes de la fecha). */
+export function useElegibilidadPortal(mascotaId: string, tipo: string, activo: boolean) {
+  return useQuery({
+    queryKey: ['portal', 'elegibilidad', mascotaId, tipo],
+    enabled: activo && Boolean(mascotaId && tipo),
+    queryFn: async () =>
+      (await api.get<ElegibilidadPortal>('/portal/elegibilidad', { params: { mascota_id: mascotaId, tipo_codigo: tipo } })).data,
+  })
+}
+
+/** «Pedir que TIMU lo revise»: la solicitud sin fecha (problema de diseño 14). */
+export function useSolicitarPortal() {
+  return useMutacion(
+    async (datos: { mascota_id: string; tipo_codigo: string; observaciones?: string }) =>
+      (await api.post<ServicioPortalRead>('/portal/solicitudes', datos)).data,
   )
 }
 

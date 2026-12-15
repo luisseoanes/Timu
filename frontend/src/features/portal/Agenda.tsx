@@ -4,8 +4,17 @@ import { Modal } from '@/components/Modal'
 import { mensajeError } from '@/lib/errores'
 import { fechaCortaConDia, fechaHora, hora, hoyISO } from '@/lib/formato'
 
-import { Urgencias } from './Contacto'
-import { useAgendarPortal, useDisponibilidadPortal, useMiFamilia, useMiPlan, useOrientacionVirtual, usePreventivosPorAgendar } from './api'
+import { ConWhatsApp, Urgencias } from './Contacto'
+import {
+  useAgendarPortal,
+  useDisponibilidadPortal,
+  useElegibilidadPortal,
+  useMiFamilia,
+  useMiPlan,
+  useOrientacionVirtual,
+  usePreventivosPorAgendar,
+  useSolicitarPortal,
+} from './api'
 
 // Agendar una cita y pedir orientación: se abren desde el inicio, la ficha de cada peludo y
 // las citas.
@@ -47,7 +56,9 @@ export function SelectorCupo({ tipo, valor, onCambio }: { tipo: string; valor: s
 }
 
 /** Agendar una cita: lo que la familia puede agendar sola lo dice el plan (`tipos_agendables`),
- * en casa o en la clínica. Desde la ficha de un peludo llega con él elegido. */
+ * en casa o en la clínica. Desde la ficha de un peludo llega con él elegido. Si su plan no lo
+ * permite, dice por qué y, si se puede, ofrece pedir que TIMU lo revise en lugar de elegir horario
+ * (unidad 8c, problema de diseño 14). */
 export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolean; onCerrar: () => void; mascotaId?: string }) {
   const familia = useMiFamilia()
   const plan = useMiPlan()
@@ -65,9 +76,15 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
   const porAgendar = usePreventivosPorAgendar(abierto && esPreventivo)
   const deEsta = porAgendar.data?.filter((p) => p.mascota_id === mascotaElegida && p.tipo_servicio_codigo === tipo) ?? []
   const nombreMascota = activas.find((m) => m.id === mascotaElegida)?.nombre ?? 'Tu peludo'
+  // Un preventivo se agenda desde el suyo y tiene su propio camino: no se pregunta.
+  const elegibilidad = useElegibilidadPortal(mascotaElegida, tipo, abierto && !esPreventivo)
+  const noPuede = elegibilidad.data?.elegible === false ? elegibilidad.data : null
+  const solicitar = useSolicitarPortal()
+  const pedida = solicitar.isSuccess
 
   function cerrar() {
     agendar.reset()
+    solicitar.reset()
     setTipo('')
     setInicio('')
     setPreventivo('')
@@ -81,7 +98,13 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
       titulo="Agendar una cita"
       descripcion="Algunos servicios requieren autorización de TIMU antes de la atención."
       pie={
-        !agendar.isSuccess && (
+        agendar.isSuccess || pedida ? null : noPuede ? (
+          noPuede.puede_pedir && (
+            <button className="btn btn-primario" type="submit" form="agendar-portal" disabled={solicitar.isPending}>
+              Pedir que TIMU lo revise
+            </button>
+          )
+        ) : (
           <button
             className="btn btn-primario"
             type="submit"
@@ -97,6 +120,11 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
         <p className="aviso-ok" role="status">
           ¡Listo! Tu cita quedó para el {fechaHora(agendar.data.programado_para)}.
         </p>
+      ) : pedida ? (
+        // Solo lo que pasa: la respuesta se ve en «Tus citas» (problema de diseño 16).
+        <p className="aviso-ok" role="status">
+          Listo. Le pedimos a TIMU que revise tu solicitud. Verás la respuesta en «Tus citas».
+        </p>
       ) : (
         <form
           id="agendar-portal"
@@ -104,6 +132,11 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
           onSubmit={(e) => {
             e.preventDefault()
             const d = new FormData(e.currentTarget)
+            const observaciones = String(d.get('observaciones') ?? '').trim() || undefined
+            if (noPuede) {
+              solicitar.mutate({ mascota_id: mascotaElegida, tipo_codigo: tipo, observaciones })
+              return
+            }
             agendar.mutate({
               mascota_id: mascotaElegida,
               tipo_codigo: tipo,
@@ -171,14 +204,44 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
                 </select>
               </label>
             ))}
-          <SelectorCupo tipo={tipo} valor={inicio} onCambio={setInicio} />
-          <label className="campo ancho">
-            <span>¿Algo que debamos saber? (opcional)</span>
-            <textarea className="input" name="observaciones" rows={2} />
-          </label>
+          {noPuede ? (
+            // En lugar de las franjas, el porqué con sus palabras (lo dice la API, una por causa).
+            // Llega tras preguntar y cambia el pie: se anuncia.
+            <div className="portal-aviso portal-aviso-alerta ancho" role="status">
+              {noPuede.motivos.length === 1 ? (
+                <p>
+                  <ConWhatsApp texto={noPuede.motivos[0]!} />
+                </p>
+              ) : (
+                <ul>
+                  {noPuede.motivos.map((m) => (
+                    <li key={m}>
+                      <ConWhatsApp texto={m} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {noPuede.ya_pedida && <p>Ya le pediste a TIMU que revise esta cita. Verás la respuesta en «Tus citas».</p>}
+            </div>
+          ) : tipo && !esPreventivo && elegibilidad.isPending ? (
+            <p className="apagado ancho">Buscando horarios…</p>
+          ) : (
+            <SelectorCupo tipo={tipo} valor={inicio} onCambio={setInicio} />
+          )}
+          {(!noPuede || noPuede.puede_pedir) && (
+            <label className="campo ancho">
+              <span>¿Algo que debamos saber? (opcional)</span>
+              <textarea className="input" name="observaciones" rows={2} />
+            </label>
+          )}
           {agendar.isError && (
             <p className="error ancho" role="alert">
               {mensajeError(agendar.error, 'No pudimos agendar la cita.')}
+            </p>
+          )}
+          {solicitar.isError && (
+            <p className="error ancho" role="alert">
+              {mensajeError(solicitar.error, 'No pudimos enviar tu solicitud.')}
             </p>
           )}
         </form>

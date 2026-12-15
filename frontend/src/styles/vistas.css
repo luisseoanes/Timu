@@ -1095,6 +1095,10 @@
 .portal-aviso-info { background: var(--estado-info-fondo); color: var(--estado-info-texto); }
 .portal-aviso-alerta { background: var(--estado-alerta-fondo); color: var(--estado-alerta-texto); }
 .portal-aviso-peligro { background: var(--estado-peligro-fondo); color: var(--estado-peligro-texto); }
+/* Varios motivos en lista (unidad 8c): las viñetas dentro del margen del aviso, y lo que va después
+   («ya la pediste») separado del porqué. */
+.portal-aviso ul { margin: 0; padding-inline-start: var(--e4); }
+.portal-aviso > :is(p, ul) + :is(p, ul) { margin-block-start: var(--e2); }
 .portal-saldo { display: grid; gap: var(--e3); justify-items: start; }
 .portal-saldo > p { color: var(--texto); }
 .portal-saldo-cifra { font-size: var(--t-cifra); font-weight: 600; color: var(--texto-titulo); }

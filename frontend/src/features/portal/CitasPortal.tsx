@@ -13,7 +13,8 @@ import type { ServicioPortalRead } from '@/types'
 
 import { AgendarModal, SelectorCupo } from './Agenda'
 import { useCancelarPortal, useMiFamilia, useMiPlan, useMisServicios, useReprogramarPortal } from './api'
-import { estadoDeCita, pasadas, puedeCambiar, puedeCancelar } from './citas'
+import { ConWhatsApp } from './Contacto'
+import { estadoDeCita, estaCerrada, pasadas, puedeCambiar, puedeCancelar } from './citas'
 import { AvisoSinActivar } from './AvisoAfiliacion'
 import { motivoSinAgendar } from './plan'
 import { afiliacionSinActivar } from './sinActivar'
@@ -138,7 +139,8 @@ function Cita({ cita, children }: { cita: ServicioPortalRead; children?: React.R
             <span className="numero">{hora(cita.programado_para)}</span>
           </>
         ) : (
-          <strong>Por confirmar</strong>
+          // «Por confirmar» solo promete una fecha a lo que sigue abierto (unidad 8c).
+          <strong>{estaCerrada(cita.estado) ? 'Sin fecha' : 'Por confirmar'}</strong>
         )}
       </p>
       <div className="cita-que">
@@ -150,7 +152,11 @@ function Cita({ cita, children }: { cita: ServicioPortalRead; children?: React.R
         <Insignia tono={estado.tono} icono={estado.icono}>
           {estado.label}
         </Insignia>
-        {estado.explicacion && <p>{estado.explicacion}</p>}
+        {estado.explicacion && (
+          <p>
+            <ConWhatsApp texto={estado.explicacion} />
+          </p>
+        )}
       </div>
       {children}
     </li>

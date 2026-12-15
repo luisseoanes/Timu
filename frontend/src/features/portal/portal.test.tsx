@@ -395,3 +395,104 @@ describe('Portal de la familia', () => {
     await waitFor(() => expect(cambios).toEqual({ direccion: 'Calle 80 # 15-20' }))
   })
 })
+
+// Unidad 8c (problema de diseño 14, textos decididos con el usuario el 2026-12-15): al elegir peludo
+// y servicio, el portal pregunta si puede; si no, dice por qué con las palabras de la familia y, si
+// se puede, ofrece «Pedir que TIMU lo revise» en lugar de las franjas.
+describe('pedir que TIMU lo revise', () => {
+  const MOTIVO = 'Luna ya usó lo que su plan incluye de Consulta domiciliaria este mes (1 por mes).'
+
+  async function abrirYElegir(respuesta: { elegible: boolean; motivos: string[]; puede_pedir: boolean; ya_pedida?: boolean }) {
+    let pedida: unknown = null
+    let preguntada: URLSearchParams | null = null
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/plan`, () => HttpResponse.json(plan('activa'))),
+      http.get(`${API}/portal/disponibilidad`, () => HttpResponse.json([{ inicio: '2026-12-20T14:00:00Z', fin: '2026-12-20T14:45:00Z', disponibles: 1 }])),
+      http.get(`${API}/portal/elegibilidad`, ({ request }) => {
+        preguntada = new URL(request.url).searchParams
+        return HttpResponse.json({ ya_pedida: false, ...respuesta })
+      }),
+      http.post(`${API}/portal/solicitudes`, async ({ request }) => {
+        pedida = await request.json()
+        return HttpResponse.json({ id: 'sol1', mascota_id: LUNA_ID, tipo_codigo: 'consulta_domiciliaria', estado: 'solicitado', programado_para: null, termina_en: null }, { status: 201 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    await user.click(await screen.findByRole('button', { name: /agendar una cita/i }))
+    const modal = await screen.findByRole('dialog', { name: 'Agendar una cita' })
+    await waitFor(() => expect(within(modal).getByRole('option', { name: 'Consulta domiciliaria · en casa' })).toBeInTheDocument())
+    await user.selectOptions(within(modal).getByLabelText('Qué necesitas'), 'consulta_domiciliaria')
+    return { user, modal, pedida: () => pedida, preguntada: () => preguntada }
+  }
+
+  it('si no puede agendarlo, dice por qué y lo pide en lugar de elegir horario', obligacion('6.5-03'), async () => {
+    const { user, modal, pedida, preguntada } = await abrirYElegir({ elegible: false, motivos: [MOTIVO], puede_pedir: true })
+    // Aparece en lugar de las franjas tras preguntar: se anuncia.
+    expect(await within(modal).findByRole('status')).toHaveTextContent(MOTIVO)
+    expect(preguntada()?.get('mascota_id')).toBe(LUNA_ID)
+    expect(within(modal).queryByRole('group', { name: 'Horarios disponibles' })).not.toBeInTheDocument()
+    expect(within(modal).queryByRole('button', { name: 'Agendar' })).not.toBeInTheDocument()
+    const pedir = within(modal).getByRole('button', { name: 'Pedir que TIMU lo revise' })
+    expect(pedir).toHaveClass('btn-primario')
+    await user.type(within(modal).getByLabelText('¿Algo que debamos saber? (opcional)'), 'Tiene tos')
+    await user.click(pedir)
+    await waitFor(() => expect(pedida()).toEqual({ mascota_id: LUNA_ID, tipo_codigo: 'consulta_domiciliaria', observaciones: 'Tiene tos' }))
+    expect(await within(modal).findByRole('status')).toHaveTextContent('Listo. Le pedimos a TIMU que revise tu solicitud. Verás la respuesta en «Tus citas».')
+  })
+
+  it('si no se puede pedir, solo dice por qué', obligacion('6.5-03'), async () => {
+    const { modal } = await abrirYElegir({ elegible: false, motivos: ['Tu plan venció y no se ha renovado: escríbenos por WhatsApp para renovarlo.'], puede_pedir: false })
+    expect(await within(modal).findByText(/Tu plan venció/)).toBeInTheDocument()
+    // Lo que manda a escribir por WhatsApp lleva su enlace (R4-CIE-02): no es un callejón sin salida.
+    expect(within(modal).getByRole('link', { name: 'escríbenos por WhatsApp' })).toBeInTheDocument()
+    expect(within(modal).queryByRole('button', { name: 'Pedir que TIMU lo revise' })).not.toBeInTheDocument()
+    expect(within(modal).queryByRole('button', { name: 'Agendar' })).not.toBeInTheDocument()
+  })
+
+  it('si ya la pidió, no la pide otra vez', obligacion('6.5-03'), async () => {
+    const { modal } = await abrirYElegir({ elegible: false, motivos: [MOTIVO], puede_pedir: false, ya_pedida: true })
+    expect(await within(modal).findByText('Ya le pediste a TIMU que revise esta cita. Verás la respuesta en «Tus citas».')).toBeInTheDocument()
+    expect(within(modal).queryByRole('button', { name: 'Pedir que TIMU lo revise' })).not.toBeInTheDocument()
+  })
+
+  it('si puede, elige el horario como siempre', async () => {
+    const { modal } = await abrirYElegir({ elegible: true, motivos: [], puede_pedir: false })
+    expect(await within(modal).findByRole('group', { name: 'Horarios disponibles' })).toBeInTheDocument()
+    expect(within(modal).getByRole('button', { name: 'Agendar' })).toBeInTheDocument()
+    expect(within(modal).queryByRole('button', { name: 'Pedir que TIMU lo revise' })).not.toBeInTheDocument()
+  })
+
+  it('la solicitud sale en las próximas, por confirmar y recibida', obligacion('6.10-01'), async () => {
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/plan`, () => HttpResponse.json(plan('activa'))),
+      http.get(`${API}/portal/servicios`, () =>
+        HttpResponse.json([{ id: 'sol1', mascota_id: LUNA_ID, tipo_codigo: 'consulta_domiciliaria', estado: 'solicitado', programado_para: null, termina_en: null, puede_cambiar: false, puede_cancelar: false, sin_cambios: null, falta_autorizacion: [] }]),
+      ),
+    )
+    renderizar(<PortalCitas />)
+    const proximas = await screen.findByRole('list', { name: 'Citas próximas' })
+    expect(within(proximas).getByText('Por confirmar')).toBeInTheDocument()
+    expect(within(proximas).getByText('Recibida')).toBeInTheDocument()
+    expect(within(proximas).getByText('TIMU la está revisando.')).toBeInTheDocument()
+  })
+
+  it('la que no se autorizó no promete una fecha y enlaza el WhatsApp', obligacion('6.10-01'), async () => {
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/plan`, () => HttpResponse.json(plan('activa'))),
+      http.get(`${API}/portal/servicios`, () =>
+        HttpResponse.json([{ id: 'rech', mascota_id: LUNA_ID, tipo_codigo: 'consulta_domiciliaria', estado: 'no_autorizado', programado_para: null, termina_en: null, puede_cambiar: false, puede_cancelar: false, sin_cambios: null, falta_autorizacion: [] }]),
+      ),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    await user.click(await screen.findByRole('tab', { name: 'Pasadas' }))
+    const pasadas = await screen.findByRole('list', { name: 'Citas pasadas' })
+    expect(within(pasadas).getByText('Sin fecha')).toBeInTheDocument()
+    expect(within(pasadas).queryByText('Por confirmar')).not.toBeInTheDocument()
+    expect(within(pasadas).getByRole('link', { name: 'escríbenos por WhatsApp' })).toBeInTheDocument()
+  })
+})

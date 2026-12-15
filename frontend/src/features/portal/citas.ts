@@ -8,7 +8,8 @@ import type { ServicioPortalRead } from '@/types'
 type EstadoCita = { label: string; tono: Tono; icono?: NombreIcono; explicacion?: string }
 
 const ESTADOS: Record<string, EstadoCita> = {
-  solicitado: { label: 'Recibida', tono: 'info' },
+  // Unidad 8c (decidido con el usuario el 2026-12-15): sin fecha, «Por confirmar» en su lugar.
+  solicitado: { label: 'Recibida', tono: 'info', explicacion: 'TIMU la está revisando.' },
   // Unidad 7c (textos decididos con el usuario el 2026-12-12): la explicación cambia según qué
   // autorización falta (`estadoDeCita`); esta, si el backend no lo dice.
   pendiente_autorizacion: { label: 'Por autorizar', tono: 'alerta', explicacion: 'Espera una autorización antes de programarse: la fecha es una propuesta.' },
@@ -23,7 +24,8 @@ const ESTADOS: Record<string, EstadoCita> = {
   // Atendida comparte el tono de Programada, pero no el visto: lleva la huella del peludo atendido.
   completado: { label: 'Atendida', tono: 'ok', icono: 'huella' },
   cancelado: { label: 'Cancelada', tono: 'neutro' },
-  no_autorizado: { label: 'No autorizada', tono: 'neutro' },
+  // Sin decir quién: también la familia puede no autorizarla (unidad 7c), y el motivo es del equipo.
+  no_autorizado: { label: 'No autorizada', tono: 'neutro', explicacion: 'No se autorizó. Si tienes dudas, escríbenos por WhatsApp.' },
 }
 
 const FALTA_LA_FAMILIA = 'Falta tu autorización: escríbenos por WhatsApp para darla. La fecha es una propuesta.'
@@ -44,6 +46,9 @@ export const puedeCambiar = (s: ServicioPortalRead) => s.puede_cambiar ?? false
 export const puedeCancelar = (s: ServicioPortalRead) => s.puede_cancelar ?? false
 
 const CERRADAS = new Set(['completado', 'cancelado', 'no_autorizado'])
+
+/** Atendida, cancelada o no autorizada: ya no tendrá fecha si no la tiene. */
+export const estaCerrada = (estado: string) => CERRADAS.has(estado)
 /** Una visita en camino o en atención es de ahora, aunque su hora ya pasó. */
 // Siguen abiertas aunque su fecha ya pasara: en curso, o esperando autorización o una fecha nueva.
 const ESTA_EN_CURSO = new Set(['en_ruta', 'en_atencion', 'pendiente_autorizacion', 'autorizado'])

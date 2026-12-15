@@ -442,7 +442,9 @@ describe('citas', () => {
     expect(within(proximas).getAllByRole('button', { name: 'Cambiar la fecha' })).toHaveLength(1)
     expect(within(proximas).getAllByRole('button', { name: 'Cancelar' })).toHaveLength(2)
     // La que espera la autorización de la familia se la pide (unidad 7c).
-    expect(within(proximas).getByText('Falta tu autorización: escríbenos por WhatsApp para darla. La fecha es una propuesta.')).toBeInTheDocument()
+    // El «escríbenos por WhatsApp» de la explicación es su enlace (R4-CIE-02, unidad 8c).
+    expect(proximas).toHaveTextContent('Falta tu autorización: escríbenos por WhatsApp para darla. La fecha es una propuesta.')
+    expect(within(proximas).getByRole('link', { name: 'escríbenos por WhatsApp' })).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Pasadas' }))
     const anteriores = await screen.findByRole('list', { name: 'Citas pasadas' })
     expect(within(anteriores).getByText('Atendida')).toBeInTheDocument()

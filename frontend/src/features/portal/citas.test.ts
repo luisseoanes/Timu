@@ -52,7 +52,14 @@ describe('las citas dichas a la familia', () => {
       tono: 'alerta',
       explicacion: 'Su fecha ya no tenía cupo: te escribimos para acordar otra.',
     })
-    expect(estadoDeCita('no_autorizado')).toEqual({ label: 'No autorizada', tono: 'neutro' })
+    // Unidad 8c (decidido con el usuario el 2026-12-15): la solicitud y lo que no se autorizó, dichos
+    // sin prometer nada y sin decir quién (también la familia puede decir que no).
+    expect(estadoDeCita('solicitado')).toEqual({ label: 'Recibida', tono: 'info', explicacion: 'TIMU la está revisando.' })
+    expect(estadoDeCita('no_autorizado')).toEqual({
+      label: 'No autorizada',
+      tono: 'neutro',
+      explicacion: 'No se autorizó. Si tienes dudas, escríbenos por WhatsApp.',
+    })
   })
 
   it('ofrece lo que dice el backend en cada cita, no lo que deduciría de su estado', () => {

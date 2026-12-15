@@ -61,3 +61,23 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   el resto del portal hereda. Decidido con el usuario.
 - **La línea llega al portal por un endpoint propio** (`GET /portal/linea`), con la misma forma
   que la del panel y el alcance de la familia. Decidido con el usuario.
+
+## Decisiones tomadas (2026-12-15, unidad 8c, pedir que TIMU lo revise)
+
+Decididas con el usuario, con todo lo recomendado (problema de diseño 14, 6.5-03).
+
+- **Al elegir peludo y «Qué necesitas»**, «Agendar una cita» pregunta a la API si puede. Si no, en el
+  sitio de las franjas sale el porqué con las palabras de la familia, en un aviso de alerta que se
+  anuncia (`role="status"`), un párrafo si es un motivo y una lista si son varios, con «escríbenos
+  por WhatsApp» como enlace. El verde del pie pasa a «Pedir que TIMU lo revise», con las
+  observaciones, y no hay botón si no se puede pedir (plan en pausa o vencido) o si ya se pidió («Ya
+  le pediste a TIMU que revise esta cita. Verás la respuesta en «Tus citas».»).
+- **La confirmación** es «Listo. Le pedimos a TIMU que revise tu solicitud. Verás la respuesta en «Tus
+  citas».», sin prometer que le escribirán.
+- **En «Tus citas»**, la solicitud sale en Próximas con «Por confirmar», «Recibida» y «TIMU la está
+  revisando.». Una cita cerrada sin fecha dice «Sin fecha», y «No autorizada» lleva «No se autorizó.
+  Si tienes dudas, escríbenos por WhatsApp.», sin decir quién.
+- **Revisión final (2026-12-15)**, `ship` tras tres pasadas (el «Por confirmar» de lo cerrado, los
+  enlaces de WhatsApp, el anuncio del aviso, la sangría de la lista y la separación dentro del aviso).
+  Queda anotado que el aviso `sin_cambios` de cada cita («Faltan menos de 4 horas…») sigue sin enlace,
+  anterior a esta unidad.
