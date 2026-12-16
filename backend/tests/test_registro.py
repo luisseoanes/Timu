@@ -260,6 +260,8 @@ async def test_el_pago_deja_el_registro_pagado_y_envia_el_enlace(client: AsyncCl
     correo = await db.scalar(select(Mensaje).where(Mensaje.destino == "ana@correo.co"))
     whatsapp = await db.scalar(select(Mensaje).where(Mensaje.plantilla == "completar_afiliacion"))
     assert whatsapp is not None and whatsapp.destino == "+573001234567"
+    # Completar los datos no activa la afiliacion: la deja para Comercial (unidad 8d-3, IB-34).
+    assert "Para que revisemos tu afiliacion" in correo.contenido
     assert "/afiliacion/completar?token=" in correo.contenido
     # El token del enlace tambien abre el registro.
     token_enlace = correo.contenido.split("token=")[1].split()[0]

@@ -5,7 +5,7 @@ import { mensajeError } from '@/lib/errores'
 import { moneda } from '@/lib/formato'
 import type { CotizacionRead, Periodicidad, PlanPublico } from '@/types'
 
-import { abrirModeloContrato, guardarToken, useIniciarRegistro, type PeludoRegistro } from './registro'
+import { abrirModeloContrato, guardarToken, useEnvioDelEnlace, useIniciarRegistro, type PeludoRegistro } from './registro'
 
 const PERIODOS: Record<Periodicidad, string> = {
   mensual: 'Mensual',
@@ -40,6 +40,7 @@ export function PagoRegistro({
   onVolver: () => void
 }) {
   const iniciar = useIniciarRegistro()
+  const envio = useEnvioDelEnlace()
   const [modelo, setModelo] = useState<'listo' | 'abriendo' | 'error'>('listo')
   const elegida = opciones.find((o) => o.periodicidad === periodicidad)
   // Solo se promete ahorro si algún periodo lo da (con dos o más peludos no hay descuento por periodo).
@@ -140,7 +141,13 @@ export function PagoRegistro({
           <label htmlFor="contacto-email">Correo</label>
           <input id="contacto-email" className="input" name="contacto_email" type="email" required autoComplete="email" />
         </div>
-        <p className="registro-nota">Si cierras el navegador después de pagar, te enviamos el enlace por correo y WhatsApp.</p>
+        {envio !== undefined && (
+          <p className="registro-nota">
+            {envio
+              ? `Si cierras el navegador después de pagar, te enviamos el enlace ${envio}.`
+              : 'Si cierras el navegador después de pagar y no completas los datos de tu familia, te llamamos.'}
+          </p>
+        )}
       </fieldset>
       {/* Trampa para bots: invisible y fuera del orden de tabulación. */}
       <input name="sitio_web" tabIndex={-1} autoComplete="off" className="sr-only" aria-hidden="true" />

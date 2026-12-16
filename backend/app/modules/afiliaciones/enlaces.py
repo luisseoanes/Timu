@@ -37,8 +37,9 @@ def enviar(db: Session, solicitud: SolicitudAfiliacion) -> str:
             email=solicitud.contacto_email,
             asunto="Completa la afiliacion de tus peludos",
             cuerpo=(
-                f"Hola {nombre},\n\nRecibimos tu pago. Para activar la afiliacion, completa los "
-                f"datos de tu familia y de tus peludos en este enlace:\n{enlace}\n\nEquipo TIMU"
+                # Completar no la activa: la aprueba Comercial (unidad 8d-3, IB-34).
+                f"Hola {nombre},\n\nRecibimos tu pago. Para que revisemos tu afiliacion, completa "
+                f"los datos de tu familia y de tus peludos en este enlace:\n{enlace}\n\nEquipo TIMU"
             ),
         )
     if solicitud.contacto_telefono:

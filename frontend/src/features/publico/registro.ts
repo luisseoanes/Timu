@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
+import { useCanales } from '@/features/auth'
 import type {
   AtencionEnCasa,
   ContactoPublico,
@@ -220,4 +221,17 @@ export async function subirFotos(fotos: Map<string, File>): Promise<void> {
     forma.append('foto', foto)
     await api.put(`/portal/mascotas/${mascota.id}/foto`, forma)
   }
+}
+
+/**
+ * Por dónde sale hoy el enlace para completar la afiliación (unidad 8d-3, IF-34): «por correo y
+ * WhatsApp», «por correo», «por WhatsApp», o null si no sale por ninguno (entonces Comercial llama a
+ * las 48 horas, `registro.recordar`). Mientras se pregunta, o si no se pudo saber, undefined: no se
+ * promete nada.
+ */
+export function useEnvioDelEnlace(): string | null | undefined {
+  const canales = useCanales().data
+  if (!canales) return undefined
+  const por = [canales.correo && 'correo', canales.completar_afiliacion && 'WhatsApp'].filter(Boolean)
+  return por.length ? `por ${por.join(' y ')}` : null
 }

@@ -8,7 +8,15 @@ import type { RegistroRead } from '@/types'
 
 import { Contacto } from './Contacto'
 import { ManadaPagada, MarcoRegistro } from './MarcoRegistro'
-import { esperandoPago, leerToken, olvidarToken, tituloDe, useConsultaRegistro, useReintentarRegistro } from './registro'
+import {
+  esperandoPago,
+  leerToken,
+  olvidarToken,
+  tituloDe,
+  useConsultaRegistro,
+  useEnvioDelEnlace,
+  useReintentarRegistro,
+} from './registro'
 
 /** Una página del registro después de la pasarela: título, lo que pasó y, si se sabe, la manada. */
 export function PaginaRegistro({
@@ -36,9 +44,12 @@ export function PaginaRegistro({
 }
 
 export function SinEnlace() {
+  const envio = useEnvioDelEnlace()
   return (
     <p className="registro-nota">
-      Si ya pagaste, te enviamos un enlace por correo y WhatsApp para completar los datos de tu familia.{' '}
+      {envio === null
+        ? 'Si ya pagaste y no completas los datos de tu familia, te llamamos.'
+        : envio && `Si ya pagaste, te enviamos un enlace ${envio} para completar los datos de tu familia.`}{' '}
       <Link to="/afiliacion">Empezar una afiliación</Link>
     </p>
   )
@@ -138,14 +149,20 @@ export function EstadoRegistro({
   registro: RegistroRead
   consultadoEn?: number
 }) {
+  const envio = useEnvioDelEnlace()
   if (esperandoPago(registro)) {
     return (
       <div className="registro-espera" role="status">
         <span className="registro-espera-pulso" aria-hidden="true" />
         <p>
           La pasarela aún no confirma el pago de {moneda(registro.valor_inicial)}. Volvemos a preguntar cada pocos
-          segundos{consultadoEn ? ` (última vez a las ${hora(new Date(consultadoEn).toISOString())})` : ''}; si cierras
-          la página, te enviamos el enlace por correo y WhatsApp cuando se confirme.
+          segundos{consultadoEn ? ` (última vez a las ${hora(new Date(consultadoEn).toISOString())})` : ''}
+          {envio === null
+            ? // Solo un pago confirmado lleva a la llamada (`registro.recordar`, revisor de diseño).
+              '. Si se confirma y cierras la página sin completar los datos de tu familia, te llamamos.'
+            : envio
+              ? `; si cierras la página, te enviamos el enlace ${envio} cuando se confirme.`
+              : '.'}
         </p>
       </div>
     )

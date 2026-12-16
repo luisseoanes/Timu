@@ -5,12 +5,14 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CompletarRegistroPage } from './CompletarRegistroPage'
-import { RegistroResultadoPage } from './ResultadoRegistroPage'
+import { PagoRegistro } from './PagoRegistro'
+import { EstadoRegistro, RegistroResultadoPage } from './ResultadoRegistroPage'
 import { RegistroPage } from './RegistroPage'
 import { sinSesion } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import { obligacion } from '@/test/obligacion'
+import type { RegistroRead } from '@/types'
 
 const API = '*/api/v1'
 const REGISTRO = `${API}/afiliaciones/registro`
@@ -359,6 +361,21 @@ describe('Regreso de la pasarela', () => {
     expect(await screen.findByText(/te enviamos un enlace por correo y WhatsApp/)).toBeInTheDocument()
   })
 
+  // Unidad 8d-3 (IF-34): el enlace se promete solo por los canales que salen, y sin ninguno, la
+  // llamada de Comercial a las 48 horas.
+  const CANALES = { correo: true, codigo_ingreso: true, recuperar_clave: true, completar_afiliacion: true }
+  for (const [cambio, texto] of [
+    [{ correo: false }, /te enviamos un enlace por WhatsApp para completar los datos de tu familia/],
+    [{ completar_afiliacion: false }, /te enviamos un enlace por correo para completar los datos de tu familia/],
+    [{ correo: false, completar_afiliacion: false }, /Si ya pagaste y no completas los datos de tu familia, te llamamos/],
+  ] as const) {
+    it(`sin el token promete el enlace solo por lo que sale: ${texto.source.slice(0, 40)}`, async () => {
+      server.use(sinSesion, http.get(`${API}/comunicaciones/canales`, () => HttpResponse.json({ ...CANALES, ...cambio })))
+      abrir()
+      expect(await screen.findByText(texto)).toBeInTheDocument()
+    })
+  }
+
   it('espera la confirmación sin pedir datos todavía', async () => {
     window.sessionStorage.setItem('timu-registro', TOKEN)
     const tokens = consulta({ ...REGISTRO_PAGADO, estado: 'pendiente_pago', estado_pago: 'pendiente' })
@@ -647,5 +664,42 @@ describe('Formulario posterior al pago', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Este enlace no sirve' })).toBeInTheDocument()
     // En palabras propias, no con el texto del servidor.
     expect(screen.getByRole('alert')).toHaveTextContent('El enlace no es válido o ya se usó.')
+  })
+})
+
+// Unidad 8d-3 (IF-34): cada pantalla del registro promete el enlace solo por lo que sale hoy, y sin
+// ningún canal, la llamada de Comercial, que solo llega con el pago confirmado.
+describe('Lo que se promete del enlace del registro', () => {
+  const CANALES = { correo: true, codigo_ingreso: true, recuperar_clave: true, completar_afiliacion: true }
+  const SIN_NADA = { ...CANALES, correo: false, completar_afiliacion: false }
+
+  it('el pago dice por dónde llega el enlace, o que llamamos', async () => {
+    for (const [canales, texto] of [
+      [CANALES, 'Si cierras el navegador después de pagar, te enviamos el enlace por correo y WhatsApp.'],
+      [{ ...CANALES, completar_afiliacion: false }, 'Si cierras el navegador después de pagar, te enviamos el enlace por correo.'],
+      [SIN_NADA, 'Si cierras el navegador después de pagar y no completas los datos de tu familia, te llamamos.'],
+    ] as const) {
+      server.use(sinSesion, http.get(`${API}/comunicaciones/canales`, () => HttpResponse.json(canales)))
+      const { unmount } = renderizar(
+        <PagoRegistro ciudad="Medellín" peludos={[]} planes={[]} opciones={[]} cargando={false} error={null}
+          periodicidad="mensual" onPeriodicidad={() => {}} onVolver={() => {}} />,
+      )
+      expect(await screen.findByText(texto)).toBeInTheDocument()
+      unmount()
+    }
+  })
+
+  it('la espera del pago dice por dónde llega el enlace, o que llamamos si se confirma', async () => {
+    const esperando = { ...REGISTRO_PAGADO, estado: 'pendiente_pago', estado_pago: 'pendiente' } as RegistroRead
+    for (const [canales, texto] of [
+      [CANALES, /si cierras la página, te enviamos el enlace por correo y WhatsApp cuando se confirme\./],
+      [{ ...CANALES, correo: false }, /si cierras la página, te enviamos el enlace por WhatsApp cuando se confirme\./],
+      [SIN_NADA, /Si se confirma y cierras la página sin completar los datos de tu familia, te llamamos\./],
+    ] as const) {
+      server.use(sinSesion, http.get(`${API}/comunicaciones/canales`, () => HttpResponse.json(canales)))
+      const { unmount } = renderizar(<EstadoRegistro token="t" registro={esperando} />)
+      expect(await screen.findByText(texto)).toBeInTheDocument()
+      unmount()
+    }
   })
 })
