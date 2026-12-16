@@ -597,3 +597,51 @@ Lo enviado dice que la cuenta es `notificaciones@timu.com.co` dentro de su Googl
 cuenta nueva de Gmail, que no enviaría como `timu.com.co`), y que les explicamos cómo usar Bitwarden
 Send cuando tengan la contraseña.
 
+
+## Las aliadas, el rol de Wompi, el DNS, Google Cloud y GitHub (recibidos el 2026-12-16)
+
+Seis mensajes de TIMU, literales en `entregas-timu/recibidos/` (fuera de git). Responden a lo enviado el
+2026-12-15 y a lo pedido el 2026-11-30 y el 2026-12-14 (la misión, los sábados y las aliadas). Revisados
+ese día contra todo lo recibido y lo entregado, lo hecho, la 8d-3 y lo planeado.
+
+| Qué | Qué dice | Qué cambia |
+| --- | --- | --- |
+| Las aliadas | Once clínicas, con dirección, teléfono y horario. Seis estaban en la web actual (Mira Bosques, Vida Animal, La Vete, Agrosanti, Integral Vet y Kahuana) y cinco son nuevas (La América, el Hospital Veterinario de la Universidad de Antioquia, Elemental, LIVET y Catper). La Vete cambia de dirección | **Faltan once de las 17 de la web** (`backend/scripts/datos_portada.py:66` en adelante), tres clínicas o consultorios y los ocho aliados que no son clínicas (hospedaje, peluquerías, especialistas, la farmacia y la funeraria). No dicen si dejaron de ser aliados o solo no salen. Tampoco dicen si aceptan aparecer ni mandan logos. No viene la aliada de Bogotá (respuesta 67). Una aliada guarda un solo teléfono (`aliadas/models.py:26`), y tres traen dos |
+| El horario de la clínica | El mismo mensaje da dos. Arriba, de lunes a viernes de 9:00 a. m. a 6:00 p. m. y sábados hasta las 5:00 p. m. (el de la página «Aliados» de la web, el que se sembró). Al final, de lunes a viernes de 8:00 a. m. a 5:00 p. m. y sábados de 9:00 a. m. a 4:00 p. m. | **Sigue sin resolverse**, y ahora también entre semana. Solo lo dice la portada (`clinica_horario`, `institucional/models.py:40`). Las franjas de la agenda son datos aparte que escribe Administración (`servicios/models.py:26`), así que no cambia código |
+| La misión y la visión | «Queda pendiente la visión». La misión no viene, aunque el 2026-12-14 dijeron que la tenían completa | La misión sigue pendiente. La visión de la web está completa (`datos_portada.py:24`), así que se entiende que la quieren cambiar |
+| El rol «Desarrollo» de Wompi | Mandan la lista de permisos del panel y preguntan cuáles marcar para las llaves, los secretos, la URL de eventos y las transacciones | Wompi no publica qué incluye cada permiso (su documentación de roles, revisada el 2026-12-16, solo dice cómo crear el rol, y la de eventos aún llama «Mi cuenta» a donde están los secretos). La integración usa la API con las llaves (`integrations/payments.py:97`) y no necesita el panel para nada más |
+| El DNS del correo | Confirman el SPF, el DKIM, los MX y el DMARC tal como se les dio. El formulario de la web actual envía por Hostinger (MailChannels) | Comprobado en el DNS público el 2026-12-16, `_spf.mail.hostinger.com` incluye `relay.mailchannels.net`, así que el formulario sigue pasando con el SPF nuevo. El SPF propuesto hace 4 consultas DNS de las 10 que permite. En `timu.com.co` el único TXT es el SPF, y la página de inicio no lleva la etiqueta de verificación de Meta |
+| La cuenta del correo | `notificaciones@timu.com.co` existe en su Workspace, con verificación en dos pasos y la contraseña de aplicación creada. Falta coordinar el envío por Bitwarden Send | La fila de la Sección 9 de [lo que falta en el código](../pendiente-en-el-codigo.md) deja de esperar la cuenta y pasa a esperar la contraseña. Falta el nombre del remitente, que no contestaron |
+| Notarius y Facebook | Notarius envía las facturas a los afiliados y no saben si lo hace como `@timu.com.co`. Hacen campañas en Facebook «utilizando nuestro dominio». Preguntan si hay que esperar a Notarius antes del SPF | No hace falta esperar. El SPF nuevo solo agrega a Google, así que lo que hoy pasa sigue pasando, y si Notarius envía como `timu.com.co` desde sus servidores ya hoy no pasa. Las campañas de Facebook no envían correo |
+| Google Cloud | Preguntan si basta Escritor (`roles/writer`) en lugar de Editor heredado (`roles/editor`) | Comprobado en la [documentación de Google](https://cloud.google.com/iam/docs/roles-overview) el 2026-12-16. Writer es el rol básico nuevo con el mismo alcance que Editor (todo Reader más cambiar, crear y borrar recursos de casi todos los servicios), y Google lo recomienda frente al heredado. Solo pierde lo de Cloud Storage y BigQuery que dan los heredados, que no se usa aquí. Sirve |
+| GitHub | Preguntan si crean una cuenta con el correo institucional o una organización | Lo decidido el 2026-11-30 (problema 15) es una organización. En GitHub se crea desde una cuenta personal ([documentación](https://docs.github.com/en/organizations/collaborating-with-groups-in-organizations/creating-a-new-organization-from-scratch)), así que son las dos, la cuenta con `administracion@timu.com.co` (respuesta 43) y la organización |
+
+**Ninguna fila cambia de estado** y no cambia ningún recuento. 9-07 sigue en Cumple, y 11-12, 3-14, 11-15 y
+C-09 siguen esperando el traspaso.
+
+**Lo que no estaba previsto.**
+
+- **El repositorio privado gasta minutos del CI.** Hoy es público y los minutos son gratis. En una
+  organización con el plan gratuito, un repositorio privado tiene US$ 12 al mes de cómputo incluido, unos
+  2.000 minutos ([facturación de GitHub
+  Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions), revisada el
+  2026-12-16). El último CI de `main` gastó 41 minutos facturables (seis jobs, el del stack 17 y el
+  backend 14), y en diciembre van 21 en 15 días, unos 1.700 minutos al mes. Cabe por poco, y lo que pase
+  de ahí se cobra a US$ 0,006 el minuto o el CI se para. [Costos](../costos-infraestructura.md) dice
+  US$ 0 por GitHub Actions.
+- **El correo en staging.** Con la contraseña, staging podría enviar como `notificaciones@timu.com.co` a
+  los correos de la demostración, que no existen. El equipo de `datos_demo` usa `@timu.co`
+  (`backend/scripts/datos_demo.py:283`), un dominio de terceros sin MX y con dirección propia, y las
+  familias `@example.com`. Los rebotes llegan a ese buzón y le restan reputación al dominio. Hay que
+  decidir si staging lo usa y a quién envía.
+
+**Decidido con el usuario el 2026-12-16**, todo lo que sigue.
+
+- **GitHub, plan gratuito y sin tarjeta.** Team (US$ 4 por usuario al mes, 3.000 minutos) no compensa,
+  porque dos usuarios cuestan US$ 8 por 1.000 minutos que sueltos valen US$ 6. En mantenimiento, con
+  unos cinco empujes al mes, el CI gasta unos 200 minutos. Si un mes de desarrollo se acerca al límite
+  (GitHub avisa al 90 %), se le propone a TIMU una tarjeta con un presupuesto bajo.
+- **Staging no usa la cuenta de correo de TIMU.** Con la contraseña se hace una prueba controlada, solo a
+  correos nuestros, y la plataforma la usa cuando se monte producción.
+- **Los datos de las aliadas y del horario no se tocan** (`backend/scripts/datos_portada.py`) hasta que
+  TIMU conteste lo preguntado.

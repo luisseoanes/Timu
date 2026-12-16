@@ -130,7 +130,7 @@ existen en los planes empresariales.
 | IA: Gemini 3.1 Flash-Lite (capa paga) | Bot comercial y borradores de orientación virtual | US$ 0,33 | US$ 2,99 |
 | Correo (Google Workspace, que TIMU ya tiene) | Cuenta de envío del dominio (decidido el 2026-11-16); una licencia más si se crea un usuario dedicado | US$ 0,00 | US$ 0,00 |
 | Sentry | Plan Developer gratuito hoy; plan Team al crecer | US$ 0,00 | US$ 26,00 |
-| GitHub Actions | Dentro de los minutos del plan actual | US$ 0,00 | US$ 0,00 |
+| GitHub Actions | Gratis mientras el repositorio sea público. En la organización de TIMU, privado y con el plan gratuito sin tarjeta (decidido con el usuario el 2026-12-16), incluye 2.000 minutos al mes. Un CI de `main` gasta unos 41, y en el desarrollo de diciembre iban unos 1.700 al mes. Si se agotan, el CI se para hasta el mes siguiente, sin cobro | US$ 0,00 | US$ 0,00 |
 | **Subtotal** | | **US$ 8,32** | **US$ 154,88** |
 
 **Wompi (variable, aparte; la pasarela decidida el 2026-11-16).** 2,65 % + $700 + IVA por pago aprobado (plan general publicado).

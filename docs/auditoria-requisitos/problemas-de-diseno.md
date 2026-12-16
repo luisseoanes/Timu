@@ -206,6 +206,9 @@ suyos o amplía los que ya están.
    - **Mensaje de TIMU del 2026-12-14**. La cuenta de Wompi está activada. La tarjeta guardada sigue
      esperando el usuario para nosotros (con él, las llaves de pruebas) y lo que diga el asesor de las
      fuentes de pago, pedidos otra vez ese día.
+   - **Mensaje de TIMU del 2026-12-16**. Está creando el rol «Desarrollo» y mandó la lista de permisos
+     de su panel. Se le piden solo ver las transacciones y el módulo de desarrolladores. El asesor de las
+     fuentes de pago sigue sin respuesta.
    - **Respuestas de TIMU del 2026-12-02** (47, 50 y 51): la mora va del día 1 al 5 (con acceso), se
      congela el día 6 y se cancela el 30. Las tareas de mora y congelamiento van a **Administración**,
      que lleva la cartera y el cobro; el reparto lo hace la unidad 59 antes que la 22 y la 23.
@@ -636,6 +639,11 @@ suyos o amplía los que ya están.
       el usuario ese día**, solo Editor por ahora, que no alcanza para montar producción (dar permisos
       a las cuentas de servicio es gestionar roles, comprobado en la documentación de Google). El
       acceso de producción se le pide con la unidad 57, con el plan en la mano.
+    - **Mensajes de TIMU del 2026-12-16**. Basta Escritor (`roles/writer`) en lugar de Editor, porque
+      es el rol básico nuevo con el mismo alcance. GitHub va en una organización, creada desde la cuenta
+      de `administracion@timu.com.co` (respuesta 43). Al pasar a privado, el CI gasta los minutos del
+      plan, unos 1.700 al mes de los 2.000 que trae el gratuito (medido ese día), y eso entra en la lista
+      de lo que arrastra el traspaso.
 16. **Lo que se le dice a TIMU no se comprueba contra el código.** La propuesta, el documento de
     integraciones y algunos textos de la propia plataforma prometen lo que no hace. La tabla B da
     por cumplidos los 23 requisitos de la Sección 6, y ninguno cumple entero; cuatro de sus
