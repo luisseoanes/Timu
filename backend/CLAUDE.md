@@ -152,7 +152,8 @@ para dar el mensaje. Una regla nueva entra aquí en una línea y con su detalle 
 - **Una lectura que la base filtra no da error: devuelve menos filas.** Vale también para un catálogo:
   un perfil sin la tabla en `PERMISOS` la lee vacía (pasó con `especies` a la aliada, a Gerencia y a
   Operaciones; `test_todo_perfil_del_equipo_lee_los_catalogos_enteros`). Una escritura que la base
-  niega sí falla, con un 500: una ruta nueva se prueba por la API con su perfil, no solo su servicio.
+  niega sí falla, con un 500. Una ruta nueva se prueba por la API con su perfil, y un efecto nuevo en
+  una función compartida (cerrar la tarea en `cambiar_estado`), con cada perfil que la llama (el portal).
 - **`publico` solo ve las filas de quien declara la petición** (`acotar_publico`, `LLAVES_PUBLICAS`;
   `usuario` identifica, `autenticado` abre sesión). Lo que necesite ver lo de todos, o un perfil
   contar en una tabla que no lee, va en una función `SECURITY DEFINER` que devuelva solo eso
