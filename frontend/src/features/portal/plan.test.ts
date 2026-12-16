@@ -34,7 +34,8 @@ describe('el plan dicho a la familia', () => {
     // Respuesta 47 de TIMU: en los días de gracia conserva todos los servicios del plan.
     expect(frase(plan('en_mora'), 2)).toBe('Tienes cuotas vencidas. Mientras tanto sigues con todos los servicios del plan; págalas para que no se pause.')
     expect(frase(plan('cancelada'), 0)).toMatch(/cancelado/)
-    expect(frase(plan('prospecto'), 0)).toMatch(/en proceso/)
+    // Sin prometer un WhatsApp que nada envía (unidad 8d-3, IF-29).
+    expect(frase(plan('prospecto'), 0)).toBe('Tu afiliación está en proceso.')
     expect(frase(null, 0)).toMatch(/Aún no tienes un plan activo/)
   })
 

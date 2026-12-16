@@ -45,7 +45,9 @@ export function frase(p: PlanPortal | null, cuotasVencidas: number | null): stri
     case 'cancelada':
       return 'Tu plan está cancelado. Escríbenos por WhatsApp si quieres volver.'
     default:
-      return 'Tu afiliación está en proceso. Te escribimos por WhatsApp cuando quede activa.'
+      // No se llega desde el Inicio: con la afiliación por aprobar, antes sale el aviso de que está en
+      // revisión (`afiliacionSinActivar`). No promete un WhatsApp que nada envía (unidad 8d-3, IF-29).
+      return 'Tu afiliación está en proceso.'
   }
 }
 

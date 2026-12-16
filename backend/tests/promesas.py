@@ -834,11 +834,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/portal/plan.ts",
-        "Te escribimos por WhatsApp cuando quede activa.",
-        "depende",
-        fila="IF-29",
-        unidad="8d-3",
-        dice=False,
+        "Tu afiliación está en proceso.",
+        "no_es_promesa",
+        motivo="Dice el estado, sin prometer el aviso por WhatsApp que nada enviaba (unidad 8d-3, IF-29).",
     ),
     Promesa(
         "frontend/src/features/portal/plan.ts",
