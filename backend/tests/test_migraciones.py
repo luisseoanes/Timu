@@ -1474,3 +1474,59 @@ def test_0086_las_dos_autorizaciones_con_lo_que_ya_estaba(base_en_0085):
         ).scalar()
     command.upgrade(cfg, "0086")
     assert estado(sin_autorizar) == ("pendiente_autorizacion", False)
+
+
+# --- 0089 y 0090: lo que no salio por falta de canal (unidad 8d-3) ----------------------------
+
+
+@pytest.fixture
+def base_en_0088():
+    yield from _base_en("0088")
+
+
+def test_0090_pasa_a_sin_enviar_lo_que_se_simulo_antes(base_en_0088):
+    """Antes de la 0089, sin la clave del numero o sin servidor de correo, el mensaje quedaba
+    «enviado» con `id_externo = 'no_configurado'`. La 0090 los pasa a `sin_configurar` con su
+    porque, y deja lo que si salio. Sube de la 0088 a la 0090 de una vez, como el despliegue: el
+    valor que anade la 0089 tiene que poder usarse en la misma corrida."""
+    cfg, engine = base_en_0088
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO mensajes (canal, linea, direccion, estado, destino, contenido,"
+                " variables, intentos, masivo, id_externo, enviado_en) VALUES"
+                " ('whatsapp', 'atencion', 'saliente', 'enviado', '+573001112233', 'simulado',"
+                " '[]', 1, false, 'no_configurado', now()),"
+                " ('email', NULL, 'saliente', 'enviado', 'ana@x.co', 'correo simulado', '[]', 1,"
+                " false, 'no_configurado', now()),"
+                " ('whatsapp', 'atencion', 'saliente', 'enviado', '+573001112233', 'salio', '[]',"
+                " 1, false, 'wamid.1', now())"
+            )
+        )
+
+    def leer():
+        with engine.connect() as conn:
+            return conn.execute(
+                text(
+                    "SELECT contenido, estado::text, id_externo, enviado_en IS NULL, error"
+                    " FROM mensajes ORDER BY contenido"
+                )
+            ).all()
+
+    command.upgrade(cfg, "0090")
+    sin = "La plataforma no tenía con qué enviarlo. "
+    assert leer() == [
+        (
+            "correo simulado",
+            "sin_configurar",
+            None,
+            True,
+            sin + "Faltaba configurar el correo de la plataforma.",
+        ),
+        ("salio", "enviado", "wamid.1", False, None),
+        ("simulado", "sin_configurar", None, True, sin + "Faltaba conectar el número de WhatsApp."),
+    ]
+    # Al bajar, lo que no salio queda como fallido (tampoco salio), y vuelve a subir.
+    command.downgrade(cfg, "0088")
+    assert [fila[1] for fila in leer()] == ["fallido", "enviado", "fallido"]
+    command.upgrade(cfg, "0090")
