@@ -408,6 +408,8 @@ def test_periodo_anterior():
 @pytest.mark.obligacion("8-01", "9-03", "I-18")
 async def test_reporte_semanal_por_correo(client: AsyncClient, db, operacion, headers, monkeypatch):
     enviados = []
+    # Con servidor de correo: sin el, el reporte no sale (unidad 8d-3, la prueba de abajo).
+    monkeypatch.setattr(correo, "configurado", lambda: True)
     monkeypatch.setattr(
         correo,
         "enviar",
@@ -448,3 +450,22 @@ async def test_reporte_semanal_por_correo(client: AsyncClient, db, operacion, he
     reporte = await db.get(ReporteProgramado, creado.json()["id"])
     reporte.ultimo_envio = ahora()
     assert (await db.run_sync(reportes.enviar_programados, HOY))["enviados"] == 0
+
+
+@pytest.mark.obligacion("8-01", "9-03")
+async def test_sin_servidor_de_correo_el_reporte_no_se_da_por_enviado(db, operacion, monkeypatch):
+    """Unidad 8d-3 (IP-13, IB-39): sin SMTP, `correo.enviar` no envia y devuelve «no_configurado».
+    Antes el reporte se apuntaba como enviado y el panel decia «ultimo envio»."""
+    monkeypatch.setattr(correo, "configurado", lambda: False)
+    monkeypatch.setattr(
+        correo, "enviar", lambda destino, asunto, cuerpo, adjuntos=None: "no_configurado"
+    )
+    reporte = ReporteProgramado(
+        nombre="Gerencia diaria", periodicidad="diaria", destinatarios=["gerencia@timu.co"]
+    )
+    db.add(reporte)
+    await db.flush()
+    resumen = await db.run_sync(reportes.enviar_programados, HOY)
+    assert resumen == {"enviados": 0, "fallidos": 1}
+    assert reporte.ultimo_envio is None
+    assert reporte.ultimo_error == "No salió. Falta configurar el correo de la plataforma."

@@ -203,9 +203,8 @@ PROMESAS: list[Promesa] = [
     Promesa(
         "backend/app/modules/dashboard/reportes.py",
         "enviados",
-        "falsa",
-        fila="IB-39",
-        unidad="8d-3",
+        "verdad",
+        prueba="backend/tests/test_dashboard.py::test_sin_servidor_de_correo_el_reporte_no_se_da_por_enviado",
     ),
     Promesa(
         "backend/app/modules/encuestas/service.py", "enviadas", "falsa", fila="IB-40", unidad="8d-3"
@@ -667,9 +666,8 @@ PROMESAS: list[Promesa] = [
     Promesa(
         "frontend/src/features/dashboard/ReportesProgramados.tsx",
         "· último envío",
-        "falsa",
-        fila="IP-13",
-        unidad="8d-3",
+        "verdad",
+        prueba="backend/tests/test_dashboard.py::test_sin_servidor_de_correo_el_reporte_no_se_da_por_enviado",
     ),
     Promesa(
         "frontend/src/features/familias/AccionesFamilia.tsx",

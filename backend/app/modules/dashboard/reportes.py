@@ -28,6 +28,9 @@ def periodo_anterior(periodicidad: str, dia: date) -> tuple[date, date]:
     return anterior, primero - timedelta(days=1)
 
 
+SIN_CORREO = "No salió. Falta configurar el correo de la plataforma."
+
+
 def toca(reporte: ReporteProgramado, dia: date) -> bool:
     if (
         reporte.ultimo_envio
@@ -46,6 +49,11 @@ def enviar_programados(db: Session, dia: date | None = None) -> dict[str, Any]:
     resumen: dict[str, Any] = {"enviados": 0, "fallidos": 0}
     for reporte in db.scalars(select(ReporteProgramado).where(ReporteProgramado.activo.is_(True))):
         if not toca(reporte, dia):
+            continue
+        if not correo.configurado():
+            # Unidad 8d-3 (IB-39): sin servidor no sale nada, y antes se apuntaba como enviado.
+            reporte.ultimo_error = SIN_CORREO
+            resumen["fallidos"] += 1
             continue
         desde, hasta = periodo_anterior(reporte.periodicidad, dia)
         try:
