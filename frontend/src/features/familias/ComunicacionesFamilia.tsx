@@ -51,7 +51,7 @@ export function ComunicacionesFamilia({ familiaId }: { familiaId: string }) {
                     <tr key={m.id}>
                       <td data-etiqueta="Fecha" className="numero">{fechaHora(m.enviado_en ?? m.created_at)}</td>
                       <td data-etiqueta="Canal">{CANALES[m.canal] ?? m.canal}</td>
-                      <td data-etiqueta="Sentido">{m.direccion === 'entrante' ? 'Recibido' : 'Enviado'}</td>
+                      <td data-etiqueta="Sentido">{m.direccion === 'entrante' ? 'Entrante' : 'Saliente'}</td>
                       <td data-etiqueta="Mensaje">
                         {/* Un solo bloque: apilada, la celda reparte sus hijos en fila, y la foto
                             quedaba al lado de su texto. */}

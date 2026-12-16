@@ -823,7 +823,9 @@ describe('FamiliaDetallePage', () => {
     const tabla = await screen.findByRole('table', { name: 'Comunicaciones' })
     expect(within(tabla).getAllByText('Plantilla «cuota_vencida»')).toHaveLength(2)
     expect(within(tabla).getByText('¿A qué hora llegan?')).toBeInTheDocument()
-    expect(within(tabla).getByText('Recibido', { selector: 'td' })).toBeInTheDocument()
+    // El sentido no dice si salió (unidad 8d-3, IP-33): eso lo dice el estado.
+    expect(within(tabla).getByText('Entrante', { selector: 'td' })).toBeInTheDocument()
+    expect(within(tabla).getAllByText('Saliente', { selector: 'td' })).toHaveLength(2)
     expect(within(tabla).getByText('Correo')).toBeInTheDocument()
     expect(within(tabla).getByText('Buzón inexistente')).toBeInTheDocument()
     expect(within(tabla).getByText('Fallido')).toBeInTheDocument()

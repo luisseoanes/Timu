@@ -735,10 +735,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/familias/ComunicacionesFamilia.tsx",
-        "'Recibido' : 'Enviado'",
-        "dudosa",
-        fila="IP-33",
-        unidad="8d-3",
+        "'Entrante' : 'Saliente'",
+        "no_es_promesa",
+        motivo="Dice el sentido del mensaje, no que salió: eso lo dice su estado (unidad 8d-3, IP-33).",
     ),
     Promesa(
         "frontend/src/features/familias/ContactosFamilia.tsx",
