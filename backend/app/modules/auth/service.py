@@ -22,6 +22,7 @@ from app.core.security import (
 )
 from app.core.tiempo import ahora, con_zona
 from app.core.validaciones import normalizar_telefono
+from app.integrations import correo
 from app.modules.auth import sesiones
 from app.modules.auth.models import TokenUsoUnico, Usuario
 from app.modules.auth.schemas import (
@@ -50,6 +51,9 @@ PLANTILLA_RECUPERAR = declarar_plantilla(
     "recuperar_clave", "Recuperar la contraseña", "el enlace para recuperar la contraseña"
 )
 SIN_CODIGO = "Hoy no podemos enviar códigos por WhatsApp. Entra con tu contraseña."
+SIN_RECUPERAR_CORREO = "Hoy no podemos enviar el enlace por correo."
+SIN_RECUPERAR_WHATSAPP = "Hoy no podemos enviar el enlace por WhatsApp."
+Canal = Literal["correo", "whatsapp"]
 PLANTILLA_CODIGO = declarar_plantilla(
     "codigo_ingreso", "Código de ingreso", "el código para entrar al portal con el celular"
 )
@@ -156,7 +160,9 @@ def authenticate(db: Session, identificador: str, password: str) -> Usuario | No
 # --- Enlaces de un solo uso (Seccion 11 / Seccion 14) -------------------------------------------
 
 
-def emitir_enlace(db: Session, usuario: Usuario, proposito: Proposito) -> str:
+def emitir_enlace(
+    db: Session, usuario: Usuario, proposito: Proposito, canal: Canal | None = None
+) -> str:
     acotar_publico(db, usuario=usuario.id)
     # Un enlace nuevo invalida los anteriores del mismo proposito.
     db.execute(
@@ -183,14 +189,18 @@ def emitir_enlace(db: Session, usuario: Usuario, proposito: Proposito) -> str:
         )
     )
     db.flush()
-    _enviar_enlace(db, usuario, proposito, token)
+    _enviar_enlace(db, usuario, proposito, token, canal)
     return token
 
 
-def _enviar_enlace(db: Session, usuario: Usuario, proposito: Proposito, token: str) -> None:
+def _enviar_enlace(
+    db: Session, usuario: Usuario, proposito: Proposito, token: str, canal: Canal | None
+) -> None:
     ruta = "restablecer" if proposito == "recuperacion" else "activar"
     enlace = f"{settings.FRONTEND_URL}/{ruta}?token={token}"
-    if usuario.email:
+    # Sin canal elegido, el correo si la cuenta lo tiene; si no, WhatsApp.
+    canal = canal or ("correo" if usuario.email else "whatsapp")
+    if canal == "correo" and usuario.email:
         asunto = (
             "Restablece tu contrasena de TIMU"
             if proposito == "recuperacion"
@@ -204,7 +214,7 @@ def _enviar_enlace(db: Session, usuario: Usuario, proposito: Proposito, token: s
             "Si no lo solicitaste, ignora este mensaje."
         )
         comunicaciones.encolar_correo(db, email=usuario.email, asunto=asunto, cuerpo=cuerpo)
-    elif usuario.telefono:
+    elif canal == "whatsapp" and usuario.telefono:
         plantilla = PLANTILLA_RECUPERAR if proposito == "recuperacion" else PLANTILLA_ACTIVAR
         try:
             comunicaciones.encolar_plantilla(
@@ -217,13 +227,22 @@ def _enviar_enlace(db: Session, usuario: Usuario, proposito: Proposito, token: s
             logger.error("No se pudo enviar el enlace de %s: plantilla %s", proposito, plantilla)
 
 
-def solicitar_recuperacion(db: Session, identificador: str) -> None:
-    """Siempre responde igual, exista o no la cuenta: no revela quien esta registrado."""
+def solicitar_recuperacion(db: Session, identificador: str, canal: Canal | None = None) -> None:
+    """Siempre responde igual, exista o no la cuenta: no revela quien esta registrado. Con canal
+    (unidad 8d-3), el enlace sale solo por ese, si la cuenta lo tiene; si ese canal no sale hoy,
+    se dice antes de buscar la cuenta, igual para todos."""
+    if canal == "correo" and not correo.configurado():
+        raise ReglaNegocio(SIN_RECUPERAR_CORREO)
+    if canal == "whatsapp" and comunicaciones.por_que_no_sale(db, PLANTILLA_RECUPERAR):
+        raise ReglaNegocio(SIN_RECUPERAR_WHATSAPP)
     usuario = get_by_identificador(db, identificador)
     if usuario is None or not usuario.activo:
         logger.info("Recuperacion solicitada para identificador inexistente o inactivo")
         return
-    emitir_enlace(db, usuario, "recuperacion")
+    if (canal == "correo" and not usuario.email) or (canal == "whatsapp" and not usuario.telefono):
+        logger.info("Recuperacion pedida por un canal que la cuenta no tiene")
+        return
+    emitir_enlace(db, usuario, "recuperacion", canal)
 
 
 def consultar_enlace(db: Session, token: str) -> EstadoEnlace:

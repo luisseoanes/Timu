@@ -686,6 +686,11 @@
   transition: background var(--duracion) var(--curva), color var(--duracion) var(--curva);
 }
 .segmento-opcion[data-state="active"] { background: var(--superficie); color: var(--texto-titulo); }
+/* El mismo segmento como grupo de opciones de un formulario (la recuperación, unidad 8d-3): botones
+   de opción nativos, ocultos, y la opción entera es la etiqueta. */
+fieldset.segmento { margin: 0; min-inline-size: 0; }
+.segmento-opcion input { position: absolute; opacity: 0; pointer-events: none; }
+.segmento-opcion:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--foco); }
 
 /* Campo con icono a la izquierda y acción opcional a la derecha */
 .campo-adorno { position: relative; display: flex; align-items: center; }

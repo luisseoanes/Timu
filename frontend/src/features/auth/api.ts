@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
-import type { CanalesPublicos, EstadoEnlace, MiembroEquipo } from '@/types'
+import type { CanalesPublicos, DatosTimuRead, EstadoEnlace, MiembroEquipo } from '@/types'
 
 /** Personas del equipo interno para asignar (GET /auth/equipo, abierto a todo perfil interno). */
 export function useEquipo(rol?: string) {
@@ -37,5 +37,15 @@ export function useCanales() {
     queryKey: ['canales'],
     staleTime: 60 * 1000,
     queryFn: async () => (await api.get<CanalesPublicos>('/comunicaciones/canales')).data,
+  })
+}
+
+/** El WhatsApp de TIMU de los Datos de TIMU (GET /institucional, público), para quien no puede
+ * recibir el enlace. La misma consulta que la portada. */
+export function useWhatsAppTimu() {
+  return useQuery({
+    queryKey: ['portada', 'institucional'],
+    staleTime: 5 * 60_000,
+    queryFn: async () => (await api.get<DatosTimuRead>('/institucional')).data,
   })
 }

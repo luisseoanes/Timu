@@ -844,6 +844,13 @@
    "cuerpo": {
     "abierto": false,
     "campos": {
+     "canal": {
+      "nulo": true,
+      "valores": [
+       "correo",
+       "whatsapp"
+      ]
+     },
      "identificador": {
       "tipo": "string"
      }

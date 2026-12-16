@@ -1,9 +1,11 @@
-import { screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { Route, Routes, type InitialEntry } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, type InitialEntry } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
+import { AuthProvider } from './AuthContext'
 import { LoginPage } from './LoginPage'
 import { RecuperarPage, RestablecerPage } from './RecuperarPage'
 import { USUARIO_ADMIN, sinSesion } from '@/test/handlers'
@@ -232,7 +234,113 @@ describe('Recuperación de contraseña', () => {
     await user.type(await screen.findByLabelText('Correo o celular'), 'ana@example.com')
     await user.click(screen.getByRole('button', { name: 'Enviar enlace' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Si hay una cuenta')
-    expect(enviado).toEqual({ identificador: 'ana@example.com' })
+    expect(enviado).toEqual({ identificador: 'ana@example.com', canal: 'correo' })
+  })
+
+  // Unidad 8d-3 (IP-30, IF-41): la persona elige por dónde le llega el enlace, y sale solo por ahí si
+  // su cuenta lo tiene (decidido con el usuario el 2026-12-16). Lo que no sale hoy no se ofrece.
+  const CANALES = { correo: true, codigo_ingreso: true, recuperar_clave: true, completar_afiliacion: true }
+
+  it('con correo y WhatsApp, elige el canal y lo dice al confirmar', async () => {
+    let enviado: unknown = null
+    server.use(
+      sinSesion,
+      http.post(`${API}/auth/recuperar`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ detail: 'ok' })
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<RecuperarPage />, { ruta: '/recuperar' })
+    await user.click(await screen.findByRole('radio', { name: 'Por WhatsApp' }))
+    await user.type(screen.getByLabelText('Correo o celular'), '3001112233')
+    await user.click(screen.getByRole('button', { name: 'Enviar enlace' }))
+    expect(await screen.findByRole('heading', { name: 'Revisa tu WhatsApp' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Si hay una cuenta con 300 111 2233 y tiene celular, en unos minutos te llega por WhatsApp un enlace para crear tu contraseña nueva.',
+    )
+    expect(enviado).toEqual({ identificador: '3001112233', canal: 'whatsapp' })
+  })
+
+  it('la confirmación nombra el canal enviado aunque después cambie lo que sale', async () => {
+    let canales = CANALES
+    server.use(
+      sinSesion,
+      http.get(`${API}/comunicaciones/canales`, () => HttpResponse.json(canales)),
+      http.post(`${API}/auth/recuperar`, () => HttpResponse.json({ detail: 'ok' })),
+    )
+    const cliente = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    render(
+      <QueryClientProvider client={cliente}>
+        <MemoryRouter initialEntries={['/recuperar']}>
+          <AuthProvider>
+            <RecuperarPage />
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('radio', { name: 'Por WhatsApp' }))
+    await user.type(screen.getByLabelText('Correo o celular'), '3001112233')
+    await user.click(screen.getByRole('button', { name: 'Enviar enlace' }))
+    expect(await screen.findByRole('heading', { name: 'Revisa tu WhatsApp' })).toBeInTheDocument()
+    canales = { ...CANALES, correo: false, recuperar_clave: false }
+    await cliente.invalidateQueries({ queryKey: ['canales'] })
+    // Ya con la consulta nueva pintada: sin canales, una confirmación atada a ella desaparecería.
+    await waitFor(() => expect(cliente.getQueryData(['canales'])).toEqual(canales))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.getByRole('heading', { name: 'Revisa tu WhatsApp' })).toBeInTheDocument()
+    expect(screen.queryByText(/Hoy no podemos enviarte el enlace/)).not.toBeInTheDocument()
+  })
+
+  it('con un solo canal no pregunta y dice cuál es', async () => {
+    server.use(sinSesion, http.get(`${API}/comunicaciones/canales`, () => HttpResponse.json({ ...CANALES, recuperar_clave: false })))
+    renderizar(<RecuperarPage />, { ruta: '/recuperar' })
+    // Sale solo si la cuenta tiene correo: se dice (revisor de diseño).
+    expect(
+      await screen.findByText(
+        'Escribe tu correo o tu celular y, si tu cuenta tiene correo, te enviamos por correo un enlace para crear una contraseña nueva.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  })
+
+  it('si no se pudo saber qué canal sale, no dice que no hay y deja reintentar', async () => {
+    let veces = 0
+    let responder: () => void = () => {}
+    const respondido = new Promise<void>((r) => (responder = r))
+    server.use(
+      sinSesion,
+      http.get(`${API}/comunicaciones/canales`, async () => {
+        veces += 1
+        if (veces === 1) return new HttpResponse(null, { status: 503 })
+        await respondido
+        return HttpResponse.json(CANALES)
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<RecuperarPage />, { ruta: '/recuperar' })
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText(/Hoy no podemos enviarte el enlace/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    // Mientras vuelve a preguntar se ve el esqueleto, y el botón no está para pulsarlo dos veces.
+    expect(await screen.findByText('Revisando cómo enviarte el enlace…')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+    responder()
+    expect(await screen.findByRole('radio', { name: 'Por WhatsApp' })).toBeInTheDocument()
+    expect(veces).toBe(2)
+  })
+
+  it('sin ningún canal no promete el enlace y lleva al WhatsApp de TIMU', async () => {
+    server.use(
+      sinSesion,
+      http.get(`${API}/comunicaciones/canales`, () => HttpResponse.json({ ...CANALES, correo: false, recuperar_clave: false })),
+      http.get(`${API}/institucional`, () => HttpResponse.json({ whatsapp: '+573001234567' })),
+    )
+    renderizar(<RecuperarPage />, { ruta: '/recuperar' })
+    expect(await screen.findByText(/Hoy no podemos enviarte el enlace/)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /300 123 4567/ })).toHaveAttribute('href', expect.stringContaining('573001234567'))
+    expect(screen.queryByRole('button', { name: 'Enviar enlace' })).not.toBeInTheDocument()
   })
 
   it('saluda con el enlace vigente, define la contraseña y entra a su espacio', async () => {

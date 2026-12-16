@@ -9,7 +9,7 @@ from sqlalchemy import select, update
 
 from app.core.config import settings
 from app.core.enums import Rol
-from app.core.security import hash_token
+from app.core.security import hash_password, hash_token
 from app.core.tiempo import ahora
 from app.modules.auth.models import TokenUsoUnico, Usuario
 from app.modules.comunicaciones.models import Mensaje
@@ -185,6 +185,71 @@ async def test_sin_servidor_de_correo_el_enlace_de_una_cuenta_con_correo_no_sale
     correo = await _correo_para(db, otro.email)
     assert await db.run_sync(comunicaciones.procesar_envio, correo.id) == "sin_configurar"
     assert await db.scalar(select(Mensaje).where(Mensaje.canal == "whatsapp")) is None
+
+
+# --- Unidad 8d-3: la persona elige el canal (decidido con el usuario el 2026-12-16) -------------
+
+
+@pytest.mark.obligacion("9-03", "I-18")
+async def test_la_recuperacion_sale_solo_por_el_canal_elegido(client: AsyncClient, db, monkeypatch):
+    """Con correo y celular, quien elige WhatsApp recibe el enlace solo por WhatsApp, y quien elige
+    el correo, solo por correo. Un canal que la cuenta no tiene no envia nada, con la misma
+    respuesta."""
+    monkeypatch.setattr(settings, "SMTP_HOST", "smtp.gmail.com")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "clave")
+    await db.run_sync(fabricas.plantillas_aprobadas)
+    await crear_usuario(db, "vet@timu.co", Rol.MEDICO, telefono="+573001112299")
+    await crear_usuario(db, "solo@correo.co", Rol.MEDICO)
+    db.add(
+        Usuario(
+            nombre="Solo celular",
+            rol=Rol.MEDICO,
+            telefono="+573001112288",
+            hashed_password=hash_password(PASSWORD),
+        )
+    )
+    await db.commit()
+    respuestas = []
+
+    async def pedir(identificador: str, canal: str) -> list[tuple[str, str | None]]:
+        resp = await client.post(
+            "/api/v1/auth/recuperar", json={"identificador": identificador, "canal": canal}
+        )
+        respuestas.append((resp.status_code, resp.json()))
+        mensajes = await db.scalars(select(Mensaje).order_by(Mensaje.created_at))
+        return [(m.canal, m.plantilla) for m in mensajes]
+
+    assert await pedir("vet@timu.co", "whatsapp") == [("whatsapp", "recuperar_clave")]
+    assert await pedir("vet@timu.co", "correo") == [
+        ("whatsapp", "recuperar_clave"),
+        ("email", None),
+    ]
+    # Un canal que la cuenta no tiene no envia nada: sin celular, WhatsApp, y sin correo, correo.
+    assert len(await pedir("solo@correo.co", "whatsapp")) == 2
+    assert len(await pedir("+573001112288", "correo")) == 2
+    # Ni eso ni una cuenta que no existe cambian la respuesta: no revela nada.
+    assert len(await pedir("nadie@timu.co", "correo")) == 2
+    assert len({(estado, str(cuerpo)) for estado, cuerpo in respuestas}) == 1
+    assert respuestas[0][0] == 202
+
+
+@pytest.mark.obligacion("9-03")
+async def test_un_canal_que_hoy_no_sale_se_dice_igual_a_todos(
+    client: AsyncClient, db, admin, monkeypatch
+):
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    for identificador in (admin.email, "nadie@timu.co"):
+        for canal, texto in (
+            ("correo", "Hoy no podemos enviar el enlace por correo."),
+            ("whatsapp", "Hoy no podemos enviar el enlace por WhatsApp."),
+        ):
+            resp = await client.post(
+                "/api/v1/auth/recuperar", json={"identificador": identificador, "canal": canal}
+            )
+            assert (resp.status_code, resp.json()["detail"]) == (422, texto)
+    assert await db.scalar(select(Mensaje)) is None
 
 
 async def test_recuperacion_no_revela_si_la_cuenta_existe(client: AsyncClient, db):

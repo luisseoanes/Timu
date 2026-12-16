@@ -95,6 +95,9 @@ class Sesion(BaseModel):
 
 class RecuperarIn(BaseModel):
     identificador: str = Field(description="Email o telefono de la cuenta", max_length=255)
+    # Unidad 8d-3: el canal que elige la persona; el enlace sale solo por ahi, si la cuenta lo
+    # tiene. Sin el, el de antes: el correo si la cuenta lo tiene, si no WhatsApp.
+    canal: Literal["correo", "whatsapp"] | None = None
 
 
 class RestablecerIn(BaseModel):

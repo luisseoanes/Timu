@@ -119,8 +119,11 @@ async def logout_todas(db: DbSession, response: Response, usuario: Autenticado) 
 async def recuperar(db: DbSession, data: RecuperarIn) -> Mensaje:
     """Seccion 11 Envia un enlace de un solo uso por correo o WhatsApp. La respuesta es la misma
     exista o no la cuenta."""
-    await db.run_sync(service.solicitar_recuperacion, data.identificador)
-    return Mensaje(detail="Si la cuenta existe, enviamos un enlace para restablecer la contrasena")
+    await db.run_sync(service.solicitar_recuperacion, data.identificador, data.canal)
+    return Mensaje(
+        detail="Si la cuenta existe y tiene ese medio, enviamos un enlace para restablecer la "
+        "contrasena"
+    )
 
 
 @router.post("/enlace", response_model=EstadoEnlace, dependencies=[Depends(publico)])

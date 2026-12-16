@@ -6,45 +6,96 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '@/api/client'
 import { AccesoLayout } from '@/components/AccesoLayout'
 import { Icono } from '@/components/Icono'
+import { enlaceWhatsApp } from '@/lib/enlaces'
 import { esErrorPasajero, mensajeError } from '@/lib/errores'
-import { diaISO, fechaCortaConDia, hora, hoyISO } from '@/lib/formato'
+import { diaISO, fechaCortaConDia, hora, hoyISO, telefono as formatoTelefono } from '@/lib/formato'
 import { inicioDeRol } from '@/lib/permisos'
 import type { EstadoEnlace } from '@/types'
 
-import { useEstadoEnlace } from './api'
+import { useCanales, useEstadoEnlace, useWhatsAppTimu } from './api'
 import { useAuth } from './AuthContext'
 import { CampoClave } from './CampoClave'
 
-/** Pide el enlace de recuperación (Sección 11). Responde igual exista o no la cuenta. */
+type Canal = 'correo' | 'whatsapp'
+const POR: Record<Canal, string> = { correo: 'Por correo', whatsapp: 'Por WhatsApp' }
+
+/** Pide el enlace de recuperación (Sección 11). Responde igual exista o no la cuenta. La persona
+ * elige el canal entre los que salen hoy, y el enlace sale solo por ahí si su cuenta lo tiene
+ * (unidad 8d-3, decidido con el usuario el 2026-12-16). Lo que no sale no se ofrece. */
 export function RecuperarPage() {
   const [identificador, setIdentificador] = useState('')
+  const [elegido, setElegido] = useState<Canal | null>(null)
+  const canales = useCanales()
+  const disponibles: Canal[] = canales.data
+    ? [...(canales.data.correo ? ['correo' as const] : []), ...(canales.data.recuperar_clave ? ['whatsapp' as const] : [])]
+    : []
+  const canal = elegido && disponibles.includes(elegido) ? elegido : disponibles[0]
+  // La confirmación dice el canal que se envió, no el de la consulta, que puede volver a pedirse.
   const pedir = useMutation({
-    mutationFn: async () => (await api.post('/auth/recuperar', { identificador })).data,
+    mutationFn: async (enviado: { identificador: string; canal: Canal }) =>
+      (await api.post('/auth/recuperar', enviado)).data,
   })
+  const enviado = pedir.variables
 
   return (
     <AccesoLayout>
-      {pedir.isSuccess ? (
+      {pedir.isSuccess && enviado ? (
         <div className="ingreso-titulo">
-          <h1>Revisa tu correo o tu WhatsApp</h1>
+          <h1>{enviado.canal === 'correo' ? 'Revisa tu correo' : 'Revisa tu WhatsApp'}</h1>
           <p role="status">
-            Si hay una cuenta con {identificador}, en unos minutos te llega un enlace para crear tu contraseña
-            nueva. Si no lo ves, revisa también la carpeta de spam.
+            Si hay una cuenta con <span className="sin-cortes">{formatoTelefono(enviado.identificador.trim())}</span> y
+            tiene {enviado.canal === 'correo' ? 'correo' : 'celular'}, en unos minutos te
+            llega {enviado.canal === 'correo' ? 'por correo' : 'por WhatsApp'} un enlace para crear tu contraseña nueva.
+            {enviado.canal === 'correo' && ' Si no lo ves, revisa también la carpeta de spam.'}
           </p>
         </div>
+      ) : canales.isError ? (
+        <div className="ingreso-titulo">
+          <h1>Recupera tu acceso</h1>
+          <p className="aviso-error" role="alert">
+            <Icono nombre="alerta" size={16} /> {mensajeError(canales.error, 'No pudimos revisar cómo enviarte el enlace.')}
+          </p>
+          {/* Al reintentar, la consulta vuelve a pendiente y se ve el esqueleto, no este botón. */}
+          <button className="btn btn-suave" type="button" onClick={() => void canales.refetch()}>
+            Reintentar
+          </button>
+        </div>
+      ) : canales.isPending ? (
+        <div className="esqueleto" role="status">
+          <span className="sr-only">Revisando cómo enviarte el enlace…</span>
+          <span className="esqueleto-linea" aria-hidden="true" />
+          <span className="esqueleto-linea" aria-hidden="true" />
+        </div>
+      ) : !canal ? (
+        <SinCanal />
       ) : (
         <>
           <div className="ingreso-titulo">
             <h1>Recupera tu acceso</h1>
-            <p>Escribe tu correo o tu celular y te enviamos un enlace para crear una contraseña nueva.</p>
+            <p>
+              {disponibles.length > 1
+                ? 'Elige por dónde te enviamos el enlace para crear una contraseña nueva y escribe tu correo o tu celular.'
+                : `Escribe tu correo o tu celular y, si tu cuenta tiene ${canal === 'correo' ? 'correo, te enviamos por correo' : 'celular, te enviamos por WhatsApp'} un enlace para crear una contraseña nueva.`}
+            </p>
           </div>
           <form
             className="ingreso-form"
             onSubmit={(e) => {
               e.preventDefault()
-              pedir.mutate()
+              pedir.mutate({ identificador, canal })
             }}
           >
+            {disponibles.length > 1 && (
+              <fieldset className="segmento">
+                <legend className="sr-only">Por dónde te enviamos el enlace</legend>
+                {disponibles.map((c) => (
+                  <label key={c} className="segmento-opcion" data-state={c === canal ? 'active' : undefined}>
+                    <input type="radio" name="canal" value={c} checked={c === canal} onChange={() => setElegido(c)} />
+                    <Icono nombre={c === 'correo' ? 'correo' : 'mensaje'} size={16} /> {POR[c]}
+                  </label>
+                ))}
+              </fieldset>
+            )}
             <div className="campo">
               <label htmlFor="recuperar-identificador">Correo o celular</label>
               <span className="campo-adorno">
@@ -76,6 +127,33 @@ export function RecuperarPage() {
         <Icono nombre="volver" size={16} /> Volver al ingreso
       </Link>
     </AccesoLayout>
+  )
+}
+
+/** Sin correo ni plantilla, el enlace no saldría por ningún lado: se dice, igual para todos, y se
+ * lleva al WhatsApp de TIMU si está en los Datos de TIMU. */
+function SinCanal() {
+  const datos = useWhatsAppTimu()
+  const whatsapp = datos.data?.whatsapp
+  return (
+    <div className="ingreso-titulo">
+      <h1>Recupera tu acceso</h1>
+      <p role="status">
+        Hoy no podemos enviarte el enlace.{' '}
+        {whatsapp ? (
+          <>
+            Escríbenos por WhatsApp al{' '}
+            {/* Sin clase, para que `base.css` lo subraye: dentro del texto no basta el color (axe). */}
+            <a href={enlaceWhatsApp(whatsapp)} target="_blank" rel="noreferrer">
+              <span className="sin-cortes">{formatoTelefono(whatsapp)}</span>
+            </a>
+            .
+          </>
+        ) : (
+          !datos.isPending && 'Escríbele a TIMU para recuperar tu acceso.'
+        )}
+      </p>
+    </div>
   )
 }
 
