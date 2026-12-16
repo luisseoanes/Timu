@@ -1530,3 +1530,43 @@ def test_0090_pasa_a_sin_enviar_lo_que_se_simulo_antes(base_en_0088):
     command.downgrade(cfg, "0088")
     assert [fila[1] for fila in leer()] == ["fallido", "enviado", "fallido"]
     command.upgrade(cfg, "0090")
+
+
+# --- 0091: la plantilla del codigo, con el formato de Meta (unidad 8d-3, IB-30) -----------------
+
+
+@pytest.fixture
+def base_en_0090():
+    yield from _base_en("0090")
+
+
+def test_0091_pasa_la_plantilla_del_codigo_al_texto_fijo_de_meta(base_en_0090):
+    """La que sembro datos_demo llevaba nombre y codigo, y Meta da a la autenticacion un texto fijo
+    con el codigo como unica variable. Una ya editada por Administracion no se toca."""
+    cfg, engine = base_en_0090
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO plantillas_whatsapp (nombre, titulo, idioma, version, categoria,"
+                " cuerpo, variables, ejemplos, estado_aprobacion, activa) VALUES"
+                " ('codigo_ingreso', 'Código de ingreso', 'es', 1, 'authentication',"
+                " 'Hola {{1}}, tu código para entrar a TIMU es {{2}}. No lo compartas.',"
+                " '[\"nombre\", \"codigo\"]', '[]', 'aprobada', true),"
+                " ('codigo_ingreso', 'Código de ingreso', 'es', 2, 'authentication',"
+                " 'Otro texto {{1}} {{2}}', '[\"nombre\", \"codigo\"]', '[]', 'borrador',"
+                " false)"
+            )
+        )
+
+    def leer():
+        with engine.connect() as conn:
+            return conn.execute(
+                text("SELECT version, cuerpo, variables FROM plantillas_whatsapp ORDER BY version")
+            ).all()
+
+    command.upgrade(cfg, "0091")
+    fija = "Tu código de verificación es *{{1}}*. Por tu seguridad, no lo compartas."
+    assert leer() == [(1, fija, ["codigo"]), (2, "Otro texto {{1}} {{2}}", ["nombre", "codigo"])]
+    command.downgrade(cfg, "0090")
+    assert leer()[0][2] == ["nombre", "codigo"]
+    command.upgrade(cfg, "0091")

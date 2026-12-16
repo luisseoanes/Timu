@@ -428,6 +428,22 @@ def test_enviar_plantilla_con_parametros(wa, red):
     ]
 
 
+def test_enviar_una_plantilla_de_autenticacion_lleva_el_codigo_tambien_en_el_boton(wa, red):
+    """Unidad 8d-3 (IB-30): Meta pide el codigo dos veces, en el cuerpo y en el boton de copiarlo
+    (documentacion de las plantillas de autenticacion con boton de copiar el codigo)."""
+    red.responde(_wamid())
+    wa.enviar_plantilla("573001112233", "codigo_ingreso", ["123456"], boton_codigo="123456")
+    assert _cuerpo(red.ultima)["template"]["components"] == [
+        {"type": "body", "parameters": [{"type": "text", "text": "123456"}]},
+        {
+            "type": "button",
+            "sub_type": "url",
+            "index": "0",
+            "parameters": [{"type": "text", "text": "123456"}],
+        },
+    ]
+
+
 def test_enviar_plantilla_sin_parametros(wa, red):
     red.responde(_wamid())
     wa.enviar_plantilla("573001112233", "bienvenida", idioma="es_CO")

@@ -233,6 +233,46 @@ async def test_enviar_a_meta_crea_la_primera_version_y_edita_las_siguientes(
     assert otra_vez.status_code == 422
 
 
+async def test_la_plantilla_de_autenticacion_se_registra_con_el_formato_de_meta(
+    client: AsyncClient, headers, monkeypatch
+):
+    """Unidad 8d-3 (IB-30): Meta da a la autenticacion un texto fijo, sin cuerpo propio ni
+    ejemplos, con la recomendacion de seguridad, los minutos que vale el codigo y el boton de
+    copiarlo."""
+    meta = MetaFalso()
+    monkeypatch.setattr(service, "WhatsAppClient", lambda *_: meta)
+    creada = await client.post(
+        "/api/v1/comunicaciones/plantillas",
+        json={
+            "nombre": "codigo_ingreso",
+            "categoria": "authentication",
+            "cuerpo": "Tu código de verificación es *{{1}}*. Por tu seguridad, no lo compartas.",
+            "variables": ["codigo"],
+        },
+        headers=headers,
+    )
+    assert creada.status_code == 201, creada.text
+    enviada = await client.post(
+        f"/api/v1/comunicaciones/plantillas/{creada.json()['id']}/meta", headers=headers
+    )
+    assert enviada.status_code == 200, enviada.text
+    assert meta.creadas == [
+        (
+            "codigo_ingreso",
+            "es",
+            "AUTHENTICATION",
+            [
+                {"type": "BODY", "add_security_recommendation": True},
+                {"type": "FOOTER", "code_expiration_minutes": settings.TOKEN_CODIGO_MINUTOS},
+                {
+                    "type": "BUTTONS",
+                    "buttons": [{"type": "OTP", "otp_type": "COPY_CODE", "text": "Copiar código"}],
+                },
+            ],
+        )
+    ]
+
+
 async def test_sin_el_ejemplo_de_cada_variable_no_se_envia_a_meta(
     client: AsyncClient, headers, monkeypatch
 ):

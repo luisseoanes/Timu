@@ -15,6 +15,7 @@ import structlog
 from sqlalchemy import ColumnElement, and_, func, select, text
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import nuevo_id
 from app.core.enums import LineaWhatsApp
 from app.core.errores import NoEncontrado, ReglaNegocio
@@ -241,18 +242,35 @@ def enviar_a_meta(db: Session, plantilla_id: UUID) -> PlantillaWhatsApp:
     cliente = WhatsAppClient(linea_de_avisos())
     if not cliente.configurado:
         raise ReglaNegocio("WhatsApp no esta conectado: no hay a donde enviarla")
-    if len(plantilla.ejemplos) != len(plantilla.variables):
-        raise ReglaNegocio("Falta un ejemplo de cada variable: Meta los pide para revisarla")
-    cuerpo: dict[str, Any] = {"type": "BODY", "text": plantilla.cuerpo}
-    if plantilla.ejemplos:
-        cuerpo["example"] = {"body_text": [list(plantilla.ejemplos)]}
+    componentes: list[dict[str, Any]]
+    if plantilla.categoria == "authentication":
+        # Unidad 8d-3 (IB-30): Meta da a la autenticacion un texto fijo, sin cuerpo ni ejemplos,
+        # con la recomendacion de seguridad, los minutos que vale el codigo y el boton de copiarlo.
+        componentes = [
+            {"type": "BODY", "add_security_recommendation": True},
+            {"type": "FOOTER", "code_expiration_minutes": settings.TOKEN_CODIGO_MINUTOS},
+            {
+                "type": "BUTTONS",
+                "buttons": [{"type": "OTP", "otp_type": "COPY_CODE", "text": "Copiar código"}],
+            },
+        ]
+    else:
+        if len(plantilla.ejemplos) != len(plantilla.variables):
+            raise ReglaNegocio("Falta un ejemplo de cada variable: Meta los pide para revisarla")
+        cuerpo: dict[str, Any] = {"type": "BODY", "text": plantilla.cuerpo}
+        if plantilla.ejemplos:
+            cuerpo["example"] = {"body_text": [list(plantilla.ejemplos)]}
+        componentes = [cuerpo]
     id_meta = _id_en_meta(db, plantilla)
     try:
         if id_meta:
-            cliente.editar_plantilla(id_meta, [cuerpo])
+            cliente.editar_plantilla(id_meta, componentes)
         else:
             id_meta = cliente.crear_plantilla(
-                plantilla.nombre, plantilla.idioma, _CATEGORIAS_META[plantilla.categoria], [cuerpo]
+                plantilla.nombre,
+                plantilla.idioma,
+                _CATEGORIAS_META[plantilla.categoria],
+                componentes,
             )
     except ErrorWhatsApp as e:
         raise ReglaNegocio(f"Meta no recibio la plantilla: {e}") from e
@@ -500,8 +518,15 @@ def procesar_envio(db: Session, mensaje_id: UUID, cliente: WhatsAppClient | None
             assert mensaje.destino
             destino = telefono_whatsapp(mensaje.destino)
             if mensaje.plantilla:
+                # Una de autenticacion lleva el codigo tambien en el boton (unidad 8d-3, IB-30).
+                vigente = plantilla_vigente(db, mensaje.plantilla)
+                extra = (
+                    {"boton_codigo": mensaje.variables[0]}
+                    if vigente and vigente.categoria == "authentication" and mensaje.variables
+                    else {}
+                )
                 mensaje.id_externo = cliente.enviar_plantilla(
-                    destino, mensaje.plantilla, mensaje.variables
+                    destino, mensaje.plantilla, mensaje.variables, **extra
                 )
             else:
                 mensaje.id_externo = cliente.enviar_texto(destino, mensaje.contenido or "")

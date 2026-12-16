@@ -294,10 +294,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "backend/scripts/datos_demo.py",
-        "}, tu código para entrar a TIMU es",
-        "dudosa",
-        fila="IB-30",
-        unidad="8d-3",
+        "Tu código de verificación es *{{1}}*. Por tu seguridad, no lo compartas.",
+        "verdad",
+        prueba="backend/tests/test_portal.py::test_el_codigo_sale_con_el_formato_de_autenticacion_de_meta",
     ),
     Promesa(
         "backend/scripts/datos_demo.py",

@@ -531,8 +531,11 @@ async def plantilla_codigo(db, monkeypatch):
     db.add(
         PlantillaWhatsApp(
             nombre="codigo_ingreso",
-            cuerpo="Hola {{1}}, tu codigo de ingreso es {{2}}",
-            variables=["nombre", "codigo"],
+            # El texto fijo de Meta para la autenticacion, con el codigo como unica variable
+            # (unidad 8d-3, IB-30).
+            categoria="authentication",
+            cuerpo="Tu código de verificación es *{{1}}*. Por tu seguridad, no lo compartas.",
+            variables=["codigo"],
             estado_aprobacion="aprobada",
             activa=True,
         )
@@ -564,6 +567,28 @@ async def test_ingreso_con_codigo(client, db, portal, plantilla_codigo):
         "/api/v1/auth/codigo/verificacion", json={"telefono": "3001110001", "codigo": codigo}
     )
     assert otra.status_code == 401
+
+
+@pytest.mark.obligacion("14-03")
+async def test_el_codigo_sale_con_el_formato_de_autenticacion_de_meta(
+    client, db, portal, plantilla_codigo
+):
+    """Unidad 8d-3 (IB-30): solo el codigo, y otra vez en el boton de copiarlo. Con el nombre y el
+    codigo, como antes, Meta no tenia esa plantilla y el codigo no llegaba nunca."""
+    from app.modules.comunicaciones import service as comunicaciones
+
+    class Cliente:
+        def enviar_plantilla(self, telefono, plantilla, parametros=None, idioma="es", **extra):
+            self.enviado = (plantilla, parametros, extra)
+            return "wamid.1"
+
+    client.cookies.clear()
+    await client.post("/api/v1/auth/codigo", json={"telefono": "300 111 0001"})
+    codigo = await _codigo_enviado(db, "+573001110001")
+    mensaje = await db.scalar(select(Mensaje).where(Mensaje.plantilla == "codigo_ingreso"))
+    cliente = Cliente()
+    assert await db.run_sync(comunicaciones.procesar_envio, mensaje.id, cliente) == "enviado"
+    assert cliente.enviado == ("codigo_ingreso", [codigo], {"boton_codigo": codigo})
 
 
 async def test_codigo_con_intentos_limitados(client, db, portal, plantilla_codigo, monkeypatch):

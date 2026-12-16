@@ -402,7 +402,8 @@ def solicitar_codigo(db: Session, telefono: str) -> None:
             db,
             telefono=usuario.telefono,
             plantilla=PLANTILLA_CODIGO,
-            variables=[usuario.nombre, codigo],
+            # Solo el codigo: Meta da a la autenticacion un texto fijo (unidad 8d-3, IB-30).
+            variables=[codigo],
         )
     except ReglaNegocio:
         logger.error("No se pudo enviar el codigo de ingreso: falta la plantilla codigo_ingreso")

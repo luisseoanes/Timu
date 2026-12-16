@@ -584,8 +584,9 @@ PLANTILLAS_DEMO = [
         "codigo_ingreso",
         "Código de ingreso",
         "authentication",
-        "Hola {{1}}, tu código para entrar a TIMU es {{2}}. No lo compartas.",
-        ["nombre", "codigo"],
+        # El texto fijo de Meta para la autenticacion (unidad 8d-3, IB-30).
+        "Tu código de verificación es *{{1}}*. Por tu seguridad, no lo compartas.",
+        ["codigo"],
     ),
 ]
 

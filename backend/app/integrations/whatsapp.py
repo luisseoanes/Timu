@@ -274,13 +274,28 @@ class WhatsAppClient:
         )
 
     def enviar_plantilla(
-        self, telefono: str, plantilla: str, parametros: list[str] | None = None, idioma: str = "es"
+        self,
+        telefono: str,
+        plantilla: str,
+        parametros: list[str] | None = None,
+        idioma: str = "es",
+        boton_codigo: str | None = None,
     ) -> str:
-        componentes = (
+        componentes: list[dict[str, Any]] = (
             [{"type": "body", "parameters": [{"type": "text", "text": p} for p in parametros]}]
             if parametros
             else []
         )
+        if boton_codigo:
+            # Autenticacion (unidad 8d-3): Meta pide el codigo tambien en el boton de copiarlo.
+            componentes.append(
+                {
+                    "type": "button",
+                    "sub_type": "url",
+                    "index": "0",
+                    "parameters": [{"type": "text", "text": boton_codigo}],
+                }
+            )
         return self._post(
             {
                 "messaging_product": "whatsapp",
