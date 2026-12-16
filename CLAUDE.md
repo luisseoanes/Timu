@@ -256,6 +256,8 @@ commit, el formato `tipo(scope): descripción`, los scopes, la longitud, los pie
 encadenado con `&&` antes de `git push`. Con mucho trabajo sin commit, los commits se construyen en un
 worktree aparte, con sus trampas ([`CONTRIBUTING.md` §2](CONTRIBUTING.md#tamaño)). Para fundir un
 `--fixup` sin editor: `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --autostash origin/main`.
+Si el arreglo deja desfasado el mensaje del commit que corrige, va como `amend!` (cabecera `amend!
+<asunto>` y el mensaje nuevo, con `git commit -F`), y el mismo autosquash lo funde.
 Para corregir el mensaje de uno sin empujar, sin editor: `GIT_SEQUENCE_EDITOR="sed -i 's/^pick <sha>/reword <sha>/'"
 GIT_EDITOR="sed -i 's/<mal>/<bien>/'" git rebase -i <sha>~1`. El mensaje va con `git commit -F - <<'EOF'`
 (delimitador entre comillas): sin ellas, bash ejecuta las comillas invertidas de los identificadores y el

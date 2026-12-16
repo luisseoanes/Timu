@@ -83,6 +83,9 @@ que necesitará la portada:
 - **Un enlace con token que solo está en la base** (una encuesta) se lee de la base para capturar
   en local (`psql` sobre `db`); el barrido contra el stack no puede abrirlo y lo mide `e2e/` con
   la API interceptada.
+- **Un botón de opción oculto se pulsa por su etiqueta** (`getByText('Por WhatsApp', { exact: true })`).
+  Los del segmento de la recuperación tienen el `input` oculto y sin eventos de puntero, y pulsarlo
+  por su rol deja la captura esperando 30 segundos (2026-12-16).
 - **Un recorrido que pasa por varios pasos** (el registro) se escribe como un script que pulsa por
   rol y etiqueta, con una captura tras cada paso; una opción con el `input` escondido se pulsa por
   su texto (`getByText('Mi Amigo Fiel', { exact: true })`).

@@ -172,7 +172,7 @@ a mano; sin conexión, el estado lo marca una persona.
 | `completar_afiliacion` | Registro en línea pagado, y otra vez a las 24 h sin formulario | `afiliaciones/enlaces.py` |
 | `afiliacion_rechazada` | Comercial rechaza un registro en línea, con el motivo (unidad 66) | `afiliaciones/service.py` |
 | `activar_cuenta`, `recuperar_clave` | Enlace para crear o cambiar la contraseña del portal | `auth/service.py` |
-| `codigo_ingreso` | Ingreso al portal con código | `auth/service.py` |
+| `codigo_ingreso` | Ingreso al portal con código. Es de autenticación, con el texto fijo de Meta y el botón de copiar el código, y la plataforma la envía a Meta en ese formato (unidad 8d-3). Sin ella, el ingreso no ofrece el código | `auth/service.py` |
 | `cuota_vencida`, `aviso_mora`, `aviso_congelamiento`, `aviso_cancelacion` | 1, 3, 5 y 25 días de mora (reglas configurables, días provisionales) | `reglas/datos.py` |
 | `afiliacion_congelada`, `afiliacion_reactivada`, `afiliacion_cancelada` | Cambio de estado del contrato (la cancelación, la de la regla de mora). Las tres llevan el titular (`{{1}}`); `afiliacion_reactivada` lleva además desde cuándo vuelve la cobertura (`{{2}}`, «el martes 8 de diciembre a las 3:00 p. m.», unidad 64): creada con una sola variable, el aviso no sale y solo queda un error en el registro | `cartera/service.py` |
 | `recordatorio_preventivo` | Días antes de un evento preventivo (`PREVENTIVO_ANTICIPACION_DIAS`), a las 9:00 y uno por familia: titular, sus peludos, cada preventivo (con su peludo si hay varios y su fecha si no coinciden) y la fecha más próxima. Lo ya vencido no se recuerda | `preventivos/service.py` |

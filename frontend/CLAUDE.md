@@ -77,7 +77,8 @@ son lo único que usan los componentes, nunca un color de la paleta.
 - **Una superficie se cierra con el agente `impeccable-finish-reviewer` hasta su `ship`**; las capturas
   que necesita, y cómo mirar cualquier pantalla con Playwright contra :5173 (sesiones, cupos, hora e
   idioma), en [`capturas-revisor.md`](../docs/frontend/capturas-revisor.md). Su encargo incluye las
-  promesas de la superficie, cada una en el registro y con su veredicto.
+  promesas de la superficie, cada una en el registro y con su veredicto, y le prohíbe lanzar `pytest`
+  (comparte `db-test` con la suite).
 - **Sorteos de la skill**: `serve-question --wait --key <k>` sale con 3 cada 60 s sin respuesta:
   repítelo en bucle en segundo plano hasta que salga 0. `concept-seed --help` no imprime ayuda: ejecuta
   una tirada. La forma del payload la da `serve-question --schema`.
@@ -91,7 +92,8 @@ son lo único que usan los componentes, nunca un color de la paleta.
   su veredicto y la prueba que lo demuestra. Si no, falla `test_promesas.py` (problema de diseño 16).
 - **Lo que depende de una plantilla, del número o del correo se pregunta a la API**, que dice si sale y,
   si no, por qué (`aviso_al_cancelar`, `comunicaciones.por_que_no_sale`), y el texto lo dice. El panel
-  no lo promete por su cuenta.
+  no lo promete por su cuenta. Una pantalla sin sesión pregunta a `GET /comunicaciones/canales`
+  (`useCanales` de `@/features/auth`), solo sí o no, y mientras pregunta o si falla no promete nada.
 - **Las tablas nuevas usan `tabla-apilable`**, con `data-etiqueta` en cada celda y las acciones de fila
   en `td.tabla-acciones`.
 - **El título de una tarjeta de primer nivel es un `h2` en `.tarjeta-cabeza`** (Inter, no GeosansLight)

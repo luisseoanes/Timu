@@ -211,6 +211,10 @@ destructiva. La primera migración no tiene ese problema porque parte de una bas
 - Una política de `SELECT` no lleva `WITH CHECK`: copia el `_alterar` de la `0049`, que admite `None`.
 - Un `CHECK` se crea y se borra con `op.execute(...)` (`ADD`/`DROP CONSTRAINT ck_<tabla>_<nombre>`):
   `op.create_check_constraint` y `op.drop_constraint` sin `op.f()` le añaden otra vez el prefijo.
+- Alembic aplica las migraciones pendientes en una sola transacción, y PostgreSQL no deja usar un
+  valor de enum en la que lo añade. Un `ADD VALUE` que use una migración posterior va en
+  `op.get_context().autocommit_block()` (0089), y el valor va al final del `StrEnum`
+  ([persistencia](../docs/backend/persistencia.md)).
 - Un valor de enum que lee una política RLS no se puede quitar en el downgrade (rehacer el tipo
   choca con la política): `ADD VALUE IF NOT EXISTS`, y el downgrade lo deja (0072, 0073).
 - Un dato que una migración mueve fuera del grafo de estados (devolver servicios a la espera, 0086)
@@ -228,9 +232,10 @@ prueba que mira un perfil concreto entra con el suyo (`login`), y una ruta solo 
 servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, en
 [pruebas](../docs/backend/pruebas.md); las que más se tropiezan:
 
-- **Nunca dos `pytest` a la vez contra `db-test`**, tampoco el de un subagente (un revisor) ni uno
-  suelto con `-k` mientras otra suite corre en segundo plano (`pgrep -af bin/pytest` antes): el
-  fixture `esquema` recrea el esquema al arrancar y la otra suite deja de valer.
+- **Nunca dos `pytest` a la vez contra `db-test`**, tampoco el de un subagente (un revisor), uno
+  suelto con `-k` ni uno marcado `unit` mientras otra suite corre, también en un worktree
+  (`ps -eo pid,args | grep '[.]venv/bin/pytest'` antes): el fixture `esquema` recrea el esquema al
+  arrancar y la otra suite deja de valer.
 - Una suite que cruza la medianoche falla en `test_dashboard` y `test_preventivos` (fijan «hoy» al
   empezar): se repiten solas antes de investigar, y la suite se relanza entera.
 - Para ver que una prueba de RLS falla sin el arreglo, quita la matriz **y** la migración: la base de
@@ -238,7 +243,9 @@ servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, 
 - Dentro de una prueba todo comparte `created_at`: se comparan conjuntos, no órdenes por fecha.
 - Mientras corre la suite con cobertura no se edita `app/`: el informe lee los ficheros al terminar y
   mide otro código. Tampoco una marca `obligacion` ni una fila de la auditoría ni `.env.example`:
-  `test_requisitos` y `test_base_tecnica` los leen al ejecutarse. El resto de las pruebas, sí.
+  `test_requisitos` y `test_base_tecnica` los leen al ejecutarse, y `test_promesas` lee `app/` y
+  `frontend/src`. Para seguir editando, la suite corre en un worktree fijado en el commit
+  ([pruebas](../docs/backend/pruebas.md)). El resto de las pruebas, sí.
 - Antes de una petición con un perfil del equipo, `await db.flush()` lo que la prueba cambió con
   `db`: si no, se escribe en la petición con ese perfil y la base lo niega (`StaleDataError`).
 - Tras `await db.commit()`, o tras una petición de la prueba que falla (4xx), los objetos ORM

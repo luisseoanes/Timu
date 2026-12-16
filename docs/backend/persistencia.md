@@ -39,7 +39,12 @@ El plan completo y su avance están en [`docs/registros/plan-persistencia.md`](.
   que usa una política): el `upgrade` añade el valor con `ADD VALUE IF NOT EXISTS` y el
   `downgrade` lo deja, para que se pueda volver a aplicar (`proposito_archivo` en la 0072,
   `estado_solicitud` en la 0073). Tampoco puede devolver a otro estado las filas que ya lo usan:
-  el trigger de transiciones lo rechazaría.
+  el trigger de transiciones lo rechazaría. **Alembic aplica todas las migraciones pendientes en una
+  sola transacción** (`alembic/env.py`), y PostgreSQL no deja usar un valor de enum en la transacción
+  que lo añade. Si una migración posterior lo usa (la 0090 pasa a `sin_configurar` lo simulado antes),
+  el `ADD VALUE` va en `op.get_context().autocommit_block()`. Sin él, el despliegue de las dos juntas
+  falla con `UnsafeNewEnumValueUsageError` (0089). El valor añadido queda al final del tipo, así que en
+  el `StrEnum` del modelo también va al final.
   `test_cada_enum_del_modelo_coincide_con_el_de_la_base` falla si el `StrEnum` y la base no
   tienen los mismos valores, y `test_ningun_conjunto_cerrado_queda_como_texto_libre` si una
   columna con nombre de conjunto (`estado`, `tipo`, `canal`…) sigue siendo texto, salvo las
