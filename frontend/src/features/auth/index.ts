@@ -3,4 +3,4 @@
 export { AuthProvider, useAuth } from './AuthContext'
 export { LoginPage } from './LoginPage'
 export { RecuperarPage, RestablecerPage } from './RecuperarPage'
-export { useEquipo } from './api'
+export { useCanales, useEquipo } from './api'

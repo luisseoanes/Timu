@@ -105,7 +105,10 @@ describe('LoginPage', () => {
     await user.click(await screen.findByRole('tab', { name: /familias/i }))
     await user.type(screen.getByLabelText('Celular registrado'), '3001112233')
     await user.click(screen.getByRole('button', { name: 'Recibir código' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('al 300 111 2233')
+    // Unidad 8d-3 (IP-10): no dice que lo envió, porque no sale a un número sin cuenta.
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Si el 300 111 2233 tiene cuenta en el portal, te llega un código por WhatsApp. Vale 10 minutos.',
+    )
     await user.type(await screen.findByLabelText('Código'), '123456')
     await user.click(screen.getByRole('button', { name: 'Entrar al portal' }))
     expect(await screen.findByText('Portal de la familia')).toBeInTheDocument()
@@ -162,11 +165,50 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('Celular registrado')).toBeInTheDocument()
   })
 
+  it('sin la plantilla del código, la familia entra con su contraseña y no se le ofrece', async () => {
+    // Unidad 8d-3 (IP-29, IF-40): el botón ofrecía un código que no salía.
+    server.use(
+      sinSesion,
+      http.get(`${API}/comunicaciones/canales`, () =>
+        HttpResponse.json({ correo: true, codigo_ingreso: false, recuperar_clave: true, completar_afiliacion: true }),
+      ),
+    )
+    const user = userEvent.setup()
+    abrirLogin()
+    await user.click(await screen.findByRole('tab', { name: /familias/i }))
+    expect(await screen.findByLabelText('Contraseña')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Celular registrado')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /código/i })).not.toBeInTheDocument()
+  })
+
+  it('mientras pregunta qué sale, el ingreso de familias espera sin pintar un formulario que luego cambie', async () => {
+    // Revisor de diseño (unidad 8d-3): antes pintaba la contraseña y saltaba al código al llegar la
+    // respuesta, con lo que la familia hubiera empezado a escribir.
+    let responder: () => void = () => {}
+    const respondido = new Promise<void>((r) => (responder = r))
+    server.use(
+      sinSesion,
+      http.get(`${API}/comunicaciones/canales`, async () => {
+        await respondido
+        return HttpResponse.json({ correo: true, codigo_ingreso: true, recuperar_clave: true, completar_afiliacion: true })
+      }),
+    )
+    const user = userEvent.setup()
+    abrirLogin()
+    await user.click(await screen.findByRole('tab', { name: /familias/i }))
+    expect(screen.getByText('Preparando el ingreso…')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Contraseña')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Celular registrado')).not.toBeInTheDocument()
+    responder()
+    expect(await screen.findByLabelText('Celular registrado')).toBeInTheDocument()
+  })
+
   it('quien llega desde el portal encuentra abierta la pestaña de familias', async () => {
     server.use(sinSesion)
     abrirLogin({ pathname: '/login', state: { from: '/portal/pagos' } })
     expect(await screen.findByRole('tab', { name: /familias/i })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByLabelText('Celular registrado')).toBeInTheDocument()
+    // El código aparece cuando se sabe que sale (unidad 8d-3).
+    expect(await screen.findByLabelText('Celular registrado')).toBeInTheDocument()
   })
 
   it('quien ya tiene sesión no ve el ingreso', async () => {

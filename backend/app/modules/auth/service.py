@@ -49,6 +49,7 @@ PLANTILLA_ACTIVAR = declarar_plantilla(
 PLANTILLA_RECUPERAR = declarar_plantilla(
     "recuperar_clave", "Recuperar la contraseña", "el enlace para recuperar la contraseña"
 )
+SIN_CODIGO = "Hoy no podemos enviar códigos por WhatsApp. Entra con tu contraseña."
 PLANTILLA_CODIGO = declarar_plantilla(
     "codigo_ingreso", "Código de ingreso", "el código para entrar al portal con el celular"
 )
@@ -348,7 +349,10 @@ def _usuario_portal_por_telefono(db: Session, telefono: str) -> Usuario | None:
 def solicitar_codigo(db: Session, telefono: str) -> None:
     """Envia un codigo de 6 digitos. Siempre responde igual: no revela si el numero
     tiene cuenta. Un codigo nuevo invalida el anterior."""
-
+    # Unidad 8d-3 (IB-42): sin numero conectado o sin la plantilla, el codigo no saldria. Se dice,
+    # igual para todos y antes de buscar la cuenta: es un dato global, no revela a nadie.
+    if comunicaciones.por_que_no_sale(db, PLANTILLA_CODIGO) is not None:
+        raise ReglaNegocio(SIN_CODIGO)
     usuario = _usuario_portal_por_telefono(db, telefono)
     if usuario is None or usuario.telefono is None:
         logger.info("Codigo de ingreso pedido para un numero sin cuenta de portal")

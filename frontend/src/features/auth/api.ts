@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
-import type { EstadoEnlace, MiembroEquipo } from '@/types'
+import type { CanalesPublicos, EstadoEnlace, MiembroEquipo } from '@/types'
 
 /** Personas del equipo interno para asignar (GET /auth/equipo, abierto a todo perfil interno). */
 export function useEquipo(rol?: string) {
@@ -24,5 +24,18 @@ export function useEstadoEnlace(token: string) {
     retry: false,
     staleTime: Infinity,
     queryFn: async () => (await api.post<EstadoEnlace>('/auth/enlace', { token })).data,
+  })
+}
+
+/**
+ * Qué sale hoy (GET /comunicaciones/canales, sin sesión): si hay correo y si sale cada plantilla
+ * que prometen el ingreso, la recuperación y el registro en línea. Solo sí o no, sin el porqué
+ * (unidad 8d-3). Si no se pudo saber, no se promete nada.
+ */
+export function useCanales() {
+  return useQuery({
+    queryKey: ['canales'],
+    staleTime: 60 * 1000,
+    queryFn: async () => (await api.get<CanalesPublicos>('/comunicaciones/canales')).data,
   })
 }

@@ -12,6 +12,7 @@ import { inicioDeRol } from '@/lib/permisos'
 import type { Usuario } from '@/types'
 
 import { useAuth } from './AuthContext'
+import { useCanales } from './api'
 import { CampoClave } from './CampoClave'
 
 /**
@@ -139,13 +140,30 @@ function IngresoConClave({
 
 function IngresoFamilia({ onEntrar }: { onEntrar: (u: Usuario) => void }) {
   const [conClave, setConClave] = useState(false)
-  if (conClave) {
+  // Unidad 8d-3 (IP-29, IF-40): el código solo se ofrece si su plantilla sale hoy. Mientras se
+  // pregunta, o si no se pudo saber, se entra con la contraseña, que siempre sirve.
+  const canales = useCanales()
+  const hayCodigo = canales.data?.codigo_ingreso === true
+  // Mientras se pregunta, un esqueleto: si se pintara la contraseña, saltaría al código al llegar
+  // la respuesta, con lo que la familia hubiera empezado a escribir.
+  if (canales.isPending && !conClave) {
+    return (
+      <div className="esqueleto" role="status">
+        <span className="sr-only">Preparando el ingreso…</span>
+        <span className="esqueleto-linea" aria-hidden="true" />
+        <span className="esqueleto-linea" aria-hidden="true" />
+      </div>
+    )
+  }
+  if (conClave || !hayCodigo) {
     return (
       <div className="ingreso-form">
         <IngresoConClave etiqueta="Correo o celular" tipo="text" onEntrar={onEntrar} />
-        <button className="btn btn-plano" type="button" onClick={() => setConClave(false)}>
-          <Icono nombre="mensaje" size={16} /> Recibir un código por WhatsApp
-        </button>
+        {hayCodigo && (
+          <button className="btn btn-plano" type="button" onClick={() => setConClave(false)}>
+            <Icono nombre="mensaje" size={16} /> Recibir un código por WhatsApp
+          </button>
+        )}
       </div>
     )
   }
@@ -208,7 +226,7 @@ function IngresoConCodigo({ onEntrar, onConClave }: { onEntrar: (u: Usuario) => 
             />
           </span>
           <span id="ingreso-celular-ayuda" className="campo-ayuda">
-            Te enviamos un código de un solo uso por WhatsApp.
+            Si tu celular tiene cuenta, te enviamos un código de un solo uso por WhatsApp.
           </span>
         </div>
         {error && (
@@ -231,7 +249,8 @@ function IngresoConCodigo({ onEntrar, onConClave }: { onEntrar: (u: Usuario) => 
       <p className="aviso-ok" role="status">
         <Icono nombre="mensaje" size={16} />
         <span>
-          Enviamos un código por WhatsApp al <span className="sin-cortes">{formatoTelefono(telefono.trim())}</span>.
+          Si el <span className="sin-cortes">{formatoTelefono(telefono.trim())}</span> tiene cuenta en el portal, te
+          llega un código por WhatsApp. Vale 10 minutos.
         </span>
       </p>
       <div className="campo">

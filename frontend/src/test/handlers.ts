@@ -157,6 +157,10 @@ export const handlers = [
   http.get(`${API}/agenda/franjas`, () => HttpResponse.json([])),
   // Sin conexión con 360dialog: la aprobación de las plantillas la marca una persona.
   http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json(conexionWhatsApp())),
+  // Lo que prometen las pantallas sin sesión (unidad 8d-3): por defecto todo sale.
+  http.get(`${API}/comunicaciones/canales`, () =>
+    HttpResponse.json({ correo: true, codigo_ingreso: true, recuperar_clave: true, completar_afiliacion: true }),
+  ),
   // Sin servidor de correo, como en local (unidad 8d-3).
   http.get(`${API}/comunicaciones/correo`, () => HttpResponse.json({ configurado: false })),
   http.get(`${API}/pendientes`, () => HttpResponse.json([])),

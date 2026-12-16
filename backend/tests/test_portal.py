@@ -15,7 +15,8 @@ from app.core.database import ContextoDb, fijar_contexto
 from app.core.enums import EstadoEventoPreventivo, Rol, TipoPreventivo
 from app.core.security import hash_password
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
-from app.modules.auth.models import Usuario
+from app.modules.auth import service as auth_service
+from app.modules.auth.models import TokenUsoUnico, Usuario
 from app.modules.cartera import pasarela
 from app.modules.cartera.models import Contrato, Pago, PeriodoSinCobertura
 from app.modules.catalogos.models import TipoServicioCatalogo
@@ -524,7 +525,9 @@ async def _codigo_enviado(db, telefono: str) -> str:
 
 
 @pytest.fixture
-async def plantilla_codigo(db):
+async def plantilla_codigo(db, monkeypatch):
+    # Con numero conectado: sin el, el codigo no saldria y la API lo dice (unidad 8d-3).
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "clave")
     db.add(
         PlantillaWhatsApp(
             nombre="codigo_ingreso",
@@ -539,9 +542,17 @@ async def plantilla_codigo(db):
 
 async def test_ingreso_con_codigo(client, db, portal, plantilla_codigo):
     client.cookies.clear()
+    # Con numero y plantilla, la pantalla ofrece el codigo (unidad 8d-3), y el codigo sale y vale
+    # TOKEN_CODIGO_MINUTOS (10, lo que dice la pantalla).
+    assert (await client.get("/api/v1/comunicaciones/canales")).json()["codigo_ingreso"] is True
     resp = await client.post("/api/v1/auth/codigo", json={"telefono": "300 111 0001"})
     assert resp.status_code == 202
     codigo = await _codigo_enviado(db, "+573001110001")
+    token = await db.scalar(
+        select(TokenUsoUnico).where(TokenUsoUnico.proposito == auth_service.PROPOSITO_CODIGO)
+    )
+    assert settings.TOKEN_CODIGO_MINUTOS == 10
+    assert abs(token.expira_en - token.created_at - timedelta(minutes=10)) < timedelta(seconds=5)
     ingreso = await client.post(
         "/api/v1/auth/codigo/verificacion", json={"telefono": "3001110001", "codigo": codigo}
     )
@@ -790,12 +801,16 @@ async def test_adjuntos_de_otra_familia_no(client, db, portal):
     assert (await client.get(f"/api/v1/portal/adjuntos/{ids[1]}/url", headers=h)).status_code == 404
 
 
-async def test_codigo_sin_plantilla_o_para_numeros_que_no_son_de_una_cuenta(client, db, portal):
+async def test_codigo_sin_plantilla_o_para_numeros_que_no_son_de_una_cuenta(
+    client, db, portal, monkeypatch
+):
     client.cookies.clear()
-    # Sin la plantilla aprobada el codigo no sale, pero la respuesta no lo delata.
-    assert (
-        await client.post("/api/v1/auth/codigo", json={"telefono": "300 111 0001"})
-    ).status_code == 202
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "clave")
+    # Sin la plantilla aprobada el codigo no sale, y la API lo dice igual a todos, tenga cuenta el
+    # numero o no (unidad 8d-3, IB-42): es un dato global.
+    for telefono in ("300 111 0001", "3009998877"):
+        resp = await client.post("/api/v1/auth/codigo", json={"telefono": telefono})
+        assert (resp.status_code, resp.json()["detail"]) == (422, auth_service.SIN_CODIGO)
     assert await db.scalar(select(Mensaje).where(Mensaje.plantilla == "codigo_ingreso")) is None
     for telefono in ("3009990000", "no es un celular"):
         resp = await client.post(
