@@ -689,6 +689,12 @@ suyos o amplía los que ya están.
       pendiente sin su unidad hacen fallar el CI. Lo que depende de algo se pregunta a la API. El reparto
       de las 86 pendientes, en la 8d-3 (la tanda 1 y lo falso que leen las familias, justo antes de la 9)
       y en las unidades que tocan cada pantalla.
+    - **La 8d-3, partida en cuatro y con su parte 1 hecha** (2026-12-16, decidido con el usuario ese
+      día, con los textos de cada fila). Producción exige el correo, lo que no sale por falta del
+      número o del correo queda «Sin enviar» y no «Enviado», un reporte sin correo queda fallido, el
+      Inicio del administrador dice qué canal falta y la traza dice el sentido sin decir si salió. Al
+      comprobar otra vez el inventario, IB-30 pasó a falsa (Meta da a la autenticación un texto fijo
+      con un solo parámetro), IF-33 a medias (Wompi sí envía el comprobante) e IB-40 tiene cinco marcas.
     - **Hecha la 8b-2** (2026-12-15, decidida con el usuario ese día). Al cancelar un servicio con fecha
       desde el panel, el equipo puede avisar a la familia con la plantilla `servicio_cancelado`, y el
       modal solo lo ofrece si la API dice que sale (plantilla aprobada y número conectado). Si no, la

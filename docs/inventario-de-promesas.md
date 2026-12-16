@@ -147,6 +147,13 @@ tarea que se lo recuerde. Las principales, con el resto en los anexos:
 
 ## El reparto (decidido con el usuario el 2026-12-15)
 
+**Lo que cambió al comprobarlo otra vez (2026-12-16, al partir la 8d-3).** IB-30 pasa de dudosa a falsa, porque Meta
+da a las plantillas de autenticación un texto fijo con un solo parámetro y un botón de copiar el código, y
+la nuestra lleva nombre y código y el cliente no manda el botón. IF-33 pasa a verdad a medias, porque Wompi
+envía el comprobante al correo del checkout. IB-40 tiene una quinta marca (`aviso_en_camino_en`). IP-11
+tenía una prueba que afirmaba el fallo. **Hechas en la parte 1 de la 8d-3** (2026-12-16) IP-11, IP-13,
+IP-14, IP-33, IB-37, IB-38 e IB-39.
+
 La 8d-3 va justo después de la 8d-2 y antes de la 9. Lleva la tanda 1 (el envío que dice la verdad), lo
 falso que leen las familias y el público y lo que les promete un mensaje que depende de su plantilla, del
 número o del correo. Lo demás va en la unidad del [plan](auditoria-requisitos/plan-de-arreglos.md) que
