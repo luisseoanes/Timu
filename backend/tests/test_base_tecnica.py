@@ -82,6 +82,11 @@ PRODUCCION_VALIDA = {
     "STORAGE_BUCKET": "timu",
     "STORAGE_ACCESS_KEY": "k",
     "STORAGE_SECRET_KEY": "s",
+    # Unidad 8d-3: sin correo, los enlaces del portal y los reportes quedaban «Enviado» sin salir.
+    "SMTP_HOST": "smtp.gmail.com",
+    "SMTP_USER": "notificaciones@timu.com.co",
+    "SMTP_PASSWORD": "clave-de-aplicacion",
+    "SMTP_FROM": "TIMU <notificaciones@timu.com.co>",
 }
 
 
@@ -95,6 +100,24 @@ def test_produccion_sin_ningun_numero_de_whatsapp_no_arranca():
     with pytest.raises(ConfiguracionInvalida, match="WHATSAPP_API_KEY_ATENCION"):
         Settings(_env_file=None, **sin_numeros)
     assert Settings(_env_file=None, **{**sin_numeros, "WHATSAPP_API_KEY_COMERCIAL": "c"})
+
+
+@pytest.mark.obligacion("9-03")
+def test_produccion_sin_correo_no_arranca():
+    """Unidad 8d-3 (IB-38): sin servidor de correo, el enlace de activar o recuperar la cuenta, el
+    de la afiliacion y los reportes programados no salen. Staging no lo exige: alli el correo no
+    sale con la cuenta de TIMU (decidido con el usuario el 2026-12-16)."""
+    with pytest.raises(ConfiguracionInvalida, match="SMTP_HOST"):
+        Settings(_env_file=None, **{**PRODUCCION_VALIDA, "SMTP_HOST": ""})
+    staging = {**PRODUCCION_VALIDA, "ENVIRONMENT": "staging", "SMTP_HOST": ""}
+    assert Settings(_env_file=None, **staging).es_desplegado
+
+
+@pytest.mark.obligacion("9-03")
+def test_produccion_admite_la_retransmision_sin_usuario_ni_clave():
+    """La retransmision SMTP de Google autentica por la IP del servidor: sin usuario ni clave."""
+    retransmision = {**PRODUCCION_VALIDA, "SMTP_USER": "", "SMTP_PASSWORD": ""}
+    assert Settings(_env_file=None, **retransmision).es_desplegado
 
 
 def test_produccion_sin_variable_obligatoria_no_arranca():
@@ -120,6 +143,11 @@ def test_produccion_sin_variable_obligatoria_no_arranca():
         {"WHATSAPP_WEBHOOK_SECRETO": "corto"},
         {"WHATSAPP_WEBHOOK_URL": "http://api.timu.co/api/v1/webhooks/whatsapp"},
         {"SECRET_KEY": "cambiar-en-produccion-solo-para-desarrollo-local"},
+        # El remitente de desarrollo es de un dominio que no es el de TIMU (timu.co).
+        {"SMTP_FROM": "TIMU <no-responder@timu.co>"},
+        # Usuario y clave van juntos, o ninguno (la retransmision).
+        {"SMTP_PASSWORD": ""},
+        {"SMTP_USER": ""},
     ],
 )
 def test_produccion_con_valores_inseguros_no_arranca(cambio):

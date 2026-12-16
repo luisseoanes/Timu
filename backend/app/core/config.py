@@ -17,6 +17,9 @@ _POSTGRES_PASSWORD_LOCAL = "timu"  # noqa: S105
 _APP_DB_PASSWORD_LOCAL = "timu_app"  # noqa: S105
 _STORAGE_ACCESS_KEY_LOCAL = "timu-local"
 _STORAGE_SECRET_KEY_LOCAL = "timu-local-secreto"  # noqa: S105
+# Remitente de desarrollo: `timu.co` no es el dominio de TIMU (timu.com.co), asi que desplegado
+# el correo saldria de un dominio ajeno y caeria en spam.
+_SMTP_FROM_LOCAL = "TIMU <no-responder@timu.co>"
 
 # Seccion 11 Variables sin las que el servicio no arranca, por ambiente desplegado.
 OBLIGATORIAS: dict[str, tuple[str, ...]] = {
@@ -33,6 +36,9 @@ OBLIGATORIAS: dict[str, tuple[str, ...]] = {
         "WOMPI_EVENTS_SECRET",
         "WOMPI_INTEGRITY_SECRET",
         "GOOGLE_MAPS_API_KEY",
+        # Unidad 8d-3 (IB-38): sin servidor, los enlaces del portal y de la afiliacion y los
+        # reportes no salen. Staging no lo exige (alli no se envia con la cuenta de TIMU).
+        "SMTP_HOST",
     ),
 }
 
@@ -165,7 +171,7 @@ class Settings(BaseSettings):
     SMTP_PORT: int = 587
     SMTP_USER: str = ""
     SMTP_PASSWORD: str = ""
-    SMTP_FROM: str = "TIMU <no-responder@timu.co>"
+    SMTP_FROM: str = _SMTP_FROM_LOCAL
 
     # Clave del administrador que crea `scripts.seed`. Vacia en local (usa la de desarrollo);
     # en un ambiente desplegado es obligatoria para correr el seed.
@@ -227,6 +233,11 @@ class Settings(BaseSettings):
                 "Falta la clave de al menos un numero de WhatsApp: WHATSAPP_API_KEY_ATENCION o "
                 "WHATSAPP_API_KEY_COMERCIAL"
             )
+        if self.ENVIRONMENT == "production" and self.SMTP_FROM == _SMTP_FROM_LOCAL:
+            errores.append("SMTP_FROM debe ser la cuenta de envio de TIMU, no la de desarrollo")
+        # Usuario y clave juntos, o ninguno: la retransmision SMTP autentica por la IP.
+        if bool(self.SMTP_USER) != bool(self.SMTP_PASSWORD):
+            errores.append("SMTP_USER y SMTP_PASSWORD van juntos, o ninguno (retransmision)")
         if self.WHATSAPP_WEBHOOK_SECRETO and len(self.WHATSAPP_WEBHOOK_SECRETO) < 32:
             errores.append("WHATSAPP_WEBHOOK_SECRETO debe tener 32 caracteres o mas")
         if self.WHATSAPP_WEBHOOK_URL and not self.WHATSAPP_WEBHOOK_URL.startswith("https://"):
