@@ -194,6 +194,35 @@ describe('AdminPage', () => {
     expect(within(modal).getAllByRole('checkbox').map((c) => c.closest('label')!.textContent)).toEqual([...PERFILES, 'Clínica aliada'])
   })
 
+  it('al crear un usuario dice si «¿Olvidaste tu contraseña?» le enviaría el enlace', async () => {
+    // Unidad 8d-3 (IP-31): remitía a la recuperación aunque no saliera por ningún canal.
+    const canales = { correo: true, codigo_ingreso: true, recuperar_clave: true, completar_afiliacion: true }
+    for (const [cambio, texto] of [
+      [{}, /la persona puede cambiarla con «¿Olvidaste tu contraseña\?»/],
+      [{ correo: false }, /Si la cuenta no tiene celular, «¿Olvidaste tu contraseña\?» no le enviará el enlace hasta que se configure el correo de la plataforma\./],
+      [{ recuperar_clave: false }, /Si la cuenta no tiene correo, «¿Olvidaste tu contraseña\?» no le enviará el enlace hasta que se apruebe la plantilla «Recuperar la contraseña»\./],
+      [{ correo: false, recuperar_clave: false }, /Hoy «¿Olvidaste tu contraseña\?» no le enviaría el enlace por ningún canal\./],
+    ] as const) {
+      server.use(
+        http.get(`${API}/auth/usuarios`, () => HttpResponse.json({ items: [], total: 0, limit: 200, offset: 0 })),
+        http.get(`${API}/comunicaciones/canales`, () => HttpResponse.json({ ...canales, ...cambio })),
+      )
+      const user = userEvent.setup()
+      const { unmount } = renderizar(<AdminPage />)
+      await user.click(await screen.findByRole('button', { name: /nuevo usuario/i }))
+      expect(await within(await screen.findByRole('dialog')).findByText(texto)).toBeInTheDocument()
+      unmount()
+    }
+    // Si no se pudo saber qué sale, no promete la recuperación.
+    server.use(http.get(`${API}/comunicaciones/canales`, () => new HttpResponse(null, { status: 503 })))
+    const user = userEvent.setup()
+    renderizar(<AdminPage />)
+    await user.click(await screen.findByRole('button', { name: /nuevo usuario/i }))
+    const modal = await screen.findByRole('dialog')
+    expect(await within(modal).findByText('Comparte la contraseña inicial por un canal seguro.')).toBeInTheDocument()
+    expect(within(modal).queryByText(/¿Olvidaste tu contraseña\?/)).not.toBeInTheDocument()
+  })
+
   it('crea un usuario de clínica aliada con su clínica', async () => {
     let creado: unknown = null
     server.use(

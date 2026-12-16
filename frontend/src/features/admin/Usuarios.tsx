@@ -5,12 +5,12 @@ import { Insignia } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
 import { Paginacion } from '@/components/Paginacion'
-import { useAuth } from '@/features/auth'
+import { useAuth, useCanales } from '@/features/auth'
 import { useClinicas } from '@/features/aliadas'
 import { mensajeError } from '@/lib/errores'
 import { telefono } from '@/lib/formato'
 import { NOMBRE_ROL, PERFILES_EQUIPO, PERFILES_SOLOS, perfilesDe } from '@/lib/permisos'
-import type { RecuentosUsuarios, Rol, UsuarioRead } from '@/types'
+import type { CanalesPublicos, RecuentosUsuarios, Rol, UsuarioRead } from '@/types'
 
 import { useActualizarUsuario, useCrearUsuario, useRecuentosUsuarios, useUsuarios } from './api'
 
@@ -328,11 +328,29 @@ function Desactivar({ usuario, onCerrar }: { usuario: UsuarioRead | null; onCerr
   )
 }
 
+/** Si «¿Olvidaste tu contraseña?» le enviaría el enlace (unidad 8d-3, IP-31): sale por el canal
+ * que elige la persona, si su cuenta lo tiene y si ese canal sale hoy. */
+function descripcionRecuperacion(canales: CanalesPublicos | undefined): string {
+  const inicio = 'Comparte la contraseña inicial por un canal seguro'
+  // Mientras se pregunta, o si no se pudo saber, no se promete la recuperación (revisor de diseño).
+  if (!canales) return `${inicio}.`
+  if (canales.correo && canales.recuperar_clave) {
+    return `${inicio}; la persona puede cambiarla con «¿Olvidaste tu contraseña?».`
+  }
+  if (!canales.correo && !canales.recuperar_clave) {
+    return `${inicio}. Hoy «¿Olvidaste tu contraseña?» no le enviaría el enlace por ningún canal.`
+  }
+  return canales.correo
+    ? `${inicio}. Si la cuenta no tiene correo, «¿Olvidaste tu contraseña?» no le enviará el enlace hasta que se apruebe la plantilla «Recuperar la contraseña».`
+    : `${inicio}. Si la cuenta no tiene celular, «¿Olvidaste tu contraseña?» no le enviará el enlace hasta que se configure el correo de la plataforma.`
+}
+
 function NuevoUsuario({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
   const crear = useCrearUsuario()
   const [eleccion, setEleccion] = useState<Eleccion>({ perfiles: ['administracion'], principal: 'administracion' })
   const rol = eleccion.principal
   const clinicas = useClinicas()
+  const canales = useCanales().data
 
   return (
     <Modal
@@ -344,7 +362,7 @@ function NuevoUsuario({ abierto, onCerrar }: { abierto: boolean; onCerrar: () =>
         }
       }}
       titulo="Nuevo usuario"
-      descripcion="Comparte la contraseña inicial por un canal seguro; la persona puede cambiarla con «¿Olvidaste tu contraseña?»."
+      descripcion={descripcionRecuperacion(canales)}
       pie={
         <button className="btn btn-primario" type="submit" form="nuevo-usuario" disabled={crear.isPending}>
           Crear usuario

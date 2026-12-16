@@ -11,6 +11,21 @@ const API = '*/api/v1'
 
 // Los reportes por correo los programa Gerencia, en su Inicio (Sección 8, docs/perfiles-y-permisos.md).
 describe('Reportes programados', () => {
+  it('sin el correo de la plataforma dice que hoy no sale', async () => {
+    // Unidad 8d-3 (IP-28): «Llega por correo» se decía aunque no hubiera servidor de correo.
+    server.use(
+      http.get(`${API}/dashboard/reportes`, () => HttpResponse.json([])),
+      http.get(`${API}/comunicaciones/canales`, () =>
+        HttpResponse.json({ correo: false, codigo_ingreso: true, recuperar_clave: true, completar_afiliacion: true }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderizar(<ReportesProgramados />)
+    expect(await screen.findByText('Hoy no sale ningún reporte. Falta configurar el correo de la plataforma.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /nuevo reporte/i }))
+    expect(within(await screen.findByRole('dialog')).getByText(/Hoy no sale\. Falta configurar el correo de la plataforma\./)).toBeInTheDocument()
+  })
+
   it('crea un reporte con sus indicadores', async () => {
     const pedidos: unknown[] = []
     server.use(

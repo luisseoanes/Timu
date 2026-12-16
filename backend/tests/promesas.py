@@ -364,11 +364,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/admin/Usuarios.tsx",
-        "Comparte la contraseña inicial por un canal seguro; la persona puede cambiarla con «¿Olvidaste tu contraseña?",
-        "depende",
-        fila="IP-31",
-        unidad="8d-3",
-        dice=False,
+        "; la persona puede cambiarla con «¿Olvidaste tu contraseña?».",
+        "verdad",
+        prueba="frontend/src/features/admin/admin.test.tsx::al crear un usuario dice si «¿Olvidaste tu contraseña?» le enviaría el enlace",
     ),
     Promesa(
         "frontend/src/features/aliadas/Clinicas.tsx",
@@ -704,8 +702,13 @@ PROMESAS: list[Promesa] = [
         "Llega por correo con el período anterior en Excel. Sin indicadores elegidos, van todos.",
         "depende",
         fila="IP-28",
-        unidad="8d-3",
-        dice=False,
+        dice=True,
+    ),
+    Promesa(
+        "frontend/src/features/dashboard/ReportesProgramados.tsx",
+        "Hoy no sale ningún reporte. Falta configurar el correo de la plataforma.",
+        "verdad",
+        prueba="backend/tests/test_dashboard.py::test_sin_servidor_de_correo_el_reporte_no_se_da_por_enviado",
     ),
     Promesa(
         "frontend/src/features/dashboard/ReportesProgramados.tsx",

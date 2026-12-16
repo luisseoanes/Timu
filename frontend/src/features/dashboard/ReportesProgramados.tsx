@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Consulta } from '@/components/Consulta'
 import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
+import { useCanales } from '@/features/auth'
 import { mensajeError } from '@/lib/errores'
 import { fechaHora } from '@/lib/formato'
 import type { ReporteRead } from '@/types'
@@ -20,6 +21,8 @@ export function ReportesProgramados() {
   const reportes = useReportes()
   const guardar = useGuardarReporte()
   const [editando, setEditando] = useState<ReporteRead | 'nuevo' | null>(null)
+  // Unidad 8d-3 (IP-28): sin servidor de correo no sale ninguno, y se dice.
+  const sinCorreo = useCanales().data?.correo === false
 
   return (
     <div className="pila">
@@ -30,6 +33,11 @@ export function ReportesProgramados() {
             <Icono nombre="mas" size={16} /> Nuevo reporte
           </button>
         </div>
+        {sinCorreo && (
+          <p className="aviso-alerta" role="status">
+            <Icono nombre="alerta" size={16} /> Hoy no sale ningún reporte. Falta configurar el correo de la plataforma.
+          </p>
+        )}
         {guardar.isError && (
           <p className="error" role="alert">
             {mensajeError(guardar.error, 'No fue posible actualizar el reporte.')}
@@ -85,13 +93,14 @@ function EditarReporte({ reporte, onCerrar }: { reporte: ReporteRead | null; onC
   const guardar = useGuardarReporte()
   const definiciones = useDefiniciones()
   const [indicadores, setIndicadores] = useState<string[]>(reporte?.indicadores ?? [])
+  const sinCorreo = useCanales().data?.correo === false
 
   return (
     <Modal
       abierto
       onCambio={(v) => !v && onCerrar()}
       titulo={reporte ? `Editar ${reporte.nombre}` : 'Nuevo reporte'}
-      descripcion="Llega por correo con el período anterior en Excel. Sin indicadores elegidos, van todos."
+      descripcion={`Llega por correo con el período anterior en Excel. Sin indicadores elegidos, van todos.${sinCorreo ? ' Hoy no sale. Falta configurar el correo de la plataforma.' : ''}`}
       pie={
         <button className="btn btn-primario" type="submit" form="reporte" disabled={guardar.isPending}>
           Guardar
