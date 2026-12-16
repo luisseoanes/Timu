@@ -184,6 +184,7 @@ ESQUEMAS = [
     "PeludoRegistroRead",
     "RegistroRead",
     "ResultadoRegistro",
+    "CanalesPublicos",
     "ConexionCorreo",
     "ConexionWhatsApp",
     "LineaConexion",

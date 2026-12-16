@@ -7,9 +7,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_, select
 
-from app.api.deps import DbSession, requiere
+from app.api.deps import DbSession, publico, requiere
 from app.core.config import settings
 from app.core.enums import LineaWhatsApp, Rol
+from app.core.plantillas import PLANTILLAS_DE_PANTALLAS_PUBLICAS
 from app.core.tiempo import ZONA_NEGOCIO
 from app.integrations import correo
 from app.integrations.whatsapp import linea_de_avisos, lineas_conectadas
@@ -18,6 +19,7 @@ from app.modules.comunicaciones.models import BajaComunicaciones, Mensaje, Plant
 from app.modules.comunicaciones.schemas import (
     BajaCreate,
     BajaRead,
+    CanalesPublicos,
     ConexionCorreo,
     ConexionWhatsApp,
     EnvioPlantilla,
@@ -87,6 +89,17 @@ async def enviar_plantilla_a_meta(db: DbSession, plantilla_id: UUID) -> Plantill
 async def sincronizar_plantillas(db: DbSession) -> dict[str, int]:
     """Trae de Meta el estado de cada plantilla (tambien lo hace el beat cada hora)."""
     return {"actualizadas": await db.run_sync(service.sincronizar_plantillas)}
+
+
+@router.get("/canales", response_model=CanalesPublicos, dependencies=[Depends(publico)])
+async def canales(db: DbSession) -> CanalesPublicos:
+    """Unidad 8d-3: si sale el correo y cada plantilla que prometen las pantallas sin sesion. Es un
+    dato global: no dice nada de ninguna cuenta, y no da el porque (numero o plantilla)."""
+    salen = {
+        nombre: await db.run_sync(service.por_que_no_sale, nombre) is None
+        for nombre in PLANTILLAS_DE_PANTALLAS_PUBLICAS
+    }
+    return CanalesPublicos(correo=correo.configurado(), **salen)
 
 
 @router.get(

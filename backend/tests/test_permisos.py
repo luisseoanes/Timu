@@ -53,6 +53,8 @@ PUBLICAS_ESPERADAS = {
     "POST /api/v1/auth/restablecer",
     "POST /api/v1/auth/codigo",  # Seccion 11 ingreso del portal por WhatsApp
     "POST /api/v1/auth/codigo/verificacion",
+    # Unidad 8d-3: que canales salen (solo si o no), para no prometer en las pantallas sin sesion.
+    "GET /api/v1/comunicaciones/canales",
     # 6.1 Registro en linea: catalogo y cotizacion publicos; el formulario posterior al
     # pago se autoriza con el token del registro.
     "GET /api/v1/afiliaciones/registro/ciudades",

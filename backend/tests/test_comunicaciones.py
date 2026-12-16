@@ -1163,6 +1163,43 @@ async def test_la_conexion_del_correo_dice_si_hay_servidor(
     assert (await client.get(ruta, headers=headers)).json() == {"configurado": True}
 
 
+@pytest.mark.obligacion("9-03")
+async def test_las_pantallas_sin_sesion_saben_que_canales_salen(
+    client: AsyncClient, db, monkeypatch
+):
+    """Unidad 8d-3, parte 2 (decidido con el usuario el 2026-12-16): el ingreso, la recuperacion y
+    el registro en linea preguntan que sale antes de prometerlo. Sin sesion, solo si o no, sin el
+    porque y sin nada de ninguna cuenta."""
+    ruta = "/api/v1/comunicaciones/canales"
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    await db.run_sync(fabricas.plantillas_aprobadas)
+    await db.commit()
+    nada = {
+        "correo": False,
+        "codigo_ingreso": False,
+        "recuperar_clave": False,
+        "completar_afiliacion": False,
+    }
+    assert (await client.get(ruta)).json() == nada
+    # Con numero: salen las plantillas aprobadas (las de prueba no traen codigo_ingreso).
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "a")
+    monkeypatch.setattr(settings, "SMTP_HOST", "smtp.gmail.com")
+    assert (await client.get(ruta)).json() == {
+        "correo": True,
+        "codigo_ingreso": False,
+        "recuperar_clave": True,
+        "completar_afiliacion": True,
+    }
+
+
+def test_los_canales_publicos_son_plantillas_declaradas():
+    from app.core.plantillas import PLANTILLAS_DE_PANTALLAS_PUBLICAS, plantillas_declaradas
+
+    assert set(PLANTILLAS_DE_PANTALLAS_PUBLICAS) <= set(plantillas_declaradas())
+
+
 async def test_el_fallo_de_pago_que_llega_en_el_estado_tambien_cuenta(
     client: AsyncClient, db, headers
 ):

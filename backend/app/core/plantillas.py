@@ -21,6 +21,11 @@ class PlantillaDeclarada:
 
 _DECLARADAS: dict[str, PlantillaDeclarada] = {}
 
+# Unidad 8d-3: las que prometen las pantallas sin sesion (el ingreso con codigo, la recuperacion y
+# el registro en linea). Las declara su dominio; aqui solo se nombran para que
+# `GET /comunicaciones/canales` diga si salen sin importar esos dominios.
+PLANTILLAS_DE_PANTALLAS_PUBLICAS = ("codigo_ingreso", "recuperar_clave", "completar_afiliacion")
+
 
 def declarar_plantilla(codigo: str, titulo: str, uso: str) -> str:
     """Declara una plantilla que el dominio envia y devuelve su codigo para usarlo como constante:

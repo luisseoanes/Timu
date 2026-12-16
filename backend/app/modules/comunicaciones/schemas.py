@@ -76,6 +76,16 @@ class LineaConexion(BaseModel):
     sin_enviar: int
 
 
+class CanalesPublicos(BaseModel):
+    """Que sale hoy, para las pantallas sin sesion (unidad 8d-3): solo si o no, sin el porque ni
+    nada de ninguna cuenta (decidido con el usuario el 2026-12-16)."""
+
+    correo: bool
+    codigo_ingreso: bool
+    recuperar_clave: bool
+    completar_afiliacion: bool
+
+
 class ConexionCorreo(BaseModel):
     """Si la plataforma tiene servidor de correo (unidad 8d-3): sin el no sale ningun correo."""
 

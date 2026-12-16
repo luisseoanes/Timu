@@ -1528,6 +1528,13 @@ export interface ResultadoRegistro {
   mensaje: string
 }
 
+export interface CanalesPublicos {
+  correo: boolean
+  codigo_ingreso: boolean
+  recuperar_clave: boolean
+  completar_afiliacion: boolean
+}
+
 export interface ConexionCorreo {
   configurado: boolean
 }
