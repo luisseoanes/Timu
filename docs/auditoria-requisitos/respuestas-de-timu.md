@@ -645,3 +645,32 @@ C-09 siguen esperando el traspaso.
   correos nuestros, y la plataforma la usa cuando se monte producción.
 - **Los datos de las aliadas y del horario no se tocan** (`backend/scripts/datos_portada.py`) hasta que
   TIMU conteste lo preguntado.
+
+**Enviado a TIMU el 2026-12-16** (por WhatsApp, el texto final en `entregas-timu/mensajes/`). Lo que se
+le dijo, además de las preguntas de las aliadas (cuáles de las otras once siguen, la dirección de
+Elemental, que las once aceptaron salir salvo que digan otra cosa, y los logos) y de pedir la misión.
+
+- **El horario**, con los dos que mandaron y diciendo que entendemos que el vigente es el del final.
+- **Wompi**, solo «Transacciones, ver módulo» y «Desarrolladores, ver módulo», y que si falta alguno se
+  lo decimos. Con un recordatorio de la pregunta al asesor sobre las tarjetas y Nequi.
+- **El correo.** El SPF y el DMARC (dos días después de cambiar el SPF) como los entendieron. El
+  formulario de la web sigue funcionando, no hace falta esperar a Notarius pero que le pregunten en
+  paralelo, y que reenvíen los primeros informes del DMARC. Si verificaron el dominio en Meta y cómo,
+  porque un archivo o una etiqueta en la web actual se pierde con el cambio. Los pasos de Bitwarden
+  Send. El remitente será «TIMU» si no dicen otro. Con la contraseña se hace una prueba controlada y
+  la plataforma la usa al montar el servidor definitivo, no el ambiente de pruebas.
+- **Google Cloud.** Escritor sirve y, **cambiando lo decidido el 2026-12-14**, se le pidió de una vez
+  el Administrador de IAM de proyecto (`roles/resourcemanager.projectIamAdmin`) para montar producción.
+  Se le dijo que con los dos se administra en la práctica todo el proyecto, salvo la cuenta de
+  facturación y la forma de pago, que se le avisa para quitar el de IAM al terminar y que siguen siendo
+  los propietarios. Sin comprobar todavía que Escritor incluya crear cuentas de servicio.
+- **GitHub**, una organización con el plan gratuito y sin tarjeta, creada desde una cuenta con
+  `administracion@timu.com.co` con verificación en dos pasos, y que después les enviamos a quién
+  invitar y los pasos.
+
+Cambia respecto de lo preparado en el horario (con nuestra suposición), el DMARC (dice después de qué),
+el remitente (un valor por defecto en lugar de pedirles que decidan), el recordatorio del asesor, la
+prueba controlada del correo y el rol de IAM. No se le dijo nada de la bandeja de
+`notificaciones@timu.com.co`, a la que llegarán las respuestas de las familias y que nadie mira. Queda
+para cuando se monte producción.
+
