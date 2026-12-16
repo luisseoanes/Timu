@@ -205,8 +205,11 @@ test.describe('administración en reglas', () => {
     await ventana.getByRole('button', { name: 'Añadir una condición' }).click()
     // Las ciudades salen del catálogo de la base, con sus tildes.
     await ventana.getByRole('combobox', { name: 'Valor de la condición 1' }).selectOption('Medellín')
-    const descrita = page.waitForResponse((r) => r.url().includes('/api/v1/reglas/describir'))
     await ventana.getByLabel('Motivo que se le dice al equipo').fill('Sin domicilio por ahora')
+    // Desde la unidad 8c una restricción para agendar dice también lo que ve la familia en el portal:
+    // sin ese campo la regla está incompleta y no se describe.
+    const descrita = page.waitForResponse((r) => r.url().includes('/api/v1/reglas/describir'))
+    await ventana.getByLabel('Lo que ve la familia').fill('Por ahora no vamos a domicilio en tu ciudad.')
     expect((await descrita).status()).toBe(200)
     const palabras = ventana.getByRole('region', { name: 'La regla en palabras' })
     await expect(palabras).toContainText('Ciudad de la familia: Medellín')
