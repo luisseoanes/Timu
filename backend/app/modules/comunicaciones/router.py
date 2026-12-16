@@ -11,12 +11,14 @@ from app.api.deps import DbSession, requiere
 from app.core.config import settings
 from app.core.enums import LineaWhatsApp, Rol
 from app.core.tiempo import ZONA_NEGOCIO
+from app.integrations import correo
 from app.integrations.whatsapp import linea_de_avisos, lineas_conectadas
 from app.modules.comunicaciones import service
 from app.modules.comunicaciones.models import BajaComunicaciones, Mensaje, PlantillaWhatsApp
 from app.modules.comunicaciones.schemas import (
     BajaCreate,
     BajaRead,
+    ConexionCorreo,
     ConexionWhatsApp,
     EnvioPlantilla,
     EnvioTexto,
@@ -85,6 +87,17 @@ async def enviar_plantilla_a_meta(db: DbSession, plantilla_id: UUID) -> Plantill
 async def sincronizar_plantillas(db: DbSession) -> dict[str, int]:
     """Trae de Meta el estado de cada plantilla (tambien lo hace el beat cada hora)."""
     return {"actualizadas": await db.run_sync(service.sincronizar_plantillas)}
+
+
+@router.get(
+    "/correo",
+    response_model=ConexionCorreo,
+    dependencies=[Depends(requiere(Rol.ADMIN, Rol.GERENCIA))],
+)
+async def conexion_correo() -> ConexionCorreo:
+    """Unidad 8d-3: si hay servidor de correo. Lo lee el Inicio del administrador; sin servidor no
+    sale ningun correo (IP-11). Las pantallas que solo necesitan si o no leen `/canales`."""
+    return ConexionCorreo(configurado=correo.configurado())
 
 
 @router.get("/whatsapp", response_model=ConexionWhatsApp, dependencies=[ADMIN_Y_MENSAJERIA])

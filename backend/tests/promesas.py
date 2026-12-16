@@ -650,10 +650,52 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/dashboard/InicioAdmin.tsx",
+        "Sin él no sale nada por WhatsApp, ni los avisos ni las respuestas.",
+        "verdad",
+        prueba="backend/tests/test_comunicaciones.py::test_sin_numero_conectado_el_whatsapp_queda_sin_enviar",
+    ),
+    Promesa(
+        "frontend/src/features/dashboard/InicioAdmin.tsx",
+        "Mientras tanto, los avisos y el bot comercial van por el de",
+        "verdad",
+        prueba="backend/tests/test_comunicaciones.py::test_con_un_solo_numero_los_avisos_y_el_bot_van_por_el",
+    ),
+    # El detalle del correo, afirmacion por afirmacion, cada una con su prueba.
+    Promesa(
+        "frontend/src/features/dashboard/InicioAdmin.tsx",
+        "Sin él no sale ningún correo.",
+        "verdad",
+        prueba="backend/tests/test_comunicaciones.py::test_sin_servidor_de_correo_el_correo_queda_sin_enviar",
+    ),
+    Promesa(
+        "frontend/src/features/dashboard/InicioAdmin.tsx",
+        "Quien tiene correo en su cuenta no recibe el enlace para activarla o recuperarla",
+        "verdad",
+        prueba="backend/tests/test_auth.py::test_sin_servidor_de_correo_el_enlace_de_una_cuenta_con_correo_no_sale",
+    ),
+    Promesa(
+        "frontend/src/features/dashboard/InicioAdmin.tsx",
+        "el de completar la afiliación solo llega por WhatsApp",
+        "verdad",
+        prueba="backend/tests/test_registro.py::test_sin_servidor_de_correo_el_enlace_de_la_afiliacion_llega_solo_por_whatsapp",
+    ),
+    Promesa(
+        "frontend/src/features/dashboard/InicioAdmin.tsx",
+        "los reportes programados no salen",
+        "verdad",
+        prueba="backend/tests/test_dashboard.py::test_sin_servidor_de_correo_el_reporte_no_se_da_por_enviado",
+    ),
+    Promesa(
+        "frontend/src/features/dashboard/InicioAdmin.tsx",
+        "Solo le llega al número de prueba, no a las familias.",
+        "no_es_promesa",
+        motivo="Describe el entorno de pruebas de 360dialog (un solo destinatario), no algo que haga la plataforma.",
+    ),
+    Promesa(
+        "frontend/src/features/dashboard/InicioAdmin.tsx",
         "Todo está configurado.",
-        "falsa",
-        fila="IP-11",
-        unidad="8d-3",
+        "verdad",
+        prueba="frontend/src/features/dashboard/DashboardPage.test.tsx::sin número de WhatsApp ni correo, dice que faltan y no lo da por configurado",
     ),
     Promesa(
         "frontend/src/features/dashboard/ReportesProgramados.tsx",

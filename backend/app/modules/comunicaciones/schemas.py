@@ -76,6 +76,12 @@ class LineaConexion(BaseModel):
     sin_enviar: int
 
 
+class ConexionCorreo(BaseModel):
+    """Si la plataforma tiene servidor de correo (unidad 8d-3): sin el no sale ningun correo."""
+
+    configurado: bool
+
+
 class ConexionWhatsApp(BaseModel):
     """Si la plataforma esta conectada a 360dialog (con conexion, Meta trae la aprobacion), por
     que numero salen las plantillas y como esta cada numero."""

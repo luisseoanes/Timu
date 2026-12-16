@@ -1528,6 +1528,10 @@ export interface ResultadoRegistro {
   mensaje: string
 }
 
+export interface ConexionCorreo {
+  configurado: boolean
+}
+
 export interface ConexionWhatsApp {
   conectado: boolean
   pruebas: boolean

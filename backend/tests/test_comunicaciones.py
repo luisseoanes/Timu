@@ -768,6 +768,16 @@ async def test_con_un_solo_numero_el_bot_atiende_alli_a_quien_no_es_de_una_famil
     assert await _salientes_a(db, "+573009998877") == []
 
 
+def test_con_un_solo_numero_los_avisos_y_el_bot_van_por_el(monkeypatch):
+    """Unidad 8d-3 (lo que dice el Inicio del administrador): con un solo numero conectado, lo del
+    otro sale por el: los avisos (las plantillas) y el bot comercial."""
+    for conectado, otro in (("ATENCION", "COMERCIAL"), ("COMERCIAL", "ATENCION")):
+        monkeypatch.setattr(settings, f"WHATSAPP_API_KEY_{conectado}", "clave")
+        monkeypatch.setattr(settings, f"WHATSAPP_API_KEY_{otro}", "")
+        esperada = conectado.lower()
+        assert (whatsapp.linea_de_avisos(), whatsapp.linea_del_bot()) == (esperada, esperada)
+
+
 @pytest.mark.obligacion("I-12", parte="la copia de la app calla al bot en el único número")
 async def test_con_un_solo_numero_lo_escrito_desde_la_app_calla_alli_al_bot(db, monkeypatch):
     """La copia de lo que el equipo escribe desde la app calla al bot en el numero que lo lleva,
@@ -1138,6 +1148,19 @@ async def test_la_conexion_dice_que_numeros_estan_conectados(
         "atencion": False,
         "comercial": True,
     }
+
+
+@pytest.mark.obligacion("9-03")
+async def test_la_conexion_del_correo_dice_si_hay_servidor(
+    client: AsyncClient, headers, monkeypatch
+):
+    """Unidad 8d-3 (IP-11): el Inicio del administrador dice si falta el correo, y el de Gerencia
+    lo necesita para los reportes programados."""
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+    ruta = "/api/v1/comunicaciones/correo"
+    assert (await client.get(ruta, headers=headers)).json() == {"configurado": False}
+    monkeypatch.setattr(settings, "SMTP_HOST", "smtp.gmail.com")
+    assert (await client.get(ruta, headers=headers)).json() == {"configurado": True}
 
 
 async def test_el_fallo_de_pago_que_llega_en_el_estado_tambien_cuenta(

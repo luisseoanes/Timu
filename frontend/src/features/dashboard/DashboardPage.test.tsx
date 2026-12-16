@@ -559,11 +559,68 @@ describe('Inicio del administrador', () => {
     expect(document.querySelectorAll('.inicio-config .btn-suave')).toHaveLength(0)
   })
 
+  // Unidad 8d-3 (IP-11): «Todo está configurado» no miraba el número ni el correo, y la prueba lo
+  // afirmaba sin ningún número conectado.
+  const SIN_NADA_MAS = [
+    http.get(`${API}/reglas/plantillas-faltantes`, () => HttpResponse.json([])),
+    http.get(`${API}/institucional`, () => HttpResponse.json(DATOS_COMPLETOS)),
+    http.get(`${API}/auth/usuarios/recuentos`, () => HttpResponse.json({ equipo: 6, aliadas: 1, familias: 2, inactivos: 0 })),
+  ]
+  const CONECTADO = conexionWhatsApp({ conectado: true, atencion: { conectado: true }, comercial: { conectado: true } })
+
+  it('sin número de WhatsApp ni correo, dice que faltan y no lo da por configurado', async () => {
+    server.use(
+      ...SIN_NADA_MAS,
+      http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json(conexionWhatsApp())),
+      http.get(`${API}/comunicaciones/correo`, () => HttpResponse.json({ configurado: false })),
+    )
+    renderizar(<DashboardPage />)
+    expect(await screen.findByText('Falta conectar el número de WhatsApp')).toBeInTheDocument()
+    expect(screen.getByText('Falta configurar el correo de la plataforma')).toBeInTheDocument()
+    // El enlace de la afiliación sale también por WhatsApp, y la recuperación es de cualquier cuenta.
+    expect(screen.getByText(/Quien tiene correo en su cuenta no recibe el enlace para activarla o recuperarla/)).toBeInTheDocument()
+    expect(screen.queryByText('Todo está configurado.')).not.toBeInTheDocument()
+    // Se arregla fuera del panel: sin un botón que no lleve a ningún sitio.
+    expect(document.querySelectorAll('.inicio-config .btn-suave')).toHaveLength(0)
+  })
+
+  it('con un solo número conectado, dice cuál falta', async () => {
+    server.use(
+      ...SIN_NADA_MAS,
+      http.get(`${API}/comunicaciones/whatsapp`, () =>
+        HttpResponse.json(conexionWhatsApp({ conectado: true, atencion: { conectado: true } })),
+      ),
+      http.get(`${API}/comunicaciones/correo`, () => HttpResponse.json({ configurado: false })),
+    )
+    renderizar(<DashboardPage />)
+    const fila = (await screen.findByText('Falta conectar el número de WhatsApp de Comercial')).closest('li')!
+    expect(screen.queryByText('Falta conectar el número de WhatsApp')).not.toBeInTheDocument()
+    // TIMU empieza con uno solo (respuesta 61): no se pierde nada, así que no bloquea.
+    expect(within(fila).getByText(/los avisos y el bot comercial van por el de Atención al Afiliado/)).toBeInTheDocument()
+    expect(fila.querySelector('[data-bloquea]')).toBeNull()
+    // Va después de lo que bloquea (el correo), aunque se calcule antes.
+    const filas = screen.getAllByRole('listitem').filter((li) => li.closest('.inicio-config'))
+    expect(filas.map((li) => li.querySelector('strong')?.textContent)).toEqual([
+      'Falta configurar el correo de la plataforma',
+      'Falta conectar el número de WhatsApp de Comercial',
+    ])
+  })
+
+  it('avisa si el WhatsApp está en el entorno de pruebas, que no llega a las familias', async () => {
+    server.use(
+      ...SIN_NADA_MAS,
+      http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json({ ...CONECTADO, pruebas: true })),
+      http.get(`${API}/comunicaciones/correo`, () => HttpResponse.json({ configurado: true })),
+    )
+    renderizar(<DashboardPage />)
+    expect(await screen.findByText('El WhatsApp está en el entorno de pruebas de 360dialog')).toBeInTheDocument()
+  })
+
   it('con todo configurado lo dice', async () => {
     server.use(
-      http.get(`${API}/reglas/plantillas-faltantes`, () => HttpResponse.json([])),
-      http.get(`${API}/institucional`, () => HttpResponse.json(DATOS_COMPLETOS)),
-      http.get(`${API}/auth/usuarios/recuentos`, () => HttpResponse.json({ equipo: 6, aliadas: 1, familias: 2, inactivos: 0 })),
+      ...SIN_NADA_MAS,
+      http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json(CONECTADO)),
+      http.get(`${API}/comunicaciones/correo`, () => HttpResponse.json({ configurado: true })),
     )
     renderizar(<DashboardPage />)
     expect(await screen.findByText('Todo está configurado.')).toBeInTheDocument()

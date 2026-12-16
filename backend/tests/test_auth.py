@@ -13,6 +13,7 @@ from app.core.security import hash_token
 from app.core.tiempo import ahora
 from app.modules.auth.models import TokenUsoUnico, Usuario
 from app.modules.comunicaciones.models import Mensaje
+from tests import fabricas
 from tests.conftest import PASSWORD, crear_usuario, login
 
 LOGIN = "/api/v1/auth/login"
@@ -164,6 +165,26 @@ async def test_recuperacion_con_enlace_de_un_solo_uso(client: AsyncClient, db, a
     reuso = await client.post("/api/v1/auth/restablecer", json=nueva)
     assert reuso.status_code == 400
     assert reuso.json()["codigo"] == "enlace_invalido"
+
+
+@pytest.mark.obligacion("9-03")
+async def test_sin_servidor_de_correo_el_enlace_de_una_cuenta_con_correo_no_sale(
+    client: AsyncClient, db, monkeypatch
+):
+    """Unidad 8d-3 (lo que dice el Inicio del administrador): quien tiene correo recibe el enlace
+    para activar o recuperar su cuenta solo por correo, y sin servidor no le llega por ningun
+    canal (vale para cualquier cuenta, tambien del equipo)."""
+    from app.modules.comunicaciones import service as comunicaciones
+
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+    # Con correo y celular, y con la plantilla de recuperacion aprobada: si el enlace saliera
+    # tambien por WhatsApp, aqui se veria.
+    await db.run_sync(fabricas.plantillas_aprobadas)
+    otro = await crear_usuario(db, "vet@timu.co", Rol.MEDICO, telefono="+573001112299")
+    await client.post("/api/v1/auth/recuperar", json={"identificador": otro.email})
+    correo = await _correo_para(db, otro.email)
+    assert await db.run_sync(comunicaciones.procesar_envio, correo.id) == "sin_configurar"
+    assert await db.scalar(select(Mensaje).where(Mensaje.canal == "whatsapp")) is None
 
 
 async def test_recuperacion_no_revela_si_la_cuenta_existe(client: AsyncClient, db):

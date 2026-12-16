@@ -267,6 +267,22 @@ async def test_el_pago_deja_el_registro_pagado_y_envia_el_enlace(client: AsyncCl
     assert otra.json()["estado"] == "pagada"
 
 
+@pytest.mark.obligacion("9-03")
+async def test_sin_servidor_de_correo_el_enlace_de_la_afiliacion_llega_solo_por_whatsapp(
+    client: AsyncClient, db, timu, monkeypatch
+):
+    """Unidad 8d-3 (lo que dice el Inicio del administrador): sin servidor, el correo con el enlace
+    para completar la afiliacion queda sin enviar y el WhatsApp sale igual."""
+    from app.modules.comunicaciones import service as comunicaciones
+
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+    await _iniciar_y_pagar(client, db, timu)
+    correo = await db.scalar(select(Mensaje).where(Mensaje.destino == "ana@correo.co"))
+    whatsapp = await db.scalar(select(Mensaje).where(Mensaje.plantilla == "completar_afiliacion"))
+    assert await db.run_sync(comunicaciones.procesar_envio, correo.id) == "sin_configurar"
+    assert whatsapp is not None and whatsapp.estado == "encolado"
+
+
 async def _comercial(client, db) -> dict[str, str]:
     await crear_usuario(db, "ventas@timu.co", Rol.COMERCIAL)
     return await login(client, "ventas@timu.co")

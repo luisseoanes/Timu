@@ -235,6 +235,7 @@ MATRIZ = {
     "POST /comunicaciones/plantillas/{plantilla_id}/meta": "A",
     "POST /comunicaciones/plantillas/sincronizar": "A",
     "GET /comunicaciones/whatsapp": "ACTD",
+    "GET /comunicaciones/correo": "AG",
     "GET /dashboard/definiciones": "GCTD",
     "GET /dashboard/evolucion": "GCTD",
     "GET /dashboard/indicadores": "GCTD",

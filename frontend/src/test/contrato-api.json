@@ -2279,6 +2279,11 @@
    "consulta": {}
   }
  },
+ "/api/v1/comunicaciones/correo": {
+  "GET": {
+   "consulta": {}
+  }
+ },
  "/api/v1/comunicaciones/mensajes": {
   "GET": {
    "consulta": {

@@ -157,6 +157,8 @@ export const handlers = [
   http.get(`${API}/agenda/franjas`, () => HttpResponse.json([])),
   // Sin conexión con 360dialog: la aprobación de las plantillas la marca una persona.
   http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json(conexionWhatsApp())),
+  // Sin servidor de correo, como en local (unidad 8d-3).
+  http.get(`${API}/comunicaciones/correo`, () => HttpResponse.json({ configurado: false })),
   http.get(`${API}/pendientes`, () => HttpResponse.json([])),
   http.get(`${API}/servicios/:id/pasos`, () => HttpResponse.json([])),
   // Al cancelar, si se le puede avisar a la familia (unidad 8b-2): por defecto no aplica.
