@@ -33,11 +33,13 @@ El portal no ofrece lo que el backend va a rechazar, y no lo deduce: se lo pregu
 | Si la familia puede agendar, y por qué no | `motivo_sin_agendar` de `GET /portal/plan`, con las causas del contrato de `servicios.elegibilidad` (plan vencido, en pausa, cuotas vencidas) | `motivoSinAgendar` en `plan.ts` |
 | Si puede hablar con un veterinario, y por qué no | `motivo_sin_orientacion` de `GET /portal/plan`: sin cobertura (en pausa, o en las 24 horas hábiles después de pagar) no hay orientación virtual (unidad 64a) | el botón «Hablar con un veterinario» de `InicioPortal.tsx` |
 | Qué puede agendar sola | `tipos_agendables` de `GET /portal/plan` (`MODALIDADES_AUTOGESTION`: en casa, preventivos y en la clínica) | `AgendarModal` en `Agenda.tsx` |
-| Si una cita se cambia o se cancela, y por qué no | `puede_cambiar`, `puede_cancelar` y `sin_cambios` de cada cita (`portal.service.que_puede`: estado, ruta y `PORTAL_ANTELACION_HORAS`), lo mismo que comprueban `reprogramar` y `cancelar` | `puedeCambiar` y `puedeCancelar` en `citas.ts`, y la nota de la cita |
+| Si una cita se cambia o se cancela, y por qué no | `puede_cambiar`, `puede_cancelar` y `sin_cambios` de cada cita (`portal.service.que_puede`: estado, ruta y `PORTAL_ANTELACION_HORAS`), lo mismo que comprueban `reprogramar` y `cancelar`. Una solicitud sin fecha se cancela siempre y no se cambia (unidad 8d-1) | `puedeCambiar` y `puedeCancelar` en `citas.ts`, y la nota de la cita |
+| Si puede agendar lo que eligió, por qué no, y si puede pedir que TIMU lo revise | `GET /portal/elegibilidad`, al elegir peludo y servicio y antes de la fecha (unidad 8c). Da `elegible`, los motivos con las palabras de la familia, `puede_pedir` (no con el plan en pausa o vencido, ni en un preventivo) y `ya_pedida` (una solicitud abierta del mismo peludo y servicio) | `AgendarModal` en `Agenda.tsx`, que cambia las franjas por el porqué y «Pedir que TIMU lo revise» |
 
-Lo que depende de cada cita al agendarla (el cupo de cada beneficio, la mascota, las reglas
-configurables de `servicio.elegibilidad`) lo dice el 422 del backend, que llega a la familia tal
-cual: es español para el usuario, por convención del backend.
+Cada motivo de `servicios.elegibilidad` tiene su texto para el equipo y su texto para la familia
+(`Motivo`), y el portal solo ve el de la familia. Lo que depende de la fecha (la cobertura que vuelve)
+no cuenta en la pregunta previa y se mira al agendar, y el error de agendar también sale con el texto
+para la familia (`NoElegible`, en `portal/router.py`).
 
 ## Pagar
 

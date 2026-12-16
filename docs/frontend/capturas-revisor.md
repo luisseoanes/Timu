@@ -60,6 +60,9 @@ lo aprendido al cerrar Familias, Rutas, Clínica, el portal, el Inicio y Servici
 - **Un dato que la captura necesita y `datos_demo` no deja** (una solicitud) se crea por la API al
   empezar el script y se cierra al terminar (la solicitud se rechaza), para no dejarle a la e2e
   contra el stack algo abierto que no espera.
+- **Ana queda congelada a la semana de sembrar** (`datos_demo` la deja debiendo, y la mora corre). Una
+  captura del portal que necesita agendar simula su plan activo interceptando `/portal/plan` y se le
+  dice al revisor (pasó el 2026-12-15, en la 8c).
 
 ## Páginas públicas (sin sesión)
 
