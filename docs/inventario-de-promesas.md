@@ -152,7 +152,8 @@ da a las plantillas de autenticación un texto fijo con un solo parámetro y un 
 la nuestra lleva nombre y código y el cliente no manda el botón. IF-33 pasa a verdad a medias, porque Wompi
 envía el comprobante al correo del checkout. IB-40 tiene una quinta marca (`aviso_en_camino_en`). IP-11
 tenía una prueba que afirmaba el fallo. **Hechas en la parte 1 de la 8d-3** (2026-12-16) IP-11, IP-13,
-IP-14, IP-33, IB-37, IB-38 e IB-39.
+IP-14, IP-33, IB-37, IB-38 e IB-39. **Hechas en la parte 2** (2026-12-16) IP-10, IP-28, IP-29, IP-30, IP-31,
+IF-29, IF-34, IF-40, IF-41, IB-30, IB-34, IB-35, IB-41 e IB-42.
 
 La 8d-3 va justo después de la 8d-2 y antes de la 9. Lleva la tanda 1 (el envío que dice la verdad), lo
 falso que leen las familias y el público y lo que les promete un mensaje que depende de su plantilla, del

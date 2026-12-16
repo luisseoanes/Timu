@@ -695,6 +695,10 @@ suyos o amplía los que ya están.
       Inicio del administrador dice qué canal falta y la traza dice el sentido sin decir si salió. Al
       comprobar otra vez el inventario, IB-30 pasó a falsa (Meta da a la autenticación un texto fijo
       con un solo parámetro), IF-33 a medias (Wompi sí envía el comprobante) e IB-40 tiene cinco marcas.
+    - **Hecha la parte 2 de la 8d-3** (2026-12-16). Las pantallas sin sesión preguntan qué canal sale
+      a una ruta pública que solo dice sí o no, la recuperación deja elegir el canal (decidido con el
+      usuario ese día), el código de ingreso usa el formato de autenticación de Meta, y el nuevo
+      usuario, los reportes y el registro en línea dicen solo lo que sale.
     - **Hecha la 8b-2** (2026-12-15, decidida con el usuario ese día). Al cancelar un servicio con fecha
       desde el panel, el equipo puede avisar a la familia con la plantilla `servicio_cancelado`, y el
       modal solo lo ofrece si la API dice que sale (plantilla aprobada y número conectado). Si no, la
