@@ -30,6 +30,26 @@ class Promesa:
 
 
 PROMESAS: list[Promesa] = [
+    # Unidad 8d-3, parte 1: lo que no sale por falta de canal (no las encuentra la busqueda por
+    # frases, pero afirman lo que hace la plataforma, y el revisor de diseno pidio registrarlas).
+    Promesa(
+        "backend/app/modules/comunicaciones/service.py",
+        "Faltaba conectar el número de WhatsApp.",
+        "verdad",
+        prueba="backend/tests/test_comunicaciones.py::test_sin_numero_conectado_el_whatsapp_queda_sin_enviar",
+    ),
+    Promesa(
+        "backend/app/modules/comunicaciones/service.py",
+        "Faltaba configurar el correo de la plataforma.",
+        "verdad",
+        prueba="backend/tests/test_comunicaciones.py::test_sin_servidor_de_correo_el_correo_queda_sin_enviar",
+    ),
+    Promesa(
+        "frontend/src/lib/estados.ts",
+        "sin_configurar: { label: 'Sin enviar'",
+        "verdad",
+        prueba="backend/tests/test_comunicaciones.py::test_sin_numero_conectado_el_whatsapp_queda_sin_enviar",
+    ),
     Promesa(
         "backend/app/modules/afiliaciones/documento.py",
         "Al aprobarse el pago",
@@ -957,8 +977,7 @@ PROMESAS: list[Promesa] = [
     Promesa(
         "frontend/src/lib/estados.ts",
         "enviado: { label: 'Enviado'",
-        "falsa",
-        fila="IP-14",
-        unidad="8d-3",
+        "verdad",
+        prueba="backend/tests/test_comunicaciones.py::test_sin_numero_conectado_el_whatsapp_queda_sin_enviar",
     ),
 ]

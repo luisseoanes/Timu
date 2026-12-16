@@ -73,7 +73,7 @@ def enviar_mensaje(self: Any, mensaje_id: str) -> str:
     if estado == "reintentar":
         espera = _ESPERAS[min(self.request.retries, len(_ESPERAS) - 1)]
         raise self.retry(countdown=espera)
-    if estado in (EstadoMensaje.ENVIADO, EstadoMensaje.FALLIDO):
+    if estado in (EstadoMensaje.ENVIADO, EstadoMensaje.FALLIDO, EstadoMensaje.SIN_CONFIGURAR):
         # Envio en serie por numero: el siguiente sale ahora, despues del commit de este.
         with sesion_worker() as db:
             siguiente = service.siguiente_en_cola(db, UUID(mensaje_id))

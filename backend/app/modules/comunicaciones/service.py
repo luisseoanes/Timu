@@ -473,6 +473,12 @@ def asignar_familia(db: Session, familia_id: UUID, destinos: list[str], desde: d
     return len(mensajes)
 
 
+_SIN_CONFIGURAR = "La plataforma no tenía con qué enviarlo. "
+# En pasado: queda guardado en el mensaje, y cuando se conecte el canal seguira siendo verdad.
+SIN_CORREO = _SIN_CONFIGURAR + "Faltaba configurar el correo de la plataforma."
+SIN_NUMERO = _SIN_CONFIGURAR + "Faltaba conectar el número de WhatsApp."
+
+
 def procesar_envio(db: Session, mensaje_id: UUID, cliente: WhatsAppClient | None = None) -> str:
     """Intenta enviar. Devuelve el estado resultante, o 'reintentar' si el fallo es temporal
     y quedan intentos: el worker reprograma la tarea con espera creciente."""
@@ -507,6 +513,12 @@ def procesar_envio(db: Session, mensaje_id: UUID, cliente: WhatsAppClient | None
             return "reintentar"
         mensaje.estado = EstadoMensaje.FALLIDO
         logger.error("Envio %s fallido definitivamente: %s", mensaje.id, e)
+        return mensaje.estado
+    if mensaje.id_externo == "no_configurado":
+        # Unidad 8d-3: los clientes no envian sin su clave o su servidor, y lo dicen asi.
+        mensaje.id_externo = None
+        mensaje.estado = EstadoMensaje.SIN_CONFIGURAR
+        mensaje.error = SIN_CORREO if mensaje.canal == "email" else SIN_NUMERO
         return mensaje.estado
     mensaje.estado = EstadoMensaje.ENVIADO
     mensaje.enviado_en = ahora()

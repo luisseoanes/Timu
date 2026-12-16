@@ -299,6 +299,25 @@ async def test_resultados_y_exportacion(client, db, base, headers):
     assert csv.text.count("\n") == 4 and "respondio" in csv.text.splitlines()[0]
 
 
+@pytest.mark.obligacion("6.18-13")
+async def test_lo_que_no_salio_por_falta_del_numero_no_cuenta_como_enviado(
+    client, db, base, headers
+):
+    """Unidad 8d-3 (IB-37): sin numero conectado, el mensaje queda «Sin enviar», y la campana lo
+    cuenta como no salido, no como enviado."""
+    campana = await _lanzada(db, base)
+    await db.run_sync(service.despachar, 10)
+    mensajes = list(await db.scalars(select(Mensaje).where(Mensaje.campana_id == campana.id)))
+    mensajes[0].estado = "enviado"
+    mensajes[1].estado = "sin_configurar"
+    mensajes[2].estado = "fallido"
+    campana_id = campana.id
+    await db.commit()
+
+    r = (await client.get(f"/api/v1/campanas/{campana_id}/resultados", headers=headers)).json()
+    assert (r["encolados"], r["enviados"], r["fallidos"]) == (3, 1, 2)
+
+
 # --- 6.18 Programadas y recurrentes ------------------------------------------------------
 
 

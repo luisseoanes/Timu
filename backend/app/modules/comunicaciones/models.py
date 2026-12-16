@@ -35,6 +35,10 @@ class EstadoMensaje(StrEnum):
     FALLIDO = "fallido"
     RECIBIDO = "recibido"  # entrante
     OMITIDO = "omitido"  # destinatario dado de baja de envios masivos
+    # Unidad 8d-3: no salio porque falta el numero de WhatsApp o el servidor de correo. Antes
+    # quedaba «enviado» y nadie lo distinguia de lo que si salio (IB-37, IB-38). Al final,
+    # como lo anade la migracion 0089 (`ADD VALUE`).
+    SIN_CONFIGURAR = "sin_configurar"
 
     # Orden de avance: un estado de entrega atrasado no retrocede el mensaje.
     ORDEN = nonmember({ENCOLADO: 0, ENVIADO: 1, ENTREGADO: 2, LEIDO: 3})

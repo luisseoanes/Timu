@@ -164,6 +164,8 @@ const MENSAJE: Record<string, Estado> = {
   entregado: { label: 'Entregado', tono: 'info' },
   leido: { label: 'Leído', tono: 'ok' },
   fallido: { label: 'Fallido', tono: 'peligro' },
+  // Unidad 8d-3 (IP-14): sin el número o sin el correo configurado no sale; antes quedaba «Enviado».
+  sin_configurar: { label: 'Sin enviar', tono: 'alerta' },
   recibido: { label: 'Recibido', tono: 'info' },
   omitido: { label: 'Omitido', tono: 'neutro' },
 }

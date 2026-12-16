@@ -483,6 +483,54 @@ async def test_otro_numero_no_espera(db):
     assert await db.run_sync(service.procesar_envio, primero_otro, WhatsAppFalso()) == "enviado"
 
 
+# --- Unidad 8d-3: lo que no sale no queda «Enviado» (IP-14, IB-37 e IB-38) -------------------
+
+
+@pytest.mark.obligacion("6.1-12")
+async def test_sin_numero_conectado_el_whatsapp_queda_sin_enviar(db, monkeypatch):
+    """Sin la clave del numero, el cliente no envia nada: antes quedaba «Enviado», y el panel no
+    podia distinguirlo de lo que si salio (pasa en local y en staging)."""
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    primero, segundo = await _dos_textos(db)
+    assert await db.run_sync(service.procesar_envio, primero) == "sin_configurar"
+    mensaje = await db.get(Mensaje, primero)
+    assert (mensaje.estado, mensaje.enviado_en, mensaje.id_externo) == (
+        "sin_configurar",
+        None,
+        None,
+    )
+    assert mensaje.error == (
+        "La plataforma no tenía con qué enviarlo. Faltaba conectar el número de WhatsApp."
+    )
+    # El siguiente al mismo numero no se queda esperando a uno que no va a salir.
+    assert await db.run_sync(service.siguiente_en_cola, primero) == segundo
+
+
+@pytest.mark.obligacion("6.1-12")
+async def test_sin_servidor_de_correo_el_correo_queda_sin_enviar(db, monkeypatch):
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+    correo = await db.run_sync(
+        lambda s: service.encolar_correo(s, email="ana@example.com", asunto="Hola", cuerpo="Hola")
+    )
+    assert await db.run_sync(service.procesar_envio, correo.id) == "sin_configurar"
+    mensaje = await db.get(Mensaje, correo.id)
+    assert (mensaje.estado, mensaje.enviado_en) == ("sin_configurar", None)
+    assert mensaje.error == (
+        "La plataforma no tenía con qué enviarlo. Faltaba configurar el correo de la plataforma."
+    )
+
+
+async def test_tras_uno_sin_enviar_la_tarea_despacha_el_siguiente(
+    db, en_worker, tareas, monkeypatch
+):
+    from app.workers.tasks import comunicaciones as tareas_comunicaciones
+
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    primero, segundo = await _dos_textos(db)
+    assert await en_worker(tareas_comunicaciones.enviar_mensaje, str(primero)) == "sin_configurar"
+    assert (service.TAREA_ENVIO, (str(segundo),)) in tareas.enviadas
+
+
 @pytest.mark.obligacion("6.1-12")
 async def test_traza_por_familia(client: AsyncClient, db, headers):
     await _plantilla_aprobada(client, headers)

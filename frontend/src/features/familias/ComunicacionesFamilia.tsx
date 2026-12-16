@@ -59,7 +59,8 @@ export function ComunicacionesFamilia({ familiaId }: { familiaId: string }) {
                           <ArchivoMensaje tipo={m.archivo_tipo} url={m.archivo_url} />
                           {resumen(m)}
                           {m.masivo && <span className="apagado"> · campaña</span>}
-                          {m.error && <p className="error">{m.error}</p>}
+                          {/* El porqué de «Sin enviar» va apagado: el rojo es de «Fallido» (unidad 8d-3). */}
+                          {m.error && <p className={m.estado === 'sin_configurar' ? 'apagado' : 'error'}>{m.error}</p>}
                         </div>
                       </td>
                       <td data-etiqueta="Estado">

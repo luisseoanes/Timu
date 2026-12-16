@@ -381,7 +381,8 @@ def resultados(db: Session, campana: Campana, ejecucion_id: UUID | None = None) 
         if mensaje is None:
             continue
         conteo["encolados"] += 1
-        if mensaje.estado == EstadoMensaje.FALLIDO:
+        # Lo que no salio por falta del numero (unidad 8d-3) tampoco llego: no es un enviado.
+        if mensaje.estado in (EstadoMensaje.FALLIDO, EstadoMensaje.SIN_CONFIGURAR):
             conteo["fallidos"] += 1
             continue
         nivel = orden.get(mensaje.estado, -1)

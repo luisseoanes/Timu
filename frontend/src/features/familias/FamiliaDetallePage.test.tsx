@@ -832,6 +832,29 @@ describe('FamiliaDetallePage', () => {
     expect(params?.get('orden')).toBe('-created_at')
   })
 
+  it('lo que no salió porque falta el número o el correo se ve «Sin enviar», con su porqué', async () => {
+    // Unidad 8d-3 (IP-14): antes quedaba «Enviado» sin haber salido.
+    const porque = 'La plataforma no tenía con qué enviarlo. Faltaba conectar el número de WhatsApp.'
+    server.use(
+      http.get(`${API}/comunicaciones/mensajes`, () =>
+        HttpResponse.json({
+          items: [{ ...MENSAJE, estado: 'sin_configurar', enviado_en: null, error: porque }],
+          total: 1,
+          limit: 20,
+          offset: 0,
+        }),
+      ),
+    )
+    const user = userEvent.setup()
+    abrirFicha()
+    await user.click(await screen.findByRole('tab', { name: 'Comunicaciones' }))
+    const tabla = await screen.findByRole('table', { name: 'Comunicaciones' })
+    expect(within(tabla).getByText('Sin enviar')).toBeInTheDocument()
+    // En el tono del estado, no en el rojo de «Fallido».
+    expect(within(tabla).getByText(porque)).not.toHaveClass('error')
+    expect(within(tabla).queryByText('Enviado', { selector: '.distintivo, .distintivo *' })).not.toBeInTheDocument()
+  })
+
   it('pagina el historial de comunicaciones', async () => {
     const offsets: string[] = []
     server.use(
