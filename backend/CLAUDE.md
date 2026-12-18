@@ -73,6 +73,9 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
 - **Una cadena que le llega a la familia no nombra un perfil del equipo** (bot, portal, registro en línea,
   sus enlaces, el contrato): «el equipo de TIMU» o «TIMU» (2026-12-17). Un fichero nuevo que le escribe
   va en `FICHEROS_PY` de `tests/test_textos_de_la_familia.py`.
+- **Un aviso que se marca al encolar guarda su mensaje y escucha `mensaje.no_salio`**, que quita la marca
+  y, si su proceso lo reintenta, lo vuelve a avisar hasta `comunicaciones.TOPE_AVISOS` (IB-40, como el
+  preventivo, la encuesta, la parada y la mora, con el detalle en [arquitectura](../docs/backend/arquitectura.md)).
 - **La traza de mensajes tapa los tokens de un solo uso** (`MensajeRead`); un script que necesite uno
   lo lee de la base con `sesion_worker`.
 - **Cada evento de reglas declara lo que da y lo que admite**: su contexto es una dataclass en

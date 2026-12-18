@@ -706,6 +706,11 @@ suyos o amplía los que ya están.
       confirmar» y su tarea se cierra al cancelarlo, y el saludo de un árbol del bot ya publicado se pone
       al día (migración 0092). Y una regla nueva del usuario, que a la familia no se le nombre un perfil
       del equipo, con su guarda.
+    - **Hecha la parte 4 de la 8d-3** (2026-12-18), y con ella la 8d-3. Las marcas de avisado se
+      siguen poniendo al encolar, y ahora un mensaje que no sale lo anuncia (`mensaje.no_salio`).
+      El preventivo, la encuesta y el aviso de mora quitan su marca y se vuelven a intentar hasta tres
+      veces, la encuesta al día siguiente y al tercer fallo «no enviada». Las dos de la parada solo se
+      quitan (decidido con el usuario ese día, migraciones 0093 a 0096).
     - **Hecha la 8b-2** (2026-12-15, decidida con el usuario ese día). Al cancelar un servicio con fecha
       desde el panel, el equipo puede avisar a la familia con la plantilla `servicio_cancelado`, y el
       modal solo lo ofrece si la API dice que sale (plantilla aprobada y número conectado). Si no, la

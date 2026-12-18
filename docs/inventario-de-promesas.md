@@ -156,7 +156,10 @@ IP-14, IP-33, IB-37, IB-38 e IB-39. **Hechas en la parte 2** (2026-12-16) IP-10,
 IF-29, IF-34, IF-40, IF-41, IB-30, IB-34, IB-35, IB-41 e IB-42. **Hechas en la parte 3** (2026-12-17) IF-1,
 IF-6, IF-18, IF-25, IF-33, IF-35, IF-44, IF-45, IB-1, IB-55 e IB-56. Desde ese día, además, lo que ve la
 familia no le nombra un perfil del equipo («el equipo de TIMU» en vez de «Atención al Afiliado» o
-«Comercial»), y lo vigila `backend/tests/test_textos_de_la_familia.py`.
+«Comercial»), y lo vigila `backend/tests/test_textos_de_la_familia.py`. **Hecha la parte 4** (2026-12-18)
+IB-40, con sus cinco marcas. Un mensaje que no sale lo anuncia, y el preventivo, la encuesta y el aviso de
+mora se vuelven a intentar hasta tres veces, mientras que la ventana y «en camino» de la parada solo dejan de
+figurar como avisados.
 
 La 8d-3 va justo después de la 8d-2 y antes de la 9. Lleva la tanda 1 (el envío que dice la verdad), lo
 falso que leen las familias y el público y lo que les promete un mensaje que depende de su plantilla, del

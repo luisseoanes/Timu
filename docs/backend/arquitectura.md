@@ -101,6 +101,15 @@ Reglas que atraviesan todo el backend:
   transacción, y si falla los siguientes esperan a su reintento. Hoy, solo el webhook de
   WhatsApp: en paralelo, un estado de entrega pisaba a otro y dos mensajes seguidos de una
   persona podían llegarle al bot al revés (entorno de pruebas de 360dialog, 2026-12-04).
+- **Lo que no sale se anuncia.** Un mensaje que acaba fallido (tras sus reintentos o según
+  Meta) o sin enviar por falta de número o de correo publica `mensaje.no_salio` con su id, una
+  sola vez. Quien marca a alguien como avisado al encolar el aviso guarda el id del mensaje junto
+  a la marca y escucha ese evento. El preventivo, la encuesta y el aviso de mora quitan la marca y
+  su proceso los vuelve a intentar, hasta `comunicaciones.TOPE_AVISOS` (3) veces. Las dos marcas
+  de la parada solo se quitan, porque esos avisos son del momento. Cada uno busca por el mensaje
+  que sigue marcado, así que un anuncio repetido o el de un intento viejo no hacen nada (unidad
+  8d-3, parte 4, IB-40, decidido con el usuario el 2026-12-18). Un aviso nuevo que se marque al
+  encolar sigue el mismo patrón, o el panel dirá avisado lo que no salió.
 - **Ningún dominio orquesta lo que no es suyo.** `familias` es la ficha (titular, mascotas,
   ubicación) y no importa ningún dominio de negocio. La baja de la familia, el alta y la baja
   de mascotas y la anonimización cruzan la ficha con el contrato: las orquesta
