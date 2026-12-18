@@ -13,8 +13,15 @@ const ESTADOS: Record<string, EstadoCita> = {
   // Unidad 7c (textos decididos con el usuario el 2026-12-12): la explicación cambia según qué
   // autorización falta (`estadoDeCita`); esta, si el backend no lo dice.
   pendiente_autorizacion: { label: 'Por autorizar', tono: 'alerta', explicacion: 'Espera una autorización antes de programarse: la fecha es una propuesta.' },
-  // Autorizada, pero su fecha propuesta ya no tenía cupo: Atención tiene la tarea de acordar otra.
-  autorizado: { label: 'Autorizada', tono: 'alerta', explicacion: 'Su fecha ya no tenía cupo: te escribimos para acordar otra.' },
+  // Autorizada, pero su fecha propuesta ya no se podía (sin cupo, un día bloqueado, en el pasado o con
+  // el plan agotado): Atención tiene la tarea de acordar otra (`_al_autorizar`). La fecha pudo ponerla
+  // el equipo, así que no es «la que pediste», y a la familia no se le nombra el perfil (IF-1, unidad 8d-3,
+  // decidido con el usuario el 2026-12-17).
+  autorizado: {
+    label: 'Autorizada',
+    tono: 'alerta',
+    explicacion: 'Está autorizada, pero no pudo quedar en la fecha que tenía. El equipo de TIMU te escribe para acordar otra.',
+  },
   // Programada, no confirmada: nadie la confirma todavía (6.10-05). Lleva el visto; lo que pasa ahora
   // (en camino, en atención) va en informativo.
   agendado: { label: 'Programada', tono: 'ok' },

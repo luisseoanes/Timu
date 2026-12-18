@@ -811,10 +811,10 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/portal/citas.ts",
-        "te escribimos para acordar otra.",
-        "falsa",
+        "El equipo de TIMU te escribe para acordar otra.",
+        "depende",
         fila="IF-1",
-        unidad="8d-3",
+        dice=True,
     ),
     Promesa(
         "frontend/src/features/portal/pagos.ts",

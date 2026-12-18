@@ -50,7 +50,9 @@ describe('las citas dichas a la familia', () => {
     expect(estadoDeCita('autorizado')).toEqual({
       label: 'Autorizada',
       tono: 'alerta',
-      explicacion: 'Su fecha ya no tenía cupo: te escribimos para acordar otra.',
+      // IF-1 (unidad 8d-3, decidido con el usuario el 2026-12-17): la fecha pudo no quedar por el cupo,
+      // un día bloqueado o el plan agotado, y la pudo poner el equipo.
+      explicacion: 'Está autorizada, pero no pudo quedar en la fecha que tenía. El equipo de TIMU te escribe para acordar otra.',
     })
     // Unidad 8c (decidido con el usuario el 2026-12-15): la solicitud y lo que no se autorizó, dichos
     // sin prometer nada y sin decir quién (también la familia puede decir que no).
