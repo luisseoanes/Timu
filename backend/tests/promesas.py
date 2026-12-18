@@ -925,10 +925,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/publico/RegistroPage.tsx",
-        "Si tienes otra especie, escríbenos por WhatsApp y te contamos cuándo la incluimos.",
-        "falsa",
-        fila="IF-45",
-        unidad="8d-3",
+        "Por ahora solo afiliamos perros y gatos.",
+        "no_es_promesa",
+        motivo="Dice a quién se afilia, sin prometer el aviso al incluir otra especie que nada enviaba (unidad 8d-3, IF-45).",
     ),
     Promesa(
         "frontend/src/features/publico/ResultadoRegistroPage.tsx",

@@ -148,7 +148,9 @@ export function RegistroPage() {
         abierto={confirmando !== null}
         onCambio={(v) => !v && setConfirmando(null)}
         titulo="Antes de seguir"
-        descripcion="Por ahora afiliamos solo perros y gatos."
+        // Nada guarda la especie ni avisa al incluirla: no se promete contarle cuándo (IF-45, unidad 8d-3,
+        // decidido con el usuario el 2026-12-16).
+        descripcion="Por ahora solo afiliamos perros y gatos."
         pie={
           <button
             className="btn btn-primario"
@@ -161,9 +163,7 @@ export function RegistroPage() {
             Confirmo que solo voy a afiliar perros o gatos
           </button>
         }
-      >
-        <p>Si tienes otra especie, escríbenos por WhatsApp y te contamos cuándo la incluimos.</p>
-      </Modal>
+      />
     </>
   )
 }

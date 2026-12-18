@@ -124,6 +124,19 @@ describe('Registro en línea', () => {
     return screen.findByRole('region', { name: /^Peludo 1/ })
   }
 
+  // IF-45 (unidad 8d-3, decidido con el usuario el 2026-12-16): nada guarda la especie ni avisa al
+  // incluirla, así que no se promete contarle cuándo.
+  it('al elegir la ciudad dice que solo afiliamos perros y gatos, sin prometer un aviso', async () => {
+    catalogo()
+    const user = userEvent.setup()
+    renderizar(<RegistroPage />, { ruta: '/afiliacion' })
+    await screen.findByRole('option', { name: 'Medellín' })
+    await user.selectOptions(screen.getByLabelText('¿En qué ciudad vives?'), 'Medellín')
+    const modal = await screen.findByRole('dialog', { name: 'Antes de seguir' })
+    expect(modal).toHaveAccessibleDescription('Por ahora solo afiliamos perros y gatos.')
+    expect(within(modal).queryByText(/te contamos/)).not.toBeInTheDocument()
+  })
+
   it('al elegir un municipio sin domicilio lo dice bajo la ciudad', obligacion('6.5-06', 'la atención según el municipio'), async () => {
     catalogo()
     server.use(http.get(`${REGISTRO}/ciudades`, () => HttpResponse.json(['Bogotá', 'Girardota', 'Medellín'])))
