@@ -90,6 +90,10 @@ son lo único que usan los componentes, nunca un color de la paleta.
 - **Un texto que promete algo** (un aviso, un mensaje, un plazo, alguien que escribe o revisa) dice lo
   que la plataforma hace de verdad y entra en el registro de promesas (`backend/tests/promesas.py`), con
   su veredicto y la prueba que lo demuestra. Si no, falla `test_promesas.py` (problema de diseño 16).
+- **A la familia no se le nombra un perfil del equipo** («Atención al Afiliado», «Comercial»,
+  «Administración», «Gerencia»): el portal, las páginas públicas y el ingreso dicen «el equipo de TIMU»,
+  «TIMU» o lo que encaje en la frase; el médico y la aliada sí se nombran (decidido con el usuario el
+  2026-12-17). Lo vigila `backend/tests/test_textos_de_la_familia.py`.
 - **Lo que depende de una plantilla, del número o del correo se pregunta a la API**, que dice si sale y,
   si no, por qué (`aviso_al_cancelar`, `comunicaciones.por_que_no_sale`), y el texto lo dice. El panel
   no lo promete por su cuenta. Una pantalla sin sesión pregunta a `GET /comunicaciones/canales`

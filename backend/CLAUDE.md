@@ -70,6 +70,9 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   del portal, del bot, de una plantilla, de un correo, de un PDF o de la API, con su veredicto. Uno
   verdadero nombra su prueba, y uno falso o pendiente, su fila del inventario y su unidad
   (`test_promesas.py`).
+- **Una cadena que le llega a la familia no nombra un perfil del equipo** (bot, portal, registro en línea,
+  sus enlaces, el contrato): «el equipo de TIMU» o «TIMU» (2026-12-17). Un fichero nuevo que le escribe
+  va en `FICHEROS_PY` de `tests/test_textos_de_la_familia.py`.
 - **La traza de mensajes tapa los tokens de un solo uso** (`MensajeRead`); un script que necesite uno
   lo lee de la base con `sesion_worker`.
 - **Cada evento de reglas declara lo que da y lo que admite**: su contexto es una dataclass en
