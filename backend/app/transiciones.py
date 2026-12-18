@@ -66,7 +66,11 @@ TRANSICIONES: dict[tuple[str, str], Grafo] = {
         "activo": {"retirado"},
         "retirado": {"activo"},
     },
-    ("encuestas", "estado"): {"pendiente": {"enviada", "omitida"}, "enviada": {"respondida"}},
+    # El envio que no sale vuelve a pendiente o, agotado el tope, queda no enviada (IB-40).
+    ("encuestas", "estado"): {
+        "pendiente": {"enviada", "omitida"},
+        "enviada": {"respondida", "pendiente", "no_enviada"},
+    },
     ("campanas", "estado"): {
         "borrador": {"programada", "en_envio", "cancelada"},
         "programada": {"en_envio", "cancelada"},

@@ -125,7 +125,7 @@ def enviar_pendientes(db: Session, momento: datetime | None = None) -> dict[str,
         enlace = f"{settings.FRONTEND_URL}/encuesta/{encuesta.token}"
         try:
             with db.begin_nested():
-                comunicaciones.encolar_plantilla(
+                mensaje = comunicaciones.encolar_plantilla(
                     db,
                     telefono=familia.telefono,
                     plantilla=plantilla,
@@ -138,12 +138,39 @@ def enviar_pendientes(db: Session, momento: datetime | None = None) -> dict[str,
                 )
                 encuesta.estado = "enviada"
                 encuesta.enviada_en = momento
+                encuesta.mensaje_id = mensaje.id
             resumen["enviadas"] += 1
         except ReglaNegocio as e:
             logger.error("Encuesta %s sin enviar: %s", encuesta.id, e)
             resumen["fallidas"] += 1
     db.flush()
     return resumen
+
+
+# Unidad 8d-3, parte 4 (IB-40, decidido con el usuario el 2026-12-18): el envio que no sale se
+# reintenta al dia siguiente, no en la pasada de los 15 minutos, para que el tope cubra una caida
+# de saldo o una plantilla pausada.
+REINTENTO_ENVIO = timedelta(days=1)
+
+
+def envio_no_salio(db: Session, mensaje_id: UUID) -> str | None:
+    """La encuesta cuyo mensaje no salio deja de contar como enviada: vuelve a pendiente para el
+    dia siguiente o, agotado `TOPE_AVISOS`, queda no enviada. Solo la que sigue enviada con ese
+    mensaje: un anuncio repetido no cuenta dos veces, y una ya respondida no se toca."""
+    encuesta = db.scalar(
+        select(Encuesta).where(Encuesta.mensaje_id == mensaje_id, Encuesta.estado == "enviada")
+    )
+    if encuesta is None:
+        return None
+    encuesta.envios_sin_salir += 1
+    encuesta.enviada_en = None
+    if encuesta.envios_sin_salir >= comunicaciones.TOPE_AVISOS:
+        encuesta.estado = "no_enviada"
+    else:
+        encuesta.estado = "pendiente"
+        encuesta.programada_para = ahora() + REINTENTO_ENVIO
+    db.flush()
+    return encuesta.estado
 
 
 # --- 6.20 Respuestas y alertas ------------------------------------------------------

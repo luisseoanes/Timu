@@ -254,6 +254,9 @@ class EstadoEncuesta(StrEnum):
     RESPONDIDA = "respondida"
     VENCIDA = "vencida"
     OMITIDA = "omitida"
+    # Unidad 8d-3, parte 4 (IB-40): su mensaje no salio tras `TOPE_AVISOS` envios. Al final, como
+    # lo anade la migracion 0094 (`ADD VALUE`).
+    NO_ENVIADA = "no_enviada"
 
 
 class TipoHistoria(StrEnum):

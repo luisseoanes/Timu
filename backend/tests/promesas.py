@@ -204,7 +204,10 @@ PROMESAS: list[Promesa] = [
         prueba="backend/tests/test_dashboard.py::test_sin_servidor_de_correo_el_reporte_no_se_da_por_enviado",
     ),
     Promesa(
-        "backend/app/modules/encuestas/service.py", "enviadas", "falsa", fila="IB-40", unidad="8d-3"
+        "backend/app/modules/encuestas/service.py",
+        "enviadas",
+        "verdad",
+        prueba="backend/tests/test_encuestas.py::test_la_encuesta_que_no_sale_se_reintenta_y_no_cuenta_como_enviada",
     ),
     Promesa(
         "backend/app/modules/ia/guiones.py",

@@ -7,6 +7,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.enums import EstadoServicio, Rol, TipoServicio
 from app.core.tiempo import ahora, hoy
 from app.modules.comunicaciones import service as comunicaciones
@@ -16,6 +17,7 @@ from app.modules.encuestas.models import ConfiguracionEncuesta, Encuesta
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Servicio
 from app.modules.tareas.models import Tarea
+from app.workers.tasks import encuestas as tarea
 from tests import fabricas
 from tests.conftest import crear_usuario
 
@@ -109,6 +111,39 @@ async def test_envio_solo_cuando_llega_la_hora(db):
     assert resumen["enviadas"] == 1 and encuesta.estado == "enviada"
     mensaje = await db.scalar(select(Mensaje).where(Mensaje.plantilla == "encuesta_satisfaccion"))
     assert encuesta.token in mensaje.contenido
+
+
+async def test_la_encuesta_que_no_sale_se_reintenta_y_no_cuenta_como_enviada(
+    db, tareas, en_worker, monkeypatch
+):
+    """IB-40 (unidad 8d-3, parte 4, decidido con el usuario el 2026-12-18): la encuesta quedaba
+    «enviada» aunque el mensaje no saliera, y contaba en la tasa de respuesta. Ahora vuelve a
+    quedar pendiente, para el dia siguiente y no para la pasada de los 15 minutos, y deja de
+    contar. Al tercer envio que no sale queda «no enviada»."""
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    _plantillas(db)
+    encuesta = await _completado_con_encuesta(db)
+    momento = ahora() + timedelta(hours=3)
+    for intento in range(1, comunicaciones.TOPE_AVISOS + 1):
+        assert (await db.run_sync(service.enviar_pendientes, momento))["enviadas"] == 1
+        assert encuesta.estado == "enviada" and encuesta.mensaje_id is not None
+        mensaje_id = encuesta.mensaje_id
+        assert await db.run_sync(comunicaciones.procesar_envio, mensaje_id) == "sin_configurar"
+        assert (await tareas.de(tarea.TAREA_ENVIO_NO_SALIO))[-1] == (str(mensaje_id),)
+        await en_worker(tarea.envio_no_salio, str(mensaje_id))
+        assert encuesta.enviada_en is None and encuesta.envios_sin_salir == intento
+        if intento < comunicaciones.TOPE_AVISOS:
+            assert encuesta.estado == "pendiente"
+            assert encuesta.programada_para >= ahora() + timedelta(hours=23)
+            assert (await db.run_sync(service.enviar_pendientes, momento))["enviadas"] == 0
+            momento = encuesta.programada_para
+    assert encuesta.estado == "no_enviada"
+    resumen = await db.run_sync(service.resumen, hoy(), hoy() + timedelta(days=5))
+    assert resumen["enviadas"] == 0
+    # Un anuncio repetido no cambia nada.
+    await en_worker(tarea.envio_no_salio, str(mensaje_id))
+    assert (encuesta.estado, encuesta.envios_sin_salir) == ("no_enviada", 3)
 
 
 async def test_sin_plantilla_queda_pendiente(db):

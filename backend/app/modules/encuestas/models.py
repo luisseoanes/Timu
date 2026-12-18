@@ -33,6 +33,7 @@ class Encuesta(Base, UUIDMixin, TimestampMixin):
             " AND (puntaje IS NOT NULL OR como_sigue IS NOT NULL))"
         ),
         "enviada_con_fecha": "estado NOT IN ('enviada', 'respondida') OR enviada_en IS NOT NULL",
+        "envios_sin_salir_no_negativos": "envios_sin_salir >= 0",
     }
     __unicos__ = {
         "servicio_tipo": (["servicio_id", "tipo"], None),
@@ -54,8 +55,13 @@ class Encuesta(Base, UUIDMixin, TimestampMixin):
     puntaje: Mapped[int | None] = mapped_column(Integer)  # solo la satisfaccion
     como_sigue: Mapped[str | None] = mapped_column(EnumDb(ComoSigueMascota))  # solo el seguimiento
     comentario: Mapped[str | None] = mapped_column(Text)
-    # pendiente | enviada | respondida | vencida | omitida
+    # pendiente | enviada | respondida | vencida | omitida | no_enviada
     estado: Mapped[str] = mapped_column(EnumDb(EstadoEncuesta), default="pendiente", index=True)
+    # Unidad 8d-3, parte 4 (IB-40): el mensaje del ultimo envio. Si no sale (`mensaje.no_salio`),
+    # vuelve a pendiente para el dia siguiente, y tras `comunicaciones.TOPE_AVISOS` queda no
+    # enviada.
+    mensaje_id: Mapped[UUID | None] = mapped_column(ForeignKey("mensajes.id"), index=True)
+    envios_sin_salir: Mapped[int] = mapped_column(Integer, default=0)
     tarea_id: Mapped[UUID | None] = mapped_column(ForeignKey("tareas.id"), index=True)
 
 

@@ -1626,3 +1626,73 @@ def test_0092_pone_al_dia_el_saludo_del_arbol_publicado(base_en_0091):
         )
     command.upgrade(cfg, "0092")
     assert saludos()[1][1] == "Saludo que escribió Administración"
+
+
+@pytest.fixture
+def base_en_0093():
+    yield from _base_en("0093")
+
+
+def test_0094_la_encuesta_no_enviada_vuelve_a_omitida_al_bajar(base_en_0093):
+    """IB-40 (unidad 8d-3, parte 4): la 0094 anade `no_enviada` y sus aristas desde `enviada`. El
+    downgrade deja en `omitida` lo que quedo no enviado, con el trigger de transiciones apagado
+    (la arista no existe en el grafo de antes), y quita las aristas."""
+    cfg, engine = base_en_0093
+    command.upgrade(cfg, "0094")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO ciudades (codigo, nombre, departamento, activa, modo_atencion,"
+                " a_la_clinica) VALUES ('11001', 'Bogotá', 'Bogotá D.C.', true, 'a_domicilio',"
+                " false)"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO tipos_servicio (codigo, nombre, modalidad, duracion_min,"
+                " requiere_autorizacion, autorizacion_familia, pasos, activo) VALUES"
+                " ('vacunacion', 'Vacunación', 'preventivo', 30, false, false, '[]', true)"
+            )
+        )
+        familia = conn.execute(
+            text(
+                "INSERT INTO familias (titular_nombre, documento, telefono, ciudad, estado,"
+                " tipo_documento, origen, barrio) VALUES ('Ana Ruiz', '1020304050',"
+                " '+573001112233', 'Bogotá', 'activa', 'CC', 'panel', 'Chapinero') RETURNING id"
+            )
+        ).scalar()
+        servicio = conn.execute(
+            text(
+                "INSERT INTO servicios (familia_id, tipo_codigo, tipo, ciudad, estado,"
+                " requiere_autorizacion, pide_autorizacion_familia, autorizado) VALUES"
+                " (:f, 'vacunacion', 'preventivo', 'Bogotá', 'completado', false, false, false)"
+                " RETURNING id"
+            ),
+            {"f": familia},
+        ).scalar()
+        conn.execute(
+            text(
+                "INSERT INTO encuestas (servicio_id, familia_id, tipo, token, programada_para,"
+                " estado, envios_sin_salir) VALUES (:s, :f, 'satisfaccion', 'secreto', now(),"
+                " 'no_enviada', 3)"
+            ),
+            {"s": servicio, "f": familia},
+        )
+
+    def aristas() -> set[str]:
+        with engine.connect() as conn:
+            return set(
+                conn.scalars(
+                    text(
+                        "SELECT hacia FROM transiciones_estado WHERE tabla = 'encuestas'"
+                        " AND desde = 'enviada'"
+                    )
+                )
+            )
+
+    assert aristas() == {"respondida", "pendiente", "no_enviada"}
+    command.downgrade(cfg, "0093")
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT estado::text FROM encuestas")) == "omitida"
+    assert aristas() == {"respondida"}
+    command.upgrade(cfg, "0094")
