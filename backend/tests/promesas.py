@@ -818,10 +818,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/portal/pagos.ts",
-        "Si pagas solo una de tus cuotas vencidas, tu plan sigue en pausa hasta que pagues todas.",
-        "falsa",
-        fila="IF-18",
-        unidad="8d-3",
+        "Si pagas solo una de tus cuotas vencidas, el plan puede seguir en pausa por las otras.",
+        "no_es_promesa",
+        motivo="Avisa de lo que puede pasar al pagar una sola, sin prometer que sale de la pausa (unidad 8d-3, IF-18).",
     ),
     Promesa(
         "frontend/src/features/portal/pagos.ts",

@@ -15,7 +15,10 @@ export const PAGO_EN_WOMPI = 'El pago se hace en Wompi, la pasarela de pagos: te
  */
 export function avisoPagoParcial(plan: PlanPortal | null | undefined, cuotas: CuotaRead[]): string | null {
   if (cuotas.filter((q) => estadoCuota(q) === 'vencida').length < 2) return null
-  if (plan?.estado === 'congelada') return 'Si pagas solo una de tus cuotas vencidas, tu plan sigue en pausa hasta que pagues todas.'
+  // Pagar la más antigua puede sacarlo de la pausa si la otra lleva menos días vencida (la mora se cuenta
+  // desde la más antigua), así que «puede seguir» (IF-18, unidad 8d-3, decidido con el usuario el 2026-12-16).
+  // La espera de las 24 horas hábiles ya la dice la tarjeta (decidido con el usuario el 2026-12-17).
+  if (plan?.estado === 'congelada') return 'Si pagas solo una de tus cuotas vencidas, el plan puede seguir en pausa por las otras.'
   if (plan?.estado === 'en_mora') return 'Si pagas solo una de tus cuotas vencidas, las demás siguen vencidas y el plan se puede pausar igual.'
   return null
 }

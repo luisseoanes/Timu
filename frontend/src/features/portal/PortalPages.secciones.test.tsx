@@ -713,7 +713,7 @@ describe('pagos', () => {
     )
     renderizar(<PortalPagos />)
     const cuotas = (await screen.findByRole('heading', { name: 'Cuotas por pagar' })).closest('section')!
-    expect(await within(cuotas).findByText(/tu plan sigue en pausa hasta que pagues todas/)).toBeInTheDocument()
+    expect(await within(cuotas).findByText(/el plan puede seguir en pausa por las otras/)).toBeInTheDocument()
   })
 
   it('un pago rechazado está en el historial diciendo que no se cobró', async () => {
