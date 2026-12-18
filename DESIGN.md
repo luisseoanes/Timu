@@ -1335,8 +1335,8 @@ toca, lleva su acción debajo. La familia no tiene por qué leer un diagrama.
 - **Lo que viene:** cada estación con su fecha y su título («· Michi» en la del inicio; en la
   ficha del peludo sobra). Una cuota muestra su valor; un servicio, su distintivo y el enlace a
   las citas.
-- **Próxima cuota:** si el estado de cuenta anuncia una cuota que aún no existe (el plan
-  en pausa no las genera), entra como estación «Próxima cuota» con su valor y sin botón de pago.
+- **Próxima cuota:** si el estado de cuenta anuncia una cuota que aún no se ha emitido,
+  entra como estación «Próxima cuota» con su valor y sin botón de pago.
 - **Cierre:** si no hay nada después de hoy, la línea no muere en «Hoy»: cierra con una
   estación en contorno y una frase que dice qué aparecerá ahí.
 - **Una sola acción verde:** `accionPrincipal` la elige por urgencia (pagar lo vencido, si no

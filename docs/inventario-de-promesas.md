@@ -29,6 +29,9 @@ una persona que lo hace. FALSA, el código no lo hace, o no siempre. DUDOSA, fal
 | **Total** | **219** | **119** | **53** | **38** | **9** |
 | Encontradas por la guarda (G) | 2 | 1 | 1 | 0 | 0 |
 
+Es el recuento del barrido del 2026-12-15. Lo que la 8d-3 arregló después está más abajo, en lo hecho en
+cada una de sus cuatro partes, y el veredicto de cada texto hoy lo dice el registro (`backend/tests/promesas.py`).
+
 En B, 9 de las VERDAD dependen de que Meta apruebe su plantilla. Según lo decidido el 2026-11-30 son
 verdad cuando la aprueben, y van aparte en su tabla.
 

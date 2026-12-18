@@ -49,7 +49,11 @@ con historia (decidido con el usuario el 2026-11-16, `DEU-14`). Siembra:
   **seguimiento post atención** de cada visita a los días que dice su configuración (6.21): la
   mayoría responde que su peludo sigue bien, algunas con una duda o una novedad que crea la tarea.
   Las configuraciones de encuesta se crean antes de recorrer las rutas, y los **recordatorios de
-  preventivos** salen una vez, como el beat cada día (6.8).
+  preventivos** salen una vez, como el beat cada día (6.8). Sin número de WhatsApp conectado (local y
+  staging) ningún aviso sale, y desde la unidad 8d-3 (IB-40) eso se nota. Las encuestas que nadie
+  responde vuelven a pendiente y al tercer intento quedan «no enviada», así que no cuentan en la tasa de
+  respuesta, y cada recordatorio o aviso de mora se reintenta hasta tres veces, con un «Sin enviar» en la
+  traza por intento.
 - **Comercial**: interesados que llegaron en las últimas semanas, cada uno en su etapa (también
   perdidos). Los que llegan por WhatsApp escriben al asistente, como en la operación real: él los
   crea y su conversación se ve en la ficha.
