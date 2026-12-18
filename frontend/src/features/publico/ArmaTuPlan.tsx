@@ -2,11 +2,12 @@ import { useId } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Icono } from '@/components/Icono'
+import { enlaceWhatsApp } from '@/lib/enlaces'
 import { moneda } from '@/lib/formato'
 import type { PlanPublico } from '@/types'
 
 import { AvisoMunicipio } from './AvisoMunicipio'
-import { desdeMensual, enlaceAfiliacion } from './portada'
+import { desdeMensual, enlaceAfiliacion, useDatosTimu } from './portada'
 import { useCiudadesRegistro } from './registro'
 
 const MAX_POR_ESPECIE = 10
@@ -55,14 +56,17 @@ export function ArmaTuPlan({
   manada,
   planes,
   cargando,
+  error,
   onCambio,
 }: {
   manada: Manada
   planes: PlanPublico[]
   cargando: boolean
+  error: boolean
   onCambio: (m: Manada) => void
 }) {
   const ciudades = useCiudadesRegistro()
+  const whatsapp = useDatosTimu().data?.whatsapp
   const total = manada.perros + manada.gatos
   const desde = desdeMensual(planes, total)
   return (
@@ -94,8 +98,26 @@ export function ArmaTuPlan({
       </div>
       <div className="arma-cierre">
         <p className="arma-precio" aria-live="polite">
+          {/* El error, la ciudad sin planes y la manada sin tarifa se dicen cada uno con lo suyo: antes
+              los tres decían que no había planes en la ciudad (fallo de paso de IF-44, unidad 8d-3,
+              textos decididos con el usuario el 2026-12-17). */}
           {cargando ? (
             'Calculando…'
+          ) : error ? (
+            'No pudimos cargar los precios. Inténtalo de nuevo en unos minutos.'
+          ) : planes.length > 0 && !desde ? (
+            // Un solo nodo: `.arma-precio` es una rejilla y partiría la frase en una celda por trozo.
+            <span>
+              {`Para ${total} ${total === 1 ? 'peludo' : 'peludos'} aún no tenemos el precio en línea. `}
+              {whatsapp ? (
+                <a href={enlaceWhatsApp(whatsapp)} target="_blank" rel="noreferrer">
+                  Escríbenos por WhatsApp
+                </a>
+              ) : (
+                'Escríbenos por WhatsApp'
+              )}{' '}
+              para cotizarlo.
+            </span>
           ) : desde ? (
             <>
               {total === 1 ? 'Tu peludo, desde' : `${total} peludos, desde`}

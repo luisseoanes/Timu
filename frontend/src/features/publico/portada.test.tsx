@@ -260,6 +260,31 @@ describe('Portada (R3-PUB-04)', () => {
     expect(await screen.findByText(/No pudimos cargar la red de aliadas/)).toBeInTheDocument()
   })
 
+  // Fallo de paso de IF-44 (unidad 8d-3, textos decididos con el usuario el 2026-12-17): «Arma tu plan» decía
+  // que no hay planes en la ciudad también si fallaba la carga o si ningún plan tenía tarifa para ese
+  // número de peludos.
+  it('«Arma tu plan» distingue el error de carga de la ciudad sin planes', async () => {
+    server.use(http.get(`${REGISTRO}/planes`, () => new HttpResponse(null, { status: 503 })))
+    renderizar(<PortadaPage />)
+    const arma = await screen.findByRole('form', { name: 'Arma tu plan' })
+    expect(await within(arma).findByText('No pudimos cargar los precios. Inténtalo de nuevo en unos minutos.')).toBeInTheDocument()
+    expect(within(arma).queryByText(/no tenemos planes/)).not.toBeInTheDocument()
+  })
+
+  it('«Arma tu plan» sin tarifa para esa manada invita a cotizarla por WhatsApp', async () => {
+    const soloUno = [plan('colita_feliz', 'Colita Feliz', 'naranja', ['35500.00'])]
+    server.use(http.get(`${REGISTRO}/planes`, () => HttpResponse.json(soloUno)))
+    const user = userEvent.setup()
+    renderizar(<PortadaPage />)
+    const arma = await screen.findByRole('form', { name: 'Arma tu plan' })
+    expect(await within(arma).findByText(/Tu peludo, desde/)).toBeInTheDocument()
+    await user.click(within(arma).getByRole('button', { name: 'Un gato más' }))
+    expect(within(arma).getByText(/^Para 2 peludos aún no tenemos el precio en línea\./)).toHaveTextContent(
+      'Para 2 peludos aún no tenemos el precio en línea. Escríbenos por WhatsApp para cotizarlo.',
+    )
+    expect(within(arma).queryByText(/no tenemos planes/)).not.toBeInTheDocument()
+  })
+
   // IF-44 (unidad 8d-3, decidido con el usuario el 2026-12-16): nada guarda quién quiere que le avisen
   // ni avisa al abrir una ciudad, así que no se promete el aviso.
   it('en una ciudad sin planes lo dice en vez de inventar precios, sin prometer un aviso', async () => {

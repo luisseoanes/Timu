@@ -149,7 +149,7 @@ export function PortadaPage() {
             plan, dicho de frente.
           </p>
           {lista.length > 0 && <PastillasPlanes planes={lista} peludos={peludos} />}
-          <ArmaTuPlan manada={{ ...manada, ciudad }} planes={lista} cargando={planes.isFetching && !planes.data} onCambio={setManada} />
+          <ArmaTuPlan manada={{ ...manada, ciudad }} planes={lista} cargando={planes.isFetching && !planes.data} error={planes.isError} onCambio={setManada} />
         </div>
       </section>
 
