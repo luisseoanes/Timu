@@ -538,7 +538,7 @@ describe('citas', () => {
     expect(await within(modal).findByRole('alert')).toHaveTextContent('Faltan menos de 12 horas')
     await user.click(within(modal).getByRole('button', { name: 'Cancelar la cita' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(motivos).toEqual([{ motivo: 'Viaje' }, { motivo: 'Viaje' }])
+    expect(motivos).toEqual([{ motivo: 'Viaje', estado: 'agendado' }, { motivo: 'Viaje', estado: 'agendado' }])
   })
 
   it('el selector de horario guía hasta elegir tipo y avisa días sin cupo o sin agenda', async () => {

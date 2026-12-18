@@ -78,6 +78,9 @@ class ReprogramacionIn(BaseModel):
 
 class CancelacionIn(BaseModel):
     motivo: str = Field(min_length=3, max_length=255)
+    # El estado que vio la familia: si TIMU agendo su solicitud con el modal abierto, el boton de
+    # cancelar la solicitud no cancela la cita (unidad 8d-3, IF-6).
+    estado: str = Field(min_length=1, max_length=40)
 
 
 class PreventivoPorAgendar(BaseModel):
@@ -341,7 +344,7 @@ async def reprogramar(
 async def cancelar(
     db: DbSession, familia: FamiliaActual, servicio_id: UUID, data: CancelacionIn
 ) -> Servicio:
-    return await db.run_sync(service.cancelar, familia, servicio_id, data.motivo)
+    return await db.run_sync(service.cancelar, familia, servicio_id, data.motivo, data.estado)
 
 
 @router.get("/preventivos", response_model=list[PreventivoPorAgendar])

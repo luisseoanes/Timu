@@ -266,11 +266,17 @@ export function useReprogramarPortal() {
   )
 }
 
+/**
+ * Cancela con el estado que vio la familia: si TIMU agendó su solicitud con el modal abierto, la API
+ * no cancela la cita (409) y la lista se vuelve a pedir para que vea cómo quedó (unidad 8d-3, IF-6).
+ */
 export function useCancelarPortal() {
-  return useMutacion(
-    async ({ id, motivo }: { id: string; motivo: string }) =>
-      (await api.post<ServicioPortalRead>(`/portal/servicios/${id}/cancelacion`, { motivo })).data,
-  )
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, motivo, estado }: { id: string; motivo: string; estado: string }) =>
+      (await api.post<ServicioPortalRead>(`/portal/servicios/${id}/cancelacion`, { motivo, estado })).data,
+    onSettled: () => qc.invalidateQueries({ queryKey: ['portal'] }),
+  })
 }
 
 export function useOrientacionVirtual() {

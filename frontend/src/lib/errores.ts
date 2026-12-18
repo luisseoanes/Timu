@@ -26,3 +26,8 @@ export function esErrorPasajero(error: unknown): boolean {
   const estado = error.response?.status
   return estado === undefined || estado === 408 || estado === 429 || estado >= 500
 }
+
+/** Un 409: lo que se quería cambiar cambió antes (otra persona, otra pestaña). Reenviar daría lo mismo. */
+export function esConflicto(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 409
+}

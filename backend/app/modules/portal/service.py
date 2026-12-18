@@ -20,7 +20,7 @@ from app.core.enums import (
     ModoAtencion,
     TipoServicio,
 )
-from app.core.errores import NoEncontrado, ReglaNegocio
+from app.core.errores import Conflicto, NoEncontrado, ReglaNegocio
 from app.core.tiempo import ahora, con_punto, con_zona, hoy, momento_en_palabras
 from app.integrations.payments import construir_link_pago
 from app.modules.afiliaciones import altas
@@ -383,8 +383,16 @@ def reprogramar(
     return servicios.reprogramar(db, servicio, inicio, f"[portal] {motivo}")
 
 
-def cancelar(db: Session, familia: Familia, servicio_id: UUID, motivo: str) -> Servicio:
+def cancelar(
+    db: Session, familia: Familia, servicio_id: UUID, motivo: str, estado_visto: str
+) -> Servicio:
+    """Cancela lo que la familia vio: si cambio mientras tenia el modal abierto (TIMU agendo su
+    solicitud), no cancela otra cosa (unidad 8d-3, IF-6)."""
     servicio = _servicio_propio(db, familia, servicio_id)
+    if servicio.estado != estado_visto:
+        raise Conflicto(
+            "Esta cita cambió mientras la mirabas. Revisa cómo quedó antes de cancelarla."
+        )
     puede = que_puede(servicio)
     if not puede["puede_cancelar"]:
         raise ReglaNegocio(

@@ -7,7 +7,7 @@ import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
 import { Pestanas } from '@/components/Pestanas'
 import { useNombreTipoServicio } from '@/features/catalogos'
-import { mensajeError } from '@/lib/errores'
+import { esConflicto, mensajeError } from '@/lib/errores'
 import { diaISO, fechaCortaConDia, hora } from '@/lib/formato'
 import type { ServicioPortalRead } from '@/types'
 
@@ -207,15 +207,17 @@ function CancelarCitaModal({ cita, onCerrar }: { cita: ServicioPortalRead | null
   // La solicitud no tiene horario que liberar (unidad 8d-1, textos decididos con el usuario el 2026-12-15).
   const solicitud = cita?.estado === 'solicitado'
   const accion = solicitud ? 'Cancelar la solicitud' : 'Cancelar la cita'
+  // 409: cambió mientras la familia la miraba. Volver a enviar daría lo mismo, así que solo queda
+  // cerrar y ver cómo quedó en la lista, que ya se volvió a pedir (IF-6, decidido con el usuario el 2026-12-17).
+  const cambio = esConflicto(cancelar.error)
+  const cerrar = () => {
+    cancelar.reset()
+    onCerrar()
+  }
   return (
     <Modal
       abierto={cita !== null}
-      onCambio={(v) => {
-        if (!v) {
-          cancelar.reset()
-          onCerrar()
-        }
-      }}
+      onCambio={(v) => !v && cerrar()}
       titulo={accion}
       descripcion={
         solicitud
@@ -223,9 +225,15 @@ function CancelarCitaModal({ cita, onCerrar }: { cita: ServicioPortalRead | null
           : 'La cita se cancela y su horario queda libre. Si la necesitas otra vez, agéndala de nuevo.'
       }
       pie={
-        <button className="btn btn-peligro" type="submit" form="cancelar-portal" disabled={cancelar.isPending}>
-          {accion}
-        </button>
+        cambio ? (
+          <button className="btn btn-secundario" type="button" onClick={cerrar}>
+            Cerrar
+          </button>
+        ) : (
+          <button className="btn btn-peligro" type="submit" form="cancelar-portal" disabled={cancelar.isPending}>
+            {accion}
+          </button>
+        )
       }
     >
       <form
@@ -233,13 +241,14 @@ function CancelarCitaModal({ cita, onCerrar }: { cita: ServicioPortalRead | null
         className="formulario"
         onSubmit={(e) => {
           e.preventDefault()
+          if (cambio) return
           const motivo = String(new FormData(e.currentTarget).get('motivo')).trim()
-          if (cita) cancelar.mutate({ id: cita.id, motivo }, { onSuccess: onCerrar })
+          if (cita) cancelar.mutate({ id: cita.id, motivo, estado: cita.estado }, { onSuccess: onCerrar })
         }}
       >
         <label className="campo ancho">
           <span>¿Por qué la cancelas?</span>
-          <input className="input" name="motivo" required minLength={3} />
+          <input className="input" name="motivo" required minLength={3} disabled={cambio} />
         </label>
         {cancelar.isError && (
           <p className="error ancho" role="alert">

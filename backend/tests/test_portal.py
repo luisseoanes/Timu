@@ -352,7 +352,7 @@ async def test_agenda_reprograma_y_cancela_dentro_de_las_reglas(client, portal):
     assert movido.status_code == 200, movido.text
     cancelado = await client.post(
         f"/api/v1/portal/servicios/{servicio_id}/cancelacion",
-        json={"motivo": "Viaje"},
+        json={"motivo": "Viaje", "estado": "agendado"},
         headers=h,
     )
     assert cancelado.json()["estado"] == "cancelado"
@@ -434,7 +434,7 @@ async def test_no_toca_servicios_de_otra_familia(client, db, portal, monkeypatch
     await db.commit()
     resp = await client.post(
         f"/api/v1/portal/servicios/{servicio_id}/cancelacion",
-        json={"motivo": "No es mio"},
+        json={"motivo": "No es mio", "estado": "agendado"},
         headers=portal["headers"],
     )
     assert resp.status_code == 404
@@ -464,7 +464,7 @@ async def test_cambios_con_poca_antelacion_van_por_el_equipo(client, portal, mon
     assert tarde["sin_cambios"].startswith("Faltan menos de 720 horas")
     resp = await client.post(
         f"/api/v1/portal/servicios/{agendado.json()['id']}/cancelacion",
-        json={"motivo": "Tarde"},
+        json={"motivo": "Tarde", "estado": "agendado"},
         headers=h,
     )
     assert resp.status_code == 422 and "Faltan menos de" in resp.json()["detail"]
@@ -721,7 +721,9 @@ async def test_sus_servicios_activos_y_los_pasados_a_pedido(client, portal):
     ]
 
     await client.post(
-        f"/api/v1/portal/servicios/{servicio_id}/cancelacion", json={"motivo": "Viaje"}, headers=h
+        f"/api/v1/portal/servicios/{servicio_id}/cancelacion",
+        json={"motivo": "Viaje", "estado": "agendado"},
+        headers=h,
     )
     assert (await client.get("/api/v1/portal/servicios", headers=h)).json() == []
     pasados = (
@@ -731,7 +733,9 @@ async def test_sus_servicios_activos_y_los_pasados_a_pedido(client, portal):
 
     # Lo cancelado ya no se mueve ni se vuelve a cancelar desde el portal.
     otra_vez = await client.post(
-        f"/api/v1/portal/servicios/{servicio_id}/cancelacion", json={"motivo": "Viaje"}, headers=h
+        f"/api/v1/portal/servicios/{servicio_id}/cancelacion",
+        json={"motivo": "Viaje", "estado": "cancelado"},
+        headers=h,
     )
     assert otra_vez.status_code == 422
     mover = await client.post(
@@ -1244,7 +1248,7 @@ async def test_la_familia_cancela_su_solicitud(client, db, portal):
     )
     resp = await client.post(
         f"/api/v1/portal/servicios/{solicitud_id}/cancelacion",
-        json={"motivo": "Ya no hace falta"},
+        json={"motivo": "Ya no hace falta", "estado": "solicitado"},
         headers=h,
     )
     assert resp.status_code == 200, resp.text
@@ -1258,3 +1262,33 @@ async def test_la_familia_cancela_su_solicitud(client, db, portal):
         headers=h,
     )
     assert otra.status_code == 201, otra.text
+
+
+async def test_cancelar_la_solicitud_que_timu_acaba_de_agendar_no_cancela_la_cita(
+    client, db, portal, headers
+):
+    """Unidad 8d-3 (IF-6, decidido con el usuario el 2026-12-16): si TIMU agenda la solicitud
+    mientras la familia tiene abierto el modal de cancelarla, el boton de «Cancelar la solicitud»
+    no cancela la cita. La familia manda el estado que vio y la API lo compara."""
+    h = portal["headers"]
+    pedida = await client.post(
+        "/api/v1/portal/solicitudes",
+        json={"mascota_id": str(portal["mascota_id"]), "tipo_codigo": "consulta_domiciliaria"},
+        headers=h,
+    )
+    solicitud_id = pedida.json()["id"]
+    agendada = await client.post(
+        f"/api/v1/servicios/{solicitud_id}/programar", json={"inicio": _hora(9)}, headers=headers
+    )
+    assert agendada.json()["estado"] == "agendado", agendada.text
+    resp = await client.post(
+        f"/api/v1/portal/servicios/{solicitud_id}/cancelacion",
+        json={"motivo": "Ya no hace falta", "estado": "solicitado"},
+        headers=h,
+    )
+    assert resp.status_code == 409, resp.text
+    assert resp.json()["detail"] == (
+        "Esta cita cambió mientras la mirabas. Revisa cómo quedó antes de cancelarla."
+    )
+    [cita] = (await client.get("/api/v1/portal/servicios", headers=h)).json()
+    assert cita["estado"] == "agendado"

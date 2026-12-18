@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders } from 'axios'
 import { describe, expect, it } from 'vitest'
 
-import { esErrorPasajero } from './errores'
+import { esConflicto, esErrorPasajero } from './errores'
 
 const conEstado = (status?: number) =>
   new AxiosError('fallo', 'ERR', undefined, undefined, status === undefined
@@ -19,5 +19,14 @@ describe('esErrorPasajero', () => {
 
   it('lo que no viene de axios no es pasajero', () => {
     expect(esErrorPasajero(new Error('otra cosa'))).toBe(false)
+  })
+})
+
+describe('esConflicto', () => {
+  it('solo un 409 de la API', () => {
+    expect(esConflicto(conEstado(409))).toBe(true)
+    expect(esConflicto(conEstado(422))).toBe(false)
+    expect(esConflicto(conEstado())).toBe(false)
+    expect(esConflicto(new Error('otra cosa'))).toBe(false)
   })
 })

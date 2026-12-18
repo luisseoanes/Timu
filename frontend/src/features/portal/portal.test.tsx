@@ -523,7 +523,7 @@ describe('cancelar la solicitud', () => {
     expect(within(modal).queryByText(/horario/)).not.toBeInTheDocument()
     await user.type(within(modal).getByLabelText('¿Por qué la cancelas?'), 'Ya no hace falta')
     await user.click(within(modal).getByRole('button', { name: 'Cancelar la solicitud' }))
-    await waitFor(() => expect(cancelada).toEqual({ motivo: 'Ya no hace falta' }))
+    await waitFor(() => expect(cancelada).toEqual({ motivo: 'Ya no hace falta', estado: 'solicitado' }))
   })
 
   // IF-6 del inventario de promesas (unidad 8d-3, texto decidido con el usuario el 2026-12-16).
@@ -546,5 +546,42 @@ describe('cancelar la solicitud', () => {
     expect(await within(modal).findByRole('alert')).toHaveTextContent(
       'No pudimos cancelar la solicitud. Inténtalo de nuevo en unos minutos.',
     )
+  })
+
+  // Fallo de paso de IF-6: TIMU la agendó con el modal abierto. La API no cancela la cita y el
+  // portal vuelve a pedir la lista para que la familia vea cómo quedó.
+  it('si TIMU la agendó mientras tanto, no la cancela y muestra cómo quedó', async () => {
+    let pedidas = 0
+    let enviado: unknown = null
+    const solicitud = { id: 'sol1', mascota_id: LUNA_ID, tipo_codigo: 'consulta_domiciliaria', estado: 'solicitado', programado_para: null, termina_en: null, puede_cambiar: false, puede_cancelar: true, sin_cambios: null, falta_autorizacion: [] }
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/plan`, () => HttpResponse.json(plan('activa'))),
+      http.get(`${API}/portal/servicios`, () => {
+        pedidas += 1
+        return HttpResponse.json([pedidas === 1 ? solicitud : { ...solicitud, estado: 'agendado', programado_para: '2099-01-10T14:00:00Z', termina_en: '2099-01-10T14:45:00Z', puede_cambiar: true }])
+      }),
+      http.post(`${API}/portal/servicios/sol1/cancelacion`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ detail: 'Esta cita cambió mientras la mirabas. Revisa cómo quedó antes de cancelarla.' }, { status: 409 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    const proximas = await screen.findByRole('list', { name: 'Citas próximas' })
+    await user.click(within(proximas).getByRole('button', { name: 'Cancelar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Cancelar la solicitud' })
+    await user.type(within(modal).getByLabelText('¿Por qué la cancelas?'), 'Ya no hace falta')
+    await user.click(within(modal).getByRole('button', { name: 'Cancelar la solicitud' }))
+    expect(await within(modal).findByRole('alert')).toHaveTextContent('Esta cita cambió mientras la mirabas.')
+    expect(enviado).toEqual({ motivo: 'Ya no hace falta', estado: 'solicitado' })
+    await waitFor(() => expect(pedidas).toBe(2))
+    // Reenviar daría otro 409: solo queda cerrar, y la fila ya dice cómo quedó.
+    expect(within(modal).queryByRole('button', { name: 'Cancelar la solicitud' })).not.toBeInTheDocument()
+    expect(within(modal).getByLabelText('¿Por qué la cancelas?')).toBeDisabled()
+    // El último «Cerrar» es el del pie; el primero, la equis de la ventana.
+    await user.click(within(modal).getAllByRole('button', { name: 'Cerrar' }).at(-1)!)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText('Programada')).toBeInTheDocument()
   })
 })

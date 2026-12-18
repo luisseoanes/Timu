@@ -4001,11 +4001,15 @@
    "cuerpo": {
     "abierto": false,
     "campos": {
+     "estado": {
+      "tipo": "string"
+     },
      "motivo": {
       "tipo": "string"
      }
     },
     "obligatorios": [
+     "estado",
      "motivo"
     ]
    }
