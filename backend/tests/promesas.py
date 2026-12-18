@@ -863,10 +863,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/publico/CompletarRegistroPage.tsx",
-        "Recibimos tu pago de $",
-        "falsa",
-        fila="IF-35",
-        unidad="8d-3",
+        "Con estos datos el equipo de TIMU revisa tu afiliación, y tu plan empieza el día que la apruebe.",
+        "verdad",
+        prueba="backend/tests/test_registro.py::test_al_aprobarla_comercial_se_crea_la_afiliacion_desde_ese_dia",
     ),
     Promesa(
         "frontend/src/features/publico/CompletarRegistroPage.tsx",

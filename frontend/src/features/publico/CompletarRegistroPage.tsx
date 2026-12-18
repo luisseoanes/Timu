@@ -175,7 +175,9 @@ function Formulario({ token, registro }: { token: string; registro: RegistroRead
   return (
     <PaginaRegistro
       titulo="Completa tu afiliación"
-      texto={`Recibimos tu pago de ${moneda(registro.valor_inicial)}. Con estos datos activamos la afiliación y tu acceso al portal.`}
+      // Con los datos se abre el portal, pero la afiliación queda por aprobar y Comercial puede rechazarla.
+      // A la familia no se le nombra el perfil (IF-35, unidad 8d-3, decidido con el usuario el 2026-12-16 y el 2026-12-17).
+      texto={`Recibimos tu pago de ${moneda(registro.valor_inicial)}. Con estos datos el equipo de TIMU revisa tu afiliación, y tu plan empieza el día que la apruebe.`}
       registro={registro}
     >
       <form className="registro-formulario" onSubmit={enviar}>

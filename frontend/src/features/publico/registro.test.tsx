@@ -516,6 +516,17 @@ describe('Formulario posterior al pago', () => {
     await user.type(screen.getByLabelText('Repite la contraseña'), clave)
   }
 
+  // IF-35 (unidad 8d-3, decidido con el usuario el 2026-12-16): con los datos no queda activa; la
+  // revisa Comercial, que puede rechazarla, y el plan empieza el día que la aprueba.
+  it('el encabezado dice que el equipo revisa la afiliación, sin darla por activa', async () => {
+    consulta()
+    abrir()
+    expect(
+      await screen.findByText(/^Recibimos tu pago de .+\. Con estos datos el equipo de TIMU revisa tu afiliación, y tu plan empieza el día que la apruebe\.$/),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/activamos la afiliación/)).not.toBeInTheDocument()
+  })
+
   it('activa la afiliación, sube las fotos y abre el portal', async () => {
     consulta()
     let enviado: Record<string, unknown> | null = null
