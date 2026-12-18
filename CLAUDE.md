@@ -57,8 +57,10 @@ su respuesta 57 (2026-12-04), y cada proceso se acuerda antes de construirlo
   (`python backend/scripts/citas_auditoria.py --aplicar docs/auditoria-requisitos/*.md`, sin ellos
   dice «0» y no revisa nada). Sobre cambios sin commit, o al volver a correrlo tras aplicar, propone
   movimientos falsos, y a veces también en la primera pasada. Cada movimiento se comprueba contra el
-  commit donde se escribió su línea (`git blame`) y se funden con `--fixup` (en el último
-  commit si la fila cambió después, o el rebase choca).
+  commit donde se escribió su línea (`git blame`), comparando la línea citada en el commit donde las
+  citas estaban al día con la nueva, y se funden con `--fixup` (en el último commit si la fila cambió
+  después, o el rebase choca). Uno falso se corrige en su fila, nunca con un reemplazo global del
+  número, que pisa otra cita legítima con el mismo número (pasó el 2026-12-18).
 - **Una numeración nueva en `docs/` no usa una letra y dos cifras** (`P-10`), porque `test_requisitos`
   la lee como ID de la auditoría. Se usan dos letras, como el inventario de promesas (`IP-`, `IF-`, `IB-`).
 - **Lo que TIMU manda con nombres de personas** se cita por su función en lo que va en git: el
@@ -256,6 +258,8 @@ commit, el formato `tipo(scope): descripción`, los scopes, la longitud, los pie
 encadenado con `&&` antes de `git push`. Con mucho trabajo sin commit, los commits se construyen en un
 worktree aparte, con sus trampas ([`CONTRIBUTING.md` §2](CONTRIBUTING.md#tamaño)). Para fundir un
 `--fixup` sin editor: `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --autostash origin/main`.
+Los `fixup!` y `amend!` se funden antes de verificar commit a commit, porque el autosquash reescribe
+los posteriores y su verificación deja de valer.
 Si el arreglo deja desfasado el mensaje del commit que corrige, va como `amend!` (cabecera `amend!
 <asunto>` y el mensaje nuevo, con `git commit -F`), y el mismo autosquash lo funde.
 Para corregir el mensaje de uno sin empujar, sin editor: `GIT_SEQUENCE_EDITOR="sed -i 's/^pick <sha>/reword <sha>/'"

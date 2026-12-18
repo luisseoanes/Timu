@@ -240,7 +240,8 @@ servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, 
 
 - **Nunca dos `pytest` a la vez contra `db-test`**, tampoco el de un subagente (un revisor), uno
   suelto con `-k` ni uno marcado `unit` mientras otra suite corre, también en un worktree
-  (`ps -eo pid,args | grep '[.]venv/bin/pytest'` antes): el fixture `esquema` recrea el esquema al
+  (`ps -eo pid,args | grep '[.]venv/bin/pytest' | grep -v 'bash -c'` antes, porque sin el último filtro
+  la orden se encuentra a sí misma): el fixture `esquema` recrea el esquema al
   arrancar y la otra suite deja de valer.
 - Una suite que cruza la medianoche falla en `test_dashboard` y `test_preventivos` (fijan «hoy» al
   empezar): se repiten solas antes de investigar, y la suite se relanza entera.
