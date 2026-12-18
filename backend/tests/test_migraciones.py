@@ -18,6 +18,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from app.core.database import Base
+from app.modules.comercial.conversacion import ARBOL_POR_DEFECTO
 from tests.conftest import URL_ASYNC, URL_SYNC, config_alembic
 
 pytestmark = pytest.mark.integration
@@ -1570,3 +1571,58 @@ def test_0091_pasa_la_plantilla_del_codigo_al_texto_fijo_de_meta(base_en_0090):
     command.downgrade(cfg, "0090")
     assert leer()[0][2] == ["nombre", "codigo"]
     command.upgrade(cfg, "0091")
+
+
+@pytest.fixture
+def base_en_0091():
+    yield from _base_en("0091")
+
+
+def test_0092_pone_al_dia_el_saludo_del_arbol_publicado(base_en_0091):
+    """IB-1 (unidad 8d-3): el arbol activo con el saludo de antes pasa al que no promete la
+    atencion en casa, igual al del codigo. Una version vieja no se toca, ni un saludo editado por
+    Administracion. El downgrade lo devuelve."""
+    cfg, engine = base_en_0091
+    menu = (
+        "\n1. Conocer el plan ideal para mi familia\n2. Ciudades donde atendemos\n3. Hablar con"
+        " un asesor"
+    )
+    antes = "Hola, soy el asistente de TIMU. Cuidamos a tus mascotas en casa con planes mensuales."
+    otro = {"inicio": {"mensaje": "Saludo que escribió Administración", "opciones": {}}}
+
+    def arbol(mensaje: str) -> str:
+        return json.dumps({"inicio": {"mensaje": mensaje, "opciones": {"1": "x"}}, "x": {}})
+
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO arboles_conversacion (version, nodos, activo) VALUES"
+                " (1, CAST(:viejo AS jsonb), false), (2, CAST(:activo AS jsonb), true)"
+            ),
+            {"viejo": arbol(antes + menu), "activo": arbol(antes + menu)},
+        )
+
+    def saludos():
+        with engine.connect() as conn:
+            return conn.execute(
+                text(
+                    "SELECT version, nodos #>> '{inicio,mensaje}', nodos #>> '{x}'"
+                    " FROM arboles_conversacion ORDER BY version"
+                )
+            ).all()
+
+    command.upgrade(cfg, "0092")
+    nuevo = ARBOL_POR_DEFECTO["inicio"]["mensaje"]
+    assert "en casa" not in nuevo
+    assert saludos() == [(1, antes + menu, "{}"), (2, nuevo, "{}")]
+    command.downgrade(cfg, "0091")
+    assert saludos()[1][1] == antes + menu
+
+    # Uno editado por Administracion no se toca.
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE arboles_conversacion SET nodos = CAST(:n AS jsonb) WHERE version = 2"),
+            {"n": json.dumps(otro)},
+        )
+    command.upgrade(cfg, "0092")
+    assert saludos()[1][1] == "Saludo que escribió Administración"

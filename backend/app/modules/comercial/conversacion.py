@@ -42,12 +42,16 @@ MAX_FALLOS = 3
 PALABRAS_MENU = {"menu", "inicio", "hola", "buenas", "buenos dias", "buenas tardes"}
 PALABRAS_ASESOR = ("asesor", "humano", "persona", "agente")
 
+# El saludo no promete la atencion en casa: en los municipios sin domicilio no se va a casa
+# (IB-1 del inventario de promesas, unidad 8d-3, texto decidido con el usuario el 2026-12-16). Un
+# arbol publicado manda sobre este: la migracion 0092 pone al dia el que conserva el de antes.
 ARBOL_POR_DEFECTO: dict[str, Any] = {
     "inicio": {
         "mensaje": (
-            "Hola, soy el asistente de TIMU. Cuidamos a tus mascotas en casa con planes "
-            "mensuales.\n1. Conocer el plan ideal para mi familia\n2. Ciudades donde "
-            "atendemos\n3. Hablar con un asesor"
+            "Hola, soy el asistente de TIMU. Tenemos planes de salud para perros y gatos, con "
+            "atención a domicilio, en nuestra clínica o en clínicas aliadas, según tu municipio."
+            "\n1. Conocer el plan ideal para mi familia\n2. Ciudades donde atendemos\n3. Hablar"
+            " con un asesor"
         ),
         "opciones": {"1": "pedir_ciudad", "2": "cobertura", "3": "asesor"},
     },

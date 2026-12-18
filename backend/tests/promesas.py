@@ -154,10 +154,17 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "backend/app/modules/comercial/conversacion.py",
-        "Hablar con un asesor",
-        "falsa",
+        "Tenemos planes de salud para perros y gatos, con atención a domicilio, en nuestra clínica o en clínicas aliadas, según tu municipio.",
+        "verdad_sin_prueba",
         fila="IB-1",
-        unidad="8d-3",
+    ),
+    Promesa(
+        "backend/app/modules/comercial/conversacion.py",
+        "Hablar con un asesor",
+        "depende",
+        fila="IB-2",
+        unidad="35",
+        dice=False,
     ),
     Promesa(
         "backend/app/modules/comercial/conversacion.py",

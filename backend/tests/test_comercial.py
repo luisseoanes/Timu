@@ -110,6 +110,18 @@ def test_el_arbol_por_defecto_es_valido():
     conversacion.validar_arbol(conversacion.ARBOL_POR_DEFECTO)
 
 
+@pytest.mark.unit
+def test_el_saludo_no_promete_la_atencion_en_casa():
+    """IB-1 (unidad 8d-3, texto decidido con el usuario el 2026-12-16): en los municipios sin
+    domicilio no se va a casa, y el saludo lo lee todo el que escribe."""
+    saludo = conversacion.ARBOL_POR_DEFECTO["inicio"]["mensaje"]
+    assert "en casa" not in saludo
+    assert saludo.startswith(
+        "Hola, soy el asistente de TIMU. Tenemos planes de salud para perros y gatos, con atención"
+        " a domicilio, en nuestra clínica o en clínicas aliadas, según tu municipio.\n1. "
+    )
+
+
 @pytest.mark.obligacion("6.11-01", "6.11-10", "I-03")
 async def test_de_hola_a_la_recomendacion_y_la_afiliacion(db, comerciales, planes):
     chat = Chat(db)
