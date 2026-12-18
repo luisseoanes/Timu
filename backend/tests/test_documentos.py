@@ -158,6 +158,22 @@ def test_el_modelo_dice_que_el_plan_empieza_al_aprobarse_la_afiliacion(monkeypat
     assert contrato.TERMINOS_VERSION == "2026-12-17-provisional"
 
 
+def test_los_datos_de_un_pdf_van_a_la_izquierda(monkeypatch):
+    """Justificado, un valor largo en una columna estrecha abria huecos entre las palabras (el
+    «Inicio» del modelo del contrato, unidad 8d-3, 2026-12-17)."""
+    pdf = contrato.marca.PdfMarca()
+    pdf.add_page()
+    alineados: list[str] = []
+    multi_cell = pdf.multi_cell
+    monkeypatch.setattr(
+        pdf,
+        "multi_cell",
+        lambda *a, **kw: (alineados.append(kw.get("align", "J")), multi_cell(*a, **kw))[1],
+    )
+    contrato.marca.datos(pdf, [("Inicio", "Al aprobarse la afiliación, después del pago")], 3)
+    assert alineados == ["L"]
+
+
 def test_el_telefono_del_contrato_va_en_grupos():
     assert contrato._telefono("+573001112233") == "+57 300 111 2233"
     assert contrato._telefono("+12025550123") == "+12025550123"

@@ -104,7 +104,8 @@ def datos(pdf: PdfMarca, pares: list[tuple[str, str]], columnas: int = 4) -> Non
         pdf.set_text_color(*MARINO)
         for i, (_, valor) in enumerate(fila):
             pdf.set_xy(MARGEN + i * ancho, arriba)
-            pdf.multi_cell(ancho - 3, 7, valor or "—", new_x="LMARGIN", new_y="NEXT")
+            # A la izquierda: justificado, un valor largo en una columna estrecha abre huecos.
+            pdf.multi_cell(ancho - 3, 7, valor or "—", align="L", new_x="LMARGIN", new_y="NEXT")
             abajo = max(abajo, pdf.get_y())
         pdf.set_y(abajo + 3)
     pdf.ln(2)
