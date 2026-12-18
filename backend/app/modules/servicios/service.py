@@ -1064,6 +1064,12 @@ def cambiar_estado(
         tareas.cerrar_las_de_servicios(
             db, [servicio.id], f"Se cerró sola: la solicitud {_RESUELTA[destino]}"
         )
+    elif anterior == EstadoServicio.AUTORIZADO and destino == EstadoServicio.CANCELADO:
+        # Cancelado, ya no hay que acordar otra fecha: la tarea de `_al_autorizar` se cierra
+        # (revisor de diseno de la 8d-3, 2026-12-17).
+        tareas.cerrar_las_de_servicios(
+            db, [servicio.id], "Se cerró sola: el servicio autorizado se canceló"
+        )
     faltan = [d for d in SIGUEN_AL_SERVICIO if d not in _al_cambiar_estado]
     if faltan:
         # Sin preventivos, completar una vacuna dejaria su preventivo sin aplicar; sin rutas,

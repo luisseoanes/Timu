@@ -2005,6 +2005,18 @@ async def test_al_autorizar_sin_cupo_del_plan_queda_autorizado_con_tarea(
         )
     )
     assert tarea is not None and "Se agoto el cupo" in tarea.descripcion
+    # Cancelado, ya no hay fecha que acordar: su tarea se cierra sola (revisor de diseno de la
+    # 8d-3, 2026-12-17). Antes quedaba abierta y Atencion buscaba fecha a algo cancelado.
+    tarea_id = tarea.id
+    cancelado = await client.post(
+        f"/api/v1/servicios/{segunda['id']}/estado",
+        json={"estado": "cancelado", "motivo": "La familia ya no la necesita"},
+        headers=headers,
+    )
+    assert cancelado.json()["estado"] == "cancelado", cancelado.text
+    db.expire_all()
+    cerrada = await db.get(Tarea, tarea_id)
+    assert cerrada is not None and cerrada.estado == "cerrada"
 
 
 # --- Unidad 8b-2: el aviso a la familia cuando el equipo cancela -----------------------------
