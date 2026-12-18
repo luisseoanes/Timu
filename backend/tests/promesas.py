@@ -906,10 +906,10 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/publico/PagoRegistro.tsx",
-        "¿A quién le enviamos el comprobante?",
-        "dudosa",
+        "Wompi te envía el comprobante al correo que pongas al pagar.",
+        "depende",
         fila="IF-33",
-        unidad="8d-3",
+        dice=True,
     ),
     Promesa(
         "frontend/src/features/publico/PortadaPage.tsx",

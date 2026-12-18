@@ -689,6 +689,19 @@ describe('Lo que se promete del enlace del registro', () => {
     }
   })
 
+  // IF-33 (unidad 8d-3, decidido con el usuario el 2026-12-16): la plataforma no envía comprobante del
+  // pago del registro; lo envía Wompi al correo que se le pasa y que la persona puede cambiar al pagar.
+  it('los datos de contacto no prometen un comprobante nuestro: lo envía Wompi', async () => {
+    server.use(sinSesion, http.get(`${API}/comunicaciones/canales`, () => HttpResponse.json(CANALES)))
+    renderizar(
+      <PagoRegistro ciudad="Medellín" peludos={[]} planes={[]} opciones={[]} cargando={false} error={null}
+        periodicidad="mensual" onPeriodicidad={() => {}} onVolver={() => {}} />,
+    )
+    expect(screen.getByRole('group', { name: 'Tus datos de contacto' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Correo')).toHaveAccessibleDescription('Wompi te envía el comprobante al correo que pongas al pagar.')
+    expect(screen.queryByText(/le enviamos el comprobante/)).not.toBeInTheDocument()
+  })
+
   it('la espera del pago dice por dónde llega el enlace, o que llamamos si se confirma', async () => {
     const esperando = { ...REGISTRO_PAGADO, estado: 'pendiente_pago', estado_pago: 'pendiente' } as RegistroRead
     for (const [canales, texto] of [

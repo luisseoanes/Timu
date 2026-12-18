@@ -128,7 +128,9 @@ export function PagoRegistro({
       )}
 
       <fieldset className="registro-contacto">
-        <legend>¿A quién le enviamos el comprobante?</legend>
+        {/* La plataforma no envía comprobante del pago del registro: lo envía Wompi al correo que se le
+            pasa, que la persona puede cambiar al pagar (IF-33, unidad 8d-3, decidido con el usuario el 2026-12-16). */}
+        <legend>Tus datos de contacto</legend>
         <div className="campo">
           <label htmlFor="contacto-nombre">Tu nombre</label>
           <input id="contacto-nombre" className="input" name="contacto_nombre" required minLength={2} maxLength={160} autoComplete="name" />
@@ -139,7 +141,18 @@ export function PagoRegistro({
         </div>
         <div className="campo">
           <label htmlFor="contacto-email">Correo</label>
-          <input id="contacto-email" className="input" name="contacto_email" type="email" required autoComplete="email" />
+          <input
+            id="contacto-email"
+            className="input"
+            name="contacto_email"
+            type="email"
+            required
+            autoComplete="email"
+            aria-describedby="contacto-email-ayuda"
+          />
+          <span id="contacto-email-ayuda" className="campo-ayuda">
+            Wompi te envía el comprobante al correo que pongas al pagar.
+          </span>
         </div>
         {envio !== undefined && (
           <p className="registro-nota">
