@@ -12,6 +12,7 @@ from sqlalchemy import func, select, text
 from app.core.config import settings
 from app.core.enums import LineaWhatsApp
 from app.core.errores import ReglaNegocio
+from app.core.outbox import EventoSaliente
 from app.core.tiempo import ahora, hoy
 from app.integrations import whatsapp
 from app.integrations.whatsapp import ErrorWhatsApp
@@ -460,6 +461,48 @@ async def test_fallo_permanente_no_reintenta(client: AsyncClient, db, headers):
     mensaje_id = UUID((await _enviar(client, headers)).json()["id"])
     wa = WhatsAppFalso([ErrorWhatsApp("numero invalido", temporal=False)])
     assert await db.run_sync(service.procesar_envio, mensaje_id, wa) == "fallido"
+
+
+# --- Unidad 8d-3, parte 4: lo que no sale se anuncia (IB-40) --------------------------------
+
+
+async def _anunciados(db) -> list[str]:
+    datos = await db.scalars(
+        select(EventoSaliente.datos)
+        .where(EventoSaliente.nombre == service.EVENTO_NO_SALIO)
+        .order_by(EventoSaliente.id)
+    )
+    return [d["mensaje_id"] for d in datos]
+
+
+async def test_lo_que_no_sale_se_anuncia_una_sola_vez(
+    client: AsyncClient, db, headers, monkeypatch
+):
+    """IB-40 (decidido con el usuario el 2026-12-18): quien marca a alguien como avisado al
+    encolar el aviso se entera de que no salio, para quitar la marca y volver a intentarlo. Se
+    anuncia al fallar del todo, al quedar sin enviar por falta de numero y cuando Meta avisa del
+    fallo de algo que salio, una sola vez. No al reintentar un fallo temporal ni al salir."""
+    await _plantilla_aprobada(client, headers)
+    ids = [
+        UUID((await _enviar(client, headers, telefono=f"300 111 22{n}")).json()["id"])
+        for n in range(40, 45)
+    ]
+    temporal, permanente, sin_numero, por_meta, salio = ids
+    wa = WhatsAppFalso([ErrorWhatsApp("503", temporal=True)])
+    assert await db.run_sync(service.procesar_envio, temporal, wa) == "reintentar"
+    wa = WhatsAppFalso([ErrorWhatsApp("numero invalido", temporal=False)])
+    assert await db.run_sync(service.procesar_envio, permanente, wa) == "fallido"
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    assert await db.run_sync(service.procesar_envio, sin_numero) == "sin_configurar"
+    wa = WhatsAppFalso()
+    assert await db.run_sync(service.procesar_envio, por_meta, wa) == "enviado"
+    assert await db.run_sync(service.procesar_envio, salio, wa) == "enviado"
+    fallo = _evento(statuses=[{"id": "wamid.1", "status": "failed", "errors": [{"title": "x"}]}])
+    await db.run_sync(service.procesar_evento_whatsapp, fallo)
+    # Meta puede repetir el estado: el fallo ya anunciado no se anuncia otra vez.
+    await db.run_sync(service.procesar_evento_whatsapp, fallo)
+    assert await _anunciados(db) == [str(permanente), str(sin_numero), str(por_meta)]
 
 
 # --- 6.19 Envio en serie por numero ---------------------------------------------------------

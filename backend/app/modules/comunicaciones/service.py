@@ -51,6 +51,12 @@ EVENTO_ENCOLADO = declarar_evento("mensaje.encolado")
 # persona podian llegar al bot al reves (entorno de pruebas de 360dialog, 2026-12-04).
 EVENTO_WEBHOOK = declarar_evento("whatsapp.webhook_recibido", en_orden=True)
 MAX_INTENTOS = 5
+# Unidad 8d-3, parte 4 (IB-40, decidido con el usuario el 2026-12-18): un mensaje que acaba fallido
+# o sin enviar lo anuncia. Quien marco a alguien como avisado al encolarlo (el preventivo, la
+# encuesta, la parada, el aviso de mora) quita la marca y, si su proceso lo reintenta, vuelve a
+# avisar, hasta `TOPE_AVISOS` veces por aviso.
+EVENTO_NO_SALIO = declarar_evento("mensaje.no_salio")
+TOPE_AVISOS = 3
 # Lo que devuelve un WhatsApp que espera a que salga el anterior al mismo numero (envio en serie).
 EN_ESPERA = "en_espera"
 VENTANA = timedelta(hours=24)
@@ -538,17 +544,25 @@ def procesar_envio(db: Session, mensaje_id: UUID, cliente: WhatsAppClient | None
             return "reintentar"
         mensaje.estado = EstadoMensaje.FALLIDO
         logger.error("Envio %s fallido definitivamente: %s", mensaje.id, e)
+        _anunciar_que_no_salio(db, mensaje)
         return mensaje.estado
     if mensaje.id_externo == "no_configurado":
         # Unidad 8d-3: los clientes no envian sin su clave o su servidor, y lo dicen asi.
         mensaje.id_externo = None
         mensaje.estado = EstadoMensaje.SIN_CONFIGURAR
         mensaje.error = SIN_CORREO if mensaje.canal == "email" else SIN_NUMERO
+        _anunciar_que_no_salio(db, mensaje)
         return mensaje.estado
     mensaje.estado = EstadoMensaje.ENVIADO
     mensaje.enviado_en = ahora()
     mensaje.error = None
     return mensaje.estado
+
+
+def _anunciar_que_no_salio(db: Session, mensaje: Mensaje) -> None:
+    """Sale con la transaccion que deja el mensaje fallido o sin enviar (outbox): quien lo
+    escucha busca su marca por el mensaje, asi que uno que no marco nada no hace nada."""
+    publicar(db, EventoDominio(EVENTO_NO_SALIO, {"mensaje_id": str(mensaje.id)}))
 
 
 def _en_cola(mensaje: Mensaje) -> Any:
@@ -662,11 +676,15 @@ def _aplicar_estado(db: Session, st: dict[str, Any]) -> None:
         return
     momento = _ts(st.get("timestamp"))
     if nuevo == EstadoMensaje.FALLIDO:
+        # Meta puede repetir el estado: el fallo se anuncia la primera vez.
+        ya_fallido = mensaje.estado == EstadoMensaje.FALLIDO
         mensaje.estado = nuevo
         errores = st.get("errors") or [{}]
         error = errores[0].get("title") or errores[0].get("message") or "Fallo en Meta"
         pago = es_falta_de_pago(str(errores[0].get("code", ""))) or es_falta_de_pago(error)
         mensaje.error = f"{SIN_SALDO}: {error}" if pago else error
+        if not ya_fallido:
+            _anunciar_que_no_salio(db, mensaje)
         return
     if nuevo == EstadoMensaje.ENTREGADO:
         mensaje.entregado_en = mensaje.entregado_en or momento
