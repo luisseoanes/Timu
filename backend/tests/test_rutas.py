@@ -16,12 +16,14 @@ from app.integrations.routing import Visita, insertar_mas_barato, optimizar
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
 from app.modules.catalogos.models import Ciudad
+from app.modules.comunicaciones import service as comunicaciones
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
 from app.modules.familias.models import Familia
 from app.modules.rutas import distancias, service
 from app.modules.rutas.models import ConsumoMapas, DistanciaCache, ParadaRuta, Ruta
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Franja, Servicio
+from app.workers.tasks import rutas as tarea
 from tests import fabricas
 from tests.conftest import crear_usuario, login
 
@@ -232,6 +234,37 @@ async def test_planificar_avisa_la_ventana_de_llegada(db, dia_con_servicios, tec
     assert len(avisos) == 3
     paradas = list(await db.scalars(select(ParadaRuta)))
     assert all(p.aviso_ventana_en is not None for p in paradas)
+
+
+async def test_el_aviso_de_la_parada_que_no_sale_no_la_deja_avisada(
+    db, dia_con_servicios, tecnico, tareas, en_worker, monkeypatch
+):
+    """IB-40 (unidad 8d-3, parte 4, decidido con el usuario el 2026-12-18): la ventana de llegada y
+    «en camino» quedaban avisadas al encolar su mensaje, saliera o no. Ahora, si no sale, la marca
+    se quita. No se reintenta: el aviso es del momento (la ventana al planear, «en camino» al
+    salir), y uno tarde engana mas que ninguno."""
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    _plantilla(db, service.PLANTILLA_VENTANA, 3)
+    _plantilla(db, service.PLANTILLA_EN_CAMINO, 2)
+    await _planificar(db, [tecnico.id])
+    ruta = await db.scalar(select(Ruta))
+    primera, segunda = ruta.paradas[0], ruta.paradas[1]
+    await db.run_sync(service.iniciar, ruta, tecnico.id)
+    await db.run_sync(service.en_camino, primera, tecnico.id)
+    for mensaje_id in (primera.aviso_ventana_mensaje_id, primera.aviso_en_camino_mensaje_id):
+        assert await db.run_sync(comunicaciones.procesar_envio, mensaje_id) == "sin_configurar"
+    anunciados = await tareas.de(tarea.TAREA_AVISO_NO_SALIO)
+    assert anunciados == [
+        (str(primera.aviso_ventana_mensaje_id),),
+        (str(primera.aviso_en_camino_mensaje_id),),
+    ]
+    for (mensaje_id,) in anunciados:
+        assert await en_worker(tarea.aviso_no_salio, mensaje_id) == 1
+        assert await en_worker(tarea.aviso_no_salio, mensaje_id) == 0
+    assert (primera.aviso_ventana_en, primera.aviso_en_camino_en) == (None, None)
+    # La otra parada, cuyo aviso no se proceso, sigue avisada.
+    assert segunda.aviso_ventana_en is not None
 
 
 # --- 6.7 Distancias con cache y tope ----------------------------------------------------

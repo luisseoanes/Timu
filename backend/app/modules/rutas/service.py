@@ -588,7 +588,7 @@ def _aviso(db: Session, parada: ParadaRuta, plantilla: str, marca: str) -> None:
         variables = [familia.titular_nombre, mascota.nombre if mascota else "tu mascota"]
     try:
         with db.begin_nested():
-            comunicaciones.encolar_plantilla(
+            mensaje = comunicaciones.encolar_plantilla(
                 db,
                 telefono=familia.telefono,
                 plantilla=plantilla,
@@ -596,8 +596,34 @@ def _aviso(db: Session, parada: ParadaRuta, plantilla: str, marca: str) -> None:
                 familia_id=familia.id,
             )
             setattr(parada, marca, ahora())
+            setattr(parada, _MENSAJE_DE[marca], mensaje.id)
     except Exception as e:  # noqa: BLE001
         logger.error("Aviso %s sin enviar para la parada %s: %s", plantilla, parada.id, e)
+
+
+# Cada marca de aviso de la parada, con la columna de su mensaje (unidad 8d-3, parte 4).
+_MENSAJE_DE = {
+    "aviso_ventana_en": "aviso_ventana_mensaje_id",
+    "aviso_en_camino_en": "aviso_en_camino_mensaje_id",
+}
+
+
+def aviso_no_salio(db: Session, mensaje_id: UUID) -> int:
+    """IB-40 (unidad 8d-3, parte 4, decidido con el usuario el 2026-12-18): el aviso de la parada
+    no salio, y su marca se quita para que no diga que se aviso. No se reintenta: la ventana se
+    avisa al planear y «en camino» al salir, y un aviso tarde engana mas que ninguno. Solo cambia
+    lo que sigue marcado con ese mensaje: un anuncio repetido no hace nada."""
+    quitadas = 0
+    for marca, columna in _MENSAJE_DE.items():
+        for parada in db.scalars(
+            select(ParadaRuta).where(
+                getattr(ParadaRuta, columna) == mensaje_id, getattr(ParadaRuta, marca).is_not(None)
+            )
+        ):
+            setattr(parada, marca, None)
+            quitadas += 1
+    db.flush()
+    return quitadas
 
 
 def avisar_ventanas(db: Session, ruta: Ruta) -> int:

@@ -75,9 +75,16 @@ class ParadaRuta(Base, UUIDMixin, TimestampMixin, Auditable):
     evidencia_archivo_id: Mapped[UUID | None] = mapped_column(ForeignKey("archivos.id"), index=True)
     nota: Mapped[str | None] = mapped_column(Text)
     motivo_omision: Mapped[str | None] = mapped_column(String(255))
-    # 6.7 Avisos a la familia (una sola vez cada uno).
+    # 6.7 Avisos a la familia (una sola vez cada uno), con el mensaje de cada uno: si no sale
+    # (`mensaje.no_salio`), la marca se quita (unidad 8d-3, parte 4, IB-40).
     aviso_ventana_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     aviso_en_camino_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    aviso_ventana_mensaje_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("mensajes.id"), index=True
+    )
+    aviso_en_camino_mensaje_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("mensajes.id"), index=True
+    )
 
     ruta: Mapped[Ruta] = relationship(back_populates="paradas")
 
