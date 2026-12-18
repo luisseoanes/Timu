@@ -52,10 +52,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "backend/app/modules/afiliaciones/documento.py",
-        "Al aprobarse el pago",
-        "falsa",
-        fila="IB-55",
-        unidad="8d-3",
+        "Al aprobarse la afiliación, después del pago y de completar los datos.",
+        "verdad",
+        prueba="backend/tests/test_registro.py::test_al_aprobarla_comercial_se_crea_la_afiliacion_desde_ese_dia",
     ),
     Promesa(
         "backend/app/modules/afiliaciones/documento.py",
@@ -66,10 +65,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "backend/app/modules/afiliaciones/documento.py",
-        "Los datos del titular y la dirección se completan después del pago; el contrato firmado los lleva, con su número y sus fechas.",
-        "dudosa",
+        "si se aprueba la afiliación, el contrato los lleva, con su número y sus fechas, y queda en el portal.",
+        "verdad_sin_prueba",
         fila="IB-56",
-        unidad="8d-3",
     ),
     Promesa(
         "backend/app/modules/afiliaciones/documento.py",

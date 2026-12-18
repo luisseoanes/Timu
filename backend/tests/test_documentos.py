@@ -120,6 +120,44 @@ def test_el_modelo_del_contrato_dice_lo_elegido_y_las_condiciones_del_plan(monke
     assert any(t.startswith("Los datos del titular") for t in dicho)
 
 
+def test_el_modelo_dice_que_el_plan_empieza_al_aprobarse_la_afiliacion(monkeypatch):
+    """IB-55 e IB-56 (unidad 8d-3, textos decididos con el usuario el 2026-12-16). En el registro
+    en linea el contrato se crea cuando Comercial aprueba la afiliacion, con inicio ese dia, no al
+    aprobarse el pago. Y no hay firma sino una aceptacion registrada: el contrato los lleva si se
+    aprueba, y queda en el portal. Los textos cambian, asi que cambia la version de las condiciones
+    (decidido con el usuario el 2026-12-17)."""
+    dicho: list[str] = []
+    pares: list[tuple[str, str]] = []
+    parrafo, datos = contrato.marca.parrafo, contrato.marca.datos
+    monkeypatch.setattr(
+        contrato.marca,
+        "parrafo",
+        lambda pdf, texto, **kw: (dicho.append(texto), parrafo(pdf, texto, **kw))[1],
+    )
+    monkeypatch.setattr(
+        contrato.marca, "datos", lambda pdf, p, **kw: (pares.extend(p), datos(pdf, p, **kw))[1]
+    )
+    contrato.generar_modelo(
+        mascotas=[],
+        planes=[],
+        afiliacion={
+            "ciudad": "Medellín",
+            "periodicidad": "mensual",
+            "valor_periodo": Decimal("69000"),
+            "valor_mensual": Decimal("69000"),
+        },
+    )
+    assert ("Inicio", "Al aprobarse la afiliación, después del pago y de completar los datos.") in (
+        pares
+    )
+    assert (
+        "Los datos del titular y la dirección se completan después del pago; si se aprueba la"
+        " afiliación, el contrato los lleva, con su número y sus fechas, y queda en el portal."
+    ) in dicho
+    assert not any("firmado" in t for t in dicho)
+    assert contrato.TERMINOS_VERSION == "2026-12-17-provisional"
+
+
 def test_el_telefono_del_contrato_va_en_grupos():
     assert contrato._telefono("+573001112233") == "+57 300 111 2233"
     assert contrato._telefono("+12025550123") == "+12025550123"
@@ -247,7 +285,7 @@ def test_las_condiciones_dicen_la_espera_para_reactivar_y_que_en_pausa_no_hay_na
     assert "no hay ningún servicio del plan" in texto
     assert "la cobertura vuelve 24 horas hábiles después" in texto
     assert "A los treinta días calendario sin pago, el plan se cancela." in texto
-    assert contrato.TERMINOS_VERSION == "2026-12-provisional"
+    assert contrato.TERMINOS_VERSION == "2026-12-17-provisional"
 
 
 _ATENCION = (

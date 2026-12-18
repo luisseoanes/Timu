@@ -15,7 +15,9 @@ from app.modules.cartera.periodos import formato_cop
 from app.modules.planes.models import Plan
 from app.modules.planes.service import texto_carencia
 
-TERMINOS_VERSION = "2026-12-provisional"
+# 2026-12-17: el modelo dice que el plan empieza al aprobarse la afiliacion y que el contrato se
+# genera si se aprueba, sin firma (IB-55 e IB-56, unidad 8d-3, decidido con el usuario).
+TERMINOS_VERSION = "2026-12-17-provisional"
 
 CONDICIONES = [
     "El plan cubre los servicios y beneficios descritos para cada tipo de atención, con los "
@@ -243,8 +245,8 @@ def generar_modelo(
     marca.titulo_seccion(pdf, "Titular")
     marca.parrafo(
         pdf,
-        "Los datos del titular y la dirección se completan después del pago; el contrato "
-        "firmado los lleva, con su número y sus fechas.",
+        "Los datos del titular y la dirección se completan después del pago; si se aprueba la "
+        "afiliación, el contrato los lleva, con su número y sus fechas, y queda en el portal.",
     )
     marca.titulo_seccion(pdf, "Afiliación")
     marca.datos(
@@ -254,7 +256,7 @@ def generar_modelo(
             ("Forma de pago", str(afiliacion["periodicidad"]).capitalize()),
             ("Valor de cada cuota", formato_cop(afiliacion["valor_periodo"])),
             ("Valor mensual", formato_cop(afiliacion["valor_mensual"])),
-            ("Inicio", "Al aprobarse el pago"),
+            ("Inicio", "Al aprobarse la afiliación, después del pago y de completar los datos."),
             ("Vigencia", "Un año"),
         ],
         columnas=3,
