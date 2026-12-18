@@ -353,11 +353,14 @@ def que_puede(servicio: Servicio) -> dict[str, Any]:
         # Unidad 8d-1 (decidido con el usuario el 2026-12-15): la solicitud no tiene fecha que pida
         # antelacion, y se cancela siempre; no se cambia (se cancela y se pide otra).
         return {"puede_cambiar": False, "puede_cancelar": True, "sin_cambios": None}
+    if servicio.estado == EstadoServicio.AUTORIZADO:
+        # Lo autorizado que no pudo quedar en su fecha tampoco tiene horario: su fecha ya no vale
+        # para la antelacion (revisor de diseno de la 8d-3, decidido con el usuario el 2026-12-17).
+        return {"puede_cambiar": False, "puede_cancelar": True, "sin_cambios": None}
     cambiar = servicio.estado == EstadoServicio.AGENDADO and servicio.ruta_id is None
     cancelar = servicio.estado in (
         EstadoServicio.AGENDADO,
         EstadoServicio.PENDIENTE_AUTORIZACION,
-        EstadoServicio.AUTORIZADO,
     )
     motivo = None
     if (cambiar or cancelar) and not _a_tiempo(servicio):

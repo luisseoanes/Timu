@@ -54,6 +54,13 @@ export const puedeCancelar = (s: ServicioPortalRead) => s.puede_cancelar ?? fals
 
 const CERRADAS = new Set(['completado', 'cancelado', 'no_autorizado'])
 
+/**
+ * La fecha que se le muestra a la familia. La de lo autorizado que no pudo quedar en ella ya no vale:
+ * sale «Por confirmar», como la solicitud (revisor de diseño de la 8d-3, decidido con el usuario el
+ * 2026-12-17).
+ */
+export const fechaQueVale = (s: ServicioPortalRead) => (s.estado === 'autorizado' ? null : s.programado_para)
+
 /** Atendida, cancelada o no autorizada: ya no tendrá fecha si no la tiene. */
 export const estaCerrada = (estado: string) => CERRADAS.has(estado)
 /** Una visita en camino o en atención es de ahora, aunque su hora ya pasó. */

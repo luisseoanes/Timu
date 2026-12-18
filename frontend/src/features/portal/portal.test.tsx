@@ -526,6 +526,34 @@ describe('cancelar la solicitud', () => {
     await waitFor(() => expect(cancelada).toEqual({ motivo: 'Ya no hace falta', estado: 'solicitado' }))
   })
 
+  // Revisor de diseño de la 8d-3 (decidido con el usuario el 2026-12-17): lo autorizado que no pudo quedar
+  // en su fecha no la muestra (ya no vale) y se cancela como la solicitud, sin horario que liberar.
+  it('la autorizada sin fecha sale por confirmar y se cancela sin prometer un horario libre', async () => {
+    let enviado: unknown = null
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/plan`, () => HttpResponse.json(plan('activa'))),
+      http.get(`${API}/portal/servicios`, () =>
+        HttpResponse.json([{ id: 'au1', mascota_id: LUNA_ID, tipo_codigo: 'consulta_domiciliaria', estado: 'autorizado', programado_para: '2026-12-21T14:00:00Z', termina_en: '2026-12-21T14:45:00Z', puede_cambiar: false, puede_cancelar: true, sin_cambios: null, falta_autorizacion: [] }]),
+      ),
+      http.post(`${API}/portal/servicios/au1/cancelacion`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ id: 'au1', estado: 'cancelado' })
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    const proximas = await screen.findByRole('list', { name: 'Citas próximas' })
+    expect(within(proximas).getByText('Por confirmar')).toBeInTheDocument()
+    expect(within(proximas).queryByText(/21 dic/)).not.toBeInTheDocument()
+    await user.click(within(proximas).getByRole('button', { name: 'Cancelar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Cancelar la cita' })
+    expect(modal).toHaveAccessibleDescription('El equipo de TIMU deja de buscarle fecha. Si la necesitas otra vez, agéndala de nuevo.')
+    await user.type(within(modal).getByLabelText('¿Por qué la cancelas?'), 'Ya no hace falta')
+    await user.click(within(modal).getByRole('button', { name: 'Cancelar la cita' }))
+    await waitFor(() => expect(enviado).toEqual({ motivo: 'Ya no hace falta', estado: 'autorizado' }))
+  })
+
   // IF-6 del inventario de promesas (unidad 8d-3, texto decidido con el usuario el 2026-12-16).
   it('si falla sin decir por qué, el error habla de la solicitud', async () => {
     server.use(

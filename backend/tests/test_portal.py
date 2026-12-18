@@ -29,6 +29,7 @@ from app.modules.preventivos.models import EventoPreventivo
 from app.modules.reglas.models import Regla
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Franja, Servicio
+from app.modules.tareas import service as tareas
 from app.modules.tareas.models import Tarea
 from tests import fabricas
 from tests.conftest import PASSWORD, crear_usuario, login
@@ -1292,3 +1293,49 @@ async def test_cancelar_la_solicitud_que_timu_acaba_de_agendar_no_cancela_la_cit
     )
     [cita] = (await client.get("/api/v1/portal/servicios", headers=h)).json()
     assert cita["estado"] == "agendado"
+
+
+async def test_la_autorizada_sin_fecha_se_cancela_siempre_y_cierra_su_tarea(client, db, portal):
+    """Revisor de diseno de la 8d-3 (decidido con el usuario el 2026-12-17): lo autorizado que no
+    pudo quedar en su fecha no tiene horario, como la solicitud. Su fecha muerta no decide la
+    antelacion (si ya paso, decia «Faltan menos de 4 horas»), se cancela siempre y no se cambia, y
+    al cancelarla se cierra la tarea de Atencion de programarla."""
+    servicio = Servicio(
+        familia_id=portal["familia_id"],
+        mascota_id=portal["mascota_id"],
+        tipo_codigo="consulta_domiciliaria",
+        tipo="domiciliario",
+        ciudad="Cali",
+        estado="autorizado",
+        programado_para=ahora() - timedelta(days=1),
+    )
+    db.add(servicio)
+    await db.flush()
+    servicio_id = servicio.id
+    await db.run_sync(
+        lambda s: tareas.crear(
+            s,
+            titulo="Programar el servicio autorizado: su fecha ya no se puede",
+            area="servicio_cliente",
+            familia_id=portal["familia_id"],
+            servicio_id=servicio_id,
+            origen=servicios.SIN_CUPO_AL_AUTORIZAR,
+            clave=f"{servicios.SIN_CUPO_AL_AUTORIZAR}:{servicio_id}",
+        )
+    )
+    await db.commit()
+    h = portal["headers"]
+    [cita] = (await client.get("/api/v1/portal/servicios", headers=h)).json()
+    assert (cita["puede_cambiar"], cita["puede_cancelar"], cita["sin_cambios"]) == (
+        False,
+        True,
+        None,
+    )
+    resp = await client.post(
+        f"/api/v1/portal/servicios/{servicio_id}/cancelacion",
+        json={"motivo": "Ya no hace falta", "estado": "autorizado"},
+        headers=h,
+    )
+    assert resp.json()["estado"] == "cancelado", resp.text
+    tarea = await db.scalar(select(Tarea).where(Tarea.servicio_id == servicio_id))
+    assert tarea is not None and tarea.estado == "cerrada"

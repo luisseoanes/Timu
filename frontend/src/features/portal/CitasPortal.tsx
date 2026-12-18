@@ -14,7 +14,7 @@ import type { ServicioPortalRead } from '@/types'
 import { AgendarModal, SelectorCupo } from './Agenda'
 import { useCancelarPortal, useMiFamilia, useMiPlan, useMisServicios, useReprogramarPortal } from './api'
 import { ConWhatsApp } from './Contacto'
-import { estadoDeCita, estaCerrada, pasadas, puedeCambiar, puedeCancelar } from './citas'
+import { estadoDeCita, estaCerrada, fechaQueVale, pasadas, puedeCambiar, puedeCancelar } from './citas'
 import { AvisoSinActivar } from './AvisoAfiliacion'
 import { motivoSinAgendar } from './plan'
 import { afiliacionSinActivar } from './sinActivar'
@@ -130,13 +130,14 @@ function Cita({ cita, children }: { cita: ServicioPortalRead; children?: React.R
   const familia = useMiFamilia()
   const peludo = familia.data?.mascotas?.find((m) => m.id === cita.mascota_id)?.nombre
   const estado = estadoDeCita(cita.estado, cita.falta_autorizacion)
+  const cuando = fechaQueVale(cita)
   return (
     <li className="cita">
       <p className="cita-cuando">
-        {cita.programado_para ? (
+        {cuando ? (
           <>
-            <strong>{fechaCortaConDia(diaISO(cita.programado_para))}</strong>
-            <span className="numero">{hora(cita.programado_para)}</span>
+            <strong>{fechaCortaConDia(diaISO(cuando))}</strong>
+            <span className="numero">{hora(cuando)}</span>
           </>
         ) : (
           // «Por confirmar» solo promete una fecha a lo que sigue abierto (unidad 8c).
@@ -204,8 +205,10 @@ function ReprogramarModal({ cita, onCerrar }: { cita: ServicioPortalRead; onCerr
 
 function CancelarCitaModal({ cita, onCerrar }: { cita: ServicioPortalRead | null; onCerrar: () => void }) {
   const cancelar = useCancelarPortal()
-  // La solicitud no tiene horario que liberar (unidad 8d-1, textos decididos con el usuario el 2026-12-15).
+  // La solicitud no tiene horario que liberar (unidad 8d-1, textos decididos con el usuario el 2026-12-15),
+  // ni lo autorizado que no pudo quedar en su fecha (revisor de diseño de la 8d-3, 2026-12-17).
   const solicitud = cita?.estado === 'solicitado'
+  const sinHorario = cita?.estado === 'autorizado'
   const accion = solicitud ? 'Cancelar la solicitud' : 'Cancelar la cita'
   // 409: cambió mientras la familia la miraba. Volver a enviar daría lo mismo, así que solo queda
   // cerrar y ver cómo quedó en la lista, que ya se volvió a pedir (IF-6, decidido con el usuario el 2026-12-17).
@@ -222,7 +225,9 @@ function CancelarCitaModal({ cita, onCerrar }: { cita: ServicioPortalRead | null
       descripcion={
         solicitud
           ? 'TIMU deja de revisarla. Si la necesitas otra vez, pídela de nuevo.'
-          : 'La cita se cancela y su horario queda libre. Si la necesitas otra vez, agéndala de nuevo.'
+          : sinHorario
+            ? 'El equipo de TIMU deja de buscarle fecha. Si la necesitas otra vez, agéndala de nuevo.'
+            : 'La cita se cancela y su horario queda libre. Si la necesitas otra vez, agéndala de nuevo.'
       }
       pie={
         cambio ? (
