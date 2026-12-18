@@ -790,10 +790,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/portal/CitasPortal.tsx",
-        "No pudimos cancelar la cita.",
-        "falsa",
-        fila="IF-6",
-        unidad="8d-3",
+        "No pudimos cancelar la solicitud. Inténtalo de nuevo en unos minutos.",
+        "no_es_promesa",
+        motivo="Nombra lo que falló con la palabra del modal; la cita conserva el suyo (unidad 8d-3, IF-6).",
     ),
     Promesa(
         "frontend/src/features/portal/PagosPortal.tsx",

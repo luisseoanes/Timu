@@ -525,4 +525,26 @@ describe('cancelar la solicitud', () => {
     await user.click(within(modal).getByRole('button', { name: 'Cancelar la solicitud' }))
     await waitFor(() => expect(cancelada).toEqual({ motivo: 'Ya no hace falta' }))
   })
+
+  // IF-6 del inventario de promesas (unidad 8d-3, texto decidido con el usuario el 2026-12-16).
+  it('si falla sin decir por qué, el error habla de la solicitud', async () => {
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/plan`, () => HttpResponse.json(plan('activa'))),
+      http.get(`${API}/portal/servicios`, () =>
+        HttpResponse.json([{ id: 'sol1', mascota_id: LUNA_ID, tipo_codigo: 'consulta_domiciliaria', estado: 'solicitado', programado_para: null, termina_en: null, puede_cambiar: false, puede_cancelar: true, sin_cambios: null, falta_autorizacion: [] }]),
+      ),
+      http.post(`${API}/portal/servicios/sol1/cancelacion`, () => new HttpResponse(null, { status: 500 })),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    const proximas = await screen.findByRole('list', { name: 'Citas próximas' })
+    await user.click(within(proximas).getByRole('button', { name: 'Cancelar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Cancelar la solicitud' })
+    await user.type(within(modal).getByLabelText('¿Por qué la cancelas?'), 'Ya no hace falta')
+    await user.click(within(modal).getByRole('button', { name: 'Cancelar la solicitud' }))
+    expect(await within(modal).findByRole('alert')).toHaveTextContent(
+      'No pudimos cancelar la solicitud. Inténtalo de nuevo en unos minutos.',
+    )
+  })
 })

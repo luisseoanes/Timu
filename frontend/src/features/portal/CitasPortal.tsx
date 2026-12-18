@@ -243,7 +243,10 @@ function CancelarCitaModal({ cita, onCerrar }: { cita: ServicioPortalRead | null
         </label>
         {cancelar.isError && (
           <p className="error ancho" role="alert">
-            {mensajeError(cancelar.error, 'No pudimos cancelar la cita.')}
+            {mensajeError(
+              cancelar.error,
+              solicitud ? 'No pudimos cancelar la solicitud. Inténtalo de nuevo en unos minutos.' : 'No pudimos cancelar la cita.',
+            )}
           </p>
         )}
       </form>
