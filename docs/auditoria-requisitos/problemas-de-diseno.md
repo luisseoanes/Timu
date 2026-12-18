@@ -699,6 +699,13 @@ suyos o amplía los que ya están.
       a una ruta pública que solo dice sí o no, la recuperación deja elegir el canal (decidido con el
       usuario ese día), el código de ingreso usa el formato de autenticación de Meta, y el nuevo
       usuario, los reportes y el registro en línea dicen solo lo que sale.
+    - **Hecha la parte 3 de la 8d-3** (2026-12-17), los textos falsos del portal, el registro en línea, la
+      portada, el bot y el modelo del contrato, con los textos que decidió el usuario. De paso, cancelar
+      una solicitud que TIMU acaba de agendar ya no cancela la cita (la API recibe el estado que vio la
+      familia), «Arma tu plan» distingue el error y la tarifa que falta, lo autorizado sin fecha sale «Por
+      confirmar» y su tarea se cierra al cancelarlo, y el saludo de un árbol del bot ya publicado se pone
+      al día (migración 0092). Y una regla nueva del usuario, que a la familia no se le nombre un perfil
+      del equipo, con su guarda.
     - **Hecha la 8b-2** (2026-12-15, decidida con el usuario ese día). Al cancelar un servicio con fecha
       desde el panel, el equipo puede avisar a la familia con la plantilla `servicio_cancelado`, y el
       modal solo lo ofrece si la API dice que sale (plantilla aprobada y número conectado). Si no, la

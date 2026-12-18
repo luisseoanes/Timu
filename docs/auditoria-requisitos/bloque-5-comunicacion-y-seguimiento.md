@@ -11,16 +11,16 @@ Las rutas de la evidencia son relativas a la raíz del repositorio.
 
 **Lo que hay:**
 - **Todo mensaje de WhatsApp que entra lo atiende el bot comercial** (`procesar_entrante`,
-  `backend/app/modules/comercial/conversacion.py:163`), salvo la respuesta a una encuesta
+  `backend/app/modules/comercial/conversacion.py:167`), salvo la respuesta a una encuesta
   (`backend/app/workers/tasks/comunicaciones.py:36`). Es un árbol de nodos que se edita como dato y
-  se valida antes de activarse (`ARBOL_POR_DEFECTO`, `:45`; `validar_arbol`, `:80`).
+  se valida antes de activarse (`ARBOL_POR_DEFECTO`, `:48`; `validar_arbol`, `:84`).
 - **El árbol sembrado** ofrece conocer el plan ideal, las ciudades donde se atiende o un asesor.
   Para el plan pregunta la ciudad, que valida contra el catálogo, y cuántos peludos y de qué
   especie («2 perros y un gato»). Recomienda un plan con su precio y manda el enlace del registro
   en línea.
 - **Una pregunta abierta la responde la IA** dentro del guion aprobado; si sale de él, o si el bot
   no entiende tres veces, la conversación pasa a un asesor comercial. Pasa con una tarea que lleva lo
-  capturado y los últimos mensajes (`_asesor`, `:376`).
+  capturado y los últimos mensajes (`_asesor`, `:380`).
 - **Quien escribe queda en el embudo de interesados**, con las etapas nuevo, contactado,
   cotizado, en afiliación, afiliado y perdido. También entra quien deja sus datos en el formulario
   de la portada.
@@ -39,12 +39,12 @@ Las rutas de la evidencia son relativas a la raíz del repositorio.
 
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 6.11-01 | Flujos de atención y calificación comercial por canales digitales | Exige | Cumple | El bot de WhatsApp con su árbol editable, el embudo con sus etapas, el reparto de interesados por carga y el formulario de la portada (`test_de_hola_a_la_recomendacion_y_la_afiliacion`, `backend/tests/test_comercial.py:114`; `test_arbol_editable_y_validado`, `:266`; `test_reparto_por_carga`, `:284`; `test_quien_escribe_desde_la_portada_entra_al_embudo_con_su_mensaje`, `:582`; `test_los_recuentos_siguen_el_embudo`, `:507`). |
+| 6.11-01 | Flujos de atención y calificación comercial por canales digitales | Exige | Cumple | El bot de WhatsApp con su árbol editable, el embudo con sus etapas, el reparto de interesados por carga y el formulario de la portada (`test_de_hola_a_la_recomendacion_y_la_afiliacion`, `backend/tests/test_comercial.py:126`; `test_arbol_editable_y_validado`, `:278`; `test_reparto_por_carga`, `:296`; `test_quien_escribe_desde_la_portada_entra_al_embudo_con_su_mensaje`, `:594`; `test_los_recuentos_siguen_el_embudo`, `:519`). |
 | 6.11-02 | Una familia que entra por WhatsApp u otros canales inicia una interacción guiada | Exige | Parcial | Quien escribe por primera vez recibe el menú y sigue el árbol (mismas pruebas). Pero **hay una sola interacción, la de ventas, y le toca a todo el que escribe**: una familia afiliada que pregunta por su mascota recibe el menú de planes y termina en una tarea comercial (reproducido, a). El bot recibe la familia (`familia_id`) y no la usa para cambiar de camino. Lo que una familia afiliada pide por WhatsApp no llega ni a la orientación virtual (6.17-01) ni a servicio al cliente. **Respuesta 61 (2026-12-04**, [las respuestas 59 a 65](respuestas-de-timu.md#las-respuestas-59-a-65-recibidas-el-2026-12-04)): TIMU conecta solo el número de Atención, que lleva también las ventas, y con un solo número conectado el bot no contestaba a nadie. **Desde el 2026-12-05** (unidad 63f-4) ese número lleva el bot para quien no es de una familia, y el asesor responde por él (`test_con_un_solo_numero_el_bot_atiende_alli_a_quien_no_es_de_una_familia`, `backend/tests/test_comunicaciones.py`; `test_con_un_solo_numero_el_asesor_responde_por_el`, `backend/tests/test_comercial.py`); lo de una familia sigue sin su menú. |
 | 6.11-03 | Información: especie | Opcional | Cumple | De cada peludo, leída del texto (`leer_mascotas`; `test_lectura_de_mascotas`, `:101`). |
 | 6.11-04 | Información: edad | Opcional | Falta | No se pregunta. |
 | 6.11-05 | Información: sexo | Opcional | Falta | No se pregunta. |
-| 6.11-06 | Información: ubicación | Opcional | Cumple | La ciudad, validada contra el catálogo. Sin cobertura, la conversación pasa a un asesor (`_capturar`, `backend/app/modules/comercial/conversacion.py:134`; `test_ciudad_sin_cobertura_va_a_un_asesor`, `backend/tests/test_comercial.py:255`). No se pregunta el barrio. |
+| 6.11-06 | Información: ubicación | Opcional | Cumple | La ciudad, validada contra el catálogo. Sin cobertura, la conversación pasa a un asesor (`_capturar`, `backend/app/modules/comercial/conversacion.py:138`; `test_ciudad_sin_cobertura_va_a_un_asesor`, `backend/tests/test_comercial.py:267`). No se pregunta el barrio. |
 | 6.11-07 | Información: necesidades | Opcional | Falta | No se pregunta. La IA responde preguntas abiertas, pero no guarda lo que la persona necesita. |
 | 6.11-08 | Información: interés | Opcional | Parcial | Lo dice la etapa del embudo y la opción que elige en el menú, no una pregunta. |
 | 6.11-09 | Información: características de la mascota | Opcional | Falta | Solo la especie y cuántas. |
@@ -56,7 +56,7 @@ Las rutas de la evidencia son relativas a la raíz del repositorio.
 | 6.11-15 | … las características del usuario | Exige | Parcial | Solo cuántos peludos y de qué especie: lo demás no se pregunta (04, 05, 07 y 09), así que ninguna regla lo puede usar. |
 | 6.11-16 | Un plan no disponible en una ciudad no se recomienda allí | Exige | Cumple | `test_recomendacion_salta_plan_de_otra_ciudad`, y reproducido (b). |
 | 6.11-17 | La configuración permite habilitarlo después | Exige | Cumple | Administración le añade la ciudad al plan sin borrar nada (`test_el_administrador_cambia_tarifas_y_ciudades_sin_borrar_nada`, `backend/tests/test_planes.py:343`), y desde entonces se recomienda allí (reproducido, b). |
-| 6.11-18 | El usuario puede escoger un plan distinto al recomendado | Exige | Cumple | El enlace del bot lleva al registro en línea sin un plan fijo, y allí se elige el de cada peludo (`backend/app/modules/comercial/conversacion.py:366`; `registro.test.tsx:148`). |
+| 6.11-18 | El usuario puede escoger un plan distinto al recomendado | Exige | Cumple | El enlace del bot lleva al registro en línea sin un plan fijo, y allí se elige el de cada peludo (`backend/app/modules/comercial/conversacion.py:370`; `registro.test.tsx:161`). |
 
 **Lo que hay que decidir:**
 - 02: que WhatsApp distinga a quien ya es familia (atención, orientación virtual, servicio al

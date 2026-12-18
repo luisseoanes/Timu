@@ -153,7 +153,10 @@ la nuestra lleva nombre y código y el cliente no manda el botón. IF-33 pasa a 
 envía el comprobante al correo del checkout. IB-40 tiene una quinta marca (`aviso_en_camino_en`). IP-11
 tenía una prueba que afirmaba el fallo. **Hechas en la parte 1 de la 8d-3** (2026-12-16) IP-11, IP-13,
 IP-14, IP-33, IB-37, IB-38 e IB-39. **Hechas en la parte 2** (2026-12-16) IP-10, IP-28, IP-29, IP-30, IP-31,
-IF-29, IF-34, IF-40, IF-41, IB-30, IB-34, IB-35, IB-41 e IB-42.
+IF-29, IF-34, IF-40, IF-41, IB-30, IB-34, IB-35, IB-41 e IB-42. **Hechas en la parte 3** (2026-12-17) IF-1,
+IF-6, IF-18, IF-25, IF-33, IF-35, IF-44, IF-45, IB-1, IB-55 e IB-56. Desde ese día, además, lo que ve la
+familia no le nombra un perfil del equipo («el equipo de TIMU» en vez de «Atención al Afiliado» o
+«Comercial»), y lo vigila `backend/tests/test_textos_de_la_familia.py`.
 
 La 8d-3 va justo después de la 8d-2 y antes de la 9. Lleva la tanda 1 (el envío que dice la verdad), lo
 falso que leen las familias y el público y lo que les promete un mensaje que depende de su plantilla, del
