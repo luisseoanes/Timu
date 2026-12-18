@@ -175,7 +175,8 @@ export function PortadaPage() {
             <span className="esqueleto-linea" aria-hidden="true" />
           </div>
         ) : lista.length === 0 ? (
-          <p className="apagado">Aún no vendemos planes en {ciudad}. Elige otra ciudad, o escríbenos y te avisamos cuando lleguemos.</p>
+          // Sin prometer el aviso al abrir la ciudad, que nada envía (IF-44, unidad 8d-3, decidido con el usuario el 2026-12-16).
+          <p className="apagado">Por ahora no tenemos planes en tu ciudad.</p>
         ) : (
           <>
             <Comparador planes={lista} titulo={`Lo que cubre cada plan en ${ciudad}`} totalPeludos={peludos} />

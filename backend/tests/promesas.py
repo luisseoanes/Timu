@@ -850,10 +850,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/publico/ArmaTuPlan.tsx",
-        "Elige otra, o escríbenos y te avisamos cuando lleguemos.",
-        "falsa",
-        fila="IF-44",
-        unidad="8d-3",
+        "Por ahora no tenemos planes en tu ciudad.",
+        "no_es_promesa",
+        motivo="Dice que no hay planes, sin prometer el aviso al abrir la ciudad que nada enviaba (unidad 8d-3, IF-44).",
     ),
     Promesa(
         "frontend/src/features/publico/CompletarRegistroPage.tsx",
@@ -912,10 +911,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/publico/PortadaPage.tsx",
-        "Elige otra ciudad, o escríbenos y te avisamos cuando lleguemos.",
-        "falsa",
-        fila="IF-44",
-        unidad="8d-3",
+        "Por ahora no tenemos planes en tu ciudad.",
+        "no_es_promesa",
+        motivo="Dice que no hay planes, sin prometer el aviso al abrir la ciudad que nada enviaba (unidad 8d-3, IF-44).",
     ),
     Promesa(
         "frontend/src/features/publico/PortadaPage.tsx",

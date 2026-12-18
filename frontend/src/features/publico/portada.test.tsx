@@ -260,11 +260,13 @@ describe('Portada (R3-PUB-04)', () => {
     expect(await screen.findByText(/No pudimos cargar la red de aliadas/)).toBeInTheDocument()
   })
 
-  it('en una ciudad sin planes lo dice en vez de inventar precios', async () => {
+  // IF-44 (unidad 8d-3, decidido con el usuario el 2026-12-16): nada guarda quién quiere que le avisen
+  // ni avisa al abrir una ciudad, así que no se promete el aviso.
+  it('en una ciudad sin planes lo dice en vez de inventar precios, sin prometer un aviso', async () => {
     server.use(http.get(`${REGISTRO}/planes`, () => HttpResponse.json([])))
     renderizar(<PortadaPage />)
-    expect(await screen.findByText(/^Aún no vendemos planes en Medellín\. Elige otra ciudad/)).toBeInTheDocument()
-    expect(screen.getByText(/^Aún no vendemos planes en esta ciudad\. Elige otra/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByText('Por ahora no tenemos planes en tu ciudad.')).toHaveLength(2))
+    expect(screen.queryByText(/te avisamos/)).not.toBeInTheDocument()
   })
 })
 

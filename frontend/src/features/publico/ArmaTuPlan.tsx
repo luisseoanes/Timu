@@ -103,7 +103,9 @@ export function ArmaTuPlan({
               {total === 1 ? 'al mes' : 'al mes cada uno'}
             </>
           ) : (
-            'Aún no vendemos planes en esta ciudad. Elige otra, o escríbenos y te avisamos cuando lleguemos.'
+            // Nada guarda quién quiere que le avisen ni avisa al abrir una ciudad (IF-44, unidad 8d-3,
+            // decidido con el usuario el 2026-12-16).
+            'Por ahora no tenemos planes en tu ciudad.'
           )}
         </p>
         <Link className="btn btn-primario arma-ir" to={enlaceAfiliacion({ ciudad: manada.ciudad, perros: manada.perros, gatos: manada.gatos })}>
