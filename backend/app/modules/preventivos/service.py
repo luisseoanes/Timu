@@ -496,6 +496,7 @@ def agenda_diaria(db: Session, dia: date | None = None) -> dict[str, int]:
         .where(
             EventoPreventivo.estado == "programado",
             EventoPreventivo.notificado_en.is_(None),
+            EventoPreventivo.avisos_sin_salir < comunicaciones.TOPE_AVISOS,
             EventoPreventivo.servicio_id.is_(None),
             EventoPreventivo.fecha_programada >= dia,
             EventoPreventivo.fecha_programada <= limite,
@@ -522,7 +523,7 @@ def agenda_diaria(db: Session, dia: date | None = None) -> dict[str, int]:
             continue
         try:
             with db.begin_nested():
-                comunicaciones.encolar_plantilla(
+                mensaje = comunicaciones.encolar_plantilla(
                     db,
                     telefono=familia.telefono,
                     plantilla=PLANTILLA_RECORDATORIO,
@@ -531,6 +532,7 @@ def agenda_diaria(db: Session, dia: date | None = None) -> dict[str, int]:
                 )
                 for evento, _, _ in avisos:
                     evento.notificado_en = ahora()
+                    evento.aviso_mensaje_id = mensaje.id
             resumen["avisados"] += len(avisos)
             resumen["mensajes"] += 1
         except ReglaNegocio as e:
@@ -538,6 +540,26 @@ def agenda_diaria(db: Session, dia: date | None = None) -> dict[str, int]:
             resumen["sin_aviso"] += len(avisos)
     db.flush()
     return resumen
+
+
+def aviso_no_salio(db: Session, mensaje_id: UUID) -> int:
+    """IB-40 (unidad 8d-3, parte 4, decidido con el usuario el 2026-12-18): el recordatorio no
+    salio. Sus eventos quedan sin avisar y la agenda del dia siguiente los vuelve a avisar, hasta
+    `TOPE_AVISOS` veces cada uno. Solo cambia lo que sigue marcado con ese mensaje: un anuncio
+    repetido no cuenta dos veces. El vinculo se queda con el ultimo intento."""
+    eventos = list(
+        db.scalars(
+            select(EventoPreventivo).where(
+                EventoPreventivo.aviso_mensaje_id == mensaje_id,
+                EventoPreventivo.notificado_en.is_not(None),
+            )
+        )
+    )
+    for evento in eventos:
+        evento.notificado_en = None
+        evento.avisos_sin_salir += 1
+    db.flush()
+    return len(eventos)
 
 
 def agendar(

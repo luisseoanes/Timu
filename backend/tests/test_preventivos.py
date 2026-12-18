@@ -6,15 +6,18 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import func, select
 
+from app.core.config import settings
 from app.core.enums import Rol
 from app.core.tiempo import hoy
 from app.modules.afiliaciones import ciclo
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
+from app.modules.comunicaciones import service as comunicaciones
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
 from app.modules.preventivos import documento, service
 from app.modules.preventivos.models import CarnetEmitido, EventoPreventivo
 from app.modules.servicios.models import Franja
+from app.workers.tasks import preventivos as tarea
 from tests import fabricas
 from tests.conftest import crear_usuario, del_medico, login
 
@@ -349,6 +352,35 @@ async def test_el_recordatorio_deja_fuera_a_quien_se_va_y_al_peludo_retirado(db)
 
 
 @pytest.mark.obligacion("6.8-11")
+async def test_el_aviso_que_no_sale_se_vuelve_a_intentar_hasta_el_tope(
+    db, tareas, en_worker, monkeypatch
+):
+    """IB-40 (unidad 8d-3, parte 4, decidido con el usuario el 2026-12-18): la marca se pone al
+    encolar el recordatorio y, si el mensaje no salia, el preventivo quedaba avisado para siempre.
+    Ahora el anuncio de que no salio la quita, y la agenda lo vuelve a intentar al dia siguiente,
+    hasta `TOPE_AVISOS` veces. Un anuncio repetido no cuenta dos veces."""
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    _plantilla_recordatorio(db)
+    familia, mascota = await _cachorro(db)
+    for intento in range(1, comunicaciones.TOPE_AVISOS + 1):
+        resumen = await db.run_sync(service.agenda_diaria, HOY)
+        assert resumen["mensajes"] == 1 and resumen["avisados"] >= 2
+        [mensaje] = [m for m in await _mensajes_de(db, familia) if m.estado == "encolado"]
+        assert await db.run_sync(comunicaciones.procesar_envio, mensaje.id) == "sin_configurar"
+        anunciados = await tareas.de(tarea.TAREA_AVISO_NO_SALIO)
+        assert anunciados[-1] == (str(mensaje.id),) and len(anunciados) == intento
+        assert await en_worker(tarea.aviso_no_salio, str(mensaje.id)) == resumen["avisados"]
+        assert await en_worker(tarea.aviso_no_salio, str(mensaje.id)) == 0
+    # Agotado el tope, la agenda ya no lo intenta, y el evento dice que no se le aviso.
+    assert (await db.run_sync(service.agenda_diaria, HOY))["mensajes"] == 0
+    [polivalente, *_] = await _eventos(db, mascota, "can_polivalente")
+    assert (polivalente.notificado_en, polivalente.avisos_sin_salir) == (
+        None,
+        comunicaciones.TOPE_AVISOS,
+    )
+
+
 async def test_agenda_sin_plantilla_no_marca_como_avisado(db):
     _, mascota = await _cachorro(db)
     resumen = await db.run_sync(service.agenda_diaria, HOY)

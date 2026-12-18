@@ -25,6 +25,7 @@ class EventoPreventivo(Base, UUIDMixin, TimestampMixin, Auditable):
         "dosis_minimo": "dosis_numero >= 1",
         "aplicado_con_fecha": "estado <> 'aplicado' OR fecha_aplicacion IS NOT NULL",
         "peso_positivo": "peso_kg IS NULL OR peso_kg > 0",
+        "avisos_sin_salir_no_negativos": "avisos_sin_salir >= 0",
     }
 
     mascota_id: Mapped[UUID] = mapped_column(ForeignKey("mascotas.id"), index=True)
@@ -61,6 +62,10 @@ class EventoPreventivo(Base, UUIDMixin, TimestampMixin, Auditable):
     motivo_cancelacion: Mapped[str | None] = mapped_column(String(255))
     # 6.8 Aviso a la familia de que se acerca la fecha (una sola vez por evento).
     notificado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Unidad 8d-3, parte 4 (IB-40): el mensaje del aviso. Si no sale (`mensaje.no_salio`), la marca
+    # se quita y la agenda lo vuelve a intentar, hasta `comunicaciones.TOPE_AVISOS` veces.
+    aviso_mensaje_id: Mapped[UUID | None] = mapped_column(ForeignKey("mensajes.id"), index=True)
+    avisos_sin_salir: Mapped[int] = mapped_column(Integer, default=0)
     servicio_id: Mapped[UUID | None] = mapped_column(ForeignKey("servicios.id"), index=True)
 
     @property
