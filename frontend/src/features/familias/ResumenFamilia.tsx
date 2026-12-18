@@ -41,7 +41,7 @@ export function ResumenMascotas({ familia, planes }: { familia: FamiliaRead; pla
   )
 }
 
-/** La cartera en tres datos: cuota, próximo cobro y lo vencido. El detalle va en su pestaña. */
+/** La cartera en tres datos: cuota, próxima cuota y lo vencido. El detalle va en su pestaña. */
 export function ResumenCartera({ familiaId }: { familiaId: string }) {
   const cuenta = useEstadoCuenta(familiaId)
   return (
@@ -63,7 +63,7 @@ export function ResumenCartera({ familiaId }: { familiaId: string }) {
             <dd className="numero">{moneda(cuenta.data.contrato.valor_periodo)}</dd>
           </div>
           <div>
-            <dt>Próximo cobro</dt>
+            <dt>Próxima cuota</dt>
             <dd className="numero">
               {cuenta.data.proximo_cobro
                 ? `${fecha(cuenta.data.proximo_cobro.fecha)} · ${moneda(cuenta.data.proximo_cobro.valor)}`

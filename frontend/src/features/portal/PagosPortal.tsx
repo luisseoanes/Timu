@@ -137,7 +137,7 @@ export function PortalPagos() {
                 {/* Lo que viene, aparte de lo que se debe: no es parte del saldo (DEU-77). */}
                 {c.proximo_cobro && (
                   <section className="bloque" aria-labelledby="proximo-titulo">
-                    <h3 id="proximo-titulo">Próximo cobro</h3>
+                    <h3 id="proximo-titulo">Próxima cuota</h3>
                     <p className="apagado">
                       <span className="numero">{moneda(c.proximo_cobro.valor)}</span> el {fechaCortaConDia(c.proximo_cobro.fecha)}
                     </p>

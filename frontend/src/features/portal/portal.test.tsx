@@ -253,7 +253,7 @@ describe('Portal de la familia', () => {
     )
     renderizar(<PortalInicio />)
     const lista = await screen.findByRole('list', { name: /tu línea/i })
-    expect(await within(lista).findByText(/Próximo cobro/)).toBeInTheDocument()
+    expect(await within(lista).findByText(/Próxima cuota/)).toBeInTheDocument()
     // Esa cuota aún no existe: se paga lo vencido, no ella.
     expect(within(lista).getAllByRole('button', { name: /^Pagar/ })).toHaveLength(1)
     expect(screen.getByText('En pausa')).toBeInTheDocument()

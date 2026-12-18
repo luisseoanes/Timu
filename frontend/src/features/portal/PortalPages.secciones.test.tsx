@@ -695,8 +695,8 @@ describe('pagos', () => {
     const saldo = verde.closest('.portal-saldo')!
     expect(saldo).toHaveTextContent(/El pago se hace en Wompi/)
     // DEU-77: el próximo cobro se leía junto al saldo, como si fuera parte de la deuda.
-    expect(saldo).not.toHaveTextContent(/Próximo cobro/)
-    const proximo = screen.getByRole('heading', { name: 'Próximo cobro' }).closest('section')!
+    expect(saldo).not.toHaveTextContent(/Próxima cuota/)
+    const proximo = screen.getByRole('heading', { name: 'Próxima cuota' }).closest('section')!
     expect(proximo).toHaveTextContent(/\$\s75\.000 el/)
   })
 

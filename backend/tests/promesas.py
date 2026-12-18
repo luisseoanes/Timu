@@ -796,10 +796,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/portal/PagosPortal.tsx",
-        "Próximo cobro",
-        "dudosa",
-        fila="IF-25",
-        unidad="8d-3",
+        "Próxima cuota",
+        "no_es_promesa",
+        motivo="Nombra la cuota que sigue, sin prometer un cargo automático: nadie la cobra sola porque no hay tarjeta guardada (unidad 8d-3, IF-25).",
     ),
     Promesa(
         "frontend/src/features/portal/PeludosPortal.tsx",

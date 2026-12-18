@@ -71,7 +71,7 @@ export function CarteraFamilia({ familia }: { familia: FamiliaRead }) {
           <div><dt>Días de mora</dt><dd className="numero">{c.dias_mora}</dd></div>
           <div><dt>Saldo a favor</dt><dd className="numero">{moneda(c.saldo_a_favor)}</dd></div>
           <div>
-            <dt>Próximo cobro</dt>
+            <dt>Próxima cuota</dt>
             <dd className="numero">
               {c.proximo_cobro ? `${moneda(c.proximo_cobro.valor)} el ${fecha(c.proximo_cobro.fecha)}` : '—'}
             </dd>

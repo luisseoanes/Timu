@@ -69,7 +69,7 @@ export function conProximoCobro(estaciones: EstacionRead[], cobro: { fecha: stri
   const hayProxima = estaciones.some((e) => e.estado === 'proxima')
   return [
     ...estaciones,
-    { tipo: 'cuota', referencia_id: PROXIMO_COBRO, fecha: cobro.fecha, estado: hayProxima ? 'futura' : 'proxima', titulo: 'Próximo cobro', mascota: null, mascota_id: null },
+    { tipo: 'cuota', referencia_id: PROXIMO_COBRO, fecha: cobro.fecha, estado: hayProxima ? 'futura' : 'proxima', titulo: 'Próxima cuota', mascota: null, mascota_id: null },
   ]
 }
 

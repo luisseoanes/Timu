@@ -257,6 +257,24 @@ describe('FamiliaDetallePage', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
+  // IF-25 del inventario de promesas (unidad 8d-3, decidido con el usuario el 2026-12-16): nadie la
+  // cobra sola, porque no hay tarjeta guardada; es la próxima cuota, no un cobro.
+  it('el resumen y la cartera dicen «Próxima cuota», no «Próximo cobro»', async () => {
+    server.use(sesionDe('administracion'))
+    server.use(
+      http.get(`${API}/cartera/familias/:id/estado-cuenta`, () =>
+        HttpResponse.json({ ...CUENTA, proximo_cobro: { valor: '89000.00', fecha: '2026-10-05' } }),
+      ),
+    )
+    const user = userEvent.setup()
+    abrirFicha()
+    expect(await screen.findByText('Próxima cuota')).toBeInTheDocument()
+    // El resumen sigue a la vista y la pestaña de cartera añade la suya.
+    await user.click(await screen.findByRole('tab', { name: 'Cartera' }))
+    await waitFor(() => expect(screen.getAllByText('Próxima cuota')).toHaveLength(2))
+    expect(screen.queryByText(/Próximo cobro/)).not.toBeInTheDocument()
+  })
+
   it('una cuota pendiente de la línea se paga desde su estación, con la cuota y el saldo puestos', async () => {
     server.use(sesionDe('administracion')) // el cobro y los estados son de Administración (unidad 59)
     const cuota = { tipo: 'cuota' as const, referencia_id: 'q1', fecha: '2099-01-05', estado: 'proxima' as const, titulo: 'Cuota septiembre', mascota: null }
