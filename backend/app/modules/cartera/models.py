@@ -216,6 +216,7 @@ class AvisoCartera(Base, UUIDMixin, TimestampMixin):
 
     __tablename__ = "avisos_cartera"
     __table_args__ = (UniqueConstraint("cuota_id", "clave"),)
+    __checks__ = {"sin_salir_no_negativos": "sin_salir >= 0"}
 
     cuota_id: Mapped[UUID] = mapped_column(ForeignKey("cuotas.id"), index=True)
     clave: Mapped[str] = mapped_column(String(40))
@@ -224,6 +225,10 @@ class AvisoCartera(Base, UUIDMixin, TimestampMixin):
     )
     mensaje_id: Mapped[UUID | None] = mapped_column(ForeignKey("mensajes.id"), index=True)
     omitido: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Unidad 8d-3, parte 4 (IB-40): el mensaje del ultimo intento no salio (`mensaje.no_salio`), y
+    # cuantos no salieron. La revision diaria lo reintenta hasta `comunicaciones.TOPE_AVISOS` veces.
+    no_salio: Mapped[bool] = mapped_column(Boolean, default=False)
+    sin_salir: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class EventoPasarela(Base, UUIDMixin, TimestampMixin):

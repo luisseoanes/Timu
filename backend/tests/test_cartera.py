@@ -23,10 +23,12 @@ from app.modules.cartera.models import (
     PeriodoSinCobertura,
 )
 from app.modules.cartera.periodos import dinero, sumar_meses
+from app.modules.comunicaciones import service as comunicaciones
 from app.modules.comunicaciones.models import Mensaje
 from app.modules.familias.models import Familia
 from app.modules.tareas import service as tareas
 from app.modules.tareas.models import Tarea
+from app.workers.tasks import cartera as tareas_cartera
 from tests import fabricas
 
 
@@ -387,6 +389,50 @@ async def test_un_pago_no_cancela_aunque_quede_deuda_de_30_dias(db):
     assert contrato.estado == "congelada"
     resumen = await db.run_sync(service.revisar_cartera, hoy())
     assert resumen.transiciones == {"cancelada": 1}
+
+
+async def test_el_aviso_de_mora_que_no_sale_se_vuelve_a_intentar_hasta_el_tope(
+    db, tareas, en_worker, monkeypatch
+):
+    """IB-40 (unidad 8d-3, parte 4, decidido con el usuario el 2026-12-18): el aviso de mora quedaba
+    registrado al encolar su mensaje y, si no salia, no se volvia a enviar. Ahora el anuncio de
+    que no salio lo deja pendiente y la revision diaria lo intenta otra vez, hasta
+    `TOPE_AVISOS` veces. Un anuncio repetido no cuenta dos veces."""
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    await db.run_sync(fabricas.plantillas_aprobadas)
+    _, contrato = await fabricas.afiliada(db, date(2026, 1, 10))
+    dia = date(2026, 1, 11)
+    for intento in range(1, comunicaciones.TOPE_AVISOS + 1):
+        assert await db.run_sync(service.avisar_mora, contrato, dia) == "mora_1"
+        aviso = await db.scalar(select(AvisoCartera).where(AvisoCartera.clave == "mora_1"))
+        mensaje_id = aviso.mensaje_id
+        assert await db.run_sync(comunicaciones.procesar_envio, mensaje_id) == "sin_configurar"
+        anunciados = await tareas.de(tareas_cartera.TAREA_AVISO_NO_SALIO)
+        assert anunciados[-1] == (str(mensaje_id),)
+        assert await en_worker(tareas_cartera.aviso_no_salio, str(mensaje_id)) == 1
+        assert await en_worker(tareas_cartera.aviso_no_salio, str(mensaje_id)) == 0
+        assert (aviso.no_salio, aviso.sin_salir) == (True, intento)
+    # Agotado el tope, no se vuelve a intentar.
+    assert await db.run_sync(service.avisar_mora, contrato, dia) is None
+
+
+async def test_el_aviso_que_no_salio_y_ya_no_toca_queda_omitido(db):
+    """Si para cuando se reintenta ya toca un aviso mas avanzado, sale ese, y el que no salio
+    queda omitido como los demas que el proceso no alcanzo, sin repetirse."""
+    await db.run_sync(fabricas.plantillas_aprobadas)
+    _, contrato = await fabricas.afiliada(db, date(2026, 1, 10))
+    assert await db.run_sync(service.avisar_mora, contrato, date(2026, 1, 11)) == "mora_1"
+    aviso = await db.scalar(select(AvisoCartera).where(AvisoCartera.clave == "mora_1"))
+    assert await db.run_sync(service.aviso_no_salio, aviso.mensaje_id) == 1
+    assert await db.run_sync(service.avisar_mora, contrato, date(2026, 1, 15)) == "mora_5"
+    avisos = {a.clave: (a.omitido, a.no_salio) for a in await db.scalars(select(AvisoCartera))}
+    assert avisos == {
+        "mora_1": (True, False),
+        "mora_3": (True, False),
+        "mora_5": (False, False),
+    }
+    assert await db.run_sync(service.avisar_mora, contrato, date(2026, 1, 15)) is None
 
 
 @pytest.mark.obligacion("6.2-03")

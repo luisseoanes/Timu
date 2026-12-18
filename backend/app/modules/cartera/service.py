@@ -424,8 +424,17 @@ def avisar_mora(db: Session, contrato: Contrato, dia: date | None = None) -> str
     cuota = abiertas[0]
     dias = (dia - cuota.fecha_vencimiento).days
     aplicables = reglas.evaluar(db, CarteraAlerta(dias_mora=dias))
-    enviadas = set(db.scalars(select(AvisoCartera.clave).where(AvisoCartera.cuota_id == cuota.id)))
-    pendientes = [r for r in aplicables if r.accion["clave"] not in enviadas]
+    registrados = {
+        a.clave: a
+        for a in db.scalars(select(AvisoCartera).where(AvisoCartera.cuota_id == cuota.id))
+    }
+    # El que no salio se vuelve a intentar hasta `TOPE_AVISOS` veces (IB-40, unidad 8d-3, parte 4).
+    resueltos = {
+        clave
+        for clave, aviso in registrados.items()
+        if not (aviso.no_salio and aviso.sin_salir < comunicaciones.TOPE_AVISOS)
+    }
+    pendientes = [r for r in aplicables if r.accion["clave"] not in resueltos]
     if not pendientes:
         return None
     elegido, *anteriores = pendientes
@@ -438,22 +447,52 @@ def avisar_mora(db: Session, contrato: Contrato, dia: date | None = None) -> str
     )
     if mensaje_id is None:
         return None  # sin plantilla disponible: se reintenta en la siguiente corrida
-    db.add(
-        AvisoCartera(
-            cuota_id=cuota.id,
-            clave=elegido.accion["clave"],
-            regla_codigo=elegido.regla,
-            mensaje_id=mensaje_id,
-        )
-    )
-    for r in anteriores:
+    reintento = registrados.get(elegido.accion["clave"])
+    if reintento is None:
         db.add(
             AvisoCartera(
-                cuota_id=cuota.id, clave=r.accion["clave"], regla_codigo=r.regla, omitido=True
+                cuota_id=cuota.id,
+                clave=elegido.accion["clave"],
+                regla_codigo=elegido.regla,
+                mensaje_id=mensaje_id,
             )
         )
+    else:
+        reintento.mensaje_id, reintento.no_salio = mensaje_id, False
+        reintento.regla_codigo = elegido.regla
+    for r in anteriores:
+        previo = registrados.get(r.accion["clave"])
+        if previo is None:
+            db.add(
+                AvisoCartera(
+                    cuota_id=cuota.id, clave=r.accion["clave"], regla_codigo=r.regla, omitido=True
+                )
+            )
+        else:
+            # El que no salio y ya no toca queda omitido, como los que el proceso no alcanzo.
+            previo.omitido, previo.no_salio = True, False
     db.flush()
     return str(elegido.accion["clave"])
+
+
+def aviso_no_salio(db: Session, mensaje_id: UUID) -> int:
+    """IB-40 (unidad 8d-3, parte 4, decidido con el usuario el 2026-12-18): el aviso de mora no
+    salio. Queda pendiente y la revision diaria lo vuelve a intentar, hasta `TOPE_AVISOS` veces.
+    Solo cambia el que sigue registrado con ese mensaje: un anuncio repetido no cuenta dos
+    veces."""
+    aviso = db.scalar(
+        select(AvisoCartera).where(
+            AvisoCartera.mensaje_id == mensaje_id,
+            AvisoCartera.no_salio.is_(False),
+            AvisoCartera.omitido.is_(False),
+        )
+    )
+    if aviso is None:
+        return 0
+    aviso.no_salio = True
+    aviso.sin_salir += 1
+    db.flush()
+    return 1
 
 
 @dataclass
