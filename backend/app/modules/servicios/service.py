@@ -992,6 +992,7 @@ def reprogramar(db: Session, servicio: Servicio, nuevo_inicio: datetime, motivo:
     cambiar_estado(db, servicio, EstadoServicio.REPROGRAMADO, motivo)
     # Lo que la familia confirmo era la fecha anterior: la nueva se confirma otra vez (unidad 9b).
     servicio.confirmado_en = servicio.confirmado_por_id = servicio.confirmado_medio = None
+    servicio.aviso_confirmacion_en = servicio.aviso_confirmacion_mensaje_id = None
     servicio.programado_para = _utc(nuevo_inicio)
     servicio.termina_en = _utc(fin)
     servicio.franja_id = franja.id

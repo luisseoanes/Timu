@@ -25,6 +25,7 @@ celery_app = Celery(
         "app.workers.tasks.encuestas",
         "app.workers.tasks.familias",
         "app.workers.tasks.rutas",
+        "app.workers.tasks.servicios",
         "app.workers.tasks.campanas",
         "app.workers.tasks.comercial",
         "app.workers.tasks.dashboard",

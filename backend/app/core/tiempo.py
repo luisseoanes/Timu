@@ -54,15 +54,25 @@ def cita_en_palabras(dt: datetime) -> str:
     que la pone tras «del» y cierra con punto: sin «el» delante y sin «a. m.» ni «p. m.», que
     dejarian «p. m..» (decidido con el usuario el 2026-12-15). A medianoche, solo el dia."""
     local = con_zona(dt).astimezone(ZONA_NEGOCIO)
-    dia = f"{_DIAS[local.weekday()]} {local.day} de {_MESES[local.month - 1]}"
     if local.hour == 0 and local.minute == 0:
-        return dia
+        return dia_en_palabras(dt)
+    return f"{dia_en_palabras(dt)} a {hora_en_palabras(dt)}"
+
+
+def dia_en_palabras(dt: datetime) -> str:
+    """'martes 22 de diciembre' en la hora de Colombia, sin articulo: la frase pone «el» o «del»."""
+    local = con_zona(dt).astimezone(ZONA_NEGOCIO)
+    return f"{_DIAS[local.weekday()]} {local.day} de {_MESES[local.month - 1]}"
+
+
+def hora_en_palabras(dt: datetime) -> str:
+    """'las 8:30 de la manana' o 'la 1:10 de la tarde', con su articulo: «entre {{4}} y {{5}}»."""
+    local = con_zona(dt).astimezone(ZONA_NEGOCIO)
     hora12 = local.hour % 12 or 12
     tramo = (
         "de la mañana" if local.hour < 12 else "de la tarde" if local.hour < 19 else "de la noche"
     )
-    articulo = "a la" if hora12 == 1 else "a las"
-    return f"{dia} {articulo} {hora12}:{local.minute:02d} {tramo}"
+    return f"{'la' if hora12 == 1 else 'las'} {hora12}:{local.minute:02d} {tramo}"
 
 
 def con_punto(frase: str) -> str:

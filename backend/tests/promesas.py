@@ -293,6 +293,24 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "backend/scripts/datos_demo.py",
+        "Confírmala con los botones o en el portal.",
+        "verdad",
+        prueba="backend/tests/test_confirmacion.py::test_confirmo_confirma_la_cita_y_se_lo_dice",
+    ),
+    Promesa(
+        "backend/app/modules/servicios/confirmacion.py",
+        "Gracias por avisar. El equipo de TIMU te escribe para buscar otra fecha.",
+        "verdad",
+        prueba="backend/tests/test_confirmacion.py::test_no_puedo_no_cancela_y_deja_una_tarea",
+    ),
+    Promesa(
+        "backend/app/modules/servicios/confirmacion.py",
+        "quedó confirmada.",
+        "verdad",
+        prueba="backend/tests/test_confirmacion.py::test_confirmo_confirma_la_cita_y_se_lo_dice",
+    ),
+    Promesa(
+        "backend/scripts/datos_demo.py",
         "}, el médico de TIMU llega a tu casa entre las",
         "falsa",
         fila="IB-24",

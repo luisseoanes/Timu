@@ -16,6 +16,7 @@ from app.modules.comunicaciones import service
 from app.modules.comunicaciones.models import EstadoMensaje
 from app.modules.encuestas import service as encuestas
 from app.modules.familias import service as familias
+from app.modules.servicios import confirmacion
 from app.workers.celery_app import celery_app
 
 logger = structlog.get_logger(__name__)
@@ -50,6 +51,7 @@ service.conectar_entrantes(
     familias.familia_por_telefono, _calificacion_de_encuesta, _conversacion_comercial
 )
 service.conectar_copias(comercial.escribe_una_persona)
+service.conectar_botones(confirmacion.al_tocar_boton)
 
 
 @al_ocurrir(service.EVENTO_ENCOLADO)

@@ -112,6 +112,12 @@ class Servicio(Base, UUIDMixin, TimestampMixin, Auditable):
     confirmado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     confirmado_por_id: Mapped[UUID | None] = mapped_column(ForeignKey("usuarios.id"), index=True)
     confirmado_medio: Mapped[str | None] = mapped_column(EnumDb(MedioAutorizacion))
+    # El mensaje que se la pide (unidad 9c): cuando se encolo y cual es. Si no sale, la marca se
+    # quita (`mensaje.no_salio`). Por el se sabe de que cita es el boton que toca la familia.
+    aviso_confirmacion_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    aviso_confirmacion_mensaje_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("mensajes.id"), index=True
+    )
     # use_alter: pendientes tambien apunta a servicios (servicio_origen_id). Sin el, las dos
     # tablas no tienen orden de creacion y SQLAlchemy lo avisa
     # (test_los_modelos_se_ordenan_sin_ciclos).

@@ -36,6 +36,7 @@ FICHEROS_PY = (
     "backend/app/modules/portal/router.py",
     "backend/app/modules/portal/service.py",
     "backend/app/modules/comercial/conversacion.py",
+    "backend/app/modules/servicios/confirmacion.py",
     "backend/app/modules/afiliaciones/registro.py",
     "backend/app/modules/afiliaciones/enlaces.py",
     "backend/app/modules/afiliaciones/documento.py",

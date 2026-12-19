@@ -1,0 +1,226 @@
+"""6.5-13 La confirmacion de la cita por WhatsApp (problema de diseno 2, unidad 9c, decidido con el
+usuario el 2026-12-19).
+
+A la familia se le pide que confirme con una plantilla que lleva dos botones. «Confirmo» confirma
+la cita sola. «No puedo ese dia» no la cancela: deja una tarea a Atencion, porque muchas veces se
+quiere otra fecha y cancelar suelta el cupo. Lo que escriba de su mano lo atiende una persona.
+
+La de la clinica sale al programarla, en el worker, cuando ocurre `servicio.agendado`: vale para el
+panel, el portal, lo autorizado y lo reprogramado.
+"""
+
+from uuid import UUID
+
+import structlog
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.enums import EstadoServicio, MedioAutorizacion, TipoServicio
+from app.core.errores import ReglaNegocio
+from app.core.plantillas import declarar_plantilla
+from app.core.tiempo import (
+    ahora,
+    cita_en_palabras,
+    con_zona,
+    dia_en_palabras,
+)
+from app.modules.comunicaciones import service as comunicaciones
+from app.modules.comunicaciones.models import Mensaje
+from app.modules.familias.models import Familia, Mascota
+from app.modules.institucional import service as institucional
+from app.modules.servicios import service
+from app.modules.servicios.models import Servicio
+from app.modules.tareas import service as tareas
+from app.modules.tareas.models import Tarea
+
+logger = structlog.get_logger(__name__)
+
+CONFIRMO = "Confirmo"
+NO_PUEDO = "No puedo ese día"
+BOTONES = (CONFIRMO, NO_PUEDO)
+
+PLANTILLA_CLINICA = declarar_plantilla(
+    "confirmacion_clinica",
+    "Confirmar la cita en la clínica",
+    "el mensaje que le pide a la familia confirmar su cita en la clínica",
+    botones=BOTONES,
+)
+
+# Las que piden confirmar: de ellas son los botones.
+PIDEN_CONFIRMAR = (PLANTILLA_CLINICA,)
+
+NO_PUEDE = "cita_no_puede"
+
+
+def indicaciones_en_frase(servicio: Servicio) -> str:
+    """Lo que va tras «Indicaciones,» y antes del punto de la plantilla. Meta no admite una
+    variable vacia."""
+    return (servicio.indicaciones or "").strip().rstrip(".") or "ninguna"
+
+
+def de_quien_y_que(db: Session, servicio: Servicio) -> tuple[Familia, str, str]:
+    """La familia, el nombre del peludo y el del servicio, para una plantilla de la cita."""
+    familia = db.get(Familia, servicio.familia_id)
+    assert familia is not None
+    mascota = db.get(Mascota, servicio.mascota_id) if servicio.mascota_id else None
+    tipo = service.tipo_servicio(db, servicio.tipo_codigo)
+    return familia, mascota.nombre if mascota else "tu peludo", tipo.nombre
+
+
+def pedir(db: Session, servicio: Servicio, plantilla: str, variables: list[str]) -> bool:
+    """Encola la plantilla que pide confirmar y lo marca en la cita. Un mensaje que no puede salir
+    no frena nada y queda en el registro."""
+    familia = db.get(Familia, servicio.familia_id)
+    assert familia is not None
+    try:
+        with db.begin_nested():
+            mensaje = comunicaciones.encolar_plantilla(
+                db,
+                telefono=familia.telefono,
+                plantilla=plantilla,
+                variables=variables,
+                familia_id=familia.id,
+            )
+            servicio.aviso_confirmacion_en = ahora()
+            servicio.aviso_confirmacion_mensaje_id = mensaje.id
+    except ReglaNegocio as e:
+        logger.error("Confirmacion sin pedir", servicio_id=str(servicio.id), error=str(e))
+        return False
+    return True
+
+
+def pedir_la_de_la_clinica(db: Session, servicio_id: UUID) -> bool:
+    """La cita que se acaba de programar en la clinica. Repetir el evento no la pide dos veces; con
+    otra fecha si, porque reprogramar borra la marca."""
+    servicio = db.get(Servicio, servicio_id, with_for_update=True)
+    if (
+        servicio is None
+        or servicio.tipo != TipoServicio.CLINICO
+        or servicio.aviso_confirmacion_en is not None
+        or service.por_que_no_se_confirma(servicio) is not None
+    ):
+        return False
+    assert servicio.programado_para is not None
+    familia, peludo, que = de_quien_y_que(db, servicio)
+    direccion = institucional.obtener(db).clinica_direccion
+    if not direccion:
+        logger.error("Confirmacion sin pedir: falta la direccion de la clinica en Datos de TIMU")
+        return False
+    return pedir(
+        db,
+        servicio,
+        PLANTILLA_CLINICA,
+        [
+            familia.titular_nombre,
+            peludo,
+            que,
+            cita_en_palabras(servicio.programado_para),
+            direccion,
+            indicaciones_en_frase(servicio),
+        ],
+    )
+
+
+def no_salio(db: Session, mensaje_id: UUID) -> int:
+    """IB-40: el mensaje no salio, y la cita deja de figurar como pedida. No se reintenta."""
+    quitadas = 0
+    for servicio in db.scalars(
+        select(Servicio).where(Servicio.aviso_confirmacion_mensaje_id == mensaje_id)
+    ):
+        servicio.aviso_confirmacion_en = servicio.aviso_confirmacion_mensaje_id = None
+        quitadas += 1
+    db.flush()
+    return quitadas
+
+
+# --- Lo que responde la familia ---------------------------------------------------------------
+
+
+def al_tocar_boton(db: Session, original: Mensaje, boton: str, linea: str) -> bool:
+    """El boton que la familia toco en el mensaje de su cita. La plataforma le contesta en la misma
+    conversacion: acaba de escribir, asi que la ventana de 24 horas esta abierta."""
+    if boton not in BOTONES:
+        return False
+    servicio = db.scalar(
+        select(Servicio)
+        .where(Servicio.aviso_confirmacion_mensaje_id == original.id)
+        .with_for_update()
+    )
+    if servicio is None:
+        if original.plantilla not in PIDEN_CONFIRMAR:
+            return False
+        # Se reprogramo despues de este mensaje: la de ahora tiene el suyo.
+        respuesta = YA_CAMBIO
+    elif boton == CONFIRMO:
+        respuesta = _confirma(db, servicio)
+    else:
+        respuesta = _no_puede(db, servicio)
+    assert original.destino is not None
+    comunicaciones.encolar_texto(
+        db,
+        telefono=original.destino,
+        texto=respuesta,
+        familia_id=original.familia_id,
+        linea=linea,
+    )
+    return True
+
+
+YA_CAMBIO = "Esa cita ya cambió o se cerró. En el portal de TIMU está cómo quedó."
+
+
+def _confirma(db: Session, servicio: Servicio) -> str:
+    try:
+        service.confirmar(db, servicio, medio=MedioAutorizacion.WHATSAPP, por_id=None)
+    except ReglaNegocio:
+        return YA_CAMBIO
+    assert servicio.programado_para is not None
+    return f"Listo, tu cita del {dia_en_palabras(servicio.programado_para)} quedó confirmada."
+
+
+def _no_puede(db: Session, servicio: Servicio) -> str:
+    if servicio.estado not in (EstadoServicio.AGENDADO, EstadoServicio.CONFIRMADO):
+        return YA_CAMBIO
+    assert servicio.programado_para is not None
+    cita = cita_en_palabras(servicio.programado_para)
+    tareas.crear(
+        db,
+        titulo="La familia no puede en la fecha de su cita",
+        area="servicio_cliente",
+        prioridad="alta",
+        vence_en_dias=0,
+        descripcion=(
+            f"Tocó «{NO_PUEDO}» en el mensaje de su cita del {cita}. La cita sigue programada y "
+            "con su cupo. Acuerda otra fecha con la familia y reprográmala, o cancélala."
+        ),
+        familia_id=servicio.familia_id,
+        servicio_id=servicio.id,
+        origen=NO_PUEDE,
+        clave=f"{NO_PUEDE}:{servicio.id}:{con_zona(servicio.programado_para):%Y-%m-%dT%H:%M}",
+    )
+    return "Gracias por avisar. El equipo de TIMU te escribe para buscar otra fecha."
+
+
+# Al llegar la cita a uno de estos estados, ya no hay que confirmarla ni buscarle otra fecha.
+_YA_NO_HACE_FALTA = {
+    EstadoServicio.CONFIRMADO: "la familia confirmó",
+    EstadoServicio.REPROGRAMADO: "la cita cambió de fecha",
+    EstadoServicio.CANCELADO: "la cita se canceló",
+    EstadoServicio.EN_RUTA: "la visita ya salió",
+    EstadoServicio.EN_ATENCION: "la atención empezó",
+}
+CIERRAN_LAS_TAREAS = tuple(_YA_NO_HACE_FALTA)
+
+
+def cerrar_tareas(db: Session, servicio_id: UUID, estado: EstadoServicio) -> int:
+    """Corre en el worker, con el evento del estado: quien mueve la cita (la familia, el auxiliar)
+    no siempre puede tocar las tareas."""
+    origenes = [NO_PUEDE]
+    abiertas = select(Tarea).where(
+        Tarea.servicio_id == servicio_id, Tarea.origen.in_(origenes), Tarea.estado != "cerrada"
+    )
+    cerradas = 0
+    for tarea in db.scalars(abiertas.order_by(Tarea.id)):
+        tareas.cerrar(db, tarea, f"Se cerró sola: {_YA_NO_HACE_FALTA[estado]}")
+        cerradas += 1
+    return cerradas

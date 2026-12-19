@@ -541,6 +541,16 @@ PLANTILLAS_DEMO = [
         "Hola {{1}}, el médico de TIMU llega a tu casa entre las {{2}} y las {{3}}.",
         ["titular", "desde", "hasta"],
     ),
+    # Unidad 9c: textos decididos con el usuario el 2026-12-19, provisionales hasta que TIMU los
+    # apruebe y Meta los revise. Los botones los pone el codigo al registrarla.
+    (
+        "confirmacion_clinica",
+        "Confirmar la cita en la clínica",
+        "utility",
+        "Hola {{1}}, la cita de {{2}} ({{3}}) quedó para el {{4}} en la clínica de TIMU, {{5}}."
+        " Indicaciones, {{6}}. Confírmala con los botones o en el portal.",
+        ["titular", "peludo", "servicio", "fecha", "dirección", "indicaciones"],
+    ),
     (
         "seguimiento_post",
         "Seguimiento después del servicio",
