@@ -120,6 +120,10 @@ class ServicioPortalRead(BaseModel):
     puede_cancelar: bool = False
     # 6.5-13 Si puede confirmarla: en la clinica desde que se programa, en casa con su ruta.
     puede_confirmar: bool = False
+    # Entre que horas llega TIMU y quien va, en casa y con ruta (unidad 9c).
+    llegada_desde: datetime | None = None
+    llegada_hasta: datetime | None = None
+    atiende_nombre: str | None = None
     # Lo que TIMU le pide para su cita, escrito para ella (no son las observaciones).
     indicaciones: str | None = None
     sin_cambios: str | None = Field(default=None, description="Por que no se puede, en palabras")
@@ -134,6 +138,7 @@ class ServicioPortalRead(BaseModel):
                 **{c: getattr(servicio, c) for c in _CAMPOS_CITA},
                 **service.que_puede(servicio),
                 "puede_confirmar": service.puede_confirmar(servicio),
+                **service.su_visita(servicio),
                 "falta_autorizacion": faltan_autorizaciones(servicio),
             }
         return servicio

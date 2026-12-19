@@ -534,15 +534,17 @@ PLANTILLAS_DEMO = [
         " Responde a este mensaje para agendarlos.",
         ["titular", "peludos", "preventivos", "primera fecha"],
     ),
+    # Unidad 9c: las de la confirmacion. Textos decididos con el usuario el 2026-12-19,
+    # provisionales hasta que TIMU los apruebe y Meta los revise. Los botones los pone el codigo al
+    # registrarlas.
     (
-        "ventana_llegada",
-        "Ventana de llegada",
+        "confirmacion_visita",
+        "Confirmar la visita a casa",
         "utility",
-        "Hola {{1}}, el médico de TIMU llega a tu casa entre las {{2}} y las {{3}}.",
-        ["titular", "desde", "hasta"],
+        "Hola {{1}}, TIMU visita a {{2}} el {{3}}, entre {{4}} y {{5}}, para {{6}}. Va {{7}}."
+        " Indicaciones, {{8}}. Confírmala con los botones o en el portal.",
+        ["titular", "peludo", "día", "desde", "hasta", "servicio", "quién va", "indicaciones"],
     ),
-    # Unidad 9c: textos decididos con el usuario el 2026-12-19, provisionales hasta que TIMU los
-    # apruebe y Meta los revise. Los botones los pone el codigo al registrarla.
     (
         "confirmacion_clinica",
         "Confirmar la cita en la clínica",
@@ -550,6 +552,14 @@ PLANTILLAS_DEMO = [
         "Hola {{1}}, la cita de {{2}} ({{3}}) quedó para el {{4}} en la clínica de TIMU, {{5}}."
         " Indicaciones, {{6}}. Confírmala con los botones o en el portal.",
         ["titular", "peludo", "servicio", "fecha", "dirección", "indicaciones"],
+    ),
+    (
+        "franja_cambiada",
+        "Cambio en la hora de la visita",
+        "utility",
+        "Hola {{1}}, cambió la hora de la visita a {{2}} del {{3}}. Ahora llegamos entre {{4}} y"
+        " {{5}}.",
+        ["titular", "peludo", "día", "desde", "hasta"],
     ),
     (
         "seguimiento_post",

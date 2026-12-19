@@ -751,6 +751,7 @@ export interface ParadaRead {
   observaciones: string | null
   ventana_desde: string | null
   ventana_hasta: string | null
+  avisada?: boolean
   familia: FamiliaDeParada
   mascota: MascotaDeParada | null
 }
@@ -1351,6 +1352,9 @@ export interface ServicioPortalRead {
   puede_cambiar?: boolean
   puede_cancelar?: boolean
   puede_confirmar?: boolean
+  llegada_desde?: string | null
+  llegada_hasta?: string | null
+  atiende_nombre?: string | null
   indicaciones?: string | null
   sin_cambios?: string | null
   falta_autorizacion?: ('profesional' | 'familia')[]

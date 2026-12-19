@@ -31,6 +31,7 @@ from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias.models import Familia, Mascota
 from app.modules.rutas import distancias
 from app.modules.rutas.models import ParadaRuta, PlanificacionRuta, Ruta
+from app.modules.servicios import confirmacion
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Servicio
 
@@ -41,9 +42,6 @@ EVENTO_PLANIFICACION = declarar_evento("rutas.planificacion_solicitada")
 # barrio, y quien sale a campo no debe leerlo como tal.
 BARRIO_SIN_REGISTRAR = "Sin registrar"
 
-PLANTILLA_VENTANA = declarar_plantilla(
-    "ventana_llegada", "Ventana de llegada", "la franja en que llega el médico a casa"
-)
 PLANTILLA_EN_CAMINO = declarar_plantilla(
     "tecnico_en_camino", "Médico en camino", "el aviso de que el médico va en camino"
 )
@@ -251,7 +249,7 @@ def planificar(db: Session, planificacion_id: UUID) -> PlanificacionRuta:
     }
     db.flush()
     for ruta in db.scalars(select(Ruta).where(Ruta.planificacion_id == planificacion.id)):
-        avisar_ventanas(db, ruta)
+        poner_franjas(db, ruta)
     return planificacion
 
 
@@ -485,7 +483,7 @@ def _sacar(db: Session, parada: ParadaRuta, motivo: str) -> None:
     if ruta.estado == "en_curso":
         _quizas_finalizar(ruta)
     recalcular_llegadas(db, ruta)
-    db.flush()
+    poner_franjas(db, ruta)
 
 
 def _seguir_servicio(
@@ -590,8 +588,7 @@ def agregar(db: Session, ruta: Ruta, servicio_id: UUID) -> ParadaRuta:
     servicio.profesional_id = ruta.responsable_id
     db.flush()
     recalcular_llegadas(db, ruta)
-    _aviso(db, parada, PLANTILLA_VENTANA, "aviso_ventana_en")
-    db.flush()
+    poner_franjas(db, ruta)
     return parada
 
 
@@ -608,18 +605,7 @@ def _aviso(db: Session, parada: ParadaRuta, plantilla: str, marca: str) -> None:
     familia = db.get(Familia, servicio.familia_id)
     mascota = db.get(Mascota, servicio.mascota_id) if servicio.mascota_id else None
     assert familia is not None
-    if plantilla == PLANTILLA_VENTANA:
-        if parada.llegada_estimada is None:
-            return
-        margen = timedelta(minutes=settings.RUTA_AVISO_MARGEN_MIN)
-        eta = con_zona(parada.llegada_estimada).astimezone(ZONA_NEGOCIO)
-        variables = [
-            familia.titular_nombre,
-            f"{eta - margen:%I:%M %p}",
-            f"{eta + margen:%I:%M %p}",
-        ]
-    else:
-        variables = [familia.titular_nombre, mascota.nombre if mascota else "tu mascota"]
+    variables = [familia.titular_nombre, mascota.nombre if mascota else "tu mascota"]
     try:
         with db.begin_nested():
             mensaje = comunicaciones.encolar_plantilla(
@@ -656,16 +642,41 @@ def aviso_no_salio(db: Session, mensaje_id: UUID) -> int:
         ):
             setattr(parada, marca, None)
             quitadas += 1
+            if marca == "aviso_ventana_en":
+                confirmacion.franja_sin_decir(db, _servicio(db, parada), mensaje_id)
     db.flush()
     return quitadas
 
 
-def avisar_ventanas(db: Session, ruta: Ruta) -> int:
+def poner_franjas(db: Session, ruta: Ruta) -> int:
+    """6.7-07 e IB-24: lo que se le dice a cada familia que falta por visitar, entre que horas llega
+    y quien va. Corre cada vez que las llegadas se recalculan. La franja dicha solo cambia si la
+    llegada se sale de ella, y entonces se le avisa (decidido con el usuario el 2026-12-19): antes
+    se decia una vez y otra parada podia moverla sin que nadie lo supiera. Devuelve los mensajes."""
+    margen = timedelta(minutes=settings.RUTA_AVISO_MARGEN_MIN)
+    responsable = db.get(Usuario, ruta.responsable_id) if ruta.responsable_id else None
     enviados = 0
     for parada in _pendientes(ruta):
-        antes = parada.aviso_ventana_en
-        _aviso(db, parada, PLANTILLA_VENTANA, "aviso_ventana_en")
-        enviados += antes is None and parada.aviso_ventana_en is not None
+        if parada.llegada_estimada is None:
+            continue
+        servicio = _servicio(db, parada)
+        llegada_ = con_zona(parada.llegada_estimada)
+        if responsable is not None:
+            servicio.atiende_nombre = responsable.nombre
+        sigue_dentro = (
+            servicio.llegada_desde is not None
+            and servicio.llegada_hasta is not None
+            and con_zona(servicio.llegada_desde) <= llegada_ <= con_zona(servicio.llegada_hasta)
+        )
+        if sigue_dentro and servicio.franja_dicha_en is not None:
+            continue  # ya lo sabe, aunque la ruta se haya planeado otra vez
+        if not sigue_dentro:
+            servicio.llegada_desde, servicio.llegada_hasta = llegada_ - margen, llegada_ + margen
+        mensaje_id = confirmacion.decir_la_franja(db, servicio)
+        servicio.franja_dicha_en = ahora() if mensaje_id else None
+        parada.aviso_ventana_en = ahora() if mensaje_id else None
+        parada.aviso_ventana_mensaje_id = mensaje_id
+        enviados += mensaje_id is not None
     db.flush()
     return enviados
 
@@ -684,6 +695,7 @@ def _a_quien_y_donde(db: Session, servicio_ids: set[UUID]) -> dict[UUID, dict[st
             Servicio.tipo_codigo,
             Servicio.programado_para,
             Servicio.observaciones,
+            Servicio.franja_dicha_en,
         ).where(Servicio.id.in_(servicio_ids))
     ).all()
     familias = {
@@ -726,6 +738,7 @@ def _a_quien_y_donde(db: Session, servicio_ids: set[UUID]) -> dict[UUID, dict[st
             "observaciones": s.observaciones,
             "ventana_desde": s.programado_para,
             "ventana_hasta": s.programado_para + ventana if s.programado_para else None,
+            "avisada": s.franja_dicha_en is not None,
             "familia": {
                 "id": familia.id,
                 "titular_nombre": familia.titular_nombre,

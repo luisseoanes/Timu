@@ -6,7 +6,8 @@ la cita sola. «No puedo ese dia» no la cancela: deja una tarea a Atencion, por
 quiere otra fecha y cancelar suelta el cupo. Lo que escriba de su mano lo atiende una persona.
 
 La de la clinica sale al programarla, en el worker, cuando ocurre `servicio.agendado`: vale para el
-panel, el portal, lo autorizado y lo reprogramado.
+panel, el portal, lo autorizado y lo reprogramado. La de la visita a casa sale con su ruta
+(`rutas.service`), que es cuando hay franja y quien va.
 """
 
 from uuid import UUID
@@ -23,6 +24,7 @@ from app.core.tiempo import (
     cita_en_palabras,
     con_zona,
     dia_en_palabras,
+    hora_en_palabras,
 )
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.comunicaciones.models import Mensaje
@@ -46,10 +48,22 @@ PLANTILLA_CLINICA = declarar_plantilla(
     botones=BOTONES,
 )
 
+PLANTILLA_VISITA = declarar_plantilla(
+    "confirmacion_visita",
+    "Confirmar la visita a casa",
+    "el mensaje con la franja de llegada que le pide a la familia confirmar la visita",
+    botones=BOTONES,
+)
+PLANTILLA_FRANJA = declarar_plantilla(
+    "franja_cambiada",
+    "Cambio en la hora de la visita",
+    "el aviso de que cambió la hora a la que llega la visita",
+)
 # Las que piden confirmar: de ellas son los botones.
-PIDEN_CONFIRMAR = (PLANTILLA_CLINICA,)
+PIDEN_CONFIRMAR = (PLANTILLA_CLINICA, PLANTILLA_VISITA)
 
 NO_PUEDE = "cita_no_puede"
+FRANJA_SIN_DECIR = "cita_franja_sin_decir"
 
 
 def indicaciones_en_frase(servicio: Servicio) -> str:
@@ -118,6 +132,78 @@ def pedir_la_de_la_clinica(db: Session, servicio_id: UUID) -> bool:
             direccion,
             indicaciones_en_frase(servicio),
         ],
+    )
+
+
+def decir_la_franja(db: Session, servicio: Servicio) -> UUID | None:
+    """La franja de la visita, que la ruta acaba de poner en la cita. La primera vez, con el mensaje
+    que pide confirmar. Si ya se le habia dicho otra, solo el cambio: no se le pide confirmar otra
+    vez (decidido con el usuario el 2026-12-19). Devuelve el mensaje, o None si no pudo salir."""
+    assert servicio.llegada_desde is not None and servicio.llegada_hasta is not None
+    familia, peludo, que = de_quien_y_que(db, servicio)
+    entre = [hora_en_palabras(servicio.llegada_desde), hora_en_palabras(servicio.llegada_hasta)]
+    dia = dia_en_palabras(servicio.llegada_desde)
+    if servicio.aviso_confirmacion_en is None:
+        salio = pedir(
+            db,
+            servicio,
+            PLANTILLA_VISITA,
+            [
+                familia.titular_nombre,
+                peludo,
+                dia,
+                *entre,
+                que[:1].lower() + que[1:],
+                servicio.atiende_nombre or "el equipo de TIMU",
+                indicaciones_en_frase(servicio),
+            ],
+        )
+        return servicio.aviso_confirmacion_mensaje_id if salio else None
+    try:
+        with db.begin_nested():
+            mensaje = comunicaciones.encolar_plantilla(
+                db,
+                telefono=familia.telefono,
+                plantilla=PLANTILLA_FRANJA,
+                variables=[familia.titular_nombre, peludo, dia, *entre],
+                familia_id=familia.id,
+            )
+    except ReglaNegocio as e:
+        logger.error("Cambio de franja sin avisar", servicio_id=str(servicio.id), error=str(e))
+        _llamar_por_la_franja(db, servicio)
+        return None
+    return mensaje.id
+
+
+def franja_sin_decir(db: Session, servicio: Servicio, mensaje_id: UUID) -> None:
+    """El mensaje de la franja no salio: la familia no la sabe. Si era el que pide confirmar, lo
+    dice la tarea del dia anterior; si era un cambio, espera a otra hora y hay que llamarla."""
+    servicio.franja_dicha_en = None
+    if servicio.aviso_confirmacion_en is None or (
+        servicio.aviso_confirmacion_mensaje_id == mensaje_id
+    ):
+        return
+    _llamar_por_la_franja(db, servicio)
+
+
+def _llamar_por_la_franja(db: Session, servicio: Servicio) -> None:
+    assert servicio.llegada_desde is not None and servicio.llegada_hasta is not None
+    tareas.crear(
+        db,
+        titulo="Decirle a la familia que cambió la hora de su visita",
+        area="servicio_cliente",
+        prioridad="alta",
+        vence_en_dias=0,
+        descripcion=(
+            f"El mensaje del cambio no salió, y la familia tiene otra hora. La visita del "
+            f"{dia_en_palabras(servicio.llegada_desde)} llega ahora entre "
+            f"{hora_en_palabras(servicio.llegada_desde)} y "
+            f"{hora_en_palabras(servicio.llegada_hasta)}."
+        ),
+        familia_id=servicio.familia_id,
+        servicio_id=servicio.id,
+        origen=FRANJA_SIN_DECIR,
+        clave=f"{FRANJA_SIN_DECIR}:{servicio.id}:{con_zona(servicio.llegada_desde):%Y-%m-%dT%H:%M}",
     )
 
 
@@ -214,8 +300,10 @@ CIERRAN_LAS_TAREAS = tuple(_YA_NO_HACE_FALTA)
 
 def cerrar_tareas(db: Session, servicio_id: UUID, estado: EstadoServicio) -> int:
     """Corre en el worker, con el evento del estado: quien mueve la cita (la familia, el auxiliar)
-    no siempre puede tocar las tareas."""
+    no siempre puede tocar las tareas. Confirmar no cierra la de una hora que no se le dijo."""
     origenes = [NO_PUEDE]
+    if estado != EstadoServicio.CONFIRMADO:
+        origenes.append(FRANJA_SIN_DECIR)
     abiertas = select(Tarea).where(
         Tarea.servicio_id == servicio_id, Tarea.origen.in_(origenes), Tarea.estado != "cerrada"
     )

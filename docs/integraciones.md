@@ -176,7 +176,10 @@ a mano; sin conexión, el estado lo marca una persona.
 | `cuota_vencida`, `aviso_mora`, `aviso_congelamiento`, `aviso_cancelacion` | 1, 3, 5 y 25 días de mora (reglas configurables, días provisionales) | `reglas/datos.py` |
 | `afiliacion_congelada`, `afiliacion_reactivada`, `afiliacion_cancelada` | Cambio de estado del contrato (la cancelación, la de la regla de mora). Las tres llevan el titular (`{{1}}`); `afiliacion_reactivada` lleva además desde cuándo vuelve la cobertura (`{{2}}`, «el martes 8 de diciembre a las 3:00 p. m.», unidad 64): creada con una sola variable, el aviso no sale y solo queda un error en el registro | `cartera/service.py` |
 | `recordatorio_preventivo` | Días antes de un evento preventivo (`PREVENTIVO_ANTICIPACION_DIAS`), a las 9:00 y uno por familia: titular, sus peludos, cada preventivo (con su peludo si hay varios y su fecha si no coinciden) y la fecha más próxima. Lo ya vencido no se recuerda | `preventivos/service.py` |
-| `ventana_llegada`, `tecnico_en_camino` | Ruta del día | `rutas/service.py` |
+| `confirmacion_clinica` | Al programar (o reprogramar) una cita en la clínica. Lleva los botones «Confirmo» y «No puedo ese día» (unidad 9c). Necesita la dirección de la clínica en Datos de TIMU | `servicios/confirmacion.py` |
+| `confirmacion_visita` | Al entrar la visita en una ruta, con el día, la franja de llegada, el servicio, quién va y las indicaciones. Con los mismos dos botones (unidad 9c). Sustituye a `ventana_llegada`, que ya no se envía | `servicios/confirmacion.py` |
+| `franja_cambiada` | Si la ruta mueve la llegada fuera de la franja que se le dijo a la familia (unidad 9c) | `servicios/confirmacion.py` |
+| `tecnico_en_camino` | Al salir hacia la familia | `rutas/service.py` |
 | `encuesta_satisfaccion`, `seguimiento_post` | Tras un servicio (configurables por tipo) | `encuestas/service.py` |
 | `respuesta_virtual` | Respuesta de orientación virtual fuera de la ventana | `clinica/service.py` |
 | La que elija el equipo | Campañas y reglas de servicio | `campanas`, `servicios` |

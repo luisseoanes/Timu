@@ -73,6 +73,10 @@ class Servicio(Base, UUIDMixin, TimestampMixin, Auditable):
         # Unidad 9b: lo confirmado dice cuando lo confirmo la familia y por que medio.
         "confirmado_con_medio": "confirmado_en IS NULL OR confirmado_medio IS NOT NULL",
         "confirmado_registrado": "estado::text <> 'confirmado' OR confirmado_en IS NOT NULL",
+        "franja_de_llegada": (
+            "(llegada_desde IS NULL) = (llegada_hasta IS NULL) AND"
+            " (llegada_desde IS NULL OR llegada_hasta > llegada_desde)"
+        ),
         # Unidad 8a: una solicitud dice quien la registro.
         "solicitud_con_quien": "canal IS NULL OR solicitado_por_id IS NOT NULL",
     }
@@ -118,6 +122,15 @@ class Servicio(Base, UUIDMixin, TimestampMixin, Auditable):
     aviso_confirmacion_mensaje_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("mensajes.id"), index=True
     )
+    # Lo que se le dice a la familia de su visita en casa (unidad 9c, IB-24): entre que horas llega
+    # y quien va. Lo pone la ruta, y se queda como constancia en la cita porque la familia no lee
+    # ni las rutas ni los usuarios. Solo cambia si la llegada se sale de lo que se le dijo.
+    llegada_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    llegada_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    atiende_nombre: Mapped[str | None] = mapped_column(String(160))
+    # Cuando se le escribio ESA franja. Vacia, la familia no la sabe, o sabe la anterior: se le
+    # escribe la proxima vez que la ruta se mueva.
+    franja_dicha_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # use_alter: pendientes tambien apunta a servicios (servicio_origen_id). Sin el, las dos
     # tablas no tienen orden de creacion y SQLAlchemy lo avisa
     # (test_los_modelos_se_ordenan_sin_ciclos).

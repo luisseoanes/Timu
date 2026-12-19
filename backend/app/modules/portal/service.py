@@ -384,6 +384,13 @@ def reprogramar(
     return servicios.reprogramar(db, servicio, inicio, f"[portal] {motivo}")
 
 
+def su_visita(servicio: Servicio) -> dict[str, Any]:
+    """La franja de llegada y quien va, solo mientras la visita tenga ruta: sin ella, la que se le
+    dijo ya no vale y todavia no hay otra."""
+    campos = ("llegada_desde", "llegada_hasta", "atiende_nombre")
+    return {c: getattr(servicio, c) if servicio.ruta_id else None for c in campos}
+
+
 def puede_confirmar(servicio: Servicio) -> bool:
     """6.5-13 Si la familia puede confirmar la cita (decidido con el usuario el 2026-12-19): la de
     la clinica, desde que se programa; la visita a casa, cuando ya esta en una ruta, porque antes

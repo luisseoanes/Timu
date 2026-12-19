@@ -311,10 +311,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "backend/scripts/datos_demo.py",
-        "}, el médico de TIMU llega a tu casa entre las",
-        "falsa",
-        fila="IB-24",
-        unidad="9",
+        ". Ahora llegamos entre",
+        "verdad",
+        prueba="backend/tests/test_rutas.py::test_si_la_llegada_se_sale_de_la_franja_se_avisa_y_sigue_confirmada",
     ),
     Promesa(
         "backend/scripts/datos_demo.py",

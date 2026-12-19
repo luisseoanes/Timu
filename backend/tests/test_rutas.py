@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from app.core.config import settings
 from app.core.enums import EstadoServicio, MedioAutorizacion, Rol
 from app.core.errores import ReglaNegocio
-from app.core.tiempo import ZONA_NEGOCIO, hoy
+from app.core.tiempo import ZONA_NEGOCIO, dia_en_palabras, hora_en_palabras, hoy
 from app.integrations import mapas
 from app.integrations.routing import Visita, insertar_mas_barato, optimizar
 from app.modules.cartera import contratos
@@ -21,9 +21,12 @@ from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
 from app.modules.familias.models import Familia
 from app.modules.rutas import distancias, service
 from app.modules.rutas.models import ConsumoMapas, DistanciaCache, ParadaRuta, Ruta
+from app.modules.servicios import confirmacion
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Franja, Servicio
+from app.modules.tareas.models import Tarea
 from app.workers.tasks import rutas as tarea
+from scripts.datos_demo import PLANTILLAS_DEMO
 from tests import fabricas
 from tests.conftest import crear_usuario, login
 
@@ -148,6 +151,22 @@ def _plantilla(db, nombre: str, variables: int) -> None:
     )
 
 
+def _plantilla_demo(db, nombre: str) -> None:
+    """La de `datos_demo`, con su texto real."""
+    _, titulo, categoria, cuerpo, variables = next(p for p in PLANTILLAS_DEMO if p[0] == nombre)
+    db.add(
+        PlantillaWhatsApp(
+            nombre=nombre,
+            titulo=titulo,
+            categoria=categoria,
+            cuerpo=cuerpo,
+            variables=variables,
+            estado_aprobacion="aprobada",
+            activa=True,
+        )
+    )
+
+
 # --- 6.7 Planeacion -----------------------------------------------------------------
 
 
@@ -224,16 +243,115 @@ async def test_dos_tecnicos_se_reparten_la_carga(db, dia_con_servicios, tecnico,
     assert sorted(len(r.paradas) for r in rutas) == [1, 2]
 
 
-@pytest.mark.obligacion("6.7-07")
-async def test_planificar_avisa_la_ventana_de_llegada(db, dia_con_servicios, tecnico):
-    _plantilla(db, service.PLANTILLA_VENTANA, 3)
-    await _planificar(db, [tecnico.id])
-    avisos = list(
-        await db.scalars(select(Mensaje).where(Mensaje.plantilla == service.PLANTILLA_VENTANA))
+async def _mensajes(db, plantilla: str) -> list[Mensaje]:
+    return list(
+        await db.scalars(select(Mensaje).where(Mensaje.plantilla == plantilla).order_by(Mensaje.id))
     )
-    assert len(avisos) == 3
-    paradas = list(await db.scalars(select(ParadaRuta)))
-    assert all(p.aviso_ventana_en is not None for p in paradas)
+
+
+@pytest.mark.obligacion("6.7-07")
+@pytest.mark.obligacion("6.5-13", parte="la visita se confirma con su ruta")
+async def test_planificar_dice_la_franja_y_quien_va_y_pide_confirmar(
+    db, dia_con_servicios, tecnico
+):
+    """TIMU confirma con fecha, rango horario, servicio, profesional y observaciones (documento 03,
+    I.1.6), que solo existen con la ruta. IB-24: antes decia «el medico», sin el dia, y podia ir el
+    auxiliar."""
+    _plantilla_demo(db, confirmacion.PLANTILLA_VISITA)
+    servicio = dia_con_servicios[0]
+    servicio.indicaciones = "Amarrar al perro"
+    await _planificar(db, [tecnico.id])
+    mensajes = await _mensajes(db, confirmacion.PLANTILLA_VISITA)
+    assert len(mensajes) == 3  # la cuarta no tiene ubicacion
+    [suyo] = [m for m in mensajes if m.familia_id == servicio.familia_id]
+    desde, hasta = servicio.llegada_desde, servicio.llegada_hasta
+    assert hasta - desde == timedelta(minutes=2 * settings.RUTA_AVISO_MARGEN_MIN)
+    assert suyo.contenido == (
+        f"Hola Ana Ruiz, TIMU visita a Mascota0 el {dia_en_palabras(desde)}, entre"
+        f" {hora_en_palabras(desde)} y {hora_en_palabras(hasta)}, para consulta domiciliaria."
+        " Va tecnico. Indicaciones, Amarrar al perro. Confírmala con los botones o en el portal."
+    )
+    assert (servicio.atiende_nombre, servicio.aviso_confirmacion_mensaje_id) == (
+        "tecnico",
+        suyo.id,
+    )
+
+
+@pytest.mark.obligacion("6.7-07")
+async def test_si_la_llegada_se_sale_de_la_franja_se_avisa_y_sigue_confirmada(
+    db, dia_con_servicios, tecnico
+):
+    """IB-24, decidido con el usuario el 2026-12-19: la franja se decia una vez, y otra parada podia
+    moverla sin que la familia lo supiera."""
+    _plantilla_demo(db, confirmacion.PLANTILLA_VISITA)
+    _plantilla_demo(db, confirmacion.PLANTILLA_FRANJA)
+    await _planificar(db, [tecnico.id])
+    ruta = await db.scalar(select(Ruta))
+    movida, quieta = ruta.paradas[1], ruta.paradas[2]
+    servicio = await db.get(Servicio, movida.servicio_id)
+    await _confirmar(db, servicio)
+    antes = servicio.llegada_desde
+
+    # Dentro de la franja dicha no se le escribe otra vez.
+    movida.llegada_estimada += timedelta(minutes=settings.RUTA_AVISO_MARGEN_MIN - 1)
+    assert await db.run_sync(service.poner_franjas, ruta) == 0
+    assert servicio.llegada_desde == antes
+
+    movida.llegada_estimada += timedelta(hours=1)
+    assert await db.run_sync(service.poner_franjas, ruta) == 1
+    [aviso] = await _mensajes(db, confirmacion.PLANTILLA_FRANJA)
+    assert aviso.familia_id == servicio.familia_id
+    assert f"Ahora llegamos entre {hora_en_palabras(servicio.llegada_desde)}" in aviso.contenido
+    assert servicio.llegada_desde > antes and servicio.estado == "confirmado"
+    # Lo mismo otra vez no repite el aviso, y a la otra familia no se le dice nada.
+    assert await db.run_sync(service.poner_franjas, ruta) == 0
+    assert len(await _mensajes(db, confirmacion.PLANTILLA_VISITA)) == 3
+    assert quieta.aviso_ventana_en is not None
+
+
+@pytest.mark.obligacion("6.7-07")
+async def test_planear_otra_vez_solo_avisa_si_la_franja_cambio(db, dia_con_servicios, tecnico):
+    """IP-17: al cancelar la ruta, lo que la familia sabe sigue siendo verdad si la nueva llega a la
+    misma hora."""
+    _plantilla_demo(db, confirmacion.PLANTILLA_VISITA)
+    _plantilla_demo(db, confirmacion.PLANTILLA_FRANJA)
+    await _planificar(db, [tecnico.id])
+    await db.run_sync(service.cancelar, await db.scalar(select(Ruta)))
+    await _planificar(db, [tecnico.id])
+    assert len(await _mensajes(db, confirmacion.PLANTILLA_VISITA)) == 3
+    assert await _mensajes(db, confirmacion.PLANTILLA_FRANJA) == []
+
+
+@pytest.mark.obligacion("6.7-07")
+async def test_el_cambio_de_hora_que_no_sale_deja_una_tarea_para_llamar(
+    db, dia_con_servicios, tecnico, en_worker, monkeypatch
+):
+    """Sin ella, la familia espera a la hora que se le dijo primero."""
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
+    _plantilla_demo(db, confirmacion.PLANTILLA_VISITA)
+    _plantilla_demo(db, confirmacion.PLANTILLA_FRANJA)
+    await _planificar(db, [tecnico.id])
+    ruta = await db.scalar(select(Ruta))
+    movida = ruta.paradas[1]
+    primero = movida.aviso_ventana_mensaje_id
+    movida.llegada_estimada += timedelta(hours=2)
+    await db.run_sync(service.poner_franjas, ruta)
+    mensaje_id = movida.aviso_ventana_mensaje_id
+    # Al mismo numero salen en orden: primero el que pedia confirmar, que aqui tampoco sale.
+    await db.run_sync(comunicaciones.procesar_envio, primero)
+    assert await db.run_sync(comunicaciones.procesar_envio, mensaje_id) == "sin_configurar"
+    await en_worker(tarea.aviso_no_salio, str(mensaje_id))
+    [llamar] = await db.scalars(select(Tarea).where(Tarea.origen == confirmacion.FRANJA_SIN_DECIR))
+    servicio_id = movida.servicio_id
+    assert (llamar.servicio_id, llamar.area) == (servicio_id, "servicio_cliente")
+
+    # Revisor de diseno de la 9c: sabe la hora vieja, asi que ni figura como avisada ni se le deja
+    # de escribir si al planear otra vez la visita cae en la franja que nunca se le dijo.
+    detalle = await db.run_sync(service._a_quien_y_donde, {servicio_id})
+    assert detalle[servicio_id]["avisada"] is False
+    assert await db.run_sync(service.poner_franjas, ruta) == 1
+    assert len(await _mensajes(db, confirmacion.PLANTILLA_FRANJA)) == 2
 
 
 async def test_el_aviso_de_la_parada_que_no_sale_no_la_deja_avisada(
@@ -245,7 +363,7 @@ async def test_el_aviso_de_la_parada_que_no_sale_no_la_deja_avisada(
     salir), y uno tarde engana mas que ninguno."""
     monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "")
     monkeypatch.setattr(settings, "WHATSAPP_API_KEY_COMERCIAL", "")
-    _plantilla(db, service.PLANTILLA_VENTANA, 3)
+    _plantilla_demo(db, confirmacion.PLANTILLA_VISITA)
     _plantilla(db, service.PLANTILLA_EN_CAMINO, 2)
     await _planificar(db, [tecnico.id])
     ruta = await db.scalar(select(Ruta))

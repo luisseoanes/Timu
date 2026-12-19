@@ -119,6 +119,8 @@ class ParadaRead(BaseModel):
     # La ventana acordada con la familia: desde la hora agendada (6.7).
     ventana_desde: datetime | None
     ventana_hasta: datetime | None
+    # Si a la familia se le dijo ya entre que horas llega (unidad 9c, IP-17).
+    avisada: bool = False
     familia: FamiliaDeParada
     mascota: MascotaDeParada | None
 
