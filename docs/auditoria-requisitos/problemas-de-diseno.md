@@ -161,6 +161,13 @@ suyos o amplía los que ya están.
        sola al confirmar o cancelar y dice si el aviso salió o si falta planear la ruta.
      - **9d, las palabras y las promesas.** En el panel, Pendiente, Programado, Confirmado y Realizado.
        En el portal siguen Recibida, Programada y Atendida, y se suma Confirmada.
+     - **Hechas las cuatro el 2026-12-19.** El segundo botón dice «No puedo ese día», porque a una visita
+       en casa nadie va. Si el mensaje del cambio de hora no sale, deja una tarea para llamar a la
+       familia. Al hacerlas se encontraron tres fallos anteriores, ya corregidos. Una visita
+       reprogramada seguía en la ruta del día viejo, lo que cancelaba la familia seguía en la ruta, y el
+       recuento de visitas en casa de un municipio olvidaba lo confirmado.
+     - **Queda por decidir** si se avisa a la familia cuando solo cambia quien va a su casa. Hoy el portal
+       dice el nombre de la ruta de ahora, y el mensaje puede decir otro.
 3. **Lo que la familia ya dio no siempre llega a su ficha.** El bot comercial pregunta la ciudad y
    los peludos y no los pasa al registro; Comercial no convierte un interesado en familia; la
    afiliación no pregunta lo preventivo y el calendario no sabe qué recibió ya la mascota; y

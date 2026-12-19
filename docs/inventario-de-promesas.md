@@ -164,7 +164,12 @@ IB-40, con sus cinco marcas. Un mensaje que no sale lo anuncia, y el preventivo,
 mora se vuelven a intentar hasta tres veces, mientras que la ventana y «en camino» de la parada solo dejan de
 figurar como avisados. **Hechas en la 9c** (2026-12-19) IP-17, IP-18 e IB-24. La visita dice el día, la
 franja y quién va, si la hora cambia se vuelve a escribir, y cancelar una ruta dice a cuántas familias se les
-escribió de verdad.
+escribió de verdad. **Hechas en la 9d** (2026-12-19) IP-27, IP-32, IP-34 e IB-31. La 34 se comprobó en la
+documentación de Meta, una plantilla que deja de estar aprobada no se puede enviar
+([revisión de plantillas](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview)),
+así que desde que se le envía un texto editado y hasta que lo aprueba no sale ninguno de los dos, y
+`comunicaciones.por_que_no_sale` lo dice. IB-31 ya tiene texto, y lo que depende de
+que alguien lea la respuesta pasa a la unidad 35, con las demás de «responde a este mensaje».
 
 La 8d-3 va justo después de la 8d-2 y antes de la 9. Lleva la tanda 1 (el envío que dice la verdad), lo
 falso que leen las familias y el público y lo que les promete un mensaje que depende de su plantilla, del
@@ -176,7 +181,7 @@ Congelada va en la 18, que ya era «Suspender lo agendado al congelar».
 | Unidad | Qué es | Filas |
 | --- | --- | --- |
 | 8d-3 | La tanda 1 y lo falso que leen las familias | IP-10, IP-11, IP-13, IP-14, IP-28, IP-29, IP-30, IP-31, IP-33, IF-1, IF-6, IF-18, IF-25, IF-29, IF-33, IF-34, IF-35, IF-40, IF-41, IF-44, IF-45, IB-1, IB-30, IB-34, IB-35, IB-37, IB-38, IB-39, IB-40, IB-41, IB-42, IB-55, IB-56 |
-| 9 | La confirmación y los estados | IP-17, IP-18, IP-27, IP-32, IP-34, IB-24, IB-31 |
+| 9 | La confirmación y los estados (hecha el 2026-12-19) | IP-17, IP-18, IP-27, IP-32, IP-34, IB-24, IB-31 |
 | 18 | Suspender lo agendado al congelar | IB-13, IB-16, IB-51 |
 | 20 | La renovación | IF-13, IB-33 |
 | 22 | El motor y las alertas | IG-1 |
