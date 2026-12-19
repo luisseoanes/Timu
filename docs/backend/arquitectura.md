@@ -128,7 +128,9 @@ Reglas que atraviesan todo el backend:
   comercial) se lo conecta `app/workers/tasks/comunicaciones.py` con
   `conectar_entrantes`; sin conectar, un entrante falla en lugar de quedar sin respuesta. Lo que
   pasa cuando el equipo escribe desde la app de WhatsApp (coexistencia: la conversación pasa a
-  un asesor y el bot calla) se lo conecta igual, con `conectar_copias`.
+  un asesor y el bot calla) se lo conecta igual, con `conectar_copias`, y lo que pasa al tocar un
+  botón de una plantilla, con `conectar_botones` (las citas, en `servicios/confirmacion.py`). Un
+  botón va antes que la encuesta y el bot, y solo si es de un mensaje enviado a ese mismo número.
 - **Cada `turno.decir` del bot es un mensaje de WhatsApp aparte** (`comercial/conversacion.py`): cuenta
   en 360dialog y en las pruebas que esperan un número de respuestas
   (`test_los_webhooks_se_procesan_uno_tras_otro_en_el_orden_en_que_llegan`). Lo que va junto, como la

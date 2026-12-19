@@ -181,6 +181,12 @@ a mano; sin conexión, el estado lo marca una persona.
 | `respuesta_virtual` | Respuesta de orientación virtual fuera de la ventana | `clinica/service.py` |
 | La que elija el equipo | Campañas y reglas de servicio | `campanas`, `servicios` |
 
+**Los botones de una plantilla los declara el código** (`declarar_plantilla(…, botones=…)`), porque es
+quien sabe qué hacer al tocarlos, y la plataforma los añade al registrarla en Meta. El toque llega como un
+mensaje de tipo `button` con el id del mensaje original (`context.id`), por el que se llega a la cita
+([referencia de Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages/button),
+revisada el 2026-12-19). Sin probar con un número real, como el resto de la conexión.
+
 Desde el 1 de octubre de 2026 Meta cobra también las plantillas de utilidad dentro de la
 ventana de 24 horas, y las respuestas de servicio después de las primeras 1.000 al mes por
 número.

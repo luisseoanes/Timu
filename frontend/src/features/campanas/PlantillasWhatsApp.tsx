@@ -129,7 +129,15 @@ export function PlantillasWhatsApp() {
                         </div>
                       </td>
                       <td data-etiqueta="Texto">
-                        <span className="plantilla-cuerpo">{pl.cuerpo}</span>
+                        {/* Un solo bloque: al apilar, la celda es flexible y pondría la nota al lado. */}
+                        <div>
+                          <span className="plantilla-cuerpo">{pl.cuerpo}</span>
+                          {pl.botones && pl.botones.length > 0 && (
+                            <div className="bandeja-detalle">
+                              {conectado ? 'Se envía a Meta con los botones' : 'En Meta va con los botones'} {pl.botones.map((b) => `«${b}»`).join(' y ')}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td data-etiqueta="Aprobación de Meta">
                         {conectado ? (

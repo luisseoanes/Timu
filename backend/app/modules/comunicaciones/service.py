@@ -21,6 +21,7 @@ from app.core.enums import LineaWhatsApp
 from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.eventos import EventoDominio, declarar_evento
 from app.core.outbox import publicar
+from app.core.plantillas import botones_de
 from app.core.tiempo import ahora, con_zona
 from app.core.validaciones import normalizar_telefono, telefono_whatsapp
 from app.integrations import correo
@@ -267,6 +268,13 @@ def enviar_a_meta(db: Session, plantilla_id: UUID) -> PlantillaWhatsApp:
         if plantilla.ejemplos:
             cuerpo["example"] = {"body_text": [list(plantilla.ejemplos)]}
         componentes = [cuerpo]
+        if botones := botones_de(plantilla.nombre):
+            componentes.append(
+                {
+                    "type": "BUTTONS",
+                    "buttons": [{"type": "QUICK_REPLY", "text": texto} for texto in botones],
+                }
+            )
     id_meta = _id_en_meta(db, plantilla)
     try:
         if id_meta:
@@ -655,6 +663,34 @@ def conectar_copias(manejador: AlEscribirDesdeLaApp) -> None:
     _al_escribir_desde_la_app = manejador
 
 
+# Unidad 9c: el boton que la persona toca en una plantilla. Recibe (sesion, el mensaje que se le
+# envio, el texto del boton, el numero al que llego) y dice si lo atendio. Meta dice que mensaje es,
+# asi que no hay que interpretar nada.
+AlTocarBoton = Callable[[Session, Mensaje, str, str], bool]
+_al_tocar_boton: AlTocarBoton | None = None
+
+
+def conectar_botones(manejador: AlTocarBoton) -> None:
+    """Fija que pasa al tocar un boton de una plantilla (las citas, en el worker)."""
+    global _al_tocar_boton
+    _al_tocar_boton = manejador
+
+
+def _de_que_mensaje_es(db: Session, msg: dict[str, Any], telefono: str) -> Mensaje | None:
+    """El mensaje nuestro cuyo boton toco la persona. El destino tiene que ser el suyo: el
+    identificador lo pone Meta, pero no se contesta una cita de otro numero."""
+    original = (msg.get("context") or {}).get("id")
+    if msg.get("type") != "button" or not original:
+        return None
+    return db.scalar(
+        select(Mensaje).where(
+            Mensaje.id_externo == original,
+            Mensaje.direccion == "saliente",
+            Mensaje.destino == telefono,
+        )
+    )
+
+
 def conectar_entrantes(identificar: IdentificarFamilia, *respondedores: Respondedor) -> None:
     """Fija como se atienden los mensajes entrantes. Los respondedores se prueban en orden y
     el primero que devuelve True se queda con el mensaje."""
@@ -841,6 +877,12 @@ def _registrar_entrante(db: Session, msg: dict[str, Any], linea: str) -> None:
         # Cada respondedor va aislado: si falla, el mensaje entrante y los estados de entrega
         # del mismo webhook se registran igual.
         try:
+            original = _de_que_mensaje_es(db, msg, telefono)
+            if original is not None and _al_tocar_boton is not None:
+                db.flush()  # la ventana de 24 horas que abre este mensaje, para el acuse
+                with db.begin_nested():
+                    if _al_tocar_boton(db, original, texto, linea):
+                        return
             for responder in _respondedores:
                 with db.begin_nested():
                     if responder(db, telefono, texto, familia_id, linea):

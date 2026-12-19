@@ -23,6 +23,7 @@ from app.core.enums import (
     EstadoAprobacionPlantilla,
     LineaWhatsApp,
 )
+from app.core.plantillas import botones_de
 from app.modules.archivos import service as archivos
 from app.modules.archivos.models import Archivo
 
@@ -146,6 +147,11 @@ class PlantillaWhatsApp(Base, UUIDMixin, TimestampMixin):
     ejemplos: Mapped[list[str]] = mapped_column(
         JSONTipo, default=list, server_default=text("'[]'::jsonb")
     )
+
+    @property
+    def botones(self) -> list[str]:
+        """Los que declara el codigo para la plantilla (unidad 9c): no se editan en el catalogo."""
+        return list(botones_de(self.nombre))
 
 
 class ConversacionWhatsApp(Base, UUIDMixin, TimestampMixin):

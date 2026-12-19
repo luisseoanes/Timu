@@ -770,6 +770,15 @@ describe('plantillas de WhatsApp', () => {
     )
   })
 
+  it('dice los botones que lleva una plantilla, que no están en su texto', async () => {
+    const conBotones = { ...PLANTILLA, nombre: 'confirmacion_clinica', titulo: 'Confirmar la cita en la clínica', botones: ['Confirmo', 'No puedo ese día'] }
+    server.use(http.get(`${API}/comunicaciones/plantillas`, () => HttpResponse.json([conBotones, { ...PLANTILLA, id: 'p2' }])))
+    await abrirPestana('Plantillas de WhatsApp')
+    // Sin número conectado, quien la registra en Meta a mano tiene que ponerlos.
+    expect(await screen.findByText('En Meta va con los botones «Confirmo» y «No puedo ese día»')).toBeInTheDocument()
+    expect(screen.getAllByText(/con los botones/)).toHaveLength(1)
+  })
+
   it('edita el texto de la versión más reciente como una versión nueva, con el código fijo', async () => {
     const V1 = { ...PLANTILLA, id: 'p1', version: 1, titulo: 'Recordatorio de renovación' }
     const V2 = { ...V1, id: 'p2', version: 2, cuerpo: 'Hola {{1}}, tu plan vence.', estado_aprobacion: 'borrador', activa: false }

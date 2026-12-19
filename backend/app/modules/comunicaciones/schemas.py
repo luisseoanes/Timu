@@ -64,6 +64,8 @@ class PlantillaRead(BaseModel):
     activa: bool
     ejemplos: list[str]
     motivo_rechazo: str | None
+    # Los pone la plataforma al registrarla en Meta: no van en el texto ni se editan.
+    botones: list[str] = []
 
 
 class LineaConexion(BaseModel):

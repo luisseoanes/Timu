@@ -1618,4 +1618,5 @@ export interface PlantillaWhatsAppRead {
   activa: boolean
   ejemplos: string[]
   motivo_rechazo: string | null
+  botones?: string[]
 }

@@ -523,6 +523,12 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/campanas/PlantillasWhatsApp.tsx",
+        "Se envía a Meta con los botones",
+        "verdad",
+        prueba="backend/tests/test_comunicaciones.py::test_una_plantilla_con_botones_se_registra_con_ellos",
+    ),
+    Promesa(
+        "frontend/src/features/campanas/PlantillasWhatsApp.tsx",
         ", en borrador. Hasta que Meta lo apruebe",
         "dudosa",
         fila="IP-34",

@@ -9,6 +9,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import func, select, text
 
+from app.core import plantillas
 from app.core.config import settings
 from app.core.enums import LineaWhatsApp
 from app.core.errores import ReglaNegocio
@@ -232,6 +233,99 @@ async def test_enviar_a_meta_crea_la_primera_version_y_edita_las_siguientes(
         f"/api/v1/comunicaciones/plantillas/{v2['id']}/meta", headers=headers
     )
     assert otra_vez.status_code == 422
+
+
+def _con_botones(monkeypatch) -> None:
+    """Una plantilla declarada con dos botones, solo para esta prueba."""
+    declarada = plantillas.PlantillaDeclarada(
+        "con_botones", "Con botones", ["la prueba"], ("Confirmo", "No puedo ese día")
+    )
+    monkeypatch.setitem(plantillas._DECLARADAS, "con_botones", declarada)
+
+
+@pytest.mark.obligacion("6.19-07")
+async def test_una_plantilla_con_botones_se_registra_con_ellos(
+    client: AsyncClient, headers, monkeypatch
+):
+    """Unidad 9c: los botones los declara el codigo que los atiende, no quien escribe el texto."""
+    _con_botones(monkeypatch)
+    meta = MetaFalso()
+    monkeypatch.setattr(service, "WhatsAppClient", lambda *_: meta)
+    datos = {
+        "nombre": "con_botones",
+        "categoria": "utility",
+        "cuerpo": "Hola {{1}}, confirma tu cita.",
+        "variables": ["titular"],
+        "ejemplos": ["Ana Ruiz"],
+    }
+    creada = await client.post("/api/v1/comunicaciones/plantillas", json=datos, headers=headers)
+    assert creada.status_code == 201, creada.text
+    assert creada.json()["botones"] == ["Confirmo", "No puedo ese día"]
+    enviada = await client.post(
+        f"/api/v1/comunicaciones/plantillas/{creada.json()['id']}/meta", headers=headers
+    )
+    assert enviada.status_code == 200, enviada.text
+    [(_, _, _, componentes)] = meta.creadas
+    assert componentes[1] == {
+        "type": "BUTTONS",
+        "buttons": [
+            {"type": "QUICK_REPLY", "text": "Confirmo"},
+            {"type": "QUICK_REPLY", "text": "No puedo ese día"},
+        ],
+    }
+
+
+def test_un_boton_cabe_en_lo_que_admite_meta():
+    with pytest.raises(ValueError, match="25 caracteres"):
+        plantillas.declarar_plantilla("prueba_boton", "Prueba", "prueba", botones=("x" * 26,))
+
+
+@pytest.mark.parametrize(
+    ("de", "original", "llega"),
+    [
+        ("573001112233", "wamid.plantilla", True),
+        ("573009998877", "wamid.plantilla", False),  # el mensaje era de otro numero
+        ("573001112233", "wamid.desconocido", False),
+    ],
+)
+async def test_el_boton_llega_con_el_mensaje_al_que_responde(db, monkeypatch, de, original, llega):
+    """Meta dice en `context.id` que mensaje se toco: no hay que interpretar el texto."""
+    tocados: list[tuple[str, str, str]] = []
+
+    def atender(_, mensaje: Mensaje, boton: str, linea: str) -> bool:
+        tocados.append((mensaje.plantilla, boton, linea))
+        return True
+
+    monkeypatch.setattr(service, "_al_tocar_boton", atender)
+    contestados: list[str] = []
+    monkeypatch.setattr(service, "_respondedores", (lambda *a: contestados.append(a[2]) or True,))
+    db.add(
+        Mensaje(
+            canal="whatsapp",
+            linea="atencion",
+            destino="+573001112233",
+            plantilla="con_botones",
+            contenido="Confirma",
+            estado="enviado",
+            id_externo="wamid.plantilla",
+        )
+    )
+    await db.flush()
+    evento = _evento(
+        messages=[
+            {
+                "from": de,
+                "id": "wamid.r",
+                "type": "button",
+                "button": {"payload": "Confirmo", "text": "Confirmo"},
+                "context": {"id": original},
+            }
+        ]
+    )
+    await db.run_sync(service.procesar_evento_whatsapp, evento, "atencion")
+    assert tocados == ([("con_botones", "Confirmo", "atencion")] if llega else [])
+    # Atendido, no pasa a la encuesta ni al bot; sin atender, sigue su camino de siempre.
+    assert contestados == ([] if llega else ["Confirmo"])
 
 
 async def test_la_plantilla_de_autenticacion_se_registra_con_el_formato_de_meta(
