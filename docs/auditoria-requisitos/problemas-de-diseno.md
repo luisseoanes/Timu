@@ -649,6 +649,9 @@ suyos o amplía los que ya están.
       de `administracion@timu.com.co` (respuesta 43). Al pasar a privado, el CI gasta los minutos del
       plan, unos 1.700 al mes de los 2.000 que trae el gratuito (medido ese día), y eso entra en la lista
       de lo que arrastra el traspaso.
+    - **Mensajes de TIMU del 2026-12-19**. Aceptan los dos roles de Google Cloud, con el de IAM hasta
+      terminar de montar producción, y la organización de GitHub creada desde la cuenta institucional.
+      No cambia lo decidido. Faltan las dos cosas hechas.
 16. **Lo que se le dice a TIMU no se comprueba contra el código.** La propuesta, el documento de
     integraciones y algunos textos de la propia plataforma prometen lo que no hace. La tabla B da
     por cumplidos los 23 requisitos de la Sección 6, y ninguno cumple entero; cuatro de sus

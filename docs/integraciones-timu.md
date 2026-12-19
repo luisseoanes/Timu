@@ -110,7 +110,7 @@ Revisen que en **ese** celular se cumple todo esto (nos enviaron las revisiones 
 
 - Abran la aplicación del celular al menos una vez cada 13 días y no la desinstalen, si queda inactiva, Meta desconecta el número de la plataforma.
 - Las listas de difusión de la aplicación quedan solo de lectura, y los mensajes temporales y de “ver una vez” se desactivan.
-- Mientras Meta no termine la verificación de la empresa (en revisión desde el 2 de diciembre), la plataforma puede escribir fuera de las 24 horas a 250 personas distintas al día, una campaña a todas las familias no cabe en un día. Mientras esté en revisión, no la pidan también por 360dialog.
+- La empresa está verificada en Meta desde el 2 de diciembre (captura del 18 de diciembre), así que no hay que pedir la verificación por 360dialog. Meta muestra además el aviso «WhatsApp needs more information», y falta ver qué pide. Antes de la primera campaña a todas las familias comprobamos cuántas personas al día admite la cuenta.
 
 #### El segundo número, cuando lo decidan
 
@@ -571,7 +571,7 @@ Lo que la plataforma ya hace (por ejemplo, las tareas de cobro del 6.2) se deja 
 
 **Empezar ya (son los trámites más lentos)**
 
-- Iniciar la verificación de la empresa en Meta.
+- La empresa ya está verificada en Meta (2 de diciembre de 2026). Falta ver qué pide el aviso «WhatsApp needs more information» y si el dominio timu.com.co está verificado allí.
 - Confirmar con qué número se conecta WhatsApp (3.1).
 - Abrir o confirmar la cuenta de Wompi y pedir la habilitación del cobro recurrente.
 
@@ -592,6 +592,6 @@ Lo que la plataforma ya hace (por ejemplo, las tareas de cobro del 6.2) se deja 
 - El inventario de herramientas, formularios y hojas de cálculo que se usan hoy.
 - De dónde llegan hoy los interesados (WhatsApp, Instagram, Facebook, web, referidos…).
 - Los textos de las plantillas de WhatsApp, revisados.
-- Lo que falta de la portada, pedido el 30 de noviembre de 2026 (la misión completa, el horario de los sábados de la clínica y si las aliadas siguen vigentes y aceptan aparecer), y la política de tratamiento de datos en PDF. Las fotos ya las tenemos.
+- Lo que falta de la portada (cuál de los dos horarios de la clínica vale, qué aliados salen, los datos de Berny y la dirección de Elemental) y la política de tratamiento de datos en PDF. La misión, la visión, el ADN y los logos de los aliados llegaron el 19 de diciembre de 2026, y las fotos ya las tenemos.
 
 *Las tarifas de terceros son aproximadas, consultadas en noviembre de 2026, sin IVA. Las fija cada proveedor (Meta, Wompi, Google) y pueden cambiar.*

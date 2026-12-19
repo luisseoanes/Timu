@@ -284,9 +284,10 @@ conector lleva los dos desde la unidad 63f (arriba).
 
 **El celular de TIMU** (2026-12-02): WhatsApp Business 2.26.47.76; el número no está en Meta Business
 Suite ni tiene mensajes de marketing; no usan WhatsApp para Windows; Instagram y Facebook comparten el
-número pero no están enlazados. Cumple las condiciones de arriba. La verificación de la empresa, para
-«TIMU S A S», está en revisión en Meta: al conectar hay que elegir **ese mismo portafolio**, que no se
-cambia después.
+número pero no están enlazados. Cumple las condiciones de arriba. La empresa, «TIMU S A S», está
+verificada en Meta desde ese día (captura del 2026-12-18), con un aviso, «WhatsApp needs more
+information», que falta abrir. Al conectar hay que elegir **ese mismo portafolio**, que no se cambia
+después.
 
 ## Google Maps Platform
 

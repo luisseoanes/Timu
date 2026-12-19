@@ -674,3 +674,35 @@ prueba controlada del correo y el rol de IAM. No se le dijo nada de la bandeja d
 `notificaciones@timu.com.co`, a la que llegarán las respuestas de las familias y que nadie mira. Queda
 para cuando se monte producción.
 
+
+## Los aliados, la misión, Meta, Notarius y el rol de Wompi (recibidos el 2026-12-19)
+
+Tres mensajes y una captura, literales en `entregas-timu/recibidos/` (fuera de git), y los logos de sus
+aliados. Responden a lo enviado el 2026-12-16. Revisados ese día contra todo lo recibido y lo entregado,
+lo hecho y lo planeado. **Nada de esto toca la unidad 9.**
+
+| Qué | Qué dice | Qué cambia |
+| --- | --- | --- |
+| Los aliados | A las once clínicas del 2026-12-16 suman cuatro, Berny (farmacia veterinaria), Amascotas (tienda veterinaria), Safari y The Dog's Club (guarderías) | La lista queda en quince. Siete de las 17 de la web no aparecen en ninguno de los dos mensajes (Cabañitas, el Centro Veterinario Buenos Aires, el Consultorio Macarena, Cosmo Pets, el Dr. Henry González, AnesVet y Trafunpet), y se entiende que ya no salen. Berny no tiene datos (en la web solo está su logo), y puede ser la farmacia domiciliaria que la web da sin nombre. Amascotas figura hoy como peluquería. Trafunpet es la funeraria, y los planes incluyen servicio fúnebre |
+| Los logos | Mandan los de todos sus aliados | Van al almacenamiento, no al repositorio, que es público y son marcas de terceros. Los sube Administración en Aliadas (`backend/app/modules/aliadas/service.py:53`) |
+| La misión, la visión y el ADN | Los tres completos. La visión cambia entera, y el ADN son cinco valores con su frase | Cierra lo pedido el 2026-11-30 y el 2026-12-14. El ADN sustituye a los siete valores de la web |
+| Meta | Una captura de la **verificación del negocio**, «Verificado, 2 dic 2026», con el aviso «WhatsApp needs more information» | La verificación de la empresa deja de estar en revisión. Se había preguntado por la **del dominio**, que es otra y sigue sin respuesta. El aviso no dice qué pide, y no se encontró una explicación oficial |
+| Notarius | Envía las facturas desde su propio dominio | No entra en el SPF. Se cierra |
+| El SPF y la contraseña | Preparan el cambio y coordinan el envío por Bitwarden Send | Comprobado ese día en el DNS público, el SPF es el anterior y no hay DMARC |
+| Google Cloud y GitHub | Darán los dos roles, crean la cuenta institucional y, desde ella, la organización | Lo pedido el 2026-12-16. Faltan hechos |
+| Wompi | El rol «Desarrollo» está creado con los dos permisos, y piden los datos del usuario | El usuario se los dio directamente. Con él se sacan las llaves de pruebas |
+
+Siguen sin respuesta el horario de la clínica y la dirección de Elemental, preguntados el 2026-12-16, y
+el nombre del remitente del correo, que será «TIMU» si no dicen otro.
+
+**Ninguna fila cambia de estado** y no cambia ningún recuento.
+
+**Decidido con el usuario el 2026-12-19.**
+
+- Se siembran la misión, la visión y los cinco nombres del ADN (`backend/scripts/datos_portada.py`). Las
+  frases del ADN esperan al diseño definitivo de la portada, porque hoy un valor es solo un nombre.
+- Los aliados y el horario no se tocan hasta que TIMU conteste.
+
+**La respuesta está preparada** en `entregas-timu/mensajes/` y sin enviar. Dice la lista de quince y los
+siete que entendemos que ya no salen, pregunta por Berny, Amascotas, el horario y Elemental, y pide una
+captura del aviso de Meta y otra del apartado de dominios.
