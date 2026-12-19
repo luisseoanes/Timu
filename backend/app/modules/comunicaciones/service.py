@@ -108,12 +108,26 @@ def plantilla_vigente(db: Session, nombre: str, idioma: str = "es") -> Plantilla
 def por_que_no_sale(db: Session, plantilla: str) -> Literal["sin_numero", "sin_plantilla"] | None:
     """Si una plantilla que envia el codigo saldria ahora, y si no, por que: lo que un texto de la
     interfaz necesita para no prometer un aviso que no sale (problema de diseno 16). Sin numero
-    conectado, `encolar_plantilla` la encola igual y el envio se simula (local y staging)."""
+    conectado, `encolar_plantilla` la encola igual y el envio se simula (local y staging).
+
+    Meta guarda un solo texto por nombre: mientras revisa una version nueva, o si la rechaza o la
+    pausa, la anterior sigue activa aqui pero tampoco sale (IP-34, unidad 9d)."""
     if not lineas_conectadas():
         return "sin_numero"
-    if plantilla_vigente(db, plantilla) is None:
+    vigente = plantilla_vigente(db, plantilla)
+    if vigente is None:
         return "sin_plantilla"
-    return None
+    en_meta_hay_otra = db.scalar(
+        select(PlantillaWhatsApp.id)
+        .where(
+            PlantillaWhatsApp.nombre == plantilla,
+            PlantillaWhatsApp.idioma == vigente.idioma,
+            PlantillaWhatsApp.version > vigente.version,
+            PlantillaWhatsApp.estado_aprobacion.in_(("enviada", "rechazada", "pausada")),
+        )
+        .limit(1)
+    )
+    return "sin_plantilla" if en_meta_hay_otra is not None else None
 
 
 def titulos_plantillas(db: Session) -> dict[str, str]:

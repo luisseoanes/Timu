@@ -33,6 +33,21 @@ function variablesDe(cuerpo: string): string[] {
   return [...new Set(numeros)].sort((a, b) => a - b).map(String)
 }
 
+/**
+ * Qué pasa con el texto que ya hay al escribir otro (IP-34, unidad 9d). Meta guarda uno por plantilla:
+ * desde que recibe el nuevo y hasta que lo aprueba, no sale ninguno. Solo habla del que está en uso si
+ * hay uno de verdad saliendo.
+ */
+function queDeLaAnterior(editando: PlantillaWhatsAppRead, todas: PlantillaWhatsAppRead[], conectado: boolean): string {
+  const suyas = todas.filter((p) => p.nombre === editando.nombre && p.idioma === editando.idioma)
+  const enUso = suyas.find((p) => p.activa && p.estado_aprobacion === 'aprobada')
+  if (!conectado) return enUso ? 'Sigue en uso el de ahora hasta que marques el nuevo como aprobado.' : 'Pasa a usarse cuando lo marques como aprobado.'
+  const enRevision = enUso && suyas.some((p) => p.version > enUso.version && ['enviada', 'rechazada', 'pausada'].includes(p.estado_aprobacion))
+  return enUso && !enRevision
+    ? 'El que está en uso sigue saliendo hasta que envíes el nuevo a Meta. Desde entonces y hasta que lo apruebe, esta plantilla no sale.'
+    : 'Esta plantilla no sale hasta que lo envíes a Meta y lo apruebe.'
+}
+
 export function PlantillasWhatsApp() {
   const plantillas = usePlantillasWhatsApp()
   const crear = useCrearPlantillaWhatsApp()
@@ -82,8 +97,8 @@ export function PlantillasWhatsApp() {
       </div>
       <p className="campana-nota campana-intro">
         {conectado && conexion
-          ? `Meta aprueba cada plantilla antes de que se pueda usar. Envíala a revisión desde aquí: su decisión llega sola cada hora, o al sincronizar, y la versión aprobada más reciente pasa a ser la que se envía. Cada número de TIMU es una cuenta de Meta distinta: las plantillas se registran y salen por el WhatsApp de ${NOMBRE_LINEA[conexion.linea_de_avisos]}.`
-          : 'Meta aprueba cada plantilla antes de que se pueda usar. Registra aquí el estado que muestra el administrador de WhatsApp: al marcar como aprobada la versión más reciente, pasa a ser la que se envía.'}
+          ? `Meta aprueba cada plantilla antes de que se pueda usar. Envíala a revisión desde aquí: su decisión llega sola cada hora, o al sincronizar, y la versión aprobada más reciente pasa a ser la que se envía. Desde que envías un texto editado y hasta que lo aprueba, esa plantilla no sale. Cada número de TIMU es una cuenta de Meta distinta: las plantillas se registran y salen por el WhatsApp de ${NOMBRE_LINEA[conexion.linea_de_avisos]}.`
+          : 'Meta aprueba cada plantilla antes de que se pueda usar. Registra aquí el estado que muestra el administrador de WhatsApp: al marcar como aprobada la versión más reciente, pasa a ser la que se usa. Sin un número conectado, los mensajes no salen.'}
       </p>
       {sincronizar.isSuccess && (
         <p className="aviso-ok" role="status">
@@ -200,7 +215,7 @@ export function PlantillasWhatsApp() {
         titulo={editando ? `Editar «${editando.titulo ?? editando.nombre}»` : 'Nueva plantilla de WhatsApp'}
         descripcion={
           editando
-            ? `El texto nuevo queda como versión ${editando.version + 1}, en borrador. Hasta que Meta lo apruebe${conectado ? '' : ' y lo marques como aprobado'}, se sigue enviando el que está en uso.`
+            ? `El texto nuevo queda como versión ${editando.version + 1}, en borrador. ${queDeLaAnterior(editando, plantillas.data ?? [], conectado)}`
             : undefined
         }
         pie={

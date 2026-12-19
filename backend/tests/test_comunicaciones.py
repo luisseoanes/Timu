@@ -19,7 +19,7 @@ from app.integrations import whatsapp
 from app.integrations.whatsapp import ErrorWhatsApp
 from app.modules.archivos.models import Archivo
 from app.modules.comunicaciones import service
-from app.modules.comunicaciones.models import ConversacionWhatsApp, Mensaje
+from app.modules.comunicaciones.models import ConversacionWhatsApp, Mensaje, PlantillaWhatsApp
 from tests import fabricas
 from tests.conftest import login
 
@@ -684,6 +684,28 @@ async def test_sin_numero_conectado_el_whatsapp_queda_sin_enviar(db, monkeypatch
 
 
 @pytest.mark.obligacion("6.1-12")
+@pytest.mark.parametrize(
+    ("estado_de_la_nueva", "sale"),
+    [("borrador", True), ("enviada", False), ("rechazada", False), ("pausada", False)],
+)
+async def test_mientras_meta_revisa_otro_texto_la_plantilla_no_sale(
+    db, monkeypatch, estado_de_la_nueva, sale
+):
+    """IP-34 (unidad 9d): Meta guarda un texto por nombre y no envia una plantilla que no este
+    aprobada, aunque aqui la version anterior siga activa. Un borrador aun no llego a Meta."""
+    monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "clave")
+    comunes = {"nombre": "con_version_nueva", "cuerpo": "Hola", "variables": []}
+    db.add_all(
+        [
+            PlantillaWhatsApp(**comunes, version=1, estado_aprobacion="aprobada", activa=True),
+            PlantillaWhatsApp(**comunes, version=2, estado_aprobacion=estado_de_la_nueva),
+        ]
+    )
+    await db.flush()
+    por_que = await db.run_sync(service.por_que_no_sale, "con_version_nueva")
+    assert por_que == (None if sale else "sin_plantilla")
+
+
 async def test_sin_servidor_de_correo_el_correo_queda_sin_enviar(db, monkeypatch):
     monkeypatch.setattr(settings, "SMTP_HOST", "")
     correo = await db.run_sync(

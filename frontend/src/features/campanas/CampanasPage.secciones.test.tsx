@@ -770,6 +770,24 @@ describe('plantillas de WhatsApp', () => {
     )
   })
 
+  it.each([
+    ['en uso, sin número', false, [['aprobada', true]], 'Sigue en uso el de ahora hasta que marques el nuevo como aprobado.'],
+    ['sin ninguna en uso, sin número', false, [['borrador', false]], 'Pasa a usarse cuando lo marques como aprobado.'],
+    ['en uso, conectado', true, [['aprobada', true]], 'El que está en uso sigue saliendo hasta que envíes el nuevo a Meta. Desde entonces y hasta que lo apruebe, esta plantilla no sale.'],
+    ['con otra en revisión, conectado', true, [['aprobada', true], ['enviada', false]], 'Esta plantilla no sale hasta que lo envíes a Meta y lo apruebe.'],
+    ['rechazada y sin otra, conectado', true, [['rechazada', false]], 'Esta plantilla no sale hasta que lo envíes a Meta y lo apruebe.'],
+  ] as [string, boolean, [string, boolean][], string][])('al editar dice qué pasa con el texto que ya hay: %s', async (_, conectado, versiones, texto) => {
+    const lista = versiones.map(([estado_aprobacion, activa], i) => ({ ...PLANTILLA, id: `v${i + 1}`, version: i + 1, titulo: 'Aviso', estado_aprobacion, activa })).reverse()
+    server.use(
+      http.get(`${API}/comunicaciones/plantillas`, () => HttpResponse.json(lista)),
+      http.get(`${API}/comunicaciones/whatsapp`, () => HttpResponse.json({ conectado, pruebas: false, linea_de_avisos: 'atencion', lineas: [] })),
+    )
+    const user = await abrirPestana('Plantillas de WhatsApp')
+    await screen.findByText(conectado ? /Envíala a revisión desde aquí/ : /Registra aquí el estado/)
+    await user.click(await screen.findByRole('button', { name: 'Editar texto de Aviso' }))
+    expect(await screen.findByRole('dialog', { name: 'Editar «Aviso»' })).toHaveTextContent(`El texto nuevo queda como versión ${versiones.length + 1}, en borrador. ${texto}`)
+  })
+
   it('dice los botones que lleva una plantilla, que no están en su texto', async () => {
     const conBotones = { ...PLANTILLA, nombre: 'confirmacion_clinica', titulo: 'Confirmar la cita en la clínica', botones: ['Confirmo', 'No puedo ese día'] }
     server.use(http.get(`${API}/comunicaciones/plantillas`, () => HttpResponse.json([conBotones, { ...PLANTILLA, id: 'p2' }])))
@@ -791,6 +809,8 @@ describe('plantillas de WhatsApp', () => {
       }),
     )
     const user = await abrirPestana('Plantillas de WhatsApp')
+    // IP-27: sin número conectado, aprobarla aquí no hace que salga nada.
+    expect(screen.getByText(/pasa a ser la que se usa\. Sin un número conectado, los mensajes no salen\.$/)).toBeInTheDocument()
     // Solo la versión más reciente se edita: la vieja ya no lleva el botón.
     const editar = await screen.findAllByRole('button', { name: 'Editar texto de Recordatorio de renovación' })
     expect(editar).toHaveLength(1)
