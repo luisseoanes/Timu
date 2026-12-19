@@ -67,8 +67,8 @@ sigue describe la de hoy.
 En local y en staging, `datos_demo` siembra lo que dice hoy la web de TIMU (`backend/scripts/datos_portada.py`,
 ver [datos de demostración](datos-de-demostracion.md)). En producción todo empieza vacío y lo escribe
 Administración. **Antes de publicarla en el dominio** hace falta lo de TIMU, en
-[pendientes externos](pendientes-externos.md): confirmar esos valores (la misión está cortada, el
-horario de los sábados se contradice), las aliadas vigentes y sus logos, el WhatsApp real y volver
+[pendientes externos](pendientes-externos.md): confirmar esos valores (el horario de la clínica
+llegó con dos versiones), las aliadas vigentes y sus logos, el WhatsApp real y volver
 a alojar la política de datos, cuyo enlace actual muere con WordPress (la subirá Administración a la
 plataforma, decidido el 2026-12-14, en [lo que falta en el código](pendiente-en-el-codigo.md)). El permiso de las personas
 de las fotos del equipo y la licencia de las fotos de las piezas impresas están resueltos

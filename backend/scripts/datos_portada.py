@@ -1,9 +1,9 @@
 """R3-PUB-04 Lo que la portada publica muestra en local: valores PROVISIONALES sacados de la web
 actual de TIMU (https://timu.com.co, revisada el 2026-11-17), pendientes de que TIMU los confirme
 (docs/pendientes-externos.md, «Valores provisionales»). Desplegado, los escribe Administracion.
+La mision, la vision y los valores no son de la web: los mando TIMU el 2026-12-19.
 
-Lo siembra `datos_demo` por la API. Lo que la web no dice entero (la mision, cortada a media
-frase) no se inventa: se deja vacio.
+Lo siembra `datos_demo` por la API.
 """
 
 from typing import Any
@@ -20,20 +20,16 @@ DATOS_TIMU: dict[str, Any] = {
         "una atención más especializada, oportuna y humana: medicina veterinaria prepagada y "
         "clínica veterinaria."
     ),
-    "mision": None,
-    "vision": (
-        "En 2027 estaremos brindando servicio a nivel nacional, reconocidos por nuestros valores "
-        "y sin dejar de ser un aliado para cada familia perruna y gatuna."
+    "mision": (
+        "Transformar el cuidado de las mascotas, haciendo que la salud veterinaria sea accesible, "
+        "oportuna y cercana, para brindar bienestar a quienes amamos y tranquilidad a sus familias."
     ),
-    "valores": [
-        "Confianza",
-        "Innovación",
-        "Servicio",
-        "Conocimiento",
-        "Empatía",
-        "Trabajo en equipo",
-        "Integridad",
-    ],
+    "vision": (
+        "Ser una empresa referente en salud veterinaria en Colombia, reconocida por transformar la "
+        "manera en que las familias protegen y cuidan a sus mascotas a lo largo de sus vidas."
+    ),
+    # El ADN de TIMU. La frase de cada uno espera al diseno definitivo de la portada.
+    "valores": ["Empatía", "Responsabilidad", "Accesibilidad", "Oportunidad", "Innovación"],
     "clinica_nombre": "TIMU clínica veterinaria",
     "clinica_direccion": "Calle 35 # 66a 51",
     "clinica_barrio": "Los Conquistadores, Laureles",
