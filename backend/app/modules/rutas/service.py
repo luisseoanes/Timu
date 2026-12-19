@@ -13,6 +13,7 @@ from app.core.enums import (
     MODALIDADES_DEL_AUXILIAR,
     MODALIDADES_EN_CASA,
     PERFILES_DE_CAMPO,
+    PROGRAMADOS,
     EstadoServicio,
     Rol,
 )
@@ -105,7 +106,7 @@ def por_rutear(db: Session, fecha: date, ciudad: str | None = None) -> list[Serv
     inicio = datetime.combine(fecha, time.min, ZONA_NEGOCIO)
     stmt = select(Servicio).where(
         Servicio.tipo.in_(MODALIDADES_EN_CASA),
-        Servicio.estado == EstadoServicio.AGENDADO,
+        Servicio.estado.in_(PROGRAMADOS),
         Servicio.ruta_id.is_(None),
         Servicio.programado_para >= inicio,
         Servicio.programado_para < inicio + timedelta(days=1),
@@ -470,7 +471,7 @@ def omitir(
         return parada
     servicio.ruta_id = None
     servicio.profesional_id = None
-    if servicio.estado != EstadoServicio.AGENDADO:
+    if servicio.estado not in PROGRAMADOS:
         raise ReglaNegocio("Solo un servicio aun no atendido vuelve a quedar por rutear")
     _sacar(db, parada, motivo)
     return parada
@@ -518,7 +519,7 @@ def agregar(db: Session, ruta: Ruta, servicio_id: UUID) -> ParadaRuta:
         raise NoEncontrado("Servicio no encontrado")
     if servicio.ruta_id is not None:
         raise ReglaNegocio("El servicio ya esta en una ruta")
-    if servicio.estado != EstadoServicio.AGENDADO or servicio.ciudad != ruta.ciudad:
+    if servicio.estado not in PROGRAMADOS or servicio.ciudad != ruta.ciudad:
         raise ReglaNegocio("Solo se agrega un servicio agendado de la misma ciudad")
     if (
         servicio.programado_para is None

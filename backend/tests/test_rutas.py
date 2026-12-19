@@ -402,6 +402,33 @@ async def test_omitir_renumera_y_libera_el_servicio(db, dia_con_servicios, tecni
     assert liberado.ruta_id is None and liberado.estado == "agendado"
 
 
+@pytest.mark.obligacion("6.7-01")
+@pytest.mark.obligacion("6.10-05", parte="lo confirmado cuenta como lo programado")
+async def test_lo_confirmado_se_planea_se_agrega_y_se_omite_como_lo_programado(
+    db, dia_con_servicios, tecnico
+):
+    """Unidad 9a: una visita confirmada no entraba en ninguna ruta, ni al planear ni a mano, y
+    confirmada en su ruta no se podia devolver a «por rutear»."""
+    primera, segunda, *_ = dia_con_servicios
+    await db.run_sync(servicios.cambiar_estado, primera, EstadoServicio.CONFIRMADO)
+    assert primera.id in {s.id for s in await db.run_sync(service.por_rutear, DIA, "Cali")}
+    await _planificar(db, [tecnico.id])
+    ruta = await db.scalar(select(Ruta))
+    parada = next(p for p in ruta.paradas if p.servicio_id == primera.id)
+
+    # La familia confirma tambien lo que ya esta en la ruta.
+    await db.run_sync(servicios.cambiar_estado, segunda, EstadoServicio.CONFIRMADO)
+    await db.run_sync(
+        lambda s: service.omitir(
+            s, parada, "Cambia de ruta", cancelar_servicio=False, usuario_id=tecnico.id
+        )
+    )
+    assert (primera.estado, primera.ruta_id) == ("confirmado", None)
+
+    vuelve = await db.run_sync(service.agregar, ruta, primera.id)
+    assert (vuelve.servicio_id, primera.ruta_id) == (primera.id, ruta.id)
+
+
 async def test_un_servicio_cancelado_sale_de_su_ruta(db, dia_con_servicios, tecnico):
     """Cancelado desde su ficha, el servicio seguia como parada pendiente: la ruta lo visitaba
     y la parada no se podia omitir (el servicio ya no estaba agendado)."""
