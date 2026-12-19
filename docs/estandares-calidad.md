@@ -75,7 +75,8 @@ La auditoría corre en cada empuje, no en un horario (decidido: un aviso nuevo s
 ve en el siguiente).
 
 **Deuda (datos personales)**: en el texto libre clínico, una mención indirecta (un apodo,
-solo el nombre de pila) no se detecta al anonimizar. Las familias anonimizadas antes de la
+solo el nombre de pila) no se detecta al anonimizar. El nombre de la mascota tampoco se quita de
+los textos libres (reproducido el 2026-12-19, unidad 73, antes del primer dato real). Las familias anonimizadas antes de la
 migración `0036` no se reprocesaron: si producción tiene alguna, se limpia a mano.
 
 ## Integridad de la información

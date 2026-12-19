@@ -540,6 +540,20 @@ PROMESAS: list[Promesa] = [
         fila="IP-83",
     ),
     Promesa(
+        "frontend/src/features/admin/Supresion.tsx",
+        "El historial de pagos y de atención se conserva sin nombres.",
+        "falsa",
+        fila="IP-74",
+        unidad="73",
+    ),
+    Promesa(
+        "frontend/src/features/admin/Supresion.tsx",
+        "Sus datos personales y los de sus mascotas se sustituyen ahora y no se pueden recuperar.",
+        "falsa",
+        fila="IP-74",
+        unidad="73",
+    ),
+    Promesa(
         "frontend/src/features/campanas/PlantillasWhatsApp.tsx",
         "Pasa a usarse cuando lo marques como aprobado.",
         "verdad",

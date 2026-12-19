@@ -166,8 +166,12 @@ suyos o amplía los que ya están.
        familia. Al hacerlas se encontraron tres fallos anteriores, ya corregidos. Una visita
        reprogramada seguía en la ruta del día viejo, lo que cancelaba la familia seguía en la ruta, y el
        recuento de visitas en casa de un municipio olvidaba lo confirmado.
-     - **Queda por decidir** si se avisa a la familia cuando solo cambia quien va a su casa. Hoy el portal
-       dice el nombre de la ruta de ahora, y el mensaje puede decir otro.
+     - **Cuando solo cambia quien va a su casa, a la familia se le avisa por WhatsApp** (decidido con el
+       usuario el 2026-12-19, después de cerrarla). Hoy el portal dice el nombre de la ruta de ahora y
+       nadie le escribe si la hora sigue en la franja. Tampoco lo dice `franja_cambiada`, que lleva la
+       hora nueva y no el nombre. Va con la **unidad 18**, que ya toca las rutas y sus avisos. Por
+       resolver al abrirla, si es una plantilla más o si `franja_cambiada` dice las dos cosas, y si un
+       mensaje que no sale deja la tarea de llamar, como con la hora.
 3. **Lo que la familia ya dio no siempre llega a su ficha.** El bot comercial pregunta la ciudad y
    los peludos y no los pasa al registro; Comercial no convierte un interesado en familia; la
    afiliación no pregunta lo preventivo y el calendario no sabe qué recibió ya la mascota; y
@@ -677,6 +681,10 @@ suyos o amplía los que ya están.
     - **Mensajes de TIMU del 2026-12-19**. Aceptan los dos roles de Google Cloud, con el de IAM hasta
       terminar de montar producción, y la organización de GitHub creada desde la cuenta institucional.
       No cambia lo decidido. Faltan las dos cosas hechas.
+    - **Anonimizar una familia quita también el nombre de sus mascotas de los textos libres** (4-02,
+      decidido con el usuario el 2026-12-19). Hoy solo quita los datos de las personas, y la pantalla de
+      supresión promete lo contrario (IP-74 del [inventario de promesas](../inventario-de-promesas.md)).
+      Va en la **unidad 73**, antes del primer dato real.
 16. **Lo que se le dice a TIMU no se comprueba contra el código.** La propuesta, el documento de
     integraciones y algunos textos de la propia plataforma prometen lo que no hace. La tabla B da
     por cumplidos los 23 requisitos de la Sección 6, y ninguno cumple entero; cuatro de sus

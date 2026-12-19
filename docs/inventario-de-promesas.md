@@ -170,6 +170,8 @@ documentación de Meta, una plantilla que deja de estar aprobada no se puede env
 así que desde que se le envía un texto editado y hasta que lo aprueba no sale ninguno de los dos, y
 `comunicaciones.por_que_no_sale` lo dice. IB-31 ya tiene texto, y lo que depende de
 que alguien lea la respuesta pasa a la unidad 35, con las demás de «responde a este mensaje».
+**Corregida el 2026-12-19** IP-74, que el barrido dio por verdad. Al anonimizar, el nombre de la mascota se
+queda en los textos libres, y va en la unidad 73.
 
 La 8d-3 va justo después de la 8d-2 y antes de la 9. Lleva la tanda 1 (el envío que dice la verdad), lo
 falso que leen las familias y el público y lo que les promete un mensaje que depende de su plantilla, del
@@ -198,6 +200,7 @@ Congelada va en la 18, que ya era «Suspender lo agendado al congelar».
 | 51 | El guion del bot y la IA | IB-3, IB-4, IB-10, IB-11, IB-12 |
 | 62 | La bienvenida | IB-21 |
 | 71 | Los sectores de ruta | IP-7 |
+| 73 | Anonimizar el nombre de la mascota | IP-74 |
 
 ## Anexo P. El panel del equipo
 
@@ -289,7 +292,7 @@ Tres hechos que pesan en muchas filas.
 | IP-71 | Configuración, reglas | «…No se ejecuta nada.» (`features/admin/ProbarRegla.tsx:24`) | equipo (admin) | Que probar no actúa | VERDAD | `app/modules/reglas/service.py:51-76` devuelve las acciones sin ejecutarlas, `app/modules/reglas/router.py:360`. Prueba `tests/test_reglas.py:560` | |
 | IP-72 | Configuración, reglas | «Inactiva: el sistema no la evalúa.», «…Esta regla ya no se evalúa ni se puede editar.», «Las reglas de un mismo evento se evalúan de menor a mayor prioridad.», «Las de un mismo evento se evalúan de menor a mayor.» (`features/admin/Reglas.tsx:156`, `:135`, `:198`, `features/admin/EditorRegla.tsx:171`) | equipo (admin) | Cómo evalúa el motor | VERDAD | `app/modules/reglas/service.py:62-75`, `app/modules/reglas/motor.py:153-158`. Prueba `tests/test_reglas.py:569` | |
 | IP-73 | Configuración, reglas | «Esta condición tiene grupos dentro de grupos… al guardar se conserva tal cual.» (`features/admin/EditorRegla.tsx:275`) | equipo (admin) | Que no se pierde la condición | VERDAD | `features/admin/reglas.ts:2-6`, `features/admin/EditorRegla.tsx:60`. Sin prueba en el backend | |
-| IP-74 | Configuración, supresión | «…se anonimiza: sus datos personales se sustituyen y no se puede deshacer. El historial de pagos y de atención se conserva sin nombres.» y «Sus datos personales y los de sus mascotas se sustituyen ahora y no se pueden recuperar.» (`features/admin/Supresion.tsx:28`, `:102`) | equipo (admin) | Anonimización | VERDAD | `app/modules/afiliaciones/ciclo.py:87-95`. Prueba `tests/test_familias.py:830`, `:898` | |
+| IP-74 | Configuración, supresión | «…se anonimiza: sus datos personales se sustituyen y no se puede deshacer. El historial de pagos y de atención se conserva sin nombres.» y «Sus datos personales y los de sus mascotas se sustituyen ahora y no se pueden recuperar.» (`features/admin/Supresion.tsx:28`, `:102`) | equipo (admin) | Anonimización | FALSA | El nombre de la mascota se queda en los textos libres (reproducido el 2026-12-19, unidad 73). El barrido la dio por verdad. Lo demás sí, `app/modules/afiliaciones/ciclo.py:87-95`. Prueba `tests/test_familias.py:830`, `:898` | |
 | IP-75 | Configuración, usuarios | «Cambiar el perfil o desactivar a alguien cierra todas sus sesiones al instante.», «Sus sesiones se cierran al guardar.», «Sus sesiones se cierran al instante y ya no puede entrar…» (`features/admin/Usuarios.tsx:129`, `:265`, `:305`) | equipo (admin) | Cierre de sesiones | VERDAD | `app/modules/auth/service.py:138-140`, `:149`. Pruebas `tests/test_auth.py:93`, `:594` | |
 | IP-76 | Inicio del administrador, plantillas | «Sin ella no sale por WhatsApp {usos}.» (`features/dashboard/InicioAdmin.tsx:41`) | equipo (admin) | Lo que deja de salir | VERDAD | `app/modules/comunicaciones/service.py:376-378`, `app/modules/reglas/service.py:226-256`. Prueba `tests/test_reglas.py:622` | |
 | IP-77 | Inicio del administrador, saldo | «Desde el {fecha} no sale ningún mensaje por ese número, tampoco los avisos…» (`features/dashboard/InicioAdmin.tsx:69`) | equipo (admin) | Corte por saldo | VERDAD | `app/modules/comunicaciones/service.py:542-554`. Prueba `tests/test_comunicaciones.py:1025` | |
