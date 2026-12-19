@@ -1065,15 +1065,18 @@ function ReprogramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioR
 function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
   const cambiar = useCambiarEstadoServicio(servicio.id)
   const solicitud = servicio.estado === 'solicitado'
-  // Una solicitud no tiene fecha: el aviso nunca aplica y no se pregunta.
-  const aviso = useAvisoAlCancelar(servicio.id, abierto && !solicitud)
-  const preguntando = !solicitud && aviso.isPending
+  // También en una solicitud: no tiene fecha y el aviso de la casilla no aplica, pero una regla de
+  // Administración puede escribirle a la familia (IP-32, unidad 9d).
+  const aviso = useAvisoAlCancelar(servicio.id, abierto)
+  const preguntando = aviso.isPending
   const [motivo, setMotivo] = useState('')
   // Marcada por defecto: quitarla es para lo que la familia no debe recibir (un duplicado del equipo).
   const [avisar, setAvisar] = useState(true)
   const idAviso = useId()
   const aplica = aviso.data?.aplica === true
   const puede = aplica && aviso.data?.puede === true
+  const reglas = aviso.data?.reglas ?? []
+  const queda = solicitud ? 'La solicitud queda cancelada y se cierra su tarea.' : 'El cupo se libera.'
 
   function cerrar() {
     cambiar.reset()
@@ -1097,13 +1100,13 @@ function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead
       // aplica, el texto no promete nada (problema de diseño 16); si aplica y no puede, la casilla
       // gris dice por qué (unidad 8b-2, decidido con el usuario el 2026-12-15).
       titulo={solicitud ? 'Cancelar la solicitud' : 'Cancelar servicio'}
+      // Mientras pregunta, o si no pudo, solo lo que es verdad en cualquier caso.
       descripcion={
-        solicitud
-          ? 'La solicitud queda cancelada y se cierra su tarea. La plataforma no le avisa a la familia.'
-          : aplica || preguntando
-            ? // Mientras pregunta, nada que luego cambie de sentido.
-              'El cupo se libera.'
-            : 'El cupo se libera. La plataforma no le avisa a la familia, avísale tú si hace falta.'
+        reglas.length > 0
+          ? `${queda} ${leEscriben(reglas)}`
+          : aplica || !aviso.data
+            ? queda
+            : `${queda} La plataforma no le avisa a la familia, avísale tú si hace falta.`
       }
       pie={
         <button className="btn btn-peligro" type="submit" form="cancelar-servicio" disabled={!motivoValido(motivo) || preguntando || cambiar.isPending}>
@@ -1130,7 +1133,9 @@ function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead
                 ? POR_QUE_NO_SALE[aviso.data?.por_que ?? 'sin_numero']
                 : avisar
                   ? 'Se le envía el aviso de la cita cancelada, sin el motivo.'
-                  : 'No se le avisa. Avísale tú si hace falta.'}
+                  : reglas.length > 0
+                    ? 'Este aviso no sale. El de la regla sale igual.'
+                    : 'No se le avisa. Avísale tú si hace falta.'}
             </small>
           </div>
         )}
@@ -1143,6 +1148,10 @@ function CancelarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead
     </Modal>
   )
 }
+
+/** Las reglas de Administración que le escriben a la familia al cancelar: salen sin la casilla. */
+const leEscriben = (reglas: string[]) =>
+  reglas.length === 1 ? `La regla «${reglas[0]}» le escribe a la familia.` : `Las reglas ${reglas.map((r) => `«${r}»`).join(' y ')} le escriben a la familia.`
 
 const POR_QUE_NO_SALE: Record<NonNullable<AvisoAlCancelarRead['por_que']>, string> = {
   sin_numero: 'No sale porque no hay un número de WhatsApp conectado. Avísale tú si hace falta.',

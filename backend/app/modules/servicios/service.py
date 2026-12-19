@@ -1033,18 +1033,41 @@ _SE_AVISA_AL_CANCELAR = {
 @dataclass
 class AvisoAlCancelar:
     """Lo que el panel dice antes de cancelar: si el aviso aplica (fecha y sin atender), si sale
-    hoy y, si no, por que (`comunicaciones.por_que_no_sale`)."""
+    hoy y, si no, por que (`comunicaciones.por_que_no_sale`). `reglas`, los nombres de las de
+    Administracion que le escriben a la familia al cancelar (IP-32): salen aunque el equipo no
+    marque la casilla, tambien en una solicitud."""
 
     aplica: bool
     puede: bool = False
     por_que: str | None = None
+    reglas: list[str] = field(default_factory=list)
 
 
 def aviso_al_cancelar(db: Session, servicio: Servicio) -> AvisoAlCancelar:
+    avisan = _reglas_que_avisan(db, servicio, EstadoServicio.CANCELADO)
     if servicio.programado_para is None or servicio.estado not in _SE_AVISA_AL_CANCELAR:
-        return AvisoAlCancelar(aplica=False)
+        return AvisoAlCancelar(aplica=False, reglas=avisan)
     por_que = comunicaciones.por_que_no_sale(db, PLANTILLA_CANCELADO)
-    return AvisoAlCancelar(aplica=True, puede=por_que is None, por_que=por_que)
+    return AvisoAlCancelar(aplica=True, puede=por_que is None, por_que=por_que, reglas=avisan)
+
+
+def _reglas_que_avisan(db: Session, servicio: Servicio, destino: EstadoServicio) -> list[str]:
+    """Las reglas que le escribirian a la familia al pasar a `destino`, si su mensaje sale hoy. Una
+    con una plantilla que pide otras variables no sale: `_disparadores` manda siempre dos."""
+    contexto = _contexto(db, servicio, EstadoServicio(servicio.estado), destino)
+    avisan = []
+    for r in reglas.evaluar(db, contexto):
+        if r.accion["tipo"] != "notificar":
+            continue
+        plantilla = r.accion["plantilla"]
+        vigente = comunicaciones.plantilla_vigente(db, plantilla)
+        if (
+            vigente is not None
+            and len(vigente.variables) == VARIABLES_DE_UNA_REGLA
+            and comunicaciones.por_que_no_sale(db, plantilla) is None
+        ):
+            avisan.append(r.nombre)
+    return avisan
 
 
 def cancelar_desde_el_panel(
@@ -1273,15 +1296,17 @@ _RESUELTA = {
 }
 
 
-def _disparadores(
+# El titular y la fecha de la cita: lo que una regla `servicio.transicion` le pasa a su plantilla.
+VARIABLES_DE_UNA_REGLA = 2
+
+
+def _contexto(
     db: Session, servicio: Servicio, anterior: EstadoServicio | None, destino: EstadoServicio
-) -> None:
-    """Las reglas `servicio.transicion`. Sin `anterior`, el servicio acaba de nacer en `destino`
-    (una solicitud)."""
+) -> ServicioTransicion:
     familia = db.get(Familia, servicio.familia_id)
     assert familia is not None
     faltan = faltan_autorizaciones(servicio)
-    contexto = ServicioTransicion(
+    return ServicioTransicion(
         estado_anterior=anterior.value if anterior else "",
         estado_nuevo=destino.value,
         servicio=DelServicio(tipo=servicio.tipo_codigo, modalidad=servicio.tipo),
@@ -1289,7 +1314,16 @@ def _disparadores(
         falta_autorizacion_profesional="profesional" in faltan,
         falta_autorizacion_familia="familia" in faltan,
     )
-    for r in reglas.evaluar(db, contexto):
+
+
+def _disparadores(
+    db: Session, servicio: Servicio, anterior: EstadoServicio | None, destino: EstadoServicio
+) -> None:
+    """Las reglas `servicio.transicion`. Sin `anterior`, el servicio acaba de nacer en `destino`
+    (una solicitud)."""
+    familia = db.get(Familia, servicio.familia_id)
+    assert familia is not None
+    for r in reglas.evaluar(db, _contexto(db, servicio, anterior, destino)):
         if r.accion["tipo"] == "tarea":
             tareas.desde_accion(
                 db,

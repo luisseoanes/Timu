@@ -149,6 +149,8 @@ Decididas con el usuario, con todo lo recomendado (problema de diseño 2, 6.5-13
   «Pendientes», que son los de una atención (aceptado por el usuario).
 - **«Confirmado» lleva el visto**, para distinguirlo de «Programado» sin leer.
 - **El filtro de estado tiene también Autorizado, Confirmado y No autorizado.**
+- **Cancelar dice si una regla le escribe a la familia** (IP-32), por su nombre, también con la casilla
+  desmarcada y en una solicitud. Si la pregunta falla, no afirma nada.
 
 ## Pendiente
 

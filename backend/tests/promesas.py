@@ -1066,11 +1066,15 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/servicios/FichaServicio.tsx",
-        "La plataforma no le avisa a la familia.",
-        "depende",
-        fila="IP-32",
-        unidad="9",
-        dice=False,
+        "Este aviso no sale. El de la regla sale igual.",
+        "verdad",
+        prueba="backend/tests/test_servicios.py::test_si_una_regla_le_escribe_a_la_familia_al_cancelar_el_panel_lo_sabe",
+    ),
+    Promesa(
+        "frontend/src/features/servicios/FichaServicio.tsx",
+        "» le escribe a la familia.",
+        "verdad",
+        prueba="backend/tests/test_servicios.py::test_si_una_regla_le_escribe_a_la_familia_al_cancelar_el_panel_lo_sabe",
     ),
     Promesa(
         "frontend/src/features/servicios/FichaServicio.tsx",

@@ -563,7 +563,7 @@ describe('la solicitud (unidad 8b)', () => {
     const user = abrir(SOLICITUD)
     await user.click(await screen.findByRole('button', { name: 'Cancelar solicitud' }))
     const modal = await screen.findByRole('dialog', { name: 'Cancelar la solicitud' })
-    expect(within(modal).getByText('La solicitud queda cancelada y se cierra su tarea. La plataforma no le avisa a la familia.')).toBeInTheDocument()
+    expect(await within(modal).findByText('La solicitud queda cancelada y se cierra su tarea. La plataforma no le avisa a la familia, avísale tú si hace falta.')).toBeInTheDocument()
     // Sin motivo, el botón está apagado, y el campo se anuncia obligatorio.
     expect(within(modal).getByRole('button', { name: 'Confirmar cancelación' })).toBeDisabled()
     expect(within(modal).getByLabelText('Motivo de la cancelación')).toBeRequired()
@@ -576,7 +576,7 @@ describe('la solicitud (unidad 8b)', () => {
 describe('cancelar un servicio', () => {
   const AVISO = `${API}/servicios/s1/aviso-al-cancelar`
 
-  async function abrirCancelar(aviso: { aplica: boolean; puede: boolean; por_que: 'sin_numero' | 'sin_plantilla' | null }) {
+  async function abrirCancelar(aviso: { aplica: boolean; puede: boolean; por_que: 'sin_numero' | 'sin_plantilla' | null; reglas?: string[] }) {
     let enviado: unknown = null
     server.use(
       http.get(AVISO, () => HttpResponse.json(aviso)),
@@ -595,6 +595,24 @@ describe('cancelar un servicio', () => {
     const { modal } = await abrirCancelar({ aplica: false, puede: false, por_que: null })
     expect(await within(modal).findByText('El cupo se libera. La plataforma no le avisa a la familia, avísale tú si hace falta.')).toBeInTheDocument()
     expect(within(modal).queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('si una regla le escribe a la familia, lo dice, también sin marcar la casilla', obligacion('6.10-11', 'cancelar avisa a la familia'), async () => {
+    const { user, modal } = await abrirCancelar({ aplica: true, puede: true, por_que: null, reglas: ['Avisar al cancelar'] })
+    expect(await within(modal).findByText('El cupo se libera. La regla «Avisar al cancelar» le escribe a la familia.')).toBeInTheDocument()
+    const casilla = within(modal).getByRole('checkbox', { name: 'Avisar a la familia por WhatsApp' })
+    await user.click(casilla)
+    expect(casilla).toHaveAccessibleDescription('Este aviso no sale. El de la regla sale igual.')
+    expect(within(modal).queryByText(/no le avisa a la familia/)).not.toBeInTheDocument()
+  })
+
+  it('si no pudo preguntar, no afirma ni que avisa ni que no', obligacion('6.10-08'), async () => {
+    server.use(http.get(AVISO, () => HttpResponse.json({ detail: 'Caído' }, { status: 503 })))
+    const user = abrir()
+    await user.click(await screen.findByRole('button', { name: 'Cancelar servicio' }))
+    const modal = await screen.findByRole('dialog', { name: 'Cancelar servicio' })
+    expect(within(modal).getByText('El cupo se libera.')).toBeInTheDocument()
+    expect(within(modal).queryByText(/avisa a la familia/)).not.toBeInTheDocument()
   })
 
   it('si puede salir, la casilla sale marcada y el aviso se pide', obligacion('6.10-11', 'cancelar avisa a la familia'), async () => {

@@ -200,6 +200,8 @@ class AvisoAlCancelarRead(BaseModel):
     aplica: bool
     puede: bool
     por_que: Literal["sin_numero", "sin_plantilla"] | None
+    # Las reglas de Administracion que le escriben a la familia al cancelar (IP-32).
+    reglas: list[str] = []
 
 
 class Reprogramacion(BaseModel):

@@ -496,6 +496,7 @@ export interface AvisoAlCancelarRead {
   aplica: boolean
   puede: boolean
   por_que: 'sin_numero' | 'sin_plantilla' | null
+  reglas?: string[]
 }
 
 export interface ElegibilidadPortal {

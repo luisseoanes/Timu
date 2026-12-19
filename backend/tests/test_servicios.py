@@ -2301,6 +2301,7 @@ async def test_el_equipo_cancela_y_avisa_a_la_familia(
         "aplica": True,
         "puede": True,
         "por_que": None,
+        "reglas": [],
     }
     resp = await _cancelar(client, headers, servicio["id"], avisar_familia=True)
     assert resp.json()["estado"] == "cancelado"
@@ -2344,6 +2345,7 @@ async def test_sin_numero_o_sin_plantilla_dice_por_que_no_sale(
         "aplica": True,
         "puede": False,
         "por_que": "sin_numero",
+        "reglas": [],
     }
     monkeypatch.setattr(settings, "WHATSAPP_API_KEY_ATENCION", "clave-360")
     await db.execute(
@@ -2356,6 +2358,7 @@ async def test_sin_numero_o_sin_plantilla_dice_por_que_no_sale(
         "aplica": True,
         "puede": False,
         "por_que": "sin_plantilla",
+        "reglas": [],
     }
     # Si se pide igual (el modal se abrio antes de que dejara de poder), se cancela sin aviso.
     resp = await _cancelar(client, headers, servicio["id"], avisar_familia=True)
@@ -2427,3 +2430,52 @@ async def test_el_medico_cancela_con_aviso(
     resp = await _cancelar(client, medico, servicio["id"], avisar_familia=True)
     assert resp.status_code == 200, resp.text
     assert len(await _avisos_de_cancelacion(db, afiliada)) == 1
+
+
+@pytest.mark.obligacion("6.10-11", parte="cancelar avisa a la familia")
+@pytest.mark.parametrize("con_fecha", [True, False])
+async def test_si_una_regla_le_escribe_a_la_familia_al_cancelar_el_panel_lo_sabe(
+    client: AsyncClient, db, headers, afiliada, numero_conectado, con_fecha
+):
+    """IP-32 (unidad 9d): el panel decia que la plataforma no le avisaba, y una regla de
+    Administracion podia hacerlo sin la casilla, tambien con una solicitud. Solo cuenta si su
+    mensaje sale hoy."""
+    db.add(
+        Regla(
+            codigo="avisar_al_cancelar",
+            nombre="Avisar al cancelar",
+            evento="servicio.transicion",
+            condicion={"campo": "estado_nuevo", "op": "eq", "valor": "cancelado"},
+            accion={"tipo": "notificar", "plantilla": "aviso_de_la_regla"},
+            prioridad=100,
+        )
+    )
+    await db.commit()
+    if con_fecha:
+        servicio = (await _agendar(client, headers, afiliada)).json()
+    else:
+        cuerpo = {
+            "familia_id": str(afiliada.id),
+            "mascota_id": str(afiliada.mascota_id),
+            "tipo_codigo": "consulta_domiciliaria",
+            "canal": "llamada",
+        }
+        resp = await client.post("/api/v1/servicios/solicitudes", json=cuerpo, headers=headers)
+        servicio = resp.json()
+    servicio_id = servicio["id"]
+    assert (await _aviso(client, headers, servicio_id))["reglas"] == []  # sin su plantilla
+    plantilla = PlantillaWhatsApp(
+        nombre="aviso_de_la_regla",
+        cuerpo="Hola {{1}}, {{2}} cambió su cita del {{3}}.",
+        variables=["titular", "peludo", "fecha"],
+        estado_aprobacion="aprobada",
+        activa=True,
+    )
+    db.add(plantilla)
+    await db.commit()
+    # Una regla manda dos variables: con una plantilla que pide otras, el mensaje no sale.
+    assert (await _aviso(client, headers, servicio_id))["reglas"] == []
+    plantilla.cuerpo, plantilla.variables = "Hola {{1}}, cambió tu cita del {{2}}.", ["a", "b"]
+    await db.commit()
+    aviso = await _aviso(client, headers, servicio_id)
+    assert (aviso["reglas"], aviso["aplica"]) == (["Avisar al cancelar"], con_fecha)
