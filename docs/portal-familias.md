@@ -34,6 +34,8 @@ El portal no ofrece lo que el backend va a rechazar, y no lo deduce: se lo pregu
 | Si puede hablar con un veterinario, y por qué no | `motivo_sin_orientacion` de `GET /portal/plan`: sin cobertura (en pausa, o en las 24 horas hábiles después de pagar) no hay orientación virtual (unidad 64a) | el botón «Hablar con un veterinario» de `InicioPortal.tsx` |
 | Qué puede agendar sola | `tipos_agendables` de `GET /portal/plan` (`MODALIDADES_AUTOGESTION`: en casa, preventivos y en la clínica) | `AgendarModal` en `Agenda.tsx` |
 | Si una cita se cambia o se cancela, y por qué no | `puede_cambiar`, `puede_cancelar` y `sin_cambios` de cada cita (`portal.service.que_puede`: estado, ruta y `PORTAL_ANTELACION_HORAS`), lo mismo que comprueban `reprogramar` y `cancelar`. Una solicitud sin fecha se cancela siempre y no se cambia (unidad 8d-1) | `puedeCambiar` y `puedeCancelar` en `citas.ts`, y la nota de la cita |
+| Si puede confirmar una cita | `puede_confirmar` de cada cita (`portal.service.puede_confirmar`), en la clínica desde que se programa y en casa cuando ya tiene ruta. `POST /portal/servicios/{id}/confirmar` lleva la fecha que la familia vio, y si TIMU la movió mientras tanto no confirma la otra (unidad 9b) | «Confirmar cita» en `CitasPortal.tsx` |
+| Entre qué horas llega TIMU, quién va y qué tener en cuenta | `llegada_desde`, `llegada_hasta` y `atiende_nombre`, en casa y con ruta, e `indicaciones`, escritas para la familia y aparte de las observaciones del equipo (unidad 9c) | la cita en `CitasPortal.tsx` |
 | Si puede agendar lo que eligió, por qué no, y si puede pedir que TIMU lo revise | `GET /portal/elegibilidad`, al elegir peludo y servicio y antes de la fecha (unidad 8c). Da `elegible`, los motivos con las palabras de la familia, `puede_pedir` (no con el plan en pausa o vencido, ni en un preventivo) y `ya_pedida` (una solicitud abierta del mismo peludo y servicio) | `AgendarModal` en `Agenda.tsx`, que cambia las franjas por el porqué y «Pedir que TIMU lo revise» |
 
 Cada motivo de `servicios.elegibilidad` tiene su texto para el equipo y su texto para la familia
@@ -64,7 +66,7 @@ Las palabras para la familia no son las del equipo. Viven en el portal, no en `l
   aviso y una frase que dice por qué y qué hacer. En la espera de 24 horas hábiles tras pagar el
   contrato ya está activo, pero la insignia no dice «Activo» sino cuándo vuelve la cobertura
   («Vuelve el 8 dic», de `cobertura_vuelve`), y el aviso da la hora.
-- **Las citas**: `estadoDeCita` en `citas.ts` («Programada», «Por autorizar», «En camino»…).
+- **Las citas**: `estadoDeCita` en `citas.ts` («Programada», «Confirmada», «Por autorizar», «En camino»…).
   Una visita en camino o en atención es de ahora, aunque su hora ya haya pasado.
 - **Las cuotas**: `nombreCuota` en `pagos.ts`, por su mes. La `descripcion` del backend es
   técnica («Cuota 2026-08»); solo manda en los ajustes, que los escribe el equipo.
@@ -73,14 +75,11 @@ Las palabras para la familia no son las del equipo. Viven en el portal, no en `l
 
 ## Datos de demostración
 
-`datos_demo` crea una sola familia con portal, Ana Ruiz (`ana@example.com`, clave
-`demo12345`), con el plan **congelado**: tres cuotas y siete preventivos vencidos, sin citas
-ni pagos. Sirve para el estado más difícil, no para el sano. Las capturas de una familia al
-día se hacen interceptando la API ([`frontend/capturas-revisor.md`](frontend/capturas-revisor.md)).
+`datos_demo` crea dos familias con portal, las dos con la clave `demo12345`. Ana Ruiz
+(`ana@example.com`) tiene el plan **en pausa** por cuotas vencidas, el estado más difícil, y Jorge
+(`jorge@example.com`) está al día. Otros estados se capturan interceptando la API ([`frontend/capturas-revisor.md`](frontend/capturas-revisor.md)).
 
 ## Lo que queda abierto
 
 - ~~**La consulta en la clínica no se agenda desde el portal**~~ y ~~**las cuatro reglas
   copiadas**~~: resueltas el 2026-11-16 (`DEU-2`, tabla de arriba).
-- **Una segunda familia con portal en `datos_demo`**, al día, con citas y pagos, daría al
-  barrido y a los recorridos el estado sano.

@@ -137,6 +137,12 @@ llevan Administración y además otra función cada una):
   y Administración, `atencion@timu.co` Atención y Administración, y `administracion@timu.co`
   Administración sola ([datos de demostración](datos-de-demostracion.md)).
 
+## Quién confirma una cita
+
+La familia, con el botón del mensaje o en el portal. Si responde por otro medio, la registran Atención
+al Afiliado o Administración en la ficha del servicio, y las mismas escriben las indicaciones (unidad
+9b). La tarea de lo que sigue sin confirmar es de Atención.
+
 ## Lo que se filtra por fila
 
 Además de qué rutas puede llamar cada perfil:

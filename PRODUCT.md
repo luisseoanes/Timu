@@ -15,17 +15,21 @@ para familias es una fase posterior (propuesta, sección B).
 
 ## Users
 
-Seis perfiles repartidos en tres espacios con acceso propio, más páginas públicas sin sesión.
+Nueve perfiles repartidos en tres espacios con acceso propio, más páginas públicas sin sesión.
 Cada espacio se optimiza para su público; comparten marca y componentes, no densidad ni tono.
 
-- **Equipo TIMU, en el panel** (`admin`, `comercial`, `operaciones`, `medico`). Es su
+- **Equipo TIMU, en el panel** (`admin`, `gerencia`, `comercial`, `atencion_cliente`,
+  `administracion`, `medico`, `auxiliar`). Una persona puede llevar varios ([perfiles y
+  permisos](docs/perfiles-y-permisos.md)). Es su
   herramienta de trabajo diaria: familias, cartera, servicios, tareas, preventivos, clínica,
   rutas, campañas, comercial y administración. Personal no técnico (documento de
   requerimientos, sección 13).
-  - **Médicos en ruta**: usan la plataforma sobre todo desde el celular. Consultan la ruta del
-    día y la historia clínica y registran la atención en casa de la familia.
-  - **Administración, comercial y operaciones**: trabajo de oficina, con tablas, filtros y
+  - **Médicos y auxiliares veterinarios en ruta**: usan la plataforma sobre todo desde el celular. Consultan la ruta del
+    día y registran la atención en casa de la familia. La historia clínica es solo del médico.
+  - **Administración, Atención al Afiliado y Comercial**: trabajo de oficina, con tablas, filtros y
     cartera.
+  - **Gerencia**: mira cifras agregadas, nunca una ficha. **El Administrador de la plataforma**
+    (`admin`) solo configura.
 - **Familias, en el portal** (`familia`). Personas que ven a su perro o gato como parte de la
   familia. Consultan mascotas, carnet, historia clínica, citas y pagos. Usan la plataforma sobre
   todo desde el celular, a menudo llegando desde un enlace de WhatsApp.

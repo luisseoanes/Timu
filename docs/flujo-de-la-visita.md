@@ -8,7 +8,7 @@ y este documento se corrige en el mismo commit.
 ## Qué entra en una ruta
 
 Solo los servicios de modalidad `domiciliario` y `preventivo` (`MODALIDADES_EN_CASA` en
-`backend/app/modules/rutas/service.py`), agendados y sin ruta. Con el catálogo actual
+`backend/app/core/enums.py`), programados (`agendado` o `confirmado`, `PROGRAMADOS`) y sin ruta. Con el catálogo actual
 (`backend/app/modules/catalogos/datos.py`), eso es la consulta domiciliaria, la vacunación y la
 desparasitación. Las dos últimas piden la autorización de la familia (unidad 7): sin ella esperan
 en `pendiente_autorizacion`, con su fecha como propuesta, sin tomar cupo ni entrar en una ruta.
@@ -22,7 +22,7 @@ La parada y su servicio avanzan juntos. Los grafos los hace cumplir la base
 
 | Acción en Rutas | Parada | Servicio | Qué más pasa |
 | --- | --- | --- | --- |
-| «Voy en camino» (`en_camino`) | `pendiente` → `en_camino` | `agendado` → `en_ruta` | Aviso a la familia por WhatsApp. |
+| «Voy en camino» (`en_camino`) | `pendiente` → `en_camino` | `agendado` o `confirmado` → `en_ruta` | Aviso a la familia por WhatsApp. |
 | «Llegué» (`llegada`) | → `en_sitio` | → `en_atencion` | Se puede llegar sin haber avisado. |
 | «Terminar visita» (`salida`) | → `completada` | → `completado` | Nota y evidencia opcional. Con la última parada, la ruta termina. |
 
@@ -32,6 +32,26 @@ La parada y su servicio avanzan juntos. Los grafos los hace cumplir la base
   `servicios/service.py`). Por eso `salida` falla si faltan, y el panel no ofrece «Terminar
   visita» hasta que estén: ofrece «Registrar la atención» (`Terminar` en
   `frontend/src/features/rutas/AccionesParada.tsx`).
+
+## La confirmación de la familia
+
+Unidad 9, decidida con el usuario el 2026-12-19 (6.5-13 y 6.10-05). Vive en
+`backend/app/modules/servicios/confirmacion.py`, y cubre también la cita en la clínica.
+
+| Cita | Cuándo sale el mensaje | Qué dice |
+| --- | --- | --- |
+| En casa | Al entrar en una ruta, que es cuando hay franja y profesional (`poner_franjas` en `rutas/service.py`) | El día, la franja de llegada, el servicio, quién va y las indicaciones |
+| En la clínica | Al programarla o reprogramarla, en el worker | El día, la hora, la dirección y las indicaciones |
+
+- **Dos botones.** «Confirmo» pasa la cita a `confirmado`. «No puedo ese día» no la cancela, deja una
+  tarea alta a Atención. Un texto libre lo atiende una persona.
+- **También se confirma** en el portal («Confirmar cita»), o la registra Atención o Administración en la
+  ficha del servicio, con el medio por el que respondió la familia.
+- **Sin confirmar**, hay una tarea por cita para Atención el día hábil anterior, que se cierra sola al
+  confirmar o cancelar. La visita no se cae.
+- **Si la llegada se sale de la franja dicha**, se avisa la hora nueva y la cita sigue confirmada. Si ese
+  mensaje no sale, queda la tarea de llamar. Si solo cambia quién va, aún no se avisa (unidad 18).
+- **Reprogramar** borra la confirmación y la franja, y saca la visita de la ruta del día viejo.
 
 ## Los pasos de cada tipo
 

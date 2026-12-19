@@ -14,6 +14,7 @@ quedó escrita, en [deuda del rediseño](../rediseno/deuda.md).
 | [components.md](components.md) | Inventario de componentes y clases: cuándo va cada uno y qué regla no se rompe. |
 | [layouts.md](layouts.md) | Plantillas de página: estructura del panel, listado con ficha, inicio, bandejas, ventanas, ingreso y portal, con los cortes de pantalla. |
 | [conventions.md](conventions.md) | Estructura por dominio, nombres, datos, sesión, pruebas, accesibilidad, tokens y su guarda, qué revisar antes de empujar y la deuda conocida. |
+| [trampas.md](trampas.md) | Las trampas conocidas del panel y de sus pruebas. Una nueva se añade allí. |
 | [capturas-revisor.md](capturas-revisor.md) | Cómo se capturan las pantallas para el revisor final de la skill: anchos, sesiones y cupos, estados simulados y el esqueleto del script. |
 | [e2e-stack.md](e2e-stack.md) | Los recorridos contra el stack real: límites de ingreso y de peticiones por perfil, y cómo buscar los datos de `datos_demo` con la operación sembrada. |
 

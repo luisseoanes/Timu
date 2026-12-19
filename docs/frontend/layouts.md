@@ -373,7 +373,7 @@ GeosansLight de 34 px) con el día. `AppLayout` no pinta la cabecera del módulo
 │ ┌ Recaudo en los últimos 12 meses ─────────────────────────────── × ┐ su   │
 │ │ eje, rejilla, Recaudo y Facturado, nov punteado (en curso)        │ serie│
 │ └───────────────────────────────────────────────────────────────────┘      │
-│ ┌ Hoy en la operación ─────────────────┐ ┌ Servicios completados ──┐       │
+│ ┌ Hoy en la operación ─────────────────┐ ┌ Servicios realizados ───┐       │
 │ │ ▲ 21 contratos en mora   [Ver la mora]│ │ Consulta ████████ 64    │       │
 │ │ ▲ 2 tareas vencidas      [Ver tareas] │ └─────────────────────────┘       │
 │ │ ━ HOY · VIE 13 NOV                    │                                   │
@@ -507,7 +507,8 @@ con el color de enlace (`.btn-plano.btn-accion`).
 
 - **Citas**: «Agendar una visita» es el verde solo si el plan lo permite; si no, un aviso
   dice por qué y lleva a pagos. Pestañas Próximas y Pasadas; cada cita con su día y hora
-  (`.cita-cuando`), qué y para quién, su estado dicho a la familia (`citas.ts`) y sus acciones.
+  (`.cita-cuando`), qué y para quién, su estado dicho a la familia (`citas.ts`) y sus acciones,
+  con «Confirmar cita» si la API dice que se puede. En casa y con ruta, la franja y quién va.
 - **Pagos**: el plan de la cuenta con el cuadrado de su color (`MarcasPlan`, el mismo del
   inicio), el saldo (`.portal-saldo`) con el único verde por todo lo pendiente y, si el
   plan está en pausa, qué cambia al pagar; las cuotas por pagar por su mes (`pagos.ts`), y el
