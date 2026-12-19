@@ -29,6 +29,8 @@ export interface FiltrosServicios {
 
 export interface NuevoServicio {
   familia_id: string
+  /** Lo que la familia lee de su cita en el portal (unidad 9b). */
+  indicaciones?: string
   mascota_id?: string
   tipo_codigo: string
   inicio: string
@@ -240,6 +242,29 @@ export function useAutorizacionFamilia(id: string) {
   return useMutation({
     mutationFn: async (datos: { aprobado: boolean; medio: MedioDelEquipo; motivo?: string }) =>
       (await api.post<ServicioRead>(`/servicios/${id}/autorizacion-familia`, datos)).data,
+    onSuccess: invalidar,
+  })
+}
+
+/**
+ * La familia confirmó su cita, y por dónde lo dijo (6.5-13, unidad 9b). Va con la fecha que se tenía
+ * delante: si otra persona la movió, la API no confirma la nueva (409) y la ficha se vuelve a pedir.
+ */
+export function useConfirmar(id: string) {
+  const invalidar = useInvalidar()
+  return useMutation({
+    mutationFn: async (datos: { medio: MedioDelEquipo; programado_para: string | null }) =>
+      (await api.post<ServicioRead>(`/servicios/${id}/confirmar`, datos)).data,
+    onSettled: invalidar,
+  })
+}
+
+/** Lo que la familia lee de su cita en el portal; vacío, sin indicaciones. */
+export function useIndicaciones(id: string) {
+  const invalidar = useInvalidar()
+  return useMutation({
+    mutationFn: async (datos: { indicaciones: string | null }) =>
+      (await api.put<ServicioRead>(`/servicios/${id}/indicaciones`, datos)).data,
     onSuccess: invalidar,
   })
 }

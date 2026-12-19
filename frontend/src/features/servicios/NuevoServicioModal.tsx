@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 
@@ -39,6 +39,8 @@ export function NuevoServicioModal({
   const [dia, setDia] = useState(hoyISO())
   const [inicio, setInicio] = useState('')
   const [observaciones, setObservaciones] = useState('')
+  const [indicaciones, setIndicaciones] = useState('')
+  const id = useId()
   // La autorización de la familia (unidad 7): vacío es «Todavía no».
   const [autorizacion, setAutorizacion] = useState<MedioDelEquipo | ''>('')
   const tipos = useTiposServicio()
@@ -84,6 +86,7 @@ export function NuevoServicioModal({
         tipo_codigo: tipo,
         inicio,
         observaciones: nota,
+        indicaciones: indicaciones.trim() || undefined,
         autorizacion_familia: pideFamilia && autorizacion ? { medio: autorizacion } : undefined,
       },
       abrirServicio,
@@ -254,6 +257,15 @@ export function NuevoServicioModal({
           <span>Observaciones (opcional)</span>
           <textarea className="input" rows={2} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
         </label>
+        {!sinFecha && (
+          <div className="campo ancho">
+            <label htmlFor={`${id}-indicaciones`}>Indicaciones para la familia (opcional)</label>
+            <textarea id={`${id}-indicaciones`} className="input" rows={2} maxLength={300} value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)} aria-describedby={`${id}-indicaciones-ayuda`} />
+            <small id={`${id}-indicaciones-ayuda`} className="campo-ayuda">
+              Salen en su cita del portal, si la familia tiene acceso.
+            </small>
+          </div>
+        )}
 
         {fallo.isError && (
           <p className="error ancho" role="alert">

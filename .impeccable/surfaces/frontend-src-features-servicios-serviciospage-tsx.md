@@ -128,6 +128,19 @@ Decididas con el usuario, con todo lo recomendado.
 - **Revisión final del aviso (2026-12-15)**, `ship` tras una pasada (la etiqueta de la casilla
   apagada, que se leía activa). Queda como observación el foco inicial en la X del modal, que ya estaba antes.
 
+## Decisiones tomadas (2026-12-19, unidad 9b, la confirmación)
+
+Decididas con el usuario, con todo lo recomendado (problema de diseño 2, 6.5-13 y 6.10-05).
+
+- **«La cita con la familia» va bajo «Autorizaciones», con sus mismas filas.** «Confirmación» dice «Sin
+  confirmar» con «Registrar» (suave), o «Confirmó el {fecha}, {medio}» en verde. «Indicaciones» dice el
+  texto que lee la familia, o «Ninguna», con «Cambiar» o «Escribir» (plano). Una remisión a una aliada
+  no lleva el bloque, y lo cerrado solo lo enseña.
+- **Registrar pide por dónde respondió**, como la autorización de la familia, y dice que con otra fecha
+  hay que confirmarla otra vez.
+- **Las indicaciones no son las observaciones.** Las observaciones llevan ahora su nombre en la ficha,
+  porque quedan justo debajo, y «Agendar servicio» tiene un campo para cada una.
+
 ## Pendiente
 
 - Lo que quedó, en las notas de cierre del rediseño (`docs/rediseno/notas-de-cierre.md`, «Lo que quedó de Servicios y Tareas tras cerrar `R2-PAN-05`»).

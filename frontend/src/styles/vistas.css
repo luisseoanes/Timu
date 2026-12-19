@@ -213,6 +213,8 @@
 /* Si no cabe en una línea (el celular), quién arriba y su estado y botones debajo, a la derecha. */
 .servicio-autorizaciones li { flex-wrap: wrap; }
 .servicio-autorizaciones .servicio-autorizacion { margin-inline-start: auto; }
+/* Lo que la familia lee de su cita: hasta 300 caracteres, en su medida y sin empujar el botón. */
+.servicio-indicaciones { flex: 1 1 16rem; max-width: 60ch; text-align: start; color: var(--texto-titulo); overflow-wrap: anywhere; }
 
 /* En el celular, la acción de estado al alcance del pulgar: a todo el ancho y de 48 px. */
 @media (max-width: 899px) {

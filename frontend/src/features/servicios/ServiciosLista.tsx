@@ -20,6 +20,7 @@ const ESTADOS: EstadoServicio[] = [
   'solicitado',
   'pendiente_autorizacion',
   'agendado',
+  'confirmado',
   'reprogramado',
   'en_ruta',
   'en_atencion',

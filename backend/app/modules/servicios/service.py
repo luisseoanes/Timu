@@ -18,7 +18,7 @@ from app.core.enums import (
     ModoAtencion,
     TipoServicio,
 )
-from app.core.errores import NoEncontrado, ReglaNegocio
+from app.core.errores import Conflicto, NoEncontrado, ReglaNegocio
 from app.core.eventos import EventoDominio
 from app.core.outbox import publicar
 from app.core.plantillas import declarar_plantilla
@@ -950,11 +950,21 @@ def por_que_no_se_confirma(servicio: Servicio) -> str | None:
 
 
 def confirmar(
-    db: Session, servicio: Servicio, *, medio: MedioAutorizacion, por_id: UUID | None
+    db: Session,
+    servicio: Servicio,
+    *,
+    medio: MedioAutorizacion,
+    por_id: UUID | None,
+    visto: datetime | None = None,
 ) -> Servicio:
     """6.5-13 y 6.10-05 La familia confirma la cita programada (problema de diseno 2): en el portal
     o al equipo, que registra su respuesta. Ya confirmada, no hace nada: conserva el primero que
-    la confirmo. Sin confirmar, la visita no se cae."""
+    la confirmo. Sin confirmar, la visita no se cae. `visto`, la fecha que tenia delante quien lo
+    registra: si otro la movio, no confirma la nueva."""
+    if visto is not None and (
+        servicio.programado_para is None or con_zona(servicio.programado_para) != con_zona(visto)
+    ):
+        raise Conflicto("La cita cambió de fecha mientras la mirabas. Revisa la nueva.")
     if servicio.estado == EstadoServicio.CONFIRMADO:
         return servicio
     por_que = por_que_no_se_confirma(servicio)

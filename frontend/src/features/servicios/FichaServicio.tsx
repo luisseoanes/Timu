@@ -24,7 +24,9 @@ import {
   useAvisoAlCancelar,
   useCambiarEstadoServicio,
   useCompletarPaso,
+  useConfirmar,
   useCrearPendiente,
+  useIndicaciones,
   usePasos,
   useNoAutorizar,
   usePendientes,
@@ -138,10 +140,16 @@ function Ficha({ servicio: s }: { servicio: ServicioRead }) {
       </header>
 
       <AutorizacionesServicio servicio={s} />
+      <CitaConLaFamilia servicio={s} />
 
       {(s.observaciones || s.motivo_estado) && (
         <div className="servicio-notas">
-          {s.observaciones && <p>{s.observaciones}</p>}
+          {/* Con su nombre: justo encima están las indicaciones, que sí lee la familia (unidad 9b). */}
+          {s.observaciones && (
+            <p>
+              <strong>Observaciones.</strong> <span>{s.observaciones}</span>
+            </p>
+          )}
           {s.motivo_estado && <p className="apagado">Motivo del último cambio: {s.motivo_estado}</p>}
         </div>
       )}
@@ -603,6 +611,166 @@ function AutorizacionesServicio({ servicio: s }: { servicio: ServicioRead }) {
       <RespuestaFamiliaModal servicio={s} aprobado={modal === 'familia-si'} abierto={modal === 'familia-si' || modal === 'familia-no'} onCerrar={cerrar} />
       <NoAutorizarModal servicio={s} abierto={modal === 'profesional-no'} onCerrar={cerrar} />
     </section>
+  )
+}
+
+/** Lo que el backend deja cambiar de las indicaciones: la cita que aún no empieza (`SIN_EMPEZAR`). */
+const SIN_EMPEZAR: readonly EstadoServicio[] = ['solicitado', 'pendiente_autorizacion', 'autorizado', 'agendado', 'confirmado', 'reprogramado']
+
+/**
+ * 6.5-13 Lo que se habla con la familia de esta cita (unidad 9b): si la confirmó, con cuándo y por
+ * dónde, y las indicaciones que ella lee en el portal. Las dos filas de «Autorizaciones», una por
+ * cosa. Una remisión no lo lleva: la cita la da la aliada.
+ */
+function CitaConLaFamilia({ servicio: s }: { servicio: ServicioRead }) {
+  const { usuario } = useAuth()
+  const [modal, setModal] = useState<'confirmar' | 'indicaciones' | null>(null)
+  const estado = s.estado as EstadoServicio
+  const abierta = SIN_EMPEZAR.includes(estado)
+  const programada = estado === 'agendado'
+  // Lo que el backend no confirma: la cita cuya hora ya pasó.
+  const aTiempo = s.programado_para !== null && new Date(s.programado_para) > new Date()
+  if (s.tipo === 'aliada' || !(abierta || s.confirmado_en || s.indicaciones)) return null
+  const agenda = puede(usuario, 'agendar')
+  const cerrar = () => setModal(null)
+
+  return (
+    <section className="servicio-bloque" aria-labelledby="cita-familia-titulo">
+      <h3 id="cita-familia-titulo" className="servicio-bloque-titulo">
+        La cita con la familia
+      </h3>
+      <ul className="servicio-pendientes servicio-autorizaciones">
+        {(programada || s.confirmado_en) && (
+          <li>
+            <span>Confirmación</span>
+            <span className="servicio-autorizacion">
+              {s.confirmado_en ? (
+                <Insignia tono="ok">
+                  Confirmó el {fechaCorta(diaISO(s.confirmado_en))}, {medioEnPalabras(s.confirmado_medio)}
+                </Insignia>
+              ) : (
+                <>
+                  <span className="apagado">Sin confirmar</span>
+                  {agenda && aTiempo && (
+                    <button className="btn btn-suave" type="button" aria-label="Registrar que la familia confirmó" onClick={() => setModal('confirmar')}>
+                      Registrar
+                    </button>
+                  )}
+                </>
+              )}
+            </span>
+          </li>
+        )}
+        <li>
+          <span>Indicaciones</span>
+          <span className="servicio-autorizacion">
+            <span className={s.indicaciones ? 'servicio-indicaciones' : 'apagado'}>{s.indicaciones ?? 'Ninguna'}</span>
+            {agenda && abierta && (
+              <button className="btn btn-plano" type="button" aria-label={`${s.indicaciones ? 'Cambiar' : 'Escribir'} las indicaciones para la familia`} onClick={() => setModal('indicaciones')}>
+                {s.indicaciones ? 'Cambiar' : 'Escribir'}
+              </button>
+            )}
+          </span>
+        </li>
+      </ul>
+      <ConfirmacionModal servicio={s} abierto={modal === 'confirmar'} onCerrar={cerrar} />
+      {/* Se monta al abrir: el campo arranca con las indicaciones de ahora, no con las de antes. */}
+      {modal === 'indicaciones' && <IndicacionesModal servicio={s} onCerrar={cerrar} />}
+    </section>
+  )
+}
+
+/** La familia confirmó, y por dónde lo dijo. */
+function ConfirmacionModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
+  const confirmar = useConfirmar(servicio.id)
+
+  function cerrar() {
+    confirmar.reset()
+    onCerrar()
+  }
+
+  function guardar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const medio = String(new FormData(e.currentTarget).get('medio')) as MedioDelEquipo
+    confirmar.mutate({ medio, programado_para: servicio.programado_para }, { onSuccess: cerrar })
+  }
+
+  return (
+    <Modal
+      abierto={abierto}
+      onCambio={(v) => {
+        if (!v) cerrar()
+      }}
+      titulo="La familia confirmó la cita"
+      descripcion={`La cita${servicio.programado_para ? ` del ${fechaCortaConDia(diaISO(servicio.programado_para))} a las ${hora(servicio.programado_para)}` : ''} queda Confirmada. Si después cambia de fecha, hay que confirmarla otra vez.`}
+      pie={
+        <button className="btn btn-primario" type="submit" form="confirmar-cita" disabled={confirmar.isPending}>
+          Registrar confirmación
+        </button>
+      }
+    >
+      <form id="confirmar-cita" className="formulario" onSubmit={guardar}>
+        <label className="campo">
+          <span>Por dónde respondió</span>
+          <select className="input" name="medio" required defaultValue="whatsapp">
+            {MEDIOS_DEL_EQUIPO.map(([codigo, nombre]) => (
+              <option key={codigo} value={codigo}>
+                {nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        {confirmar.isError && (
+          <p className="error ancho" role="alert">
+            {mensajeError(confirmar.error, 'No fue posible registrar la confirmación.')}
+          </p>
+        )}
+      </form>
+    </Modal>
+  )
+}
+
+/** Lo que la familia debe saber de su cita. No son las observaciones, que son del equipo. */
+function IndicacionesModal({ servicio, onCerrar }: { servicio: ServicioRead; onCerrar: () => void }) {
+  const id = useId()
+  const poner = useIndicaciones(servicio.id)
+  const [texto, setTexto] = useState(servicio.indicaciones ?? '')
+
+  function guardar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    poner.mutate({ indicaciones: texto.trim() || null }, { onSuccess: onCerrar })
+  }
+
+  return (
+    <Modal
+      abierto
+      onCambio={(v) => {
+        if (!v) onCerrar()
+      }}
+      titulo="Indicaciones para la familia"
+      descripcion="Salen en su cita del portal, si la familia tiene acceso. Las notas para el equipo van en las observaciones."
+      pie={
+        <button className="btn btn-primario" type="submit" form="indicaciones-cita" disabled={poner.isPending}>
+          Guardar indicaciones
+        </button>
+      }
+    >
+      <form id="indicaciones-cita" className="formulario" onSubmit={guardar}>
+        {/* La ayuda, fuera de la etiqueta: dentro se leería como parte del nombre del campo. */}
+        <div className="campo ancho">
+          <label htmlFor={`${id}-texto`}>Indicaciones</label>
+          <textarea id={`${id}-texto`} className="input" rows={3} maxLength={300} value={texto} onChange={(e) => setTexto(e.target.value)} aria-describedby={`${id}-ayuda`} />
+          <small id={`${id}-ayuda`} className="campo-ayuda">
+            Hasta 300 caracteres. Vacías, la cita queda sin indicaciones.
+          </small>
+        </div>
+        {poner.isError && (
+          <p className="error ancho" role="alert">
+            {mensajeError(poner.error, 'No fue posible guardar las indicaciones.')}
+          </p>
+        )}
+      </form>
+    </Modal>
   )
 }
 

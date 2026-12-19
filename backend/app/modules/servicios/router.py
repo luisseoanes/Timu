@@ -222,6 +222,9 @@ class Confirmacion(BaseModel):
     """6.5-13 La familia confirmo su cita, y por donde lo dijo."""
 
     medio: MedioDelEquipo
+    programado_para: datetime | None = Field(
+        default=None, description="La fecha que tenia delante quien lo registra"
+    )
 
 
 class IndicacionesIn(BaseModel):
@@ -680,7 +683,11 @@ async def confirmar(
     servicio = await db.run_sync(service.obtener, servicio_id)
     return await db.run_sync(
         lambda s: service.confirmar(
-            s, servicio, medio=MedioAutorizacion(data.medio), por_id=usuario.id
+            s,
+            servicio,
+            medio=MedioAutorizacion(data.medio),
+            por_id=usuario.id,
+            visto=data.programado_para,
         )
     )
 

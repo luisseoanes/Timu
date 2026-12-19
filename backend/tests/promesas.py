@@ -997,6 +997,24 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/servicios/FichaServicio.tsx",
+        "Si después cambia de fecha, hay que confirmarla otra vez.",
+        "verdad",
+        prueba="backend/tests/test_servicios.py::test_con_otra_fecha_la_confirmacion_anterior_no_vale",
+    ),
+    Promesa(
+        "frontend/src/features/servicios/FichaServicio.tsx",
+        "Salen en su cita del portal, si la familia tiene acceso.",
+        "verdad",
+        prueba="backend/tests/test_portal.py::test_la_visita_a_casa_se_confirma_cuando_tiene_ruta",
+    ),
+    Promesa(
+        "frontend/src/features/servicios/NuevoServicioModal.tsx",
+        "Salen en su cita del portal, si la familia tiene acceso.",
+        "verdad",
+        prueba="backend/tests/test_portal.py::test_la_visita_a_casa_se_confirma_cuando_tiene_ruta",
+    ),
+    Promesa(
+        "frontend/src/features/servicios/FichaServicio.tsx",
         "La plataforma no le avisa a la familia, avísale tú si hace falta.",
         "verdad_sin_prueba",
         fila="IP-37",

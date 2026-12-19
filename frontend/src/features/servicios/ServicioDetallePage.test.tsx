@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ServicioDetallePage } from './ServicioDetallePage'
 import { FAMILIA, sesionDe, TIPOS_SERVICIO, USUARIO_ADMIN } from '@/test/handlers'
@@ -731,5 +731,85 @@ describe('los motivos de la ficha', () => {
     await user.click(await screen.findByRole('button', { name: 'La familia no lo autorizó' }))
     const modal = await comprobarMotivo(user, 'La familia no lo autorizó', 'Por qué no lo autorizó', 'Registrar que no lo autorizó')
     expect(within(modal).getByRole('button', { name: 'Registrar que no lo autorizó' })).toBeEnabled()
+  })
+})
+
+describe('la cita con la familia', () => {
+  // El servicio de las pruebas es del 26 de octubre: se mira el día antes, con la cita por delante.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-25T15:00:00Z'))
+  })
+  afterEach(() => void vi.useRealTimers())
+
+  it('registra que la familia confirmó, con su medio', obligacion('6.10-05', 'el equipo registra la confirmación'), async () => {
+    let enviado: unknown
+    const user = abrir()
+    server.use(
+      http.post(`${API}/servicios/s1/confirmar`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ ...SERVICIO, estado: 'confirmado', confirmado_en: '2026-10-25T15:00:00Z', confirmado_medio: 'llamada' })
+      }),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Registrar que la familia confirmó' }))
+    const modal = await screen.findByRole('dialog', { name: 'La familia confirmó la cita' })
+    expect(modal).toHaveTextContent('La cita del lun 26 oct a las 9:30 a. m. queda Confirmada.')
+    await user.selectOptions(within(modal).getByLabelText('Por dónde respondió'), 'llamada')
+    await user.click(within(modal).getByRole('button', { name: 'Registrar confirmación' }))
+    await waitFor(() => expect(enviado).toEqual({ medio: 'llamada', programado_para: SERVICIO.programado_para }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('ya confirmada dice cuándo y por dónde, y no se registra otra vez', obligacion('6.5-13', 'la respuesta de la familia queda registrada'), async () => {
+    abrir({ estado: 'confirmado', confirmado_en: '2026-10-25T15:00:00Z', confirmado_medio: 'portal' })
+    const bloque = (await screen.findByRole('heading', { name: 'La cita con la familia' })).closest('section')!
+    expect(within(bloque).getByText(/^Confirmó el 25 oct.*, en el portal$/)).toBeInTheDocument()
+    expect(within(bloque).queryByRole('button', { name: /confirmó/ })).not.toBeInTheDocument()
+  })
+
+  it('las indicaciones se escriben aparte de las observaciones, y vacías se quitan', obligacion('6.5-13', 'la cita lleva sus indicaciones para la familia'), async () => {
+    const enviados: unknown[] = []
+    const user = abrir({ observaciones: 'Perro nervioso', indicaciones: 'Traer el carnet' })
+    server.use(
+      http.put(`${API}/servicios/s1/indicaciones`, async ({ request }) => {
+        enviados.push(await request.json())
+        return HttpResponse.json(SERVICIO)
+      }),
+    )
+    const bloque = (await screen.findByRole('heading', { name: 'La cita con la familia' })).closest('section')!
+    expect(within(bloque).getByText('Traer el carnet')).toBeInTheDocument()
+    expect(within(bloque).queryByText('Perro nervioso')).not.toBeInTheDocument()
+    await user.click(within(bloque).getByRole('button', { name: 'Cambiar las indicaciones para la familia' }))
+    const campo = await screen.findByLabelText('Indicaciones')
+    expect(campo).toHaveValue('Traer el carnet')
+    await user.clear(campo)
+    await user.click(screen.getByRole('button', { name: 'Guardar indicaciones' }))
+    await waitFor(() => expect(enviados).toEqual([{ indicaciones: null }]))
+  })
+
+  it('una remisión no la lleva, y lo cerrado solo lo enseña', async () => {
+    abrir({ tipo: 'aliada', indicaciones: 'Traer el carnet' })
+    expect(await screen.findByRole('link', { name: 'Ana Ruiz' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'La cita con la familia' })).not.toBeInTheDocument()
+    cleanup()
+    abrir({ estado: 'completado', indicaciones: 'Traer el carnet' })
+    const bloque = (await screen.findByRole('heading', { name: 'La cita con la familia' })).closest('section')!
+    expect(within(bloque).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('con la hora ya pasada no ofrece registrarla: la API la rechazaría', obligacion('6.10-05', 'el equipo registra la confirmación'), async () => {
+    vi.setSystemTime(new Date('2026-10-27T15:00:00Z'))
+    abrir()
+    const bloque = (await screen.findByRole('heading', { name: 'La cita con la familia' })).closest('section')!
+    expect(within(bloque).getByText('Sin confirmar')).toBeInTheDocument()
+    expect(within(bloque).queryByRole('button', { name: 'Registrar que la familia confirmó' })).not.toBeInTheDocument()
+  })
+
+  it('si no se pudo registrar, dice por qué', async () => {
+    const user = abrir()
+    server.use(http.post(`${API}/servicios/s1/confirmar`, () => HttpResponse.json({ detail: 'La hora de la cita ya paso' }, { status: 422 })))
+    await user.click(await screen.findByRole('button', { name: 'Registrar que la familia confirmó' }))
+    await user.click(await screen.findByRole('button', { name: 'Registrar confirmación' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('La hora de la cita ya paso')
   })
 })

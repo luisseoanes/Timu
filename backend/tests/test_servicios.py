@@ -2161,6 +2161,21 @@ async def test_solo_se_confirma_lo_programado_que_aun_no_paso(
 
 
 @pytest.mark.obligacion("6.10-05", parte="el equipo registra la confirmacion")
+async def test_el_equipo_no_confirma_una_fecha_que_no_tenia_delante(
+    client: AsyncClient, headers, afiliada
+):
+    """Revisor de diseno de la 9b (2026-12-19): la ventana nombra una fecha, y otra persona la pudo
+    mover con la ficha abierta."""
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    url = f"/api/v1/servicios/{servicio['id']}/confirmar"
+    otra = {"medio": "llamada", "programado_para": _hora(10)}
+    resp = await client.post(url, json=otra, headers=headers)
+    assert resp.status_code == 409 and "cambió de fecha" in resp.json()["detail"], resp.text
+    vista = {"medio": "llamada", "programado_para": servicio["programado_para"]}
+    assert (await client.post(url, json=vista, headers=headers)).json()["estado"] == "confirmado"
+
+
+@pytest.mark.obligacion("6.10-05", parte="el equipo registra la confirmacion")
 async def test_con_otra_fecha_la_confirmacion_anterior_no_vale(
     client: AsyncClient, headers, afiliada
 ):
