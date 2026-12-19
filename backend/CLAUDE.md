@@ -32,6 +32,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
 - **Una arista que solo hace una acción propia (programar, autorizar, rechazar) se cierra en
   `POST /estado`** (`CON_SU_ACCION`, `A_LA_AGENDA` en `servicios/router.py`), con su prueba. El grafo
   la permite y el atajo no debe.
+- **Lo programado son dos estados**, `agendado` y `confirmado`, y se consulta con `PROGRAMADOS`
+  (`app/core/enums.py`), también en una función SQL. La 9a encontró siete sitios que olvidaban uno.
 - **Los listados devuelven `Page[T]`** (`app/schemas/common.py`), con filtros combinables.
 - **Los schemas de lectura no revalidan formatos** (`EmailStr`, `DocumentoCO`, `TelefonoCO` son `str`
   al leer); se valida al escribir. Referencia: `FamiliaRead` y `UsuarioRead`.
@@ -160,6 +162,8 @@ para dar el mensaje. Una regla nueva entra aquí en una línea y con su detalle 
   Operaciones; `test_todo_perfil_del_equipo_lee_los_catalogos_enteros`). Una escritura que la base
   niega sí falla, con un 500. Una ruta nueva se prueba por la API con su perfil, y un efecto nuevo en
   una función compartida (cerrar la tarea en `cambiar_estado`), con cada perfil que la llama (el portal).
+- **Lo que un perfil no puede leer lo termina el worker** con el evento. Lo que cancelaba la familia
+  seguía en la ruta, sin error, porque su perfil no ve `paradas_ruta` (unidad 9).
 - **`publico` solo ve las filas de quien declara la petición** (`acotar_publico`, `LLAVES_PUBLICAS`;
   `usuario` identifica, `autenticado` abre sesión). Lo que necesite ver lo de todos, o un perfil
   contar en una tabla que no lee, va en una función `SECURITY DEFINER` que devuelva solo eso
@@ -206,6 +210,8 @@ Una migración que borra o renombra columnas necesita dos despliegues si no se q
 cortar el servicio: primero el código que tolera las dos formas, después la migración
 destructiva. La primera migración no tiene ese problema porque parte de una base vacía.
 
+- Editar una migración ya aplicada en la base del stack no la vuelve a aplicar. Antes de editarla,
+  `docker compose exec api alembic downgrade -1`.
 - Una migración de datos se prueba en `tests/test_migraciones.py` con `_base_en("<revisión anterior>")`:
   se llena la base, `upgrade`, se comprueba, `downgrade` y se vuelve a comprobar (`test_0048_…`).
 - Una migración que redefine una función SQL (`anonimizar_familia`) copia la versión anterior
