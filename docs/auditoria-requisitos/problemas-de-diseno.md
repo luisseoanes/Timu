@@ -143,6 +143,24 @@ suyos o amplía los que ya están.
      aparte (cambiar las variables de la de la ventana rompe donde ya está creada). «No autorizado»
      en el preventivo va con la unidad 12. **Hecha la 6a** (2026-12-10): `confirmado` y
      `no_autorizado` son estados del servicio, y el pendiente rechazado se llama `no_autorizado`.
+   - **Decidido con el usuario el 2026-12-19**, al empezar la unidad 9, en cuatro partes.
+     - **9a, lo confirmado cuenta como lo programado.** Al abrirla, `confirmado` faltaba en el cupo de
+       la agenda, en los pendientes de la ficha, en lo que se cancela al irse la familia o el peludo,
+       en las rutas, en el portal y en lo que viene del Inicio.
+     - **9b, confirmar.** La familia con un botón «Confirmar cita» en el portal, en la clínica desde que
+       se programa y en casa cuando la visita ya tiene ruta (antes no hay franja ni profesional). El
+       equipo registra la respuesta cuando sea, con su medio. Un campo nuevo y opcional, las
+       indicaciones para la familia, porque las observaciones mezclan notas del equipo y de la familia.
+     - **9c, los avisos.** Dos plantillas nuevas, la de la visita, que sale con la ruta, y la de la
+       clínica, al programarla, que no dice el profesional porque allí nadie lo asigna antes. Las dos
+       con **dos botones**. «Confirmo» confirma la cita sola. «No puedo ir» **no la cancela**, deja una
+       tarea alta a Atención para cambiarla o cancelarla, porque muchas veces se quiere otra fecha y
+       cancelar suelta el cupo. La plataforma contesta con un acuse corto. Un texto libre lo atiende una
+       persona. Si la llegada nueva se sale de la franja avisada, se avisa el cambio y la cita sigue
+       confirmada. Sin confirmar, una tarea por cita para Atención el día hábil anterior, que se cierra
+       sola al confirmar o cancelar y dice si el aviso salió o si falta planear la ruta.
+     - **9d, las palabras y las promesas.** En el panel, Pendiente, Programado, Confirmado y Realizado.
+       En el portal siguen Recibida, Programada y Atendida, y se suma Confirmada.
 3. **Lo que la familia ya dio no siempre llega a su ficha.** El bot comercial pregunta la ciudad y
    los peludos y no los pasa al registro; Comercial no convierte un interesado en familia; la
    afiliación no pregunta lo preventivo y el calendario no sabe qué recibió ya la mascota; y
