@@ -424,6 +424,12 @@ describe('la acción que toca', () => {
     expect(screen.queryByRole('button', { name: 'Salir en ruta' })).not.toBeInTheDocument()
   })
 
+  it('lo confirmado sigue con la misma acción que lo programado, en casa y en la clínica', obligacion('6.10-05', 'lo confirmado cuenta como lo programado'), async () => {
+    abrir({ estado: 'confirmado', tipo: 'clinico' })
+    expect(await screen.findByRole('button', { name: 'Iniciar atención' })).toHaveClass('btn-primario')
+    expect(screen.queryByRole('button', { name: 'Salir en ruta' })).not.toBeInTheDocument()
+  })
+
   it('no deja completar mientras falten pasos obligatorios, y dice cuáles', async () => {
     abrir({ estado: 'en_atencion' })
     // Bloqueado desde el principio: también mientras aún no se sabe qué pasos hay hechos.

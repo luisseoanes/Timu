@@ -201,7 +201,8 @@ function AccionesServicio({
   const destinos = TRANSICIONES[estado]
   const adelante = destinos.filter((d) => d !== 'reprogramado' && d !== 'cancelado')
   // A domicilio se sale en ruta; en la clínica o en una aliada se empieza directamente.
-  const principal = estado === 'agendado' && servicio.tipo !== 'domiciliario' ? 'en_atencion' : adelante[0]
+  const programado = estado === 'agendado' || estado === 'confirmado'
+  const principal = programado && servicio.tipo !== 'domiciliario' ? 'en_atencion' : adelante[0]
   const otras = adelante.filter((d) => d !== principal && !(d === 'en_ruta' && servicio.tipo !== 'domiciliario'))
   const bloqueada = principal === 'completado' && (faltan.length > 0 || pasosPorSaber)
   const cerrado = destinos.length === 0

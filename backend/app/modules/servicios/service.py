@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.enums import (
     MODALIDADES_EN_CASA,
+    PROGRAMADOS,
     EstadoServicio,
     MedioAutorizacion,
     ModoAtencion,
@@ -65,7 +66,7 @@ logger = structlog.get_logger(__name__)
 # Estados que ocupan cupo en la agenda. Lo que espera autorizacion no (problema de diseno 9,
 # unidad 7): su fecha es una propuesta, y el cupo se toma al programarlo.
 OCUPAN_CUPO = (
-    EstadoServicio.AGENDADO,
+    *PROGRAMADOS,
     EstadoServicio.EN_RUTA,
     EstadoServicio.EN_ATENCION,
 )
@@ -73,8 +74,7 @@ OCUPAN_CUPO = (
 # Estados que gastan el cupo del beneficio del plan: desde que se programa (problema de diseno 14,
 # unidad 8a). Lo pedido, lo que espera autorizacion, lo autorizado sin fecha y lo no autorizado no.
 GASTAN_BENEFICIO = (
-    EstadoServicio.AGENDADO,
-    EstadoServicio.CONFIRMADO,
+    *PROGRAMADOS,
     EstadoServicio.EN_RUTA,
     EstadoServicio.EN_ATENCION,
     EstadoServicio.COMPLETADO,
@@ -410,7 +410,7 @@ def _usos(db: Session, mascota_id: UUID, beneficio: Beneficio) -> int:
 PENDIENTES = (
     EstadoServicio.SOLICITADO,
     EstadoServicio.PENDIENTE_AUTORIZACION,
-    EstadoServicio.AGENDADO,
+    *PROGRAMADOS,
     EstadoServicio.EN_RUTA,
     EstadoServicio.EN_ATENCION,
     EstadoServicio.REPROGRAMADO,
@@ -966,8 +966,7 @@ PLANTILLA_CANCELADO = declarar_plantilla(
 _SE_AVISA_AL_CANCELAR = {
     EstadoServicio.PENDIENTE_AUTORIZACION,
     EstadoServicio.AUTORIZADO,
-    EstadoServicio.AGENDADO,
-    EstadoServicio.CONFIRMADO,
+    *PROGRAMADOS,
     EstadoServicio.EN_RUTA,
     EstadoServicio.REPROGRAMADO,
 }
@@ -1108,7 +1107,7 @@ SIN_EMPEZAR = (
     EstadoServicio.SOLICITADO,
     EstadoServicio.PENDIENTE_AUTORIZACION,
     EstadoServicio.AUTORIZADO,
-    EstadoServicio.AGENDADO,
+    *PROGRAMADOS,
     EstadoServicio.REPROGRAMADO,
 )
 EN_CURSO = (EstadoServicio.EN_RUTA, EstadoServicio.EN_ATENCION)

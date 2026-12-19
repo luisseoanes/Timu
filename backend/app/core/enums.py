@@ -53,6 +53,12 @@ class EstadoServicio(StrEnum):
     NO_AUTORIZADO = "no_autorizado"
 
 
+# 6.10-05 La cita con fecha y cupo, confirmada o no: confirmarla no cambia lo que ocupa, gasta ni
+# quien la sigue (problema de diseno 2, unidad 9a). Donde importe que esta programada va este
+# grupo, no `AGENDADO` solo.
+PROGRAMADOS = (EstadoServicio.AGENDADO, EstadoServicio.CONFIRMADO)
+
+
 class TipoServicio(StrEnum):
     DOMICILIARIO = "domiciliario"
     PREVENTIVO = "preventivo"

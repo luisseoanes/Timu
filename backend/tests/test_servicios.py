@@ -386,6 +386,63 @@ async def test_cancelar_exige_motivo_y_libera_cupo(client: AsyncClient, headers,
     assert (await _agendar(client, headers, afiliada)).status_code == 201
 
 
+async def _confirmar(db, servicio_id: str) -> None:
+    """La deja confirmada sin pasar por su accion: aqui se mira lo que hace el resto con ella."""
+    servicio = await db.get(Servicio, UUID(servicio_id))
+    await db.run_sync(servicios.cambiar_estado, servicio, EstadoServicio.CONFIRMADO)
+    await db.commit()
+
+
+@pytest.mark.unit
+@pytest.mark.obligacion("6.10-05", parte="lo confirmado cuenta como lo programado")
+def test_todo_grupo_de_estados_con_lo_programado_lleva_lo_confirmado():
+    """Unidad 9a: la confirmacion no cambia lo que la cita ocupa, gasta ni sigue. Al abrir la 9,
+    tres de estos grupos la olvidaban y nada avisaba, porque nada pasaba aun a `confirmado`."""
+    grupos = {
+        nombre: set(valor)
+        for nombre, valor in vars(servicios).items()
+        if isinstance(valor, tuple | set | frozenset)
+        and EstadoServicio.AGENDADO in valor
+        and all(isinstance(e, EstadoServicio) for e in valor)
+    }
+    assert {"OCUPAN_CUPO", "GASTAN_BENEFICIO", "PENDIENTES", "SIN_EMPEZAR"} <= set(grupos)
+    sin_confirmado = [
+        n for n, estados in grupos.items() if EstadoServicio.CONFIRMADO not in estados
+    ]
+    assert sin_confirmado == []
+
+
+@pytest.mark.obligacion("6.5-01")
+@pytest.mark.obligacion("6.10-05", parte="lo confirmado cuenta como lo programado")
+async def test_lo_confirmado_ocupa_su_franja(client: AsyncClient, db, headers, afiliada):
+    """Visto el 2026-12-14 (unidad 8a): confirmarla la liberaba, y otra familia la tomaba."""
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    otra = ids((await fabricas.afiliada(db, hoy(), telefono="+573109998877"))[0])
+    await _confirmar(db, servicio["id"])
+    resp = await _agendar(client, headers, otra)
+    assert resp.status_code == 422, resp.text
+    assert "cupo" in resp.json()["detail"]
+
+
+@pytest.mark.obligacion("6.23-06", parte="al retirar un peludo")
+@pytest.mark.obligacion("6.10-05", parte="lo confirmado cuenta como lo programado")
+@pytest.mark.parametrize("como", ["retiro", "cancelacion"])
+async def test_lo_confirmado_no_sobrevive_al_peludo_ni_al_contrato(
+    client: AsyncClient, db, headers, agenda, como
+):
+    _, peludo = await _dos_peludos(db)
+    servicio = (await _agendar(client, headers, peludo)).json()
+    await _confirmar(db, servicio["id"])
+    if como == "retiro":
+        await _retirar(client, headers, peludo)
+    else:
+        contrato = await db.run_sync(contratos.contrato_vigente, peludo.id)
+        await db.run_sync(cartera.cancelar, contrato, "Se muda")
+    await db.commit()
+    visita = await db.get(Servicio, UUID(servicio["id"]))
+    assert visita.estado == "cancelado"
+
+
 # Unidad 8b-2 (decidido con el usuario el 2026-12-15): el motivo de un cambio de estado pide de
 # 3 a 255 caracteres sin contar los espacios de los extremos, lo mismo que dice la pista del panel.
 # Antes, cancelar aceptaba «ok» y uno de 256 llegaba a la columna y daba 500.
@@ -1326,6 +1383,7 @@ async def _familia_con_servicios(db):
 
     hecho = servicio("completado", MES.replace(day=5), luna)
     servicio("agendado", MES.replace(day=20), luna)
+    servicio("confirmado", MES.replace(day=21), max_)
     servicio("pendiente_autorizacion", MES.replace(day=25), max_)
     servicio("cancelado", MES.replace(day=12), max_)
     servicio("completado", MES_PASADO.replace(day=28), luna)  # fuera del mes en curso
@@ -1347,6 +1405,7 @@ async def test_el_resumen_separa_utilizados_y_pendientes_en_el_rango(
     assert [s["estado"] for s in datos["utilizados"]] == ["completado"]
     assert {s["estado"] for s in datos["pendientes"]} == {
         "agendado",
+        "confirmado",
         "pendiente_autorizacion",
         "solicitado",
     }
@@ -1382,12 +1441,12 @@ async def test_el_resumen_por_defecto_es_el_mes_en_curso_con_lo_abierto_de_una_a
         await client.get(f"/api/v1/servicios/resumen?familia_id={familia_id}", headers=headers)
     ).json()
     assert (datos["desde"], datos["hasta"]) == (MES.isoformat(), FIN_MES.isoformat())
-    assert len(datos["utilizados"]) == 1 and len(datos["pendientes"]) == 3
+    assert len(datos["utilizados"]) == 1 and len(datos["pendientes"]) == 4
     # El pendiente de la atencion sigue abierto; el resuelto no aparece.
     assert [p["descripcion"] for p in datos["pendientes_atencion"]] == ["Ecografia abdominal"]
     # El cupo del mes de cada peludo (cada uno tiene el suyo): lo programado este mes, sin lo
     # cancelado, lo que no tiene fecha ni lo que espera autorizacion (unidad 8a: gasta desde que
-    # se programa). Luna lleva 2 y Max ninguno.
+    # se programa). Luna lleva 2 y Max, la confirmada.
     assert sorted(datos["cupos"], key=lambda c: -c["usados"]) == [
         {
             "tipo_codigo": "consulta_domiciliaria",
@@ -1399,7 +1458,7 @@ async def test_el_resumen_por_defecto_es_el_mes_en_curso_con_lo_abierto_de_una_a
         {
             "tipo_codigo": "consulta_domiciliaria",
             "cupo": 5,
-            "usados": 0,
+            "usados": 1,
             "periodo": "mensual",
             "mascota_id": str(max_id),
         },
