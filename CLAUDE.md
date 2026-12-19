@@ -53,14 +53,9 @@ su respuesta 57 (2026-12-04), y cada proceso se acuerda antes de construirlo
   respondió](docs/auditoria-requisitos/respuestas-de-timu.md): su obligación, el valor en pendientes
   externos (que sigue pendiente hasta que TIMU lo dé por oficial), la decisión de su problema de diseño,
   y una fila en lo que falta en el código.
-- **Las citas `fichero:línea` se ponen al día después del commit**, desde la raíz y con los ficheros
-  (`python backend/scripts/citas_auditoria.py --aplicar docs/auditoria-requisitos/*.md`, sin ellos
-  dice «0» y no revisa nada). Sobre cambios sin commit, o al volver a correrlo tras aplicar, propone
-  movimientos falsos, y a veces también en la primera pasada. Cada movimiento se comprueba contra el
-  commit donde se escribió su línea (`git blame`), comparando la línea citada en el commit donde las
-  citas estaban al día con la nueva, y se funden con `--fixup` (en el último commit si la fila cambió
-  después, o el rebase choca). Uno falso se corrige en su fila, nunca con un reemplazo global del
-  número, que pisa otra cita legítima con el mismo número (pasó el 2026-12-18).
+- **Las citas `fichero:línea` se ponen al día después del commit**, nunca sobre cambios sin commit, y
+  cada movimiento se comprueba, porque la herramienta propone alguno falso. El procedimiento, en el
+  [punto 5 del método](docs/auditoria-requisitos/README.md#método).
 - **Una numeración nueva en `docs/` no usa una letra y dos cifras** (`P-10`), porque `test_requisitos`
   la lee como ID de la auditoría. Se usan dos letras, como el inventario de promesas (`IP-`, `IF-`, `IB-`).
 - **Lo que TIMU manda con nombres de personas** se cita por su función en lo que va en git: el
@@ -220,12 +215,8 @@ Reglas que mantienen esto vivo:
 - **Hay dos e2e y no se sustituyen**: `e2e/` intercepta la API y prueba el panel aislado, rápido y
   determinista; `e2e-stack/` recorre panel, portal y clínica aliada contra el stack real con los
   usuarios de `scripts.datos_demo`, en el job «Stack con un solo comando». Un recorrido nuevo que
-  dependa de datos los crea `datos_demo`, no la prueba. Una sola sesión por perfil (ingreso y renovación
-  comparten un límite de 10 por minuto y por IP; un 429 espera `Retry-After` y reintenta), y un
-  recorrido busca lo que dejó `datos_demo` por su identidad, nunca el primero del listado (la ruta de
-  la médica, con `rutaDemo`; si falla con «datos_demo no dejó ninguna ruta», se vuelve a sembrar hoy, y
-  si `datos_demo` avisa «Se agoto el cupo», la base de demostración está gastada: `docker compose down
-  -v` y sembrar de cero). El detalle: [`docs/frontend/e2e-stack.md`](docs/frontend/e2e-stack.md).
+  dependa de datos los crea `datos_demo`, no la prueba. Las sesiones, los cupos
+  y qué hacer cuando la base de demostración está gastada, en [`docs/frontend/e2e-stack.md`](docs/frontend/e2e-stack.md).
 - **Una prueba que no puede pasar se arregla o se borra**, con la razón en el cuerpo del commit. No se
   salta, no se marca `xfail` y no se comenta.
 - **Un tipo de prueba nuevo llega cableado al CI en el mismo cambio** (un runner, una carpeta fuera de

@@ -53,6 +53,17 @@ fiel y se audita sobre él.**
    Las líneas se leen al commit `778b614` (la última puesta al día completa) o al de la cita, si es
    posterior. Una cita lleva su fichero en su fila, o la de una prueba su nombre (`test_x`,
    `:54`): una relativa sin ninguno de los dos no se puede comprobar.
+
+   El procedimiento, desde la raíz y después del commit. Sobre cambios sin commit, o al volver a
+   correrlo tras aplicar, propone movimientos falsos, y a veces también en la primera pasada.
+   1. `backend/.venv/bin/python backend/scripts/citas_auditoria.py docs/auditoria-requisitos/*.md > citas.txt`
+      (sin los ficheros no revisa nada).
+   2. `python3 backend/scripts/comprobar_citas.py citas.txt` compara la línea citada en `origin/main`, o
+      en el commit donde se escribió la fila, con la nueva, y lista solo las dudosas.
+   3. La misma orden con `--aplicar`. Una falsa se corrige en su fila, nunca con un reemplazo global del
+      número, que pisa otra cita legítima con el mismo (pasó el 2026-12-18). La fila 6.5-06 del bloque 3
+      ha salido falsa dos veces.
+   4. Se funden con `--fixup`, en el último commit si la fila cambió después, o el rebase choca.
 6. **Lo que se sospecha grave se reproduce**, no se da por bueno leyendo el código. La prueba
    temporal se escribe en el scratchpad, se copia a `backend/tests/` solo para correrla
    (`pytest tests/<fichero> -s --no-cov`; sin `db-test` arriba no corre) y se borra en el mismo
