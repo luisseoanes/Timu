@@ -517,6 +517,31 @@ def _seguir_servicio(
 servicios.conectar_al_cambiar_estado("rutas", _seguir_servicio)
 
 
+def sacar_lo_que_ya_no_va(db: Session, servicio_id: UUID) -> int:
+    """Lo mismo que `_seguir_servicio`, en el worker y con cualquier perfil (encontrado el
+    2026-12-19). La familia que cancela en el portal y Atencion, que cancela o reprograma, no leen
+    las paradas: la base no se las ensena, no da error y la visita seguia en la ruta. Si ya salio,
+    no hace nada."""
+    servicio = db.get(Servicio, servicio_id)
+    if servicio is None:
+        return 0
+    sacadas = 0
+    for parada in db.scalars(
+        select(ParadaRuta).where(
+            ParadaRuta.servicio_id == servicio.id,
+            ParadaRuta.estado.not_in(("completada", "omitida")),
+        )
+    ):
+        if servicio.estado == EstadoServicio.CANCELADO:
+            _sacar(db, parada, servicio.motivo_estado or "Servicio cancelado")
+        elif servicio.ruta_id != parada.ruta_id:
+            _sacar(db, parada, "La visita cambió de fecha")
+        else:
+            continue
+        sacadas += 1
+    return sacadas
+
+
 def agregar(db: Session, ruta: Ruta, servicio_id: UUID) -> ParadaRuta:
     """Inserta un servicio en la posicion que menos tiempo agrega, sin tocar lo ya
     recorrido ni reordenar a mano el resto."""

@@ -474,6 +474,53 @@ async def test_una_visita_reprogramada_sale_de_la_ruta_del_dia_viejo(
     assert servicio.id in {s.id for s in await db.run_sync(service.por_rutear, otro_dia, "Cali")}
 
 
+@pytest.mark.obligacion("6.7-01")
+@pytest.mark.parametrize("quien", ["la_familia_cancela", "atencion_reprograma"])
+async def test_lo_que_mueve_quien_no_lee_las_rutas_tambien_sale_de_la_suya(
+    client: AsyncClient, db, dia_con_servicios, tecnico, tareas, en_worker, quien
+):
+    """Encontrado el 2026-12-19: la familia y Atencion no leen las paradas, asi que la base no se
+    las ensenaba a quien movia la visita, no daba error y la ruta seguia yendo a esa casa."""
+    await _planificar(db, [tecnico.id])
+    ruta = await db.scalar(select(Ruta))
+    parada_id, servicio_id = ruta.paradas[1].id, ruta.paradas[1].servicio_id
+    if quien == "la_familia_cancela":
+        servicio = await db.get(Servicio, servicio_id)
+        familia = await db.get(Familia, servicio.familia_id)
+        portal = await crear_usuario(db, "portal@correo.co", Rol.FAMILIA)
+        familia.usuario_portal_id = portal.id
+        await db.commit()
+        sesion = await login(client, "portal@correo.co")
+        resp = await client.post(
+            f"/api/v1/portal/servicios/{servicio_id}/cancelacion",
+            json={"motivo": "Viaje", "estado": "agendado"},
+            headers=sesion,
+        )
+        motivo = "[portal] Viaje"
+    else:
+        await crear_usuario(db, "solo.atencion@timu.co", Rol.ATENCION_CLIENTE)
+        await db.commit()
+        sesion = await login(client, "solo.atencion@timu.co")
+        otro_dia = datetime.combine(DIA + timedelta(days=7), time(9), ZONA_NEGOCIO)
+        resp = await client.post(
+            f"/api/v1/servicios/{servicio_id}/reprogramar",
+            json={"inicio": otro_dia.isoformat(), "motivo": "La familia viaja"},
+            headers=sesion,
+        )
+        motivo = "La visita cambió de fecha"
+    assert resp.status_code == 200, resp.text
+    await db.commit()
+    # Quien la movio no la ve: hasta que corre el worker sigue en la ruta. Antes, para siempre.
+    parada = await db.get(ParadaRuta, parada_id, populate_existing=True)
+    assert parada.estado == "pendiente"
+    for args in await tareas.de(tarea.TAREA_SACAR):
+        await en_worker(tarea.sacar_de_la_ruta, *args)
+    parada = await db.get(ParadaRuta, parada_id, populate_existing=True)
+    assert (parada.estado, parada.motivo_omision) == ("omitida", motivo)
+    # Repetir la tarea no hace nada.
+    assert await en_worker(tarea.sacar_de_la_ruta, str(servicio_id)) == 0
+
+
 @pytest.mark.obligacion("6.23-07")
 async def test_cancelar_el_contrato_saca_sus_visitas_de_la_ruta(db, dia_con_servicios, tecnico):
     """Reproducido el 2026-11-24: la visita de una familia cancelada seguia en `por_rutear` y
