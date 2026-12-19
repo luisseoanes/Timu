@@ -141,6 +141,13 @@ celery_app.conf.update(
             "task": "aliadas.vencer_remisiones",
             "schedule": crontab(hour=4, minute=10),
         },
+        # 6.5-13 las citas del dia siguiente sin confirmar: cada hora de la tarde, para que la
+        # manana deje planear las rutas y la familia tenga tiempo de responder. Un dia que no es
+        # habil no hace nada. La hora es provisional (unidad 9c)
+        "servicios-sin-confirmar": {
+            "task": "servicios.tareas_sin_confirmar",
+            "schedule": crontab(hour="14-17", minute=5),
+        },
         # 6.20 encuestas y seguimientos cuya hora llego
         "encuestas-enviar-pendientes": {
             "task": "encuestas.enviar_pendientes",

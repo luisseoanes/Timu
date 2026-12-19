@@ -26,6 +26,7 @@ from app.workers.tasks import (
     outbox,
     preventivos,
     rutas,
+    servicios,
 )
 
 
@@ -57,6 +58,7 @@ def test_la_agenda_preventiva_se_envia_de_dia():
         (aliadas.vencer_remisiones, {"vencidas": 0}),
         (cartera.detectar_renovaciones, {"tareas_creadas": 0}),
         (campanas.lanzar_programadas, {"lanzadas": 0}),
+        (servicios.tareas_sin_confirmar, {"creadas": 0}),
         (comunicaciones.reencolar_pendientes, {"reencolados": 0}),
         (comunicaciones.sincronizar_plantillas, {"actualizadas": 0}),
         (comunicaciones.purgar_archivos_de_interesados, {"purgados": 0}),

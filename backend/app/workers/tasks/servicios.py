@@ -1,5 +1,5 @@
 """6.5-13 La confirmacion de las citas (unidad 9c): pedirla al programar, quitar la marca de la que
-no salio y cerrar sus tareas cuando ya no hacen falta."""
+no salio, la tarea del dia habil anterior y cerrarla cuando ya no hace falta."""
 
 from uuid import UUID
 
@@ -51,3 +51,10 @@ for _estado in confirmacion.CIERRAN_LAS_TAREAS:
 def cerrar_tareas_de_confirmacion(servicio_id: str, estado: str) -> int:
     with sesion_worker() as db:
         return confirmacion.cerrar_tareas(db, UUID(servicio_id), EstadoServicio(estado))
+
+
+@celery_app.task(name="servicios.tareas_sin_confirmar")
+def tareas_sin_confirmar() -> dict[str, int]:
+    """Cada hora de la tarde de un dia habil: una tarea por cita sin confirmar."""
+    with sesion_worker() as db:
+        return {"creadas": confirmacion.tareas_sin_confirmar(db)}

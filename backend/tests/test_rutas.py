@@ -250,7 +250,7 @@ async def _mensajes(db, plantilla: str) -> list[Mensaje]:
 
 
 @pytest.mark.obligacion("6.7-07")
-@pytest.mark.obligacion("6.5-13", parte="la visita se confirma con su ruta")
+@pytest.mark.obligacion("6.5-13", "P-12")
 async def test_planificar_dice_la_franja_y_quien_va_y_pide_confirmar(
     db, dia_con_servicios, tecnico
 ):

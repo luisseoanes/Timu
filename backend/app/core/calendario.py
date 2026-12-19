@@ -65,6 +65,14 @@ def es_habil(dia: date) -> bool:
     return dia.weekday() < 5 and dia not in festivos(dia.year)
 
 
+def habil_siguiente(dia: date) -> date:
+    """El primer dia habil despues de `dia`."""
+    siguiente = dia + timedelta(days=1)
+    while not es_habil(siguiente):
+        siguiente += timedelta(days=1)
+    return siguiente
+
+
 def sumar_horas_habiles(desde: datetime, horas: int) -> datetime:
     """El momento en que se cumplen `horas` contando solo las de dias habiles, en la hora de
     Colombia (sin horario de verano). Desde un dia no habil, el reloj arranca a las 00:00 del

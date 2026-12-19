@@ -8,23 +8,29 @@ quiere otra fecha y cancelar suelta el cupo. Lo que escriba de su mano lo atiend
 La de la clinica sale al programarla, en el worker, cuando ocurre `servicio.agendado`: vale para el
 panel, el portal, lo autorizado y lo reprogramado. La de la visita a casa sale con su ruta
 (`rutas.service`), que es cuando hay franja y quien va.
+
+El dia habil anterior, lo que sigue sin confirmar deja una tarea por cita, que se cierra sola.
 """
 
+from datetime import datetime, time, timedelta
 from uuid import UUID
 
 import structlog
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.enums import EstadoServicio, MedioAutorizacion, TipoServicio
+from app.core.calendario import es_habil, habil_siguiente
+from app.core.enums import MODALIDADES_EN_CASA, EstadoServicio, MedioAutorizacion, TipoServicio
 from app.core.errores import ReglaNegocio
 from app.core.plantillas import declarar_plantilla
 from app.core.tiempo import (
+    ZONA_NEGOCIO,
     ahora,
     cita_en_palabras,
     con_zona,
     dia_en_palabras,
     hora_en_palabras,
+    hoy,
 )
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.comunicaciones.models import Mensaje
@@ -62,6 +68,7 @@ PLANTILLA_FRANJA = declarar_plantilla(
 # Las que piden confirmar: de ellas son los botones.
 PIDEN_CONFIRMAR = (PLANTILLA_CLINICA, PLANTILLA_VISITA)
 
+SIN_CONFIRMAR = "cita_sin_confirmar"
 NO_PUEDE = "cita_no_puede"
 FRANJA_SIN_DECIR = "cita_franja_sin_decir"
 
@@ -83,7 +90,7 @@ def de_quien_y_que(db: Session, servicio: Servicio) -> tuple[Familia, str, str]:
 
 def pedir(db: Session, servicio: Servicio, plantilla: str, variables: list[str]) -> bool:
     """Encola la plantilla que pide confirmar y lo marca en la cita. Un mensaje que no puede salir
-    no frena nada y queda en el registro."""
+    no frena nada: queda en el registro, y la tarea del dia anterior lo dice."""
     familia = db.get(Familia, servicio.familia_id)
     assert familia is not None
     try:
@@ -208,7 +215,8 @@ def _llamar_por_la_franja(db: Session, servicio: Servicio) -> None:
 
 
 def no_salio(db: Session, mensaje_id: UUID) -> int:
-    """IB-40: el mensaje no salio, y la cita deja de figurar como pedida. No se reintenta."""
+    """IB-40: el mensaje no salio, y la cita deja de figurar como pedida. No se reintenta: la tarea
+    del dia anterior dice que no salio y alguien llama."""
     quitadas = 0
     for servicio in db.scalars(
         select(Servicio).where(Servicio.aviso_confirmacion_mensaje_id == mensaje_id)
@@ -287,6 +295,85 @@ def _no_puede(db: Session, servicio: Servicio) -> str:
     return "Gracias por avisar. El equipo de TIMU te escribe para buscar otra fecha."
 
 
+# --- La tarea del dia habil anterior -----------------------------------------------------------
+
+
+def tareas_sin_confirmar(db: Session) -> int:
+    """Una tarea por cita que sigue sin confirmar, el dia habil anterior a la cita: un viernes, las
+    del sabado, el domingo y el lunes. Se repite cada hora de la tarde sin duplicar (`clave`), para
+    cubrir lo que se programa ese mismo dia. Un dia que no es habil no hay quien llame."""
+    dia = hoy()
+    if not es_habil(dia):
+        return 0
+    desde = datetime.combine(dia + timedelta(days=1), time.min, ZONA_NEGOCIO)
+    hasta = datetime.combine(habil_siguiente(dia) + timedelta(days=1), time.min, ZONA_NEGOCIO)
+    creadas = 0
+    for servicio in db.scalars(
+        select(Servicio)
+        .where(
+            Servicio.estado == EstadoServicio.AGENDADO,
+            Servicio.tipo != TipoServicio.ALIADA,
+            Servicio.programado_para >= desde,
+            Servicio.programado_para < hasta,
+        )
+        .order_by(Servicio.programado_para, Servicio.id)
+    ):
+        creadas += _tarea_sin_confirmar(db, servicio)
+    return creadas
+
+
+def _tarea_sin_confirmar(db: Session, servicio: Servicio) -> bool:
+    assert servicio.programado_para is not None
+    clave = f"{SIN_CONFIRMAR}:{servicio.id}:{con_zona(servicio.programado_para):%Y-%m-%dT%H:%M}"
+    ya = db.scalar(
+        select(Tarea.id)
+        .where(
+            (Tarea.clave == clave)
+            # Ya dijo que no puede: esa tarea es la misma llamada.
+            | (
+                (Tarea.servicio_id == servicio.id)
+                & (Tarea.origen == NO_PUEDE)
+                & (Tarea.estado != "cerrada")
+            )
+        )
+        .limit(1)
+    )
+    if ya is not None:
+        return False
+    en_casa = servicio.tipo in MODALIDADES_EN_CASA
+    if en_casa and servicio.ruta_id is None:
+        que_paso = (
+            "La visita todavía no tiene ruta, así que no hay franja ni quién va. Hay que planear "
+            "la ruta, y con ella le sale el mensaje."
+        )
+    elif servicio.aviso_confirmacion_en is not None:
+        que_paso = "Se le pidió por WhatsApp y no ha respondido."
+    else:
+        que_paso = "El mensaje que se lo pide no salió."
+    dia = con_zona(servicio.programado_para).astimezone(ZONA_NEGOCIO).date()
+    cuando = (
+        "de mañana"
+        if dia == hoy() + timedelta(days=1)
+        else f"del {dia_en_palabras(servicio.programado_para)}"
+    )
+    tareas.crear(
+        db,
+        titulo=f"Confirmar con la familia la cita {cuando}",
+        area="servicio_cliente",
+        prioridad="alta",
+        vence_en_dias=0,
+        descripcion=(
+            f"{que_paso} Es el {cita_en_palabras(servicio.programado_para)}. Cuando responda, "
+            "regístralo en la ficha del servicio."
+        ),
+        familia_id=servicio.familia_id,
+        servicio_id=servicio.id,
+        origen=SIN_CONFIRMAR,
+        clave=clave,
+    )
+    return True
+
+
 # Al llegar la cita a uno de estos estados, ya no hay que confirmarla ni buscarle otra fecha.
 _YA_NO_HACE_FALTA = {
     EstadoServicio.CONFIRMADO: "la familia confirmó",
@@ -301,7 +388,7 @@ CIERRAN_LAS_TAREAS = tuple(_YA_NO_HACE_FALTA)
 def cerrar_tareas(db: Session, servicio_id: UUID, estado: EstadoServicio) -> int:
     """Corre en el worker, con el evento del estado: quien mueve la cita (la familia, el auxiliar)
     no siempre puede tocar las tareas. Confirmar no cierra la de una hora que no se le dijo."""
-    origenes = [NO_PUEDE]
+    origenes = [SIN_CONFIRMAR, NO_PUEDE]
     if estado != EstadoServicio.CONFIRMADO:
         origenes.append(FRANJA_SIN_DECIR)
     abiertas = select(Tarea).where(

@@ -1,12 +1,12 @@
-"""6.5-13 La confirmacion de la cita por WhatsApp (unidad 9c): pedirla, los dos botones y el
-acuse."""
+"""6.5-13 La confirmacion de la cita por WhatsApp (unidad 9c): pedirla, los dos botones, el acuse
+y la tarea del dia habil anterior."""
 
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 import pytest
 from sqlalchemy import select
 
-from app.core.enums import EstadoServicio
+from app.core.enums import EstadoServicio, MedioAutorizacion, TipoServicio
 from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
@@ -114,7 +114,7 @@ async def _tareas(db, origen: str) -> list[Tarea]:
 # --- Pedirla -----------------------------------------------------------------------------------
 
 
-@pytest.mark.obligacion("6.5-13", parte="al programar en la clinica sale el mensaje")
+@pytest.mark.obligacion("6.5-13")
 async def test_al_programar_en_la_clinica_sale_el_mensaje_que_pide_confirmar(
     db, clinica, tareas, en_worker
 ):
@@ -257,3 +257,119 @@ async def test_solo_cuenta_el_boton_de_su_propio_mensaje(db, clinica):
     evento = {"entry": [{"changes": [{"field": "messages", "value": {"messages": [libre]}}]}]}
     await db.run_sync(comunicaciones.procesar_evento_whatsapp, evento, "atencion")
     assert servicio.estado == "agendado"
+
+
+# --- El dia habil anterior ---------------------------------------------------------------------
+
+VIERNES = next(d for n in range(7, 14) if (d := hoy() + timedelta(days=n)).weekday() == 4)
+
+
+async def _insertar(db, dia: date, tipo=TipoServicio.CLINICO, estado="agendado", **extra):
+    """Directo en la tabla: aqui importa el dia, no la agenda."""
+    familia, _ = await fabricas.afiliada(
+        db, hoy(), telefono=f"+5730{abs(hash((dia, tipo, estado))) % 10**8:08d}"
+    )
+    codigo = {
+        TipoServicio.CLINICO: "consulta_clinica",
+        TipoServicio.DOMICILIARIO: "consulta_domiciliaria",
+        TipoServicio.ALIADA: "atencion_aliada",
+    }[tipo]
+    servicio = Servicio(
+        familia_id=familia.id,
+        mascota_id=familia.mascotas[0].id,
+        tipo_codigo=codigo,
+        tipo=tipo,
+        estado=estado,
+        ciudad="Medellín",
+        programado_para=datetime.combine(dia, time(9), ZONA_NEGOCIO),
+        **extra,
+    )
+    db.add(servicio)
+    await db.flush()
+    return servicio
+
+
+@pytest.fixture
+def es_viernes(monkeypatch):
+    monkeypatch.setattr(confirmacion, "hoy", lambda: VIERNES)
+    # Sin festivos: el lunes siguiente es habil caiga cuando caiga la prueba.
+    monkeypatch.setattr(confirmacion, "es_habil", lambda d: d.weekday() < 5)
+    monkeypatch.setattr(confirmacion, "habil_siguiente", lambda d: d + timedelta(days=3))
+
+
+@pytest.mark.obligacion("6.5-13", parte="sin confirmar hay una tarea el dia habil anterior")
+async def test_el_viernes_deja_las_del_sabado_al_lunes_una_vez(db, es_viernes, en_worker):
+    sabado = await _insertar(db, VIERNES + timedelta(days=1))
+    lunes = await _insertar(db, VIERNES + timedelta(days=3))
+    await _insertar(db, VIERNES + timedelta(days=4))  # el martes lo mira el lunes
+    await _insertar(db, VIERNES)  # la de hoy ya no
+    await _insertar(db, VIERNES + timedelta(days=1), tipo=TipoServicio.ALIADA)
+    await _insertar(
+        db,
+        VIERNES + timedelta(days=1),
+        estado="confirmado",
+        confirmado_en=datetime.now(ZONA_NEGOCIO),
+        confirmado_medio=MedioAutorizacion.PORTAL,
+    )
+    assert await en_worker(tarea.tareas_sin_confirmar) == {"creadas": 2}
+    assert await en_worker(tarea.tareas_sin_confirmar) == {"creadas": 0}
+    creadas = {t.servicio_id: t for t in await _tareas(db, confirmacion.SIN_CONFIRMAR)}
+    assert set(creadas) == {sabado.id, lunes.id}
+    assert creadas[sabado.id].titulo == "Confirmar con la familia la cita de mañana"
+    assert creadas[lunes.id].titulo.startswith("Confirmar con la familia la cita del lunes")
+    assert {t.area for t in creadas.values()} == {"servicio_cliente"}
+
+
+@pytest.mark.obligacion("6.5-13", parte="sin confirmar hay una tarea el dia habil anterior")
+async def test_la_tarea_dice_que_paso_con_el_mensaje(db, es_viernes, en_worker):
+    manana = VIERNES + timedelta(days=1)
+    pedida = await _insertar(db, manana, aviso_confirmacion_en=datetime.now(ZONA_NEGOCIO))
+    no_salio = await _insertar(db, VIERNES + timedelta(days=3))
+    sin_ruta = await _insertar(db, manana, tipo=TipoServicio.DOMICILIARIO)
+    await en_worker(tarea.tareas_sin_confirmar)
+    dicho = {t.servicio_id: t.descripcion for t in await _tareas(db, confirmacion.SIN_CONFIRMAR)}
+    assert "no ha respondido" in dicho[pedida.id]
+    assert "no salió" in dicho[no_salio.id]
+    assert "no tiene ruta" in dicho[sin_ruta.id]
+
+
+async def test_un_dia_que_no_es_habil_no_deja_tareas(db, es_viernes, en_worker, monkeypatch):
+    sabado = VIERNES + timedelta(days=1)
+    await _insertar(db, sabado + timedelta(days=1))
+    monkeypatch.setattr(confirmacion, "hoy", lambda: sabado)
+    assert await en_worker(tarea.tareas_sin_confirmar) == {"creadas": 0}
+
+
+@pytest.mark.obligacion("6.5-13", parte="sin confirmar hay una tarea el dia habil anterior")
+@pytest.mark.parametrize("como", ["confirma", "cancela", "reprograma"])
+async def test_la_tarea_se_cierra_sola(db, clinica, tareas, en_worker, monkeypatch, como):
+    servicio = await _cita(db)
+    monkeypatch.setattr(confirmacion, "hoy", lambda: DIA - timedelta(days=1))
+    monkeypatch.setattr(confirmacion, "es_habil", lambda _: True)
+    monkeypatch.setattr(confirmacion, "habil_siguiente", lambda d: d + timedelta(days=1))
+    await en_worker(tarea.tareas_sin_confirmar)
+    [pendiente] = await _tareas(db, confirmacion.SIN_CONFIRMAR)
+    if como == "confirma":
+        await db.run_sync(
+            lambda s: servicios.confirmar(s, servicio, medio=MedioAutorizacion.PORTAL, por_id=None)
+        )
+    elif como == "cancela":
+        await db.run_sync(servicios.cambiar_estado, servicio, EstadoServicio.CANCELADO, "Viaje")
+    else:
+        otra = datetime.combine(DIA + timedelta(days=3), time(10), ZONA_NEGOCIO)
+        await db.run_sync(servicios.reprogramar, servicio, otra, "La familia viaja")
+    await db.commit()
+    for args in await tareas.de(tarea.TAREA_CERRAR):
+        await en_worker(tarea.cerrar_tareas_de_confirmacion, *args)
+    cerrada = await db.get(Tarea, pendiente.id, populate_existing=True)
+    assert cerrada.estado == "cerrada" and cerrada.resolucion.startswith("Se cerró sola")
+
+
+async def test_quien_ya_dijo_que_no_puede_no_tiene_otra_tarea(db, clinica, en_worker, monkeypatch):
+    servicio = await _cita(db)
+    await _pedida(db, servicio)
+    await _tocar(db, confirmacion.NO_PUEDO)
+    monkeypatch.setattr(confirmacion, "hoy", lambda: DIA - timedelta(days=1))
+    monkeypatch.setattr(confirmacion, "es_habil", lambda _: True)
+    monkeypatch.setattr(confirmacion, "habil_siguiente", lambda d: d + timedelta(days=1))
+    assert await en_worker(tarea.tareas_sin_confirmar) == {"creadas": 0}
