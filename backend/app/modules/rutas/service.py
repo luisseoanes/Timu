@@ -492,8 +492,13 @@ def _seguir_servicio(
     db: Session, servicio: Servicio, anterior: EstadoServicio, destino: EstadoServicio
 ) -> None:
     """Un servicio cancelado sale de su ruta, lo cancele quien lo cancele (la ficha, la parada o
-    el contrato de la familia): antes seguia como parada y la ruta lo visitaba."""
-    if destino != EstadoServicio.CANCELADO or servicio.ruta_id is None:
+    el contrato de la familia): antes seguia como parada y la ruta lo visitaba. Reprogramado sale
+    igual y vuelve a quedar por rutear: con la ruta del dia viejo puesta, no entraba en la del
+    nuevo (encontrado el 2026-12-19)."""
+    if (
+        destino not in (EstadoServicio.CANCELADO, EstadoServicio.REPROGRAMADO)
+        or servicio.ruta_id is None
+    ):
         return
     parada = db.scalar(
         select(ParadaRuta).where(
@@ -504,6 +509,9 @@ def _seguir_servicio(
     )
     if parada is not None:
         _sacar(db, parada, servicio.motivo_estado or "Servicio cancelado")
+    if destino == EstadoServicio.REPROGRAMADO:
+        servicio.ruta_id = None
+        servicio.profesional_id = None
 
 
 servicios.conectar_al_cambiar_estado("rutas", _seguir_servicio)

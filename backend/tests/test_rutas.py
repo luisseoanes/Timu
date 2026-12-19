@@ -445,6 +445,29 @@ async def test_un_servicio_cancelado_sale_de_su_ruta(db, dia_con_servicios, tecn
     assert all(p.llegada_estimada is not None for p in activas)
 
 
+@pytest.mark.obligacion("6.7-01")
+@pytest.mark.obligacion("6.10-07")
+async def test_una_visita_reprogramada_sale_de_la_ruta_del_dia_viejo(
+    db, dia_con_servicios, tecnico
+):
+    """Encontrado el 2026-12-19 al abrir la 9b: seguia como parada del dia anterior, y con su ruta
+    puesta no entraba en la del dia nuevo."""
+    await _planificar(db, [tecnico.id])
+    ruta = await db.scalar(select(Ruta))
+    parada = ruta.paradas[1]
+    servicio = await db.get(Servicio, parada.servicio_id)
+    otro_dia = DIA + timedelta(days=7)
+    await db.run_sync(
+        servicios.reprogramar,
+        servicio,
+        datetime.combine(otro_dia, time(9), ZONA_NEGOCIO),
+        "La familia viaja",
+    )
+    assert (servicio.estado, servicio.ruta_id, servicio.profesional_id) == ("agendado", None, None)
+    assert (parada.estado, parada.motivo_omision) == ("omitida", "La familia viaja")
+    assert servicio.id in {s.id for s in await db.run_sync(service.por_rutear, otro_dia, "Cali")}
+
+
 @pytest.mark.obligacion("6.23-07")
 async def test_cancelar_el_contrato_saca_sus_visitas_de_la_ruta(db, dia_con_servicios, tecnico):
     """Reproducido el 2026-11-24: la visita de una familia cancelada seguia en `por_rutear` y
