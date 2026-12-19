@@ -22,9 +22,10 @@ const ESTADOS: Record<string, EstadoCita> = {
     tono: 'alerta',
     explicacion: 'Está autorizada, pero no pudo quedar en la fecha que tenía. El equipo de TIMU te escribe para acordar otra.',
   },
-  // Programada, no confirmada: nadie la confirma todavía (6.10-05). Lleva el visto; lo que pasa ahora
-  // (en camino, en atención) va en informativo.
+  // Programada es que tiene fecha; Confirmada, que la familia dijo que sí (6.10-05). Las dos llevan el
+  // visto; lo que pasa ahora (en camino, en atención) va en informativo.
   agendado: { label: 'Programada', tono: 'ok' },
+  confirmado: { label: 'Confirmada', tono: 'ok' },
   reprogramado: { label: 'Con otra fecha', tono: 'alerta' },
   en_ruta: { label: 'En camino', tono: 'info', explicacion: 'El médico va en camino.' },
   en_atencion: { label: 'En atención', tono: 'info', explicacion: 'El médico está con tu peludo.' },

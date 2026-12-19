@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.database import nuevo_id
 from app.core.enums import (
     MODALIDADES_EN_CASA,
+    PROGRAMADOS,
     EstadoAfiliacion,
     EstadoServicio,
     MedioAutorizacion,
@@ -357,11 +358,8 @@ def que_puede(servicio: Servicio) -> dict[str, Any]:
         # Lo autorizado que no pudo quedar en su fecha tampoco tiene horario: su fecha ya no vale
         # para la antelacion (revisor de diseno de la 8d-3, decidido con el usuario el 2026-12-17).
         return {"puede_cambiar": False, "puede_cancelar": True, "sin_cambios": None}
-    cambiar = servicio.estado == EstadoServicio.AGENDADO and servicio.ruta_id is None
-    cancelar = servicio.estado in (
-        EstadoServicio.AGENDADO,
-        EstadoServicio.PENDIENTE_AUTORIZACION,
-    )
+    cambiar = servicio.estado in PROGRAMADOS and servicio.ruta_id is None
+    cancelar = servicio.estado in (*PROGRAMADOS, EstadoServicio.PENDIENTE_AUTORIZACION)
     motivo = None
     if (cambiar or cancelar) and not _a_tiempo(servicio):
         cambiar = cancelar = False
@@ -369,7 +367,7 @@ def que_puede(servicio: Servicio) -> dict[str, Any]:
             f"Faltan menos de {settings.PORTAL_ANTELACION_HORAS} horas: para cambiarla o "
             "cancelarla, escríbenos por WhatsApp."
         )
-    elif servicio.estado == EstadoServicio.AGENDADO and not cambiar:
+    elif servicio.estado in PROGRAMADOS and not cambiar:
         motivo = "Ya está en la ruta del día: para cambiarla, escríbenos por WhatsApp."
     return {"puede_cambiar": cambiar, "puede_cancelar": cancelar, "sin_cambios": motivo}
 
@@ -412,7 +410,7 @@ def servicios_de(db: Session, familia: Familia, incluir_pasados: bool) -> list[S
                 (
                     # La solicitud sin fecha, «Por confirmar» mientras TIMU la revisa (unidad 8c).
                     EstadoServicio.SOLICITADO,
-                    EstadoServicio.AGENDADO,
+                    *PROGRAMADOS,
                     EstadoServicio.PENDIENTE_AUTORIZACION,
                     EstadoServicio.AUTORIZADO,
                     EstadoServicio.EN_RUTA,

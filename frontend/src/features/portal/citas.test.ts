@@ -38,6 +38,11 @@ describe('las citas dichas a la familia', () => {
       }
   })
 
+  it('lo confirmado se dice Confirmada, con el tono de lo programado', obligacion('6.10-05', 'el portal dice Confirmada lo confirmado'), () => {
+    expect(estadoDeCita('confirmado')).toEqual({ label: 'Confirmada', tono: 'ok' })
+    expect(pasadas([cita('confirmado', '2099-01-10T15:00:00Z')])).toEqual([])
+  })
+
   it('lo que espera dice qué autorización falta, y la fecha es una propuesta', obligacion('6.5-02', 'la fecha propuesta no ocupa cupo'), () => {
     expect(estadoDeCita('pendiente_autorizacion', ['familia']).explicacion).toBe(
       'Falta tu autorización: escríbenos por WhatsApp para darla. La fecha es una propuesta.',

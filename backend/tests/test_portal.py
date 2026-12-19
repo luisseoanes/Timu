@@ -12,7 +12,7 @@ from sqlalchemy import select, text, update
 from app.core.auditoria import RegistroAuditoria
 from app.core.config import settings
 from app.core.database import ContextoDb, fijar_contexto
-from app.core.enums import EstadoEventoPreventivo, Rol, TipoPreventivo
+from app.core.enums import EstadoEventoPreventivo, EstadoServicio, Rol, TipoPreventivo
 from app.core.security import hash_password
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.auth import service as auth_service
@@ -469,6 +469,51 @@ async def test_cambios_con_poca_antelacion_van_por_el_equipo(client, portal, mon
         headers=h,
     )
     assert resp.status_code == 422 and "Faltan menos de" in resp.json()["detail"]
+
+
+@pytest.mark.obligacion("14-04")
+@pytest.mark.obligacion("6.10-05", parte="lo confirmado cuenta como lo programado")
+async def test_la_cita_confirmada_sigue_en_el_portal_y_se_cambia_igual(client, db, portal):
+    """Unidad 9a: confirmarla la sacaba de las proximas citas y no dejaba cambiarla ni cancelar."""
+    h = portal["headers"]
+    cita = (
+        await client.post(
+            "/api/v1/portal/servicios",
+            json={
+                "mascota_id": str(portal["mascota_id"]),
+                "tipo_codigo": "consulta_domiciliaria",
+                "inicio": _hora(9),
+            },
+            headers=h,
+        )
+    ).json()
+
+    async def confirmar() -> None:
+        servicio = await db.get(Servicio, UUID(cita["id"]))
+        await db.run_sync(servicios.cambiar_estado, servicio, EstadoServicio.CONFIRMADO)
+        await db.commit()
+
+    await confirmar()
+    [vista] = (await client.get("/api/v1/portal/servicios", headers=h)).json()
+    assert (vista["estado"], vista["puede_cambiar"], vista["puede_cancelar"]) == (
+        "confirmado",
+        True,
+        True,
+    )
+    movida = await client.post(
+        f"/api/v1/portal/servicios/{cita['id']}/reprogramacion",
+        json={"inicio": _hora(10), "motivo": "Cambio de turno"},
+        headers=h,
+    )
+    # Con otra fecha, lo confirmado deja de valer: vuelve a estar programada.
+    assert (movida.status_code, movida.json()["estado"]) == (200, "agendado"), movida.text
+    await confirmar()
+    cancelada = await client.post(
+        f"/api/v1/portal/servicios/{cita['id']}/cancelacion",
+        json={"motivo": "Viaje", "estado": "confirmado"},
+        headers=h,
+    )
+    assert cancelada.json()["estado"] == "cancelado", cancelada.text
 
 
 # --- Seccion 14 Pagos --------------------------------------------------------------------------
