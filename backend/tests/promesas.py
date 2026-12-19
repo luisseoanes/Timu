@@ -111,13 +111,6 @@ PROMESAS: list[Promesa] = [
         unidad="34",
     ),
     Promesa(
-        "backend/app/modules/afiliaciones/service.py",
-        "afiliacion_rechazada",
-        "dudosa",
-        fila="IB-31",
-        unidad="9",
-    ),
-    Promesa(
         "backend/app/modules/auth/router.py",
         "Si el numero tiene cuenta, enviamos un codigo por WhatsApp",
         "verdad",
@@ -256,6 +249,14 @@ PROMESAS: list[Promesa] = [
         "Solo se avisa a la familia al cancelar",
         "no_es_promesa",
         motivo="Error de validación de la API.",
+    ),
+    Promesa(
+        "backend/scripts/datos_demo.py",
+        "Si tienes dudas sobre tu pago, responde a este mensaje.",
+        "depende",
+        fila="IB-31",
+        unidad="35",
+        dice=False,
     ),
     Promesa(
         "backend/scripts/datos_demo.py",

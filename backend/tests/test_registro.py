@@ -427,18 +427,19 @@ async def test_si_comercial_la_rechaza_dice_por_que_y_pide_devolver_el_pago(
     url = f"/api/v1/afiliaciones/{solicitud_id}/rechazo"
     assert (await client.post(url, json={"motivo": " "}, headers=h)).status_code == 422
     motivo = "La dirección queda fuera de la zona de cobertura"
-    resp = await client.post(url, json={"motivo": motivo}, headers=h)
+    resp = await client.post(url, json={"motivo": f"{motivo}."}, headers=h)
     assert resp.status_code == 200, resp.text
     assert resp.json()["estado"] == "rechazada"
 
     await db.refresh(solicitud)
-    assert solicitud.rechazo_motivo == motivo and solicitud.decidida_en is not None
+    assert solicitud.rechazo_motivo == f"{motivo}." and solicitud.decidida_en is not None
     familia = await db.get(Familia, solicitud.familia_id)
     await db.refresh(familia)
     assert familia.por_aprobar_desde is None and familia.dada_de_baja_en is not None
-    assert familia.motivo_baja == f"Afiliación rechazada: {motivo}"
+    assert familia.motivo_baja == f"Afiliación rechazada: {motivo}."
     assert await db.scalar(select(Contrato).where(Contrato.familia_id == familia.id)) is None
     aviso = await db.scalar(select(Mensaje).where(Mensaje.plantilla == "afiliacion_rechazada"))
+    # La plantilla cierra la frase: el motivo va sin su punto (IB-31, unidad 9d).
     assert aviso.destino == "+573001234567" and motivo in aviso.variables
     devolver = await db.scalar(select(Tarea).where(Tarea.titulo.startswith("Devolver el pago")))
     assert (devolver.area, devolver.prioridad, devolver.familia_id) == (

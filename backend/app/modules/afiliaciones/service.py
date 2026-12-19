@@ -377,7 +377,8 @@ def rechazar(
             db,
             telefono=telefono,
             plantilla=PLANTILLA_RECHAZO,
-            variables=[familia.titular_nombre, motivo],
+            # En una linea y sin su punto: la plantilla cierra la frase, y Meta rechaza un salto.
+            variables=[familia.titular_nombre, " ".join(motivo.split()).rstrip(".")],
             familia_id=familia.id,
         )
     except ReglaNegocio as e:

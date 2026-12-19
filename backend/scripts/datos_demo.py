@@ -527,6 +527,16 @@ PLANTILLAS_DEMO = [
         ["nombre", "enlace"],
     ),
     (
+        # IB-31 (unidad 9d): texto decidido con el usuario el 2026-12-19, provisional hasta que TIMU
+        # lo apruebe. No promete la devolucion: la hace Cartera a mano, con su tarea.
+        "afiliacion_rechazada",
+        "Afiliación rechazada",
+        "utility",
+        "Hola {{1}}, revisamos tu afiliación a TIMU y no pudimos aprobarla. El motivo es {{2}}."
+        " Si tienes dudas sobre tu pago, responde a este mensaje.",
+        ["titular", "motivo"],
+    ),
+    (
         "recordatorio_preventivo",
         "Recordatorio de preventivo",
         "utility",
