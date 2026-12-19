@@ -11,7 +11,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app.core.auditoria import Accion, RegistroAuditoria
 from app.core.config import settings
-from app.core.enums import EstadoServicio, Rol
+from app.core.enums import EstadoServicio, MedioAutorizacion, Rol, TipoServicio
 from app.core.outbox import EventoSaliente
 from app.core.tiempo import ZONA_NEGOCIO, ahora, cita_en_palabras, hoy
 from app.modules.afiliaciones import ciclo
@@ -387,9 +387,10 @@ async def test_cancelar_exige_motivo_y_libera_cupo(client: AsyncClient, headers,
 
 
 async def _confirmar(db, servicio_id: str) -> None:
-    """La deja confirmada sin pasar por su accion: aqui se mira lo que hace el resto con ella."""
     servicio = await db.get(Servicio, UUID(servicio_id))
-    await db.run_sync(servicios.cambiar_estado, servicio, EstadoServicio.CONFIRMADO)
+    await db.run_sync(
+        lambda s: servicios.confirmar(s, servicio, medio=MedioAutorizacion.WHATSAPP, por_id=None)
+    )
     await db.commit()
 
 
@@ -1382,6 +1383,8 @@ async def _familia_con_servicios(db):
             ciudad=familia.ciudad,
             programado_para=datetime.combine(dia, time(10), ZONA_NEGOCIO) if dia else None,
             motivo_estado="La familia cancelo" if estado == "cancelado" else None,
+            confirmado_en=ahora() if estado == "confirmado" else None,
+            confirmado_medio="portal" if estado == "confirmado" else None,
         )
         db.add(s)
         return s
@@ -2081,6 +2084,142 @@ async def test_al_autorizar_sin_cupo_del_plan_queda_autorizado_con_tarea(
     db.expire_all()
     cerrada = await db.get(Tarea, tarea_id)
     assert cerrada is not None and cerrada.estado == "cerrada"
+
+
+# --- Unidad 9b: la confirmacion de la cita ---------------------------------------------------
+
+
+async def _registrar_confirmacion(client, headers, servicio_id: str, medio="llamada"):
+    return await client.post(
+        f"/api/v1/servicios/{servicio_id}/confirmar", json={"medio": medio}, headers=headers
+    )
+
+
+@pytest.mark.obligacion("6.10-05", parte="el equipo registra la confirmacion")
+@pytest.mark.obligacion("6.5-13", parte="la respuesta de la familia queda registrada")
+async def test_el_equipo_registra_que_la_familia_confirmo(
+    client: AsyncClient, db, headers, afiliada
+):
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    assert (servicio["estado"], servicio["confirmado_en"]) == ("agendado", None)
+    resp = await _registrar_confirmacion(client, headers, servicio["id"])
+    assert resp.status_code == 200, resp.text
+    confirmado = resp.json()
+    assert (confirmado["estado"], confirmado["confirmado_medio"]) == ("confirmado", "llamada")
+    assert confirmado["confirmado_en"] is not None
+    fila = await db.get(Servicio, UUID(servicio["id"]))
+    assert fila.confirmado_por_id is not None
+    eventos = {
+        e.nombre
+        for e in await db.scalars(select(EventoSaliente))
+        if e.datos.get("servicio_id") == servicio["id"]
+    }
+    assert "servicio.confirmado" in eventos
+
+    # Otra respuesta de la misma familia no cambia cuando ni por donde lo confirmo.
+    otra = (await _registrar_confirmacion(client, headers, servicio["id"], "correo")).json()
+    assert (otra["confirmado_medio"], otra["confirmado_en"]) == (
+        "llamada",
+        confirmado["confirmado_en"],
+    )
+
+
+@pytest.mark.obligacion("6.10-05", parte="el equipo registra la confirmacion")
+async def test_solo_se_confirma_lo_programado_que_aun_no_paso(
+    client: AsyncClient, db, headers, afiliada
+):
+    espera = (await _agendar(client, headers, afiliada, tipo="vacunacion")).json()
+    assert espera["estado"] == "pendiente_autorizacion"
+    resp = await _registrar_confirmacion(client, headers, espera["id"])
+    assert resp.status_code == 422 and "programado" in resp.json()["detail"]
+
+    ayer = Servicio(
+        familia_id=afiliada.id,
+        mascota_id=afiliada.mascota_id,
+        tipo_codigo="consulta_domiciliaria",
+        tipo=TipoServicio.DOMICILIARIO,
+        estado=EstadoServicio.AGENDADO,
+        ciudad="Cali",
+        programado_para=ahora() - timedelta(days=1),
+    )
+    remision = Servicio(
+        familia_id=afiliada.id,
+        mascota_id=afiliada.mascota_id,
+        tipo_codigo="atencion_aliada",
+        tipo=TipoServicio.ALIADA,
+        estado=EstadoServicio.AGENDADO,
+        ciudad="Cali",
+        programado_para=ahora() + timedelta(days=1),
+    )
+    db.add_all([ayer, remision])
+    await db.flush()
+    pasada, de_aliada = str(ayer.id), str(remision.id)
+    await db.commit()
+    for servicio_id, motivo in ((pasada, "ya paso"), (de_aliada, "aliada")):
+        resp = await _registrar_confirmacion(client, headers, servicio_id)
+        assert resp.status_code == 422 and motivo in resp.json()["detail"], resp.text
+
+
+@pytest.mark.obligacion("6.10-05", parte="el equipo registra la confirmacion")
+async def test_con_otra_fecha_la_confirmacion_anterior_no_vale(
+    client: AsyncClient, headers, afiliada
+):
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    await _registrar_confirmacion(client, headers, servicio["id"])
+    movido = await client.post(
+        f"/api/v1/servicios/{servicio['id']}/reprogramar",
+        json={"inicio": _hora(10), "motivo": "La familia viaja"},
+        headers=headers,
+    )
+    assert movido.status_code == 200, movido.text
+    datos = movido.json()
+    assert (datos["estado"], datos["confirmado_en"], datos["confirmado_medio"]) == (
+        "agendado",
+        None,
+        None,
+    )
+
+
+@pytest.mark.obligacion("6.10-05", parte="el equipo registra la confirmacion")
+async def test_la_base_no_admite_un_confirmado_sin_cuando_ni_por_donde(
+    client: AsyncClient, db, headers, afiliada
+):
+    servicio = (await _agendar(client, headers, afiliada)).json()
+    fila = await db.get(Servicio, UUID(servicio["id"]))
+    with pytest.raises(DBAPIError, match="confirmado_registrado"):
+        await db.run_sync(servicios.cambiar_estado, fila, EstadoServicio.CONFIRMADO)
+
+
+@pytest.mark.obligacion("6.5-13", parte="la cita lleva sus indicaciones para la familia")
+async def test_las_indicaciones_van_en_una_linea_y_no_cambian_lo_cerrado(
+    client: AsyncClient, headers, afiliada
+):
+    """Las leera la familia, tambien en la plantilla, y Meta rechaza en una variable los saltos de
+    linea y los espacios seguidos."""
+    cuerpo = {
+        "familia_id": str(afiliada.id),
+        "mascota_id": str(afiliada.mascota_id),
+        "tipo_codigo": "consulta_domiciliaria",
+        "inicio": _hora(9),
+        "observaciones": "Perro nervioso",
+        "indicaciones": "  Traer el carnet\n\n  y   ayuno de 8 horas ",
+    }
+    servicio = (await client.post("/api/v1/servicios", json=cuerpo, headers=headers)).json()
+    assert servicio["indicaciones"] == "Traer el carnet y ayuno de 8 horas"
+    url = f"/api/v1/servicios/{servicio['id']}"
+
+    async def poner(texto):
+        return await client.put(
+            f"{url}/indicaciones", json={"indicaciones": texto}, headers=headers
+        )
+
+    assert (await poner("Solo el carnet")).json()["indicaciones"] == "Solo el carnet"
+    assert (await poner("   ")).json()["indicaciones"] is None
+    assert (await poner("x" * 301)).status_code == 422
+    await client.post(
+        f"{url}/estado", json={"estado": "cancelado", "motivo": "La familia viaja"}, headers=headers
+    )
+    assert (await poner("Tarde")).status_code == 422
 
 
 # --- Unidad 8b-2: el aviso a la familia cuando el equipo cancela -----------------------------

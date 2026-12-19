@@ -8,7 +8,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 
 from app.core.config import settings
-from app.core.enums import EstadoServicio, Rol
+from app.core.enums import EstadoServicio, MedioAutorizacion, Rol
 from app.core.errores import ReglaNegocio
 from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.integrations import mapas
@@ -402,6 +402,12 @@ async def test_omitir_renumera_y_libera_el_servicio(db, dia_con_servicios, tecni
     assert liberado.ruta_id is None and liberado.estado == "agendado"
 
 
+async def _confirmar(db, servicio: Servicio) -> None:
+    await db.run_sync(
+        lambda s: servicios.confirmar(s, servicio, medio=MedioAutorizacion.PORTAL, por_id=None)
+    )
+
+
 @pytest.mark.obligacion("6.7-01")
 @pytest.mark.obligacion("6.10-05", parte="lo confirmado cuenta como lo programado")
 async def test_lo_confirmado_se_planea_se_agrega_y_se_omite_como_lo_programado(
@@ -410,14 +416,14 @@ async def test_lo_confirmado_se_planea_se_agrega_y_se_omite_como_lo_programado(
     """Unidad 9a: una visita confirmada no entraba en ninguna ruta, ni al planear ni a mano, y
     confirmada en su ruta no se podia devolver a «por rutear»."""
     primera, segunda, *_ = dia_con_servicios
-    await db.run_sync(servicios.cambiar_estado, primera, EstadoServicio.CONFIRMADO)
+    await _confirmar(db, primera)
     assert primera.id in {s.id for s in await db.run_sync(service.por_rutear, DIA, "Cali")}
     await _planificar(db, [tecnico.id])
     ruta = await db.scalar(select(Ruta))
     parada = next(p for p in ruta.paradas if p.servicio_id == primera.id)
 
     # La familia confirma tambien lo que ya esta en la ruta.
-    await db.run_sync(servicios.cambiar_estado, segunda, EstadoServicio.CONFIRMADO)
+    await _confirmar(db, segunda)
     await db.run_sync(
         lambda s: service.omitir(
             s, parada, "Cambia de ruta", cancelar_servicio=False, usuario_id=tecnico.id

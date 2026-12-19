@@ -656,6 +656,7 @@ def agendar(
     pendiente: Pendiente | None = None,
     familia_autorizo: AutorizacionFamilia | None = None,
     familia_no_hace_falta: bool = False,
+    indicaciones: str | None = None,
 ) -> Servicio:
     """6.5 Con las autorizaciones que pide su tipo, toma el cupo y queda programado. Si falta
     alguna, la fecha queda como propuesta sin tomar el cupo y espera (problema de diseno 9,
@@ -670,6 +671,7 @@ def agendar(
         pendiente=pendiente,
         familia_no_hace_falta=familia_no_hace_falta,
     )
+    servicio.indicaciones = indicaciones
     return _programar(db, servicio, familia, mascota, tipo, inicio, familia_autorizo)
 
 
@@ -863,6 +865,7 @@ def programar(
     inicio: datetime,
     usuario_id: UUID,
     familia_autorizo: AutorizacionFamilia | None = None,
+    indicaciones: str | None = None,
 ) -> Servicio:
     """Una solicitud (6.5-03), con la autorizacion de la familia si ya la dio; o lo autorizado
     cuya fecha propuesta ya no se podia, en otra fecha con cupo. Las dos tienen que ser elegibles
@@ -871,6 +874,8 @@ def programar(
     familia = db.get(Familia, servicio.familia_id)
     assert familia is not None
     mascota = db.get(Mascota, servicio.mascota_id) if servicio.mascota_id else None
+    if indicaciones is not None:
+        servicio.indicaciones = indicaciones
     if servicio.estado == EstadoServicio.SOLICITADO:
         return _programar(
             db, servicio, familia, mascota, tipo, inicio, familia_autorizo, usuario_id
@@ -933,11 +938,50 @@ def no_autorizar(db: Session, servicio: Servicio, motivo: str, usuario_id: UUID)
     return servicio
 
 
+def por_que_no_se_confirma(servicio: Servicio) -> str | None:
+    """Por que no se puede confirmar ahora, o None. Una remision no: la cita la da la aliada."""
+    if servicio.tipo == TipoServicio.ALIADA:
+        return "La cita de una clinica aliada no se confirma aqui"
+    if servicio.estado != EstadoServicio.AGENDADO or servicio.programado_para is None:
+        return "Solo se confirma un servicio programado"
+    if con_zona(servicio.programado_para) <= ahora():
+        return "La hora de la cita ya paso"
+    return None
+
+
+def confirmar(
+    db: Session, servicio: Servicio, *, medio: MedioAutorizacion, por_id: UUID | None
+) -> Servicio:
+    """6.5-13 y 6.10-05 La familia confirma la cita programada (problema de diseno 2): en el portal
+    o al equipo, que registra su respuesta. Ya confirmada, no hace nada: conserva el primero que
+    la confirmo. Sin confirmar, la visita no se cae."""
+    if servicio.estado == EstadoServicio.CONFIRMADO:
+        return servicio
+    por_que = por_que_no_se_confirma(servicio)
+    if por_que is not None:
+        raise ReglaNegocio(por_que)
+    servicio.confirmado_en = ahora()
+    servicio.confirmado_por_id = por_id
+    servicio.confirmado_medio = medio
+    return cambiar_estado(db, servicio, EstadoServicio.CONFIRMADO, actor_id=por_id)
+
+
+def poner_indicaciones(db: Session, servicio: Servicio, indicaciones: str | None) -> Servicio:
+    """Lo que la familia debe saber de su cita, mientras la cita siga abierta."""
+    if servicio.estado not in SIN_EMPEZAR:
+        raise ReglaNegocio("El servicio ya empezo o esta cerrado: sus indicaciones no cambian")
+    servicio.indicaciones = indicaciones
+    db.flush()
+    return servicio
+
+
 def reprogramar(db: Session, servicio: Servicio, nuevo_inicio: datetime, motivo: str) -> Servicio:
     nuevo_inicio = _entrada(nuevo_inicio)
     tipo = tipo_servicio(db, servicio.tipo_codigo)
     franja, fin = _reservar(db, servicio.ciudad, tipo, nuevo_inicio, excluir=servicio.id)
     cambiar_estado(db, servicio, EstadoServicio.REPROGRAMADO, motivo)
+    # Lo que la familia confirmo era la fecha anterior: la nueva se confirma otra vez (unidad 9b).
+    servicio.confirmado_en = servicio.confirmado_por_id = servicio.confirmado_medio = None
     servicio.programado_para = _utc(nuevo_inicio)
     servicio.termina_en = _utc(fin)
     servicio.franja_id = franja.id

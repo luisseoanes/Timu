@@ -384,6 +384,34 @@ def reprogramar(
     return servicios.reprogramar(db, servicio, inicio, f"[portal] {motivo}")
 
 
+def puede_confirmar(servicio: Servicio) -> bool:
+    """6.5-13 Si la familia puede confirmar la cita (decidido con el usuario el 2026-12-19): la de
+    la clinica, desde que se programa; la visita a casa, cuando ya esta en una ruta, porque antes
+    no hay franja de llegada ni quien va. El equipo registra su respuesta cuando sea."""
+    if servicios.por_que_no_se_confirma(servicio) is not None:
+        return False
+    return servicio.tipo not in MODALIDADES_EN_CASA or servicio.ruta_id is not None
+
+
+def confirmar(
+    db: Session, familia: Familia, servicio_id: UUID, programado_para: datetime
+) -> Servicio:
+    """Confirma la fecha que la familia vio: si TIMU la movio mientras la miraba, no confirma la
+    otra (como `cancelar`)."""
+    servicio = _servicio_propio(db, familia, servicio_id)
+    if servicio.programado_para is None or con_zona(servicio.programado_para) != con_zona(
+        programado_para
+    ):
+        raise Conflicto(
+            "Esta cita cambió mientras la mirabas. Revisa su nueva fecha antes de confirmarla."
+        )
+    if servicio.estado != EstadoServicio.CONFIRMADO and not puede_confirmar(servicio):
+        raise ReglaNegocio("Esa cita ya no se puede confirmar desde el portal")
+    return servicios.confirmar(
+        db, servicio, medio=MedioAutorizacion.PORTAL, por_id=familia.usuario_portal_id
+    )
+
+
 def cancelar(
     db: Session, familia: Familia, servicio_id: UUID, motivo: str, estado_visto: str
 ) -> Servicio:

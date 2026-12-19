@@ -482,7 +482,10 @@ export interface ServicioRead {
   profesional_id: string | null
   pendiente_origen_id: string | null
   observaciones: string | null
+  indicaciones?: string | null
   motivo_estado: string | null
+  confirmado_en?: string | null
+  confirmado_medio?: string | null
   canal?: string | null
   solicitado_por_id?: string | null
   motivos_solicitud?: string[] | null
@@ -521,7 +524,10 @@ export interface ServicioListado {
   profesional_id: string | null
   pendiente_origen_id: string | null
   observaciones: string | null
+  indicaciones?: string | null
   motivo_estado: string | null
+  confirmado_en?: string | null
+  confirmado_medio?: string | null
   canal?: string | null
   solicitado_por_id?: string | null
   motivos_solicitud?: string[] | null
@@ -1344,6 +1350,8 @@ export interface ServicioPortalRead {
   termina_en: string | null
   puede_cambiar?: boolean
   puede_cancelar?: boolean
+  puede_confirmar?: boolean
+  indicaciones?: string | null
   sin_cambios?: string | null
   falta_autorizacion?: ('profesional' | 'familia')[]
 }

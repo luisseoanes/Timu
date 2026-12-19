@@ -787,6 +787,7 @@ async def _rastro_operativo(db, familia: Familia, portal: Usuario, solicitud) ->
         programado_para=ahora(),
         estado=EstadoServicio.COMPLETADO,
         observaciones="Porteria: preguntar por Ana Ruiz",
+        indicaciones="Ana Ruiz trae el carnet",
     )
     ruta = Ruta(fecha=hoy(), ciudad=familia.ciudad)
     db.add_all([servicio, ruta])

@@ -12,7 +12,7 @@ from sqlalchemy import select, text, update
 from app.core.auditoria import RegistroAuditoria
 from app.core.config import settings
 from app.core.database import ContextoDb, fijar_contexto
-from app.core.enums import EstadoEventoPreventivo, EstadoServicio, Rol, TipoPreventivo
+from app.core.enums import EstadoEventoPreventivo, MedioAutorizacion, Rol, TipoPreventivo
 from app.core.security import hash_password
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.auth import service as auth_service
@@ -27,6 +27,7 @@ from app.modules.institucional.models import DatosTimu
 from app.modules.portal import service as servicio_portal
 from app.modules.preventivos.models import EventoPreventivo
 from app.modules.reglas.models import Regla
+from app.modules.rutas.models import Ruta
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Franja, Servicio
 from app.modules.tareas import service as tareas
@@ -490,7 +491,9 @@ async def test_la_cita_confirmada_sigue_en_el_portal_y_se_cambia_igual(client, d
 
     async def confirmar() -> None:
         servicio = await db.get(Servicio, UUID(cita["id"]))
-        await db.run_sync(servicios.cambiar_estado, servicio, EstadoServicio.CONFIRMADO)
+        await db.run_sync(
+            lambda s: servicios.confirmar(s, servicio, medio=MedioAutorizacion.PORTAL, por_id=None)
+        )
         await db.commit()
 
     await confirmar()
@@ -514,6 +517,105 @@ async def test_la_cita_confirmada_sigue_en_el_portal_y_se_cambia_igual(client, d
         headers=h,
     )
     assert cancelada.json()["estado"] == "cancelado", cancelada.text
+
+
+async def _cita(client, portal, tipo="consulta_domiciliaria", hora=9) -> dict:
+    resp = await client.post(
+        "/api/v1/portal/servicios",
+        json={
+            "mascota_id": str(portal["mascota_id"]),
+            "tipo_codigo": tipo,
+            "inicio": _hora(hora),
+            "observaciones": "El porton verde",
+        },
+        headers=portal["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+async def _confirmar(client, portal, cita: dict, fecha: str | None = None):
+    return await client.post(
+        f"/api/v1/portal/servicios/{cita['id']}/confirmacion",
+        json={"programado_para": fecha or cita["programado_para"]},
+        headers=portal["headers"],
+    )
+
+
+@pytest.mark.obligacion("6.10-05", parte="la familia confirma en el portal")
+@pytest.mark.obligacion("6.5-13", parte="la familia confirma en el portal")
+async def test_la_visita_a_casa_se_confirma_cuando_tiene_ruta(client, db, portal):
+    """Decidido con el usuario el 2026-12-19: antes de la ruta no hay franja ni quien va."""
+    h = portal["headers"]
+    cita = await _cita(client, portal)
+    assert cita["puede_confirmar"] is False
+    pronto = await _confirmar(client, portal, cita)
+    assert pronto.status_code == 422, pronto.text
+
+    ruta = Ruta(fecha=DIA, ciudad="Cali")
+    db.add(ruta)
+    await db.flush()
+    servicio = await db.get(Servicio, UUID(cita["id"]))
+    servicio.ruta_id = ruta.id
+    servicio.indicaciones = "Traer el carnet"
+    await db.commit()
+    [vista] = (await client.get("/api/v1/portal/servicios", headers=h)).json()
+    assert (vista["puede_confirmar"], vista["indicaciones"]) == (True, "Traer el carnet")
+    # Las observaciones mezclan notas del equipo: no salen.
+    assert "observaciones" not in vista
+
+    confirmada = await _confirmar(client, portal, cita)
+    assert confirmada.status_code == 200, confirmada.text
+    assert (confirmada.json()["estado"], confirmada.json()["puede_confirmar"]) == (
+        "confirmado",
+        False,
+    )
+    fila = await db.get(Servicio, UUID(cita["id"]), populate_existing=True)
+    assert (fila.confirmado_medio, fila.confirmado_por_id) == ("portal", portal["usuario_id"])
+    # Tocar dos veces no es un error.
+    assert (await _confirmar(client, portal, cita)).status_code == 200
+
+
+@pytest.mark.obligacion("6.10-05", parte="la familia confirma en el portal")
+async def test_la_de_la_clinica_se_confirma_desde_que_se_programa(client, db, portal):
+    familia = await db.get(Familia, portal["familia_id"])
+    familia.ciudad = "Medellín"
+    await _clinica_en_medellin(db)
+    db.add(
+        Franja(
+            ciudad="Medellín",
+            modalidad="clinico",
+            dia_semana=DIA.weekday(),
+            hora_inicio=time(8),
+            hora_fin=time(12),
+            capacidad=2,
+        )
+    )
+    await db.commit()
+    cita = await _cita(client, portal, tipo="consulta_clinica")
+    assert cita["puede_confirmar"] is True
+    assert (await _confirmar(client, portal, cita)).json()["estado"] == "confirmado"
+
+
+@pytest.mark.obligacion("6.10-05", parte="la familia confirma en el portal")
+async def test_no_se_confirma_una_fecha_que_la_familia_no_vio_ni_una_cita_ajena(client, db, portal):
+    """Como al cancelar (IF-6): si TIMU la movio con la pagina abierta, no confirma la otra."""
+    cita = await _cita(client, portal)
+    cita_id = UUID(cita["id"])
+    ruta = Ruta(fecha=DIA, ciudad="Cali")
+    db.add(ruta)
+    await db.flush()
+    servicio = await db.get(Servicio, cita_id)
+    servicio.ruta_id = ruta.id
+    servicio.programado_para += timedelta(minutes=45)
+    servicio.termina_en += timedelta(minutes=45)
+    await db.commit()
+    resp = await _confirmar(client, portal, cita)
+    assert resp.status_code == 409 and "cambió" in resp.json()["detail"], resp.text
+    servicio = await db.get(Servicio, cita_id)
+    servicio.familia_id, servicio.mascota_id = portal["ajena_id"], portal["mascota_ajena_id"]
+    await db.commit()
+    assert (await _confirmar(client, portal, cita)).status_code == 404
 
 
 # --- Seccion 14 Pagos --------------------------------------------------------------------------

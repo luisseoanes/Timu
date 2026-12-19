@@ -6,7 +6,14 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 from sqlalchemy import select
 
 from app.api.deps import DbSession, requiere, solo_lo_suyo
@@ -55,6 +62,16 @@ ADMINISTRACION = Depends(requiere(Rol.ADMINISTRACION))
 MedioDelEquipo = Literal["whatsapp", "llamada", "presencial", "correo"]
 
 
+def _en_una_linea(texto: str) -> str | None:
+    """Meta rechaza una variable de plantilla con saltos de linea o espacios seguidos. Vacia, no
+    hay indicaciones."""
+    return " ".join(texto.split()) or None
+
+
+# Lo que la familia debe saber de su cita (unidad 9b): lo lee en el portal.
+Indicaciones = Annotated[str, StringConstraints(max_length=300), AfterValidator(_en_una_linea)]
+
+
 class AutorizacionAlAgendar(BaseModel):
     medio: MedioDelEquipo
 
@@ -65,6 +82,7 @@ class ServicioCreate(BaseModel):
     tipo_codigo: str
     inicio: datetime = Field(description="Con zona horaria; sin ella se asume hora de Colombia")
     observaciones: str | None = None
+    indicaciones: Indicaciones | None = None
     pendiente_id: UUID | None = None
     # 6.5-11 La familia ya lo autorizo, y por donde (unidad 7): si su tipo la pide, se registra.
     autorizacion_familia: AutorizacionAlAgendar | None = None
@@ -101,7 +119,11 @@ class ServicioRead(BaseModel):
     profesional_id: UUID | None
     pendiente_origen_id: UUID | None
     observaciones: str | None
+    indicaciones: str | None = Field(default=None, description="Lo que la familia lee de su cita")
     motivo_estado: str | None
+    # 6.5-13 La familia la confirmo (unidad 9b): vacios si aun no.
+    confirmado_en: datetime | None = None
+    confirmado_medio: str | None = None
     # 6.5-03 La solicitud (unidad 8a): vacios si se agendo con su fecha de una vez.
     canal: str | None = None
     solicitado_por_id: UUID | None = None
@@ -196,10 +218,24 @@ class NoAutorizacion(BaseModel):
     motivo: Motivo
 
 
+class Confirmacion(BaseModel):
+    """6.5-13 La familia confirmo su cita, y por donde lo dijo."""
+
+    medio: MedioDelEquipo
+
+
+class IndicacionesIn(BaseModel):
+    """Vacias, la cita se queda sin indicaciones."""
+
+    indicaciones: Indicaciones | None
+
+
 class Programacion(BaseModel):
     inicio: datetime = Field(description="Con zona horaria; sin ella se asume hora de Colombia")
     # Al programar una solicitud, la familia ya lo autorizo, y por donde (como al agendar).
     autorizacion_familia: AutorizacionAlAgendar | None = None
+    # Sin ellas, se quedan las que tuviera.
+    indicaciones: Indicaciones | None = None
 
 
 class PasoIn(BaseModel):
@@ -501,6 +537,7 @@ async def agendar(
         tipo=tipo,
         inicio=data.inicio,
         observaciones=data.observaciones,
+        indicaciones=data.indicaciones,
         pendiente=pendiente,
         familia_autorizo=(
             service.AutorizacionFamilia(medio=data.autorizacion_familia.medio, por_id=usuario.id)
@@ -632,6 +669,31 @@ async def autorizacion_familia(
             motivo=data.motivo,
         )
     )
+
+
+@router.post("/{servicio_id}/confirmar", response_model=ServicioRead)
+async def confirmar(
+    db: DbSession, usuario: AtencionYAdministracion, servicio_id: UUID, data: Confirmacion
+) -> Servicio:
+    """6.5-13 El equipo registra que la familia confirmo su cita, con su medio (unidad 9b). Ella
+    la confirma tambien en el portal."""
+    servicio = await db.run_sync(service.obtener, servicio_id)
+    return await db.run_sync(
+        lambda s: service.confirmar(
+            s, servicio, medio=MedioAutorizacion(data.medio), por_id=usuario.id
+        )
+    )
+
+
+@router.put(
+    "/{servicio_id}/indicaciones",
+    response_model=ServicioRead,
+    dependencies=[ATENCION_Y_ADMINISTRACION],
+)
+async def poner_indicaciones(db: DbSession, servicio_id: UUID, data: IndicacionesIn) -> Servicio:
+    """Lo que la familia debe saber de su cita, mientras no empiece (unidad 9b)."""
+    servicio = await db.run_sync(service.obtener, servicio_id)
+    return await db.run_sync(service.poner_indicaciones, servicio, data.indicaciones)
 
 
 @router.post("/{servicio_id}/programar", response_model=ServicioRead)

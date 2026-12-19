@@ -6,7 +6,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.core.enums import Rol
-from app.core.tiempo import ZONA_NEGOCIO, hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.servicios.models import Servicio
 from app.modules.servicios.service import PENDIENTES
 from tests import fabricas
@@ -81,6 +81,8 @@ async def test_al_cambiar_el_modo_dice_cuantas_visitas_en_casa_quedan_agendadas(
                 programado_para=manana,
                 termina_en=manana + timedelta(minutes=45),
                 motivo_estado="Prueba" if estado == "cancelado" else None,
+                confirmado_en=ahora() if estado == "confirmado" else None,
+                confirmado_medio="portal" if estado == "confirmado" else None,
             )
         )
 

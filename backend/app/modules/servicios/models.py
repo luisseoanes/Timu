@@ -70,6 +70,9 @@ class Servicio(Base, UUIDMixin, TimestampMixin, Auditable):
         "familia_autorizo_con_medio": (
             "familia_autorizo_en IS NULL OR familia_autorizo_medio IS NOT NULL"
         ),
+        # Unidad 9b: lo confirmado dice cuando lo confirmo la familia y por que medio.
+        "confirmado_con_medio": "confirmado_en IS NULL OR confirmado_medio IS NOT NULL",
+        "confirmado_registrado": "estado::text <> 'confirmado' OR confirmado_en IS NOT NULL",
         # Unidad 8a: una solicitud dice quien la registro.
         "solicitud_con_quien": "canal IS NULL OR solicitado_por_id IS NOT NULL",
     }
@@ -103,6 +106,12 @@ class Servicio(Base, UUIDMixin, TimestampMixin, Auditable):
         ForeignKey("usuarios.id"), index=True
     )
     familia_autorizo_medio: Mapped[str | None] = mapped_column(EnumDb(MedioAutorizacion))
+    # 6.5-13 La familia confirmo la cita (unidad 9b): cuando, por que medio y quien lo registro
+    # (la misma familia en el portal; vacio si lo hizo el boton de WhatsApp). Con otra fecha se
+    # borra: lo que confirmo era la anterior.
+    confirmado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confirmado_por_id: Mapped[UUID | None] = mapped_column(ForeignKey("usuarios.id"), index=True)
+    confirmado_medio: Mapped[str | None] = mapped_column(EnumDb(MedioAutorizacion))
     # use_alter: pendientes tambien apunta a servicios (servicio_origen_id). Sin el, las dos
     # tablas no tienen orden de creacion y SQLAlchemy lo avisa
     # (test_los_modelos_se_ordenan_sin_ciclos).
@@ -110,6 +119,9 @@ class Servicio(Base, UUIDMixin, TimestampMixin, Auditable):
         ForeignKey("pendientes.id", use_alter=True), index=True
     )
     observaciones: Mapped[str | None] = mapped_column(Text)
+    # Lo que la familia debe saber de su cita («Traer el carnet»), que ella lee en el portal. Las
+    # observaciones no: mezclan notas del equipo y de la familia (unidad 9b).
+    indicaciones: Mapped[str | None] = mapped_column(String(300))
     motivo_estado: Mapped[str | None] = mapped_column(String(255))
     # 6.5-03 La solicitud (problema de diseno 14, unidad 8a): por donde llego, quien la registro y
     # por que no era elegible el dia que se pidio (vacio si lo era). Lo que se agenda con su fecha

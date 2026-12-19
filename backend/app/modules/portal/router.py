@@ -83,6 +83,11 @@ class CancelacionIn(BaseModel):
     estado: str = Field(min_length=1, max_length=40)
 
 
+class ConfirmacionIn(BaseModel):
+    # La fecha que vio la familia: si TIMU la movio con la pagina abierta, no confirma la otra.
+    programado_para: datetime
+
+
 class PreventivoPorAgendar(BaseModel):
     """DEU-3 Un preventivo de la familia que espera su visita, dicho como en la bandeja."""
 
@@ -113,6 +118,10 @@ class ServicioPortalRead(BaseModel):
     # las reglas del backend.
     puede_cambiar: bool = False
     puede_cancelar: bool = False
+    # 6.5-13 Si puede confirmarla: en la clinica desde que se programa, en casa con su ruta.
+    puede_confirmar: bool = False
+    # Lo que TIMU le pide para su cita, escrito para ella (no son las observaciones).
+    indicaciones: str | None = None
     sin_cambios: str | None = Field(default=None, description="Por que no se puede, en palabras")
     # Las autorizaciones que le faltan (unidad 7c): la de la familia se la pide el portal.
     falta_autorizacion: list[Literal["profesional", "familia"]] = []
@@ -124,12 +133,21 @@ class ServicioPortalRead(BaseModel):
             return {
                 **{c: getattr(servicio, c) for c in _CAMPOS_CITA},
                 **service.que_puede(servicio),
+                "puede_confirmar": service.puede_confirmar(servicio),
                 "falta_autorizacion": faltan_autorizaciones(servicio),
             }
         return servicio
 
 
-_CAMPOS_CITA = ("id", "mascota_id", "tipo_codigo", "estado", "programado_para", "termina_en")
+_CAMPOS_CITA = (
+    "id",
+    "mascota_id",
+    "tipo_codigo",
+    "estado",
+    "programado_para",
+    "termina_en",
+    "indicaciones",
+)
 
 
 class PagoIn(BaseModel):
@@ -338,6 +356,14 @@ async def reprogramar(
     db: DbSession, familia: FamiliaActual, servicio_id: UUID, data: ReprogramacionIn
 ) -> Servicio:
     return await db.run_sync(service.reprogramar, familia, servicio_id, data.inicio, data.motivo)
+
+
+@router.post("/servicios/{servicio_id}/confirmacion", response_model=ServicioPortalRead)
+async def confirmar(
+    db: DbSession, familia: FamiliaActual, servicio_id: UUID, data: ConfirmacionIn
+) -> Servicio:
+    """6.5-13 «Confirmar cita» (unidad 9b)."""
+    return await db.run_sync(service.confirmar, familia, servicio_id, data.programado_para)
 
 
 @router.post("/servicios/{servicio_id}/cancelacion", response_model=ServicioPortalRead)

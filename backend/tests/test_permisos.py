@@ -340,6 +340,8 @@ MATRIZ = {
     "POST /servicios/{servicio_id}/autorizar": "M",
     "POST /servicios/{servicio_id}/autorizacion-familia": "TD",
     "POST /servicios/{servicio_id}/no-autorizar": "M",
+    "POST /servicios/{servicio_id}/confirmar": "TD",
+    "PUT /servicios/{servicio_id}/indicaciones": "TD",
     "POST /servicios/{servicio_id}/programar": "TD",
     "POST /servicios/{servicio_id}/estado": "TDMX",
     "GET /servicios/{servicio_id}/aviso-al-cancelar": "TDMX",

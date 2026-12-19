@@ -4015,6 +4015,22 @@
    }
   }
  },
+ "/api/v1/portal/servicios/{servicio_id}/confirmacion": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "programado_para": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "programado_para"
+    ]
+   }
+  }
+ },
  "/api/v1/portal/servicios/{servicio_id}/reprogramacion": {
   "POST": {
    "consulta": {},
@@ -4772,6 +4788,10 @@
      "familia_id": {
       "tipo": "string"
      },
+     "indicaciones": {
+      "nulo": true,
+      "tipo": "string"
+     },
      "inicio": {
       "tipo": "string"
      },
@@ -4923,6 +4943,27 @@
    "consulta": {}
   }
  },
+ "/api/v1/servicios/{servicio_id}/confirmar": {
+  "POST": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "medio": {
+      "valores": [
+       "whatsapp",
+       "llamada",
+       "presencial",
+       "correo"
+      ]
+     }
+    },
+    "obligatorios": [
+     "medio"
+    ]
+   }
+  }
+ },
  "/api/v1/servicios/{servicio_id}/estado": {
   "POST": {
    "consulta": {},
@@ -4954,6 +4995,23 @@
     },
     "obligatorios": [
      "estado"
+    ]
+   }
+  }
+ },
+ "/api/v1/servicios/{servicio_id}/indicaciones": {
+  "PUT": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "indicaciones": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "indicaciones"
     ]
    }
   }
@@ -5021,6 +5079,10 @@
      "autorizacion_familia": {
       "nulo": true,
       "tipo": "object"
+     },
+     "indicaciones": {
+      "nulo": true,
+      "tipo": "string"
      },
      "inicio": {
       "tipo": "string"
