@@ -215,9 +215,9 @@ describe('Inicio de Gerencia', () => {
     expect(screen.getAllByRole('button', { name: 'Reintentar' })).toHaveLength(1)
   })
 
-  it('los servicios completados llevan el nombre del catálogo', async () => {
+  it('los servicios realizados llevan el nombre del catálogo', async () => {
     renderizar(<DashboardPage />)
-    const barras = await screen.findByRole('region', { name: 'Servicios completados por tipo' })
+    const barras = await screen.findByRole('region', { name: 'Servicios realizados por tipo' })
     expect(await within(barras).findByText('Consulta domiciliaria')).toBeInTheDocument()
     expect(within(barras).getByText('40')).toBeInTheDocument()
   })
@@ -276,7 +276,7 @@ describe('La línea del día', () => {
     server.use(sesionDe('administracion'))
     renderizar(<DashboardPage />)
     linea = await screen.findByRole('list', { name: 'El día de la operación' })
-    expect(await within(linea).findByText(/No hay servicios agendados desde hoy/)).toBeInTheDocument()
+    expect(await within(linea).findByText(/No hay servicios programados desde hoy/)).toBeInTheDocument()
   })
 
   it('lo de hoy ya pasado va antes de Hoy; lo que viene lleva su médico y los días siguientes se agrupan', async () => {
@@ -312,15 +312,15 @@ describe('La línea del día', () => {
         'Vencido: 1 servicio de hoy sin atenderEl primero estaba para las 6:00 a. m.Ver los servicios',
         expect.stringMatching(/^Hoy/),
         'Lo siguiente: 11:00 a. m.Consulta domiciliaria · MaxAna Ruiz · Medellín · Sara DíazVer',
-        'sáb 14 nov1 servicio agendadoConsulta domiciliariaVer la agenda: sáb 14 nov · 1 servicio agendado',
-        'Y 1 servicio agendado másVer la agenda: Y 1 servicio agendado más',
+        'sáb 14 nov1 servicio programadoConsulta domiciliariaVer la agenda: sáb 14 nov · 1 servicio programado',
+        'Y 1 servicio programado másVer la agenda: Y 1 servicio programado más',
       ])
       expect(within(linea).getByRole('link', { name: 'Ver' })).toHaveAttribute('href', '/panel/servicios/s1')
       // DEU-79: las acciones que se repiten dicen de qué estación son, tras su texto visible, y la
       // agenda de un día abre ese día.
-      const delDia = within(linea).getByRole('link', { name: 'Ver la agenda: sáb 14 nov · 1 servicio agendado' })
+      const delDia = within(linea).getByRole('link', { name: 'Ver la agenda: sáb 14 nov · 1 servicio programado' })
       expect(delDia).toHaveAttribute('href', '/panel/servicios?desde=2026-11-14&hasta=2026-11-14')
-      const resto = within(linea).getByRole('link', { name: 'Ver la agenda: Y 1 servicio agendado más' })
+      const resto = within(linea).getByRole('link', { name: 'Ver la agenda: Y 1 servicio programado más' })
       for (const agenda of [delDia, resto]) expect(agenda).toHaveClass('btn-secundario')
     } finally {
       vi.useRealTimers()
@@ -470,7 +470,7 @@ describe('Inicio por perfil', () => {
       'Satisfacción',
       'Reprogramados',
     ])
-    expect(screen.getByRole('heading', { name: 'Servicios completados por tipo' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Servicios realizados por tipo' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Período' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /descargar/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Reportes programados' })).not.toBeInTheDocument()

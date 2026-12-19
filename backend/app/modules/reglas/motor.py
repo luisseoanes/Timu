@@ -207,11 +207,11 @@ _CAMPOS = {
 
 # Los estados de servicio y de afiliacion que citan las reglas, por su nombre en el panel.
 _VALORES = {
-    "solicitado": "solicitado",
-    "agendado": "agendado",
-    "en_ruta": "en camino",
+    "solicitado": "pendiente",
+    "agendado": "programado",
+    "en_ruta": "en ruta",
     "en_atencion": "en atención",
-    "completado": "completado",
+    "completado": "realizado",
     "pendiente_autorizacion": "por autorizar",
     "autorizado": "autorizado",
     "confirmado": "confirmado",
@@ -311,6 +311,11 @@ def campos(condicion: dict[str, Any]) -> list[dict[str, Any]]:
 # El nombre de cada valor de un catalogo, por su fuente («planes» → {«mi_amigo_fiel»: «Mi Amigo
 # Fiel»}): lo arma `reglas.service.nombres` con la base.
 Nombres = Mapping[str, Mapping[str, str]]
+
+
+def estado_en_palabras(estado: str) -> str:
+    """Como nombra el panel un estado: «programado», no `agendado`."""
+    return _VALORES.get(str(estado), str(estado).replace("_", " "))
 
 
 def _valor(v: Any, tabla: Mapping[str, str] | None = None) -> str:

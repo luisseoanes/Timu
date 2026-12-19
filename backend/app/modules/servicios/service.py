@@ -41,6 +41,7 @@ from app.modules.familias.models import Familia, Mascota
 from app.modules.institucional import service as institucional
 from app.modules.planes import service as planes
 from app.modules.planes.models import Beneficio
+from app.modules.reglas import motor
 from app.modules.reglas import service as reglas
 from app.modules.reglas.contextos import (
     DeLaFamilia,
@@ -1100,7 +1101,9 @@ def cambiar_estado(
     try:
         transicionar(anterior, destino)
     except TransicionInvalida as e:
-        raise ReglaNegocio(f"No se puede pasar de {anterior} a {destino}") from e
+        # Con las palabras del panel (unidad 9d): se ve tal cual, con la ficha desactualizada.
+        de, a = (motor.estado_en_palabras(e) for e in (anterior, destino))
+        raise ReglaNegocio(f"No se puede pasar de {de} a {a}") from e
     if destino in (EstadoServicio.EN_RUTA, EstadoServicio.EN_ATENCION):
         if faltan_autorizaciones(servicio):
             raise ReglaNegocio("El servicio requiere autorizacion registrada antes de atenderse")

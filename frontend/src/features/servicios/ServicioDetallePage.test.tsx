@@ -513,7 +513,7 @@ describe('la solicitud (unidad 8b)', () => {
     expect(screen.getByRole('button', { name: 'Programar' })).toHaveClass('btn-primario')
     expect(screen.getByRole('button', { name: 'Rechazar' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancelar solicitud' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Agendado' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Programado' })).not.toBeInTheDocument()
   })
 
   it('se programa en una franja con cupo, con la autorización de la familia si su tipo la pide', obligacion('6.5-03'), async () => {

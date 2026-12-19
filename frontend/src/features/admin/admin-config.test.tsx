@@ -278,7 +278,7 @@ describe('Administración: dónde va TIMU a casa', () => {
     await user.selectOptions(selector, 'Sin domicilio')
     await waitFor(() => expect(cambio).toEqual({ modo_atencion: 'sin_domicilio' }))
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Girardota queda sin domicilio. Siguen agendadas 3 visitas en casa: Administración decide si las reprograma.',
+      'Girardota queda sin domicilio. Siguen programadas 3 visitas en casa: Administración decide si las reprograma.',
     )
   })
 
@@ -293,7 +293,7 @@ describe('Administración: dónde va TIMU a casa', () => {
     )
     const user = await abrirPestana('Catálogos')
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Atención en casa en Girardota' }), 'Solo zona céntrica')
-    expect(await screen.findByRole('status')).toHaveTextContent('Girardota queda solo en la zona céntrica. No hay visitas en casa agendadas allí.')
+    expect(await screen.findByRole('status')).toHaveTextContent('Girardota queda solo en la zona céntrica. No hay visitas en casa programadas allí.')
   })
 })
 

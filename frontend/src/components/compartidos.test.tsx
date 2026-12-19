@@ -113,7 +113,7 @@ describe('Distintivo', () => {
   })
 
   it('los estados del camino normal comparten tono pero no icono', () => {
-    const estados = ['agendado', 'en_ruta', 'en_atencion'] as const
+    const estados = ['agendado', 'confirmado', 'en_ruta', 'en_atencion'] as const
     renderizar(
       <>
         {estados.map((e) => (
@@ -121,9 +121,9 @@ describe('Distintivo', () => {
         ))}
       </>,
     )
-    const insignias = ['Agendado', 'En ruta', 'En atención'].map((t) => screen.getByText(t))
+    const insignias = ['Programado', 'Confirmado', 'En ruta', 'En atención'].map((t) => screen.getByText(t))
     for (const i of insignias) expect(i).toHaveClass('distintivo-info')
-    expect(new Set(insignias.map((i) => i.querySelector('svg')?.innerHTML)).size).toBe(3)
+    expect(new Set(insignias.map((i) => i.querySelector('svg')?.innerHTML)).size).toBe(4)
   })
 
   it('una prioridad alta no lleva la × de lo cancelado', () => {

@@ -19,6 +19,7 @@ import { NuevoServicioModal } from './NuevoServicioModal'
 const ESTADOS: EstadoServicio[] = [
   'solicitado',
   'pendiente_autorizacion',
+  'autorizado',
   'agendado',
   'confirmado',
   'reprogramado',
@@ -26,6 +27,7 @@ const ESTADOS: EstadoServicio[] = [
   'en_atencion',
   'completado',
   'cancelado',
+  'no_autorizado',
 ]
 
 const POR_PAGINA = 25
@@ -131,7 +133,7 @@ export function ServiciosLista({ seleccionado, nuevoInicial = false }: { selecci
         vacio={
           filtrado
             ? 'Ningún servicio coincide con estos filtros. Quita alguno o amplía las fechas.'
-            : agenda ? 'No hay servicios agendados desde hoy. Agenda uno con «Agendar servicio».' : 'No tienes servicios asignados desde hoy.'
+            : agenda ? 'No hay servicios programados desde hoy. Agenda uno con «Agendar servicio».' : 'No tienes servicios asignados desde hoy.'
         }
         estaVacio={(d) => d.items.length === 0 && atrasados.length === 0 && solicitudes.length === 0}
       >
@@ -150,7 +152,7 @@ export function ServiciosLista({ seleccionado, nuevoInicial = false }: { selecci
                   </ul>
                   {totalSolicitudes > solicitudes.length && (
                     <p className="servicios-mas">
-                      Y {totalSolicitudes - solicitudes.length} solicitudes más: filtra por el estado Solicitado y vacía «Desde» para verlas todas.
+                      Y {totalSolicitudes - solicitudes.length} solicitudes más: filtra por el estado Pendiente y vacía «Desde» para verlas todas.
                     </p>
                   )}
                 </li>

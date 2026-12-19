@@ -41,7 +41,8 @@ type ModalFicha = 'reprogramar' | 'cancelar' | 'programar' | 'rechazar'
 
 // Texto de cada botón de avance: dice la acción, no el estado de destino.
 const ACCION: Partial<Record<EstadoServicio, string>> = {
-  agendado: 'Confirmar agenda',
+  // Solo desde «Reprogramado». «Confirmar» es de la familia (unidad 9b).
+  agendado: 'Volver a programar',
   pendiente_autorizacion: 'Enviar a autorización',
   en_ruta: 'Salir en ruta',
   en_atencion: 'Iniciar atención',

@@ -127,7 +127,7 @@ function MiRuta({ dia, elegirDia }: { dia: string; elegirDia: React.ReactNode })
           datos.length === 0 ? (
             <section className="ficha-abierta ficha-vacia" aria-label="Tu ruta">
               <p>
-                No tienes ruta para {nombrarDia(dia)}. Administración la planea con los domicilios agendados; si esperabas
+                No tienes ruta para {nombrarDia(dia)}. Administración la planea con los domicilios programados; si esperabas
                 una, avísale.
               </p>
             </section>
@@ -218,7 +218,7 @@ function RutasDelDia({
           vacio={`No hay rutas para ${nombrarDia(dia)}${ciudad ? ` en ${ciudad}` : ''}. ${
             planea
               ? 'Créalas con «Planear rutas»: el optimizador reparte los domicilios del día.'
-              : 'Administración las planea con los domicilios agendados.'
+              : 'Administración las planea con los domicilios programados.'
           }`}
           estaVacio={(d) => d.length === 0}
         >
@@ -253,7 +253,7 @@ function RutasDelDia({
             consulta={porRutear}
             cargando="Buscando domicilios sin ruta…"
             error="No fue posible consultar lo que falta por rutear."
-            vacio="Todos los domicilios agendados del día tienen ruta."
+            vacio="Todos los domicilios programados del día tienen ruta."
             estaVacio={(d) => d.length === 0}
           >
             {(datos) => (
@@ -266,7 +266,7 @@ function RutasDelDia({
                         {s.mascota && ` · ${s.mascota.nombre}`}
                       </Link>
                       {/* La hora dice qué es: la agendada, no la de llegada en una ruta. */}
-                      <span className="apagado numero">agendado a las {hora(s.programado_para)}</span>
+                      <span className="apagado numero">programado a las {hora(s.programado_para)}</span>
                     </span>
                     <span className="ruta-fila-datos">
                       {nombreTipo(s.tipo_codigo)} · {donde(s.familia)}

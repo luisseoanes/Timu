@@ -111,8 +111,8 @@ export const CIFRAS: Record<CodigoCifra, DefCifra> = {
     indicador: 'servicios_por_tipo',
     escala: 'entero',
     subeEsBueno: true,
-    series: [{ nombre: 'Servicios completados', valor: (v) => v.servicios_por_tipo && totalServicios(v.servicios_por_tipo) }],
-    detalle: () => 'completados en el período',
+    series: [{ nombre: 'Servicios realizados', valor: (v) => v.servicios_por_tipo && totalServicios(v.servicios_por_tipo) }],
+    detalle: () => 'realizados en el período',
   },
   // 8-16 (unidad 6b): servicios distintos movidos de fecha en el período; bajar es lo bueno.
   reprogramados: {

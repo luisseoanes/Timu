@@ -9,10 +9,11 @@ export interface Estado {
   label: string
   tono: Tono
   /** Icono propio cuando varios estados comparten tono y hay que distinguirlos sin leer:
-   * agendado, en ruta y en atención son todos del camino normal (tono informativo). «Por
-   * autorizar» lleva la llave: el triángulo del tono de aviso es de lo vencido. «Solicitado» lleva
-   * la entrada (unidad 8b): fuera del grupo de solicitudes no se distinguía de lo agendado. */
-  icono?: 'rutas' | 'pulso' | 'arriba' | 'llave' | 'entrante'
+   * programado, en ruta y en atención son todos del camino normal (tono informativo). «Por
+   * autorizar» lleva la llave: el triángulo del tono de aviso es de lo vencido. «Pendiente» lleva
+   * la entrada (unidad 8b): fuera del grupo de solicitudes no se distinguía de lo programado.
+   * «Confirmado» lleva el visto (unidad 9d): es lo que se busca en la agenda de mañana. */
+  icono?: 'rutas' | 'pulso' | 'arriba' | 'llave' | 'entrante' | 'check'
 }
 
 const AFILIACION: Record<string, Estado> = {
@@ -23,16 +24,17 @@ const AFILIACION: Record<string, Estado> = {
   cancelada: { label: 'Cancelada', tono: 'peligro' },
 }
 
+// Con las palabras del documento de requerimientos (6.10, unidad 9d): el código guarda las suyas.
 const SERVICIO: Record<string, Estado> = {
-  solicitado: { label: 'Solicitado', tono: 'info', icono: 'entrante' },
+  solicitado: { label: 'Pendiente', tono: 'info', icono: 'entrante' },
   pendiente_autorizacion: { label: 'Por autorizar', tono: 'alerta', icono: 'llave' },
   autorizado: { label: 'Autorizado', tono: 'info' },
-  agendado: { label: 'Agendado', tono: 'info' },
-  confirmado: { label: 'Confirmado', tono: 'info' },
+  agendado: { label: 'Programado', tono: 'info' },
+  confirmado: { label: 'Confirmado', tono: 'info', icono: 'check' },
   reprogramado: { label: 'Reprogramado', tono: 'alerta' },
   en_ruta: { label: 'En ruta', tono: 'info', icono: 'rutas' },
   en_atencion: { label: 'En atención', tono: 'info', icono: 'pulso' },
-  completado: { label: 'Completado', tono: 'ok' },
+  completado: { label: 'Realizado', tono: 'ok' },
   cancelado: { label: 'Cancelado', tono: 'peligro' },
   no_autorizado: { label: 'No autorizado', tono: 'neutro' },
 }

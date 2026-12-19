@@ -141,6 +141,15 @@ Decididas con el usuario, con todo lo recomendado (problema de diseño 2, 6.5-13
 - **Las indicaciones no son las observaciones.** Las observaciones llevan ahora su nombre en la ficha,
   porque quedan justo debajo, y «Agendar servicio» tiene un campo para cada una.
 
+## Decisiones tomadas (2026-12-19, unidad 9d, las palabras del documento)
+
+- **Los estados se dicen con las palabras del documento de requerimientos** (6.10), Pendiente, Programado,
+  Confirmado y Realizado, en lugar de Solicitado, Agendado y Completado. El grupo de arriba sigue
+  llamándose «Solicitudes sin fecha», que es lo que son. «Pendiente» convive con la pestaña
+  «Pendientes», que son los de una atención (aceptado por el usuario).
+- **«Confirmado» lleva el visto**, para distinguirlo de «Programado» sin leer.
+- **El filtro de estado tiene también Autorizado, Confirmado y No autorizado.**
+
 ## Pendiente
 
 - Lo que quedó, en las notas de cierre del rediseño (`docs/rediseno/notas-de-cierre.md`, «Lo que quedó de Servicios y Tareas tras cerrar `R2-PAN-05`»).

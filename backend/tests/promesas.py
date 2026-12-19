@@ -374,7 +374,7 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/admin/Catalogos.tsx",
-        "Ya no se pueden agendar servicios nuevos de este tipo. Los que ya están agendados siguen.",
+        "Ya no se pueden agendar servicios nuevos de este tipo. Los que ya están programados siguen.",
         "falsa",
         fila="IP-6",
         unidad="25",

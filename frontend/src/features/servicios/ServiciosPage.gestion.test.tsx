@@ -111,7 +111,7 @@ describe('listado de servicios', () => {
     )
     const user = userEvent.setup()
     renderizar(<ServiciosPage />)
-    await screen.findByText(/No hay servicios agendados desde hoy/)
+    await screen.findByText(/No hay servicios programados desde hoy/)
     await user.selectOptions(screen.getByLabelText('Ciudad'), 'Bogotá')
     const hasta = screen.getByLabelText('Hasta')
     await user.clear(hasta)

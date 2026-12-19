@@ -240,7 +240,7 @@ function InicioEquipo({ rol }: { rol: 'gerencia' | 'tablero' }) {
           {!indicadores.isError && (
             <section className="inicio-panel" aria-labelledby="inicio-tipos-titulo">
               <h2 id="inicio-tipos-titulo" className="inicio-panel-titulo">
-                Servicios completados por tipo
+                Servicios realizados por tipo
               </h2>
               <Consulta consulta={indicadores} cargando="Contando los servicios…" error="No fue posible contar los servicios.">
                 {(d) => <ServiciosPorTipo valores={d.indicadores} />}
@@ -443,7 +443,7 @@ function LineaEquipo({ rol }: { rol: Rol | undefined }) {
             clave: dia,
             estado: despues.length === 0 ? 'proxima' : 'futura',
             hora: fechaCortaConDia(dia),
-            titulo: plural(delDia.length, 'servicio agendado', 'servicios agendados'),
+            titulo: plural(delDia.length, 'servicio programado', 'servicios programados'),
             detalle: tipos.join(' · '),
             // La agenda de ese día, no la de hoy (DEU-79).
             accion: { texto: 'Ver la agenda', to: `/panel/servicios?desde=${dia}&hasta=${dia}`, secundaria: true },
@@ -453,7 +453,7 @@ function LineaEquipo({ rol }: { rol: Rol | undefined }) {
           despues.push({
             clave: 'mas-servicios',
             estado: 'futura',
-            titulo: `Y ${plural(total - items.length, 'servicio agendado más', 'servicios agendados más')}`,
+            titulo: `Y ${plural(total - items.length, 'servicio programado más', 'servicios programados más')}`,
             accion: { texto: 'Ver la agenda', to: '/panel/servicios', secundaria: true },
           })
         }
@@ -467,8 +467,8 @@ function LineaEquipo({ rol }: { rol: Rol | undefined }) {
               !conServicios
                 ? 'No hay nada más por ahora. Lo nuevo de tu área aparecerá aquí.'
                 : sinAtender.length > 0
-                  ? 'No hay más servicios agendados. Los que se agenden aparecerán aquí.'
-                  : 'No hay servicios agendados desde hoy. Los que se agenden aparecerán aquí.'
+                  ? 'No hay más servicios programados. Los que se programen aparecerán aquí.'
+                  : 'No hay servicios programados desde hoy. Los que se programen aparecerán aquí.'
             }
           />
         )
@@ -481,7 +481,7 @@ function ServiciosPorTipo({ valores }: { valores: ValoresIndicadores }) {
   const nombreTipo = useNombreTipoServicio()
   const tipos = Object.entries(valores.servicios_por_tipo).sort((a, b) => b[1] - a[1])
   const maximo = Math.max(1, ...tipos.map(([, n]) => n))
-  if (tipos.length === 0) return <p className="apagado">Ningún servicio se completó en el período.</p>
+  if (tipos.length === 0) return <p className="apagado">Ningún servicio se realizó en el período.</p>
   return (
     <ul className="inicio-barras">
       {tipos.map(([tipo, n]) => (

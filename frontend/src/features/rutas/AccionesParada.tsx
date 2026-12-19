@@ -178,7 +178,7 @@ function SalidaModal({ parada, abierto, onCerrar }: { parada: ParadaRead; abiert
         }
       }}
       titulo="Terminar visita"
-      descripcion={`${parada.familia.titular_nombre}: el servicio queda completado y la ruta sigue con la próxima parada.`}
+      descripcion={`${parada.familia.titular_nombre}: el servicio queda realizado y la ruta sigue con la próxima parada.`}
       pie={
         <button className="btn btn-primario" type="submit" form={`salida-${parada.id}`} disabled={salida.isPending}>
           {salida.isPending ? 'Registrando…' : 'Registrar salida'}

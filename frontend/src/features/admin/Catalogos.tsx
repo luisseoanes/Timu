@@ -14,7 +14,7 @@ type Catalogo = 'ciudades' | 'tipos-servicio' | 'esquemas-preventivos'
 // Lo que deja de pasar al apagar cada catálogo (catalogos, servicios y preventivos en el backend).
 const AL_APAGAR: Record<Catalogo, string> = {
   ciudades: 'La ciudad deja de ofrecerse en afiliaciones y servicios nuevos. Lo que ya existe en ella sigue.',
-  'tipos-servicio': 'Ya no se pueden agendar servicios nuevos de este tipo. Los que ya están agendados siguen.',
+  'tipos-servicio': 'Ya no se pueden agendar servicios nuevos de este tipo. Los que ya están programados siguen.',
   'esquemas-preventivos': 'Deja de programarse a las mascotas que entran. Lo que ya está programado se conserva.',
 }
 
@@ -23,8 +23,8 @@ const AL_APAGAR: Record<Catalogo, string> = {
 function trasCambiarModo({ ciudad, visitas_en_casa_agendadas: n }: ModoCambiado): string {
   const queda = `${ciudad.nombre} queda ${MODO_EN_FRASE[ciudad.modo_atencion]}.`
   if (ciudad.modo_atencion === 'a_domicilio') return queda
-  if (n === 0) return `${queda} No hay visitas en casa agendadas allí.`
-  const visitas = n === 1 ? 'Sigue agendada 1 visita en casa' : `Siguen agendadas ${n} visitas en casa`
+  if (n === 0) return `${queda} No hay visitas en casa programadas allí.`
+  const visitas = n === 1 ? 'Sigue programada 1 visita en casa' : `Siguen programadas ${n} visitas en casa`
   return `${queda} ${visitas}: Administración decide si ${n === 1 ? 'la reprograma' : 'las reprograma'}.`
 }
 

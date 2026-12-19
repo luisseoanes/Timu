@@ -63,7 +63,7 @@ describe('ServiciosPage', () => {
     const enlace = await screen.findByRole('link', { name: 'Luna · Consulta domiciliaria' })
     expect(enlace).toHaveAttribute('href', '/panel/servicios/s1')
     const fila = enlace.closest('li')!
-    expect(within(fila).getByText('Agendado')).toBeInTheDocument()
+    expect(within(fila).getByText('Programado')).toBeInTheDocument()
     expect(within(fila).getByText('Ana Ruiz')).toBeInTheDocument()
   })
 
@@ -77,7 +77,7 @@ describe('ServiciosPage', () => {
     )
     const user = userEvent.setup()
     renderizar(<ServiciosPage />)
-    expect(await screen.findByText(/No hay servicios agendados desde hoy/)).toBeInTheDocument()
+    expect(await screen.findByText(/No hay servicios programados desde hoy/)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Estado'), 'completado')
     await waitFor(() => expect(estados).toContain('completado'))
     expect(await screen.findByText(/Ningún servicio coincide con estos filtros/)).toBeInTheDocument()

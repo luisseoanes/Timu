@@ -442,7 +442,7 @@ describe('las rutas del día para quien coordina', () => {
     expect(await within(porRutear).findByRole('link', { name: 'Marcela Torres · Simba' })).toHaveAttribute('href', '/panel/servicios/s9')
     expect(within(porRutear).getByText('Consulta domiciliaria · Calle 53 # 20-11, Galerías, Bogotá')).toBeInTheDocument()
     // La hora dice qué es: la agendada, no la de llegada (techo 31).
-    expect(within(porRutear).getByText(/^agendado a las \d{1,2}:\d{2}\s[ap]\.\sm\.$/)).toBeInTheDocument()
+    expect(within(porRutear).getByText(/^programado a las \d{1,2}:\d{2}\s[ap]\.\sm\.$/)).toBeInTheDocument()
     expect(screen.getByText(/Elige una ruta para ver sus paradas/)).toBeInTheDocument()
   })
 
@@ -450,7 +450,7 @@ describe('las rutas del día para quien coordina', () => {
     conRutas([])
     renderizar(<RutasPage />)
     expect(await screen.findByText(/No hay rutas para hoy\. Créalas con «Planear rutas»/)).toBeInTheDocument()
-    expect(await screen.findByText('Todos los domicilios agendados del día tienen ruta.')).toBeInTheDocument()
+    expect(await screen.findByText('Todos los domicilios programados del día tienen ruta.')).toBeInTheDocument()
   })
 
   it('filtra por ciudad', async () => {

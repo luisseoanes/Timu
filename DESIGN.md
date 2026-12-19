@@ -691,8 +691,8 @@ Firmes y planos; el color dice la jerarquía, no la forma.
 - **State:** cinco tonos (`ok`, `alerta`, `info`, `peligro`, `neutro`), cada uno con su icono.
   El tono y el texto salen del mapeo único de `lib/estados.ts` a través de `Distintivo`;
   `Insignia` es la pastilla sin dominio. Un estado que comparte tono con otros lleva icono propio
-  para distinguirse sin leer (R2-PAN-05): En ruta el pin de Rutas, En atención el pulso (los dos
-  del camino normal, en tono informativo como Agendado), y la prioridad Alta una flecha hacia
+  para distinguirse sin leer (R2-PAN-05): En ruta el pin de Rutas, En atención el pulso y
+  Confirmado el visto (los tres del camino normal, en tono informativo como Programado), y la prioridad Alta una flecha hacia
   arriba, porque la × del tono peligro se lee como anulado. «Por autorizar» lleva la llave en tono
   de aviso y «Por agendar» el calendario en tono informativo (R2-PAN-08): el triángulo de alerta
   es de lo vencido, y dos seguidos en una fila diluían esa señal.

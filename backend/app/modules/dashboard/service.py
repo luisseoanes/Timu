@@ -326,8 +326,8 @@ INDICADORES: dict[str, Indicador] = {
         ),
         Indicador(
             "servicios_por_tipo",
-            "Servicios completados por tipo",
-            "Servicios en estado completado, agendados dentro del período, por tipo.",
+            "Servicios realizados por tipo",
+            "Servicios en estado Realizado, con fecha dentro del período, por tipo.",
             "servicios",
             servicios_por_tipo,
         ),

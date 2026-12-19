@@ -372,7 +372,7 @@ async def test_transicion_invalida(client: AsyncClient, headers, afiliada):
         f"/api/v1/servicios/{servicio['id']}/estado", json={"estado": "completado"}, headers=headers
     )
     assert resp.status_code == 422
-    assert "No se puede pasar de agendado a completado" in resp.json()["detail"]
+    assert "No se puede pasar de programado a realizado" in resp.json()["detail"]
 
 
 @pytest.mark.obligacion("6.10-08")

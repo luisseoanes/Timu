@@ -551,7 +551,7 @@ def agregar(db: Session, ruta: Ruta, servicio_id: UUID) -> ParadaRuta:
     if servicio.ruta_id is not None:
         raise ReglaNegocio("El servicio ya esta en una ruta")
     if servicio.estado not in PROGRAMADOS or servicio.ciudad != ruta.ciudad:
-        raise ReglaNegocio("Solo se agrega un servicio agendado de la misma ciudad")
+        raise ReglaNegocio("Solo se agrega un servicio programado de la misma ciudad")
     if (
         servicio.programado_para is None
         or con_zona(servicio.programado_para).astimezone(ZONA_NEGOCIO).date() != ruta.fecha
