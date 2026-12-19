@@ -1046,6 +1046,11 @@ async def test_listado_de_servicios_combina_filtros(client: AsyncClient, db, hea
     assert [s["id"] for s in propios["items"]] == [servicio["id"]]
     assert (await contar(estado="agendado", ciudad="Cali")).json()["total"] == 2
     assert (await contar(estado="completado")).json()["total"] == 0
+    # Varios a la vez: lo que viene es lo programado y lo confirmado (unidad 9a).
+    await _confirmar(db, servicio["id"])
+    assert (await contar(estado="agendado")).json()["total"] == 1
+    assert (await contar(estado=["agendado", "confirmado"])).json()["total"] == 2
+    assert (await contar(estado=["agendado", "otro"])).status_code == 422
     assert (await contar(ciudad="Bogotá")).json()["total"] == 0
     assert (await contar(desde=str(DIA), hasta=str(DIA))).json()["total"] == 2
     assert (await contar(desde=str(DIA + timedelta(days=1)))).json()["total"] == 0

@@ -103,8 +103,8 @@ export function useDefiniciones(activa = true) {
   })
 }
 
-/** Servicios agendados de hoy en adelante: lo que viene en la línea del equipo. Veinte bastan
- * para hoy y para agrupar los días siguientes; el total dice cuántos quedan fuera. */
+/** Servicios programados de hoy en adelante, confirmados o no: lo que viene en la línea del equipo.
+ * Veinte bastan para hoy y para agrupar los días siguientes; el total dice cuántos quedan fuera. */
 export function useProximosServicios(desde: string, habilitado = true) {
   return useQuery({
     queryKey: ['servicios', { desde, proximos: true }],
@@ -112,7 +112,9 @@ export function useProximosServicios(desde: string, habilitado = true) {
     queryFn: async () =>
       (
         await api.get<Page<ServicioListado>>('/servicios', {
-          params: { desde, estado: 'agendado', limit: 20, orden: 'programado_para' },
+          params: { desde, estado: ['agendado', 'confirmado'], limit: 20, orden: 'programado_para' },
+          // `estado=a&estado=b`, que es lo que lee FastAPI.
+          paramsSerializer: { indexes: null },
         })
       ).data,
   })

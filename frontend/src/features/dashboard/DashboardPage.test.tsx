@@ -284,11 +284,13 @@ describe('La línea del día', () => {
     const familia = { id: 'f1', titular_nombre: 'Ana Ruiz' }
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-13T13:00:00Z')) // 8:00 a. m. en Colombia
+    let pedidos: string[] = []
     server.use(
       sesionDe('administracion'),
       http.get(`${API}/auth/equipo`, () => HttpResponse.json([{ id: 'm1', nombre: 'Sara Díaz', rol: 'medico' }])),
-      http.get(`${API}/servicios`, () =>
-        HttpResponse.json({
+      http.get(`${API}/servicios`, ({ request }) => {
+        pedidos = new URL(request.url).searchParams.getAll('estado')
+        return HttpResponse.json({
           items: [
             { id: 's0', tipo_codigo: 'consulta_domiciliaria', ciudad: 'Medellín', programado_para: '2026-11-13T11:00:00Z', profesional_id: null, familia, mascota: null },
             { id: 's1', tipo_codigo: 'consulta_domiciliaria', ciudad: 'Medellín', programado_para: '2026-11-13T16:00:00Z', profesional_id: 'm1', familia, mascota: { id: 'x', nombre: 'Max', especie: 'perro' } },
@@ -297,13 +299,15 @@ describe('La línea del día', () => {
           total: 4,
           limit: 20,
           offset: 0,
-        }),
-      ),
+        })
+      }),
     )
     try {
       renderizar(<DashboardPage />)
       const linea = await screen.findByRole('list', { name: 'El día de la operación' })
       const estaciones = await within(linea).findAllByRole('listitem')
+      // Unidad 9a: lo que la familia confirmó también viene; antes salía de la línea al confirmarse.
+      expect(pedidos).toEqual(['agendado', 'confirmado'])
       expect(estaciones.map((e) => e.textContent)).toEqual([
         'Vencido: 1 servicio de hoy sin atenderEl primero estaba para las 6:00 a. m.Ver los servicios',
         expect.stringMatching(/^Hoy/),

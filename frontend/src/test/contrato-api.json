@@ -4720,6 +4720,7 @@
      "tipo": "string"
     },
     "estado": {
+     "lista": true,
      "nulo": true,
      "valores": [
       "solicitado",

@@ -397,7 +397,9 @@ async def listar(
     params: ParamsListado,
     familia_id: UUID | None = None,
     mascota_id: UUID | None = None,
-    estado: EstadoServicio | None = None,
+    estado: Annotated[
+        list[EstadoServicio] | None, Query(description="Uno o varios: `estado=a&estado=b`")
+    ] = None,
     ciudad: str | None = None,
     desde: date | None = None,
     hasta: date | None = None,
@@ -415,7 +417,7 @@ async def listar(
     if mascota_id:
         stmt = stmt.where(Servicio.mascota_id == mascota_id)
     if estado:
-        stmt = stmt.where(Servicio.estado == estado)
+        stmt = stmt.where(Servicio.estado.in_(estado))
     if ciudad:
         stmt = stmt.where(Servicio.ciudad == ciudad)
     if desde:
