@@ -12,7 +12,7 @@ import { diaISO, fechaCortaConDia, hora } from '@/lib/formato'
 import type { ServicioPortalRead } from '@/types'
 
 import { AgendarModal, SelectorCupo } from './Agenda'
-import { useCancelarPortal, useMiFamilia, useMiPlan, useMisServicios, useReprogramarPortal } from './api'
+import { useCancelarPortal, useConfirmarPortal, useMiFamilia, useMiPlan, useMisServicios, useReprogramarPortal } from './api'
 import { ConWhatsApp } from './Contacto'
 import { estadoDeCita, estaCerrada, fechaQueVale, pasadas, puedeCambiar, puedeCancelar } from './citas'
 import { AvisoSinActivar } from './AvisoAfiliacion'
@@ -60,10 +60,18 @@ export function PortalCitas() {
   )
 }
 
+const enfocar = (el: HTMLElement | null) => el?.focus()
+
 function Proximas() {
   const citas = useMisServicios()
+  const confirmar = useConfirmarPortal()
   const [reprogramando, setReprogramando] = useState<ServicioPortalRead | null>(null)
   const [cancelando, setCancelando] = useState<ServicioPortalRead | null>(null)
+  // Otra acción se lleva la respuesta de «Confirmar cita»: con otra fecha, ya no está confirmada.
+  const abrir = (ventana: () => void) => {
+    confirmar.reset()
+    ventana()
+  }
   return (
     <>
       <Consulta
@@ -78,18 +86,43 @@ function Proximas() {
             {d.map((s) => (
               <Cita key={s.id} cita={s}>
                 {s.sin_cambios && <p className="cita-nota">{s.sin_cambios}</p>}
-                {(puedeCambiar(s) || puedeCancelar(s)) && (
+                {(s.puede_confirmar || puedeCambiar(s) || puedeCancelar(s)) && (
                   <div className="cita-acciones">
+                    {s.puede_confirmar && s.programado_para && (
+                      <button
+                        className="btn btn-suave"
+                        type="button"
+                        disabled={confirmar.isPending}
+                        onClick={() => confirmar.mutate({ id: s.id, programado_para: s.programado_para! })}
+                      >
+                        Confirmar cita
+                      </button>
+                    )}
                     {puedeCambiar(s) && (
-                      <button className="btn btn-secundario" type="button" onClick={() => setReprogramando(s)}>
+                      <button className="btn btn-secundario" type="button" onClick={() => abrir(() => setReprogramando(s))}>
                         Cambiar la fecha
                       </button>
                     )}
                     {puedeCancelar(s) && (
-                      <button className="btn btn-plano btn-plano-peligro" type="button" onClick={() => setCancelando(s)}>
+                      <button className="btn btn-plano btn-plano-peligro" type="button" onClick={() => abrir(() => setCancelando(s))}>
                         Cancelar
                       </button>
                     )}
+                  </div>
+                )}
+                {/* El botón desaparece al confirmar: el foco pasa a la respuesta, que así se lee. */}
+                {confirmar.variables?.id === s.id && confirmar.isSuccess && s.estado === 'confirmado' && (
+                  <div className="cita-respuesta">
+                    <p className="aviso-ok" role="status" tabIndex={-1} ref={enfocar}>
+                      Listo. Tu cita quedó confirmada.
+                    </p>
+                  </div>
+                )}
+                {confirmar.variables?.id === s.id && confirmar.isError && (
+                  <div className="cita-respuesta">
+                    <p className="error" role="alert">
+                      {mensajeError(confirmar.error, 'No pudimos confirmar tu cita. Inténtalo de nuevo en unos minutos.')}
+                    </p>
                   </div>
                 )}
               </Cita>
@@ -156,6 +189,11 @@ function Cita({ cita, children }: { cita: ServicioPortalRead; children?: React.R
         {estado.explicacion && (
           <p>
             <ConWhatsApp texto={estado.explicacion} />
+          </p>
+        )}
+        {cita.indicaciones && !estaCerrada(cita.estado) && (
+          <p>
+            <strong>Indicaciones.</strong> {cita.indicaciones}
           </p>
         )}
       </div>

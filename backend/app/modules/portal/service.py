@@ -402,9 +402,7 @@ def confirmar(
     if servicio.programado_para is None or con_zona(servicio.programado_para) != con_zona(
         programado_para
     ):
-        raise Conflicto(
-            "Esta cita cambió mientras la mirabas. Revisa su nueva fecha antes de confirmarla."
-        )
+        raise Conflicto("Esta cita cambió mientras la mirabas. Revisa su nueva fecha.")
     if servicio.estado != EstadoServicio.CONFIRMADO and not puede_confirmar(servicio):
         raise ReglaNegocio("Esa cita ya no se puede confirmar desde el portal")
     return servicios.confirmar(

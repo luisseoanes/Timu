@@ -81,3 +81,17 @@ Decididas con el usuario, con todo lo recomendado (problema de diseño 14, 6.5-0
   enlaces de WhatsApp, el anuncio del aviso, la sangría de la lista y la separación dentro del aviso).
   Queda anotado que el aviso `sin_cambios` de cada cita («Faltan menos de 4 horas…») sigue sin enlace,
   anterior a esta unidad.
+
+## Decisiones tomadas (2026-12-19, unidad 9b, confirmar la cita)
+
+Decididas con el usuario, con todo lo recomendado (problema de diseño 2, 6.5-13 y 6.10-05).
+
+- **«Confirmar cita» es la primera acción de la cita**, en suave, porque el verde de la vista sigue
+  siendo «Agendar una cita». La API dice en cuáles sale, en la clínica desde que se programa y en casa
+  cuando la visita ya tiene ruta. Confirma sin ventana intermedia. En el celular ocupa su línea, y
+  «Cambiar la fecha» y «Cancelar» van debajo.
+- **La respuesta sale en la misma cita**, «Listo. Tu cita quedó confirmada.», y recibe el foco porque el
+  botón desaparece. Si TIMU movió la cita mientras la miraba, no confirma la otra fecha, lo dice en rojo
+  y la lista se vuelve a pedir.
+- **El estado es «Confirmada»**, con el tono y el visto de «Programada».
+- **Las indicaciones** salen bajo el estado, con su nombre, mientras la cita no esté cerrada.

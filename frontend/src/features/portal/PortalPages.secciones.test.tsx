@@ -421,6 +421,74 @@ describe('citas', () => {
     expect(within(proximas).getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
   })
 
+  it('«Confirmar cita» sale cuando el backend lo dice, manda la fecha vista y da la respuesta', obligacion('6.10-05', 'la familia confirma en el portal'), async () => {
+    let enviado: unknown
+    let estado = 'agendado'
+    server.use(
+      http.get(`${API}/portal/servicios`, () =>
+        HttpResponse.json([
+          cita({ id: 'a', estado, puede_confirmar: estado === 'agendado', indicaciones: 'Traer el carnet' }),
+          cita({ id: 'b', puede_confirmar: false }),
+        ]),
+      ),
+      http.post(`${API}/portal/servicios/a/confirmacion`, async ({ request }) => {
+        enviado = await request.json()
+        estado = 'confirmado'
+        return HttpResponse.json(cita({ id: 'a', estado }))
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    const proximas = await screen.findByRole('list', { name: 'Citas próximas' })
+    expect(await within(proximas).findByText('Traer el carnet')).toBeInTheDocument()
+    // Solo en la que se puede, y el verde de la vista sigue siendo el de agendar.
+    const boton = within(proximas).getByRole('button', { name: 'Confirmar cita' })
+    expect(boton).not.toHaveClass('btn-primario')
+    await user.click(boton)
+    const respuesta = await within(proximas).findByRole('status')
+    expect(respuesta).toHaveTextContent('Listo. Tu cita quedó confirmada.')
+    expect(respuesta).toHaveFocus()
+    expect(enviado).toEqual({ programado_para: '2099-01-10T14:00:00Z' })
+    expect(await within(proximas).findByText('Confirmada')).toBeInTheDocument()
+    expect(within(proximas).queryByRole('button', { name: 'Confirmar cita' })).not.toBeInTheDocument()
+  })
+
+  it('confirmada y después cambiada de fecha, ya no dice que quedó confirmada', obligacion('6.10-05', 'la familia confirma en el portal'), async () => {
+    let estado = 'agendado'
+    server.use(
+      http.get(`${API}/portal/servicios`, () => HttpResponse.json([cita({ id: 'a', estado, puede_confirmar: estado === 'agendado', puede_cambiar: true })])),
+      http.post(`${API}/portal/servicios/a/confirmacion`, () => {
+        estado = 'confirmado'
+        return HttpResponse.json(cita({ id: 'a', estado }))
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    await user.click(await screen.findByRole('button', { name: 'Confirmar cita' }))
+    expect(await screen.findByText('Listo. Tu cita quedó confirmada.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cambiar la fecha' }))
+    // Con la ventana abierta el resto queda oculto a los lectores: se mira el texto, no el rol.
+    expect(screen.queryByText('Listo. Tu cita quedó confirmada.')).not.toBeInTheDocument()
+  })
+
+  it('si TIMU movió la cita mientras la miraba, no la confirma y lo dice', obligacion('6.10-05', 'la familia confirma en el portal'), async () => {
+    const detail = 'Esta cita cambió mientras la mirabas. Revisa su nueva fecha.'
+    let pedidas = 0
+    server.use(
+      http.get(`${API}/portal/servicios`, () => {
+        pedidas += 1
+        return HttpResponse.json([cita({ id: 'a', puede_confirmar: true })])
+      }),
+      http.post(`${API}/portal/servicios/a/confirmacion`, () => HttpResponse.json({ detail }, { status: 409 })),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    await user.click(await screen.findByRole('button', { name: 'Confirmar cita' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(detail)
+    // La lista se vuelve a pedir: la familia ve la fecha de ahora.
+    await waitFor(() => expect(pedidas).toBeGreaterThan(1))
+  })
+
   it('cada próxima ofrece lo que el backend acepta; las pasadas están en su pestaña', async () => {
     const pedidas: (string | null)[] = []
     server.use(

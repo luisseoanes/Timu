@@ -1133,9 +1133,14 @@ fieldset.segmento { margin: 0; min-inline-size: 0; }
 .cita-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e2); margin-left: auto; }
 /* Por qué una cita ya no se cambia desde el portal: lo dice la API (DEU-2). */
 .cita-nota { flex-basis: 100%; font-size: var(--t-menor); color: var(--texto-suave); }
+/* Lo que respondió «Confirmar cita», en su propia línea: el párrafo tiene su medida y, suelto, cabría
+   al lado de los botones. */
+.cita-respuesta { flex-basis: 100%; }
 @container (max-width: 480px) {
   .cita-cuando { flex-basis: 100%; grid-auto-flow: column; justify-content: start; gap: var(--e2); }
   .cita-acciones { flex-basis: 100%; }
+  /* Confirmar, a todo el ancho: las otras dos caben juntas debajo. */
+  .cita-acciones > .btn-suave { flex: 1 0 100%; }
 }
 /* Una acción de fila que no es la principal: plana, pero con el color de lo que se toca. */
 .btn-plano.btn-accion { color: var(--texto-enlace); }

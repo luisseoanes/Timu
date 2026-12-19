@@ -542,7 +542,7 @@ async def _confirmar(client, portal, cita: dict, fecha: str | None = None):
     )
 
 
-@pytest.mark.obligacion("6.10-05", parte="la familia confirma en el portal")
+@pytest.mark.obligacion("6.10-05")
 @pytest.mark.obligacion("6.5-13", parte="la familia confirma en el portal")
 async def test_la_visita_a_casa_se_confirma_cuando_tiene_ruta(client, db, portal):
     """Decidido con el usuario el 2026-12-19: antes de la ruta no hay franja ni quien va."""

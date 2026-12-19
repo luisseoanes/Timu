@@ -796,6 +796,13 @@ PROMESAS: list[Promesa] = [
         unidad="34",
         dice=False,
     ),
+    # Unidad 9b: no las encuentra la busqueda por frases, y el revisor de diseno pidio registrarlas.
+    Promesa(
+        "frontend/src/features/portal/CitasPortal.tsx",
+        "Listo. Tu cita quedó confirmada.",
+        "verdad",
+        prueba="frontend/src/features/portal/PortalPages.secciones.test.tsx::confirmada y después cambiada de fecha, ya no dice que quedó confirmada",
+    ),
     Promesa(
         "frontend/src/features/portal/CitasPortal.tsx",
         "No pudimos cancelar la solicitud. Inténtalo de nuevo en unos minutos.",

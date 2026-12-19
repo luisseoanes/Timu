@@ -267,6 +267,19 @@ export function useReprogramarPortal() {
 }
 
 /**
+ * «Confirmar cita» con la fecha que vio la familia (unidad 9b): si TIMU la movió con la página abierta,
+ * la API no confirma la otra (409) y la lista se vuelve a pedir para que la vea.
+ */
+export function useConfirmarPortal() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, programado_para }: { id: string; programado_para: string }) =>
+      (await api.post<ServicioPortalRead>(`/portal/servicios/${id}/confirmacion`, { programado_para })).data,
+    onSettled: () => qc.invalidateQueries({ queryKey: ['portal'] }),
+  })
+}
+
+/**
  * Cancela con el estado que vio la familia: si TIMU agendó su solicitud con el modal abierto, la API
  * no cancela la cita (409) y la lista se vuelve a pedir para que vea cómo quedó (unidad 8d-3, IF-6).
  */
