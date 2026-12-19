@@ -293,6 +293,12 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "backend/scripts/datos_demo.py",
+        ". Ahora llegamos entre",
+        "verdad",
+        prueba="backend/tests/test_rutas.py::test_si_la_llegada_se_sale_de_la_franja_se_avisa_y_sigue_confirmada",
+    ),
+    Promesa(
+        "backend/scripts/datos_demo.py",
         "Confírmala con los botones o en el portal.",
         "verdad",
         prueba="backend/tests/test_confirmacion.py::test_confirmo_confirma_la_cita_y_se_lo_dice",
@@ -308,12 +314,6 @@ PROMESAS: list[Promesa] = [
         "quedó confirmada.",
         "verdad",
         prueba="backend/tests/test_confirmacion.py::test_confirmo_confirma_la_cita_y_se_lo_dice",
-    ),
-    Promesa(
-        "backend/scripts/datos_demo.py",
-        ". Ahora llegamos entre",
-        "verdad",
-        prueba="backend/tests/test_rutas.py::test_si_la_llegada_se_sale_de_la_franja_se_avisa_y_sigue_confirmada",
     ),
     Promesa(
         "backend/scripts/datos_demo.py",
@@ -819,6 +819,12 @@ PROMESAS: list[Promesa] = [
         unidad="34",
         dice=False,
     ),
+    Promesa(
+        "frontend/src/features/portal/CitasPortal.tsx",
+        "Llegamos entre",
+        "verdad",
+        prueba="backend/tests/test_rutas.py::test_si_la_llegada_se_sale_de_la_franja_se_avisa_y_sigue_confirmada",
+    ),
     # Unidad 9b: no las encuentra la busqueda por frases, y el revisor de diseno pidio registrarlas.
     Promesa(
         "frontend/src/features/portal/CitasPortal.tsx",
@@ -1010,20 +1016,10 @@ PROMESAS: list[Promesa] = [
         prueba="frontend/src/features/publico/registro.test.tsx::la espera del pago dice por dónde llega el enlace, o que llamamos si se confirma",
     ),
     Promesa(
-        "frontend/src/features/rutas/AccionesParada.tsx",
-        "Avisando",
-        "depende",
-        fila="IP-18",
-        unidad="9",
-        dice=False,
-    ),
-    Promesa(
         "frontend/src/features/rutas/RutaAbierta.tsx",
-        "al planear de nuevo se les avisa la que quede.",
-        "depende",
-        fila="IP-17",
-        unidad="9",
-        dice=False,
+        "Al planear de nuevo, se les escribe solo si esa hora cambia.",
+        "verdad",
+        prueba="backend/tests/test_rutas.py::test_planear_otra_vez_solo_avisa_si_la_franja_cambio",
     ),
     Promesa(
         "frontend/src/features/servicios/FichaServicio.tsx",

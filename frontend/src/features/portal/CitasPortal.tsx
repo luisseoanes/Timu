@@ -191,6 +191,14 @@ function Cita({ cita, children }: { cita: ServicioPortalRead; children?: React.R
             <ConWhatsApp texto={estado.explicacion} />
           </p>
         )}
+        {/* La franja y quién va según la ruta de ahora (unidad 9c). Si cambió quien va, el mensaje de
+            WhatsApp puede decir otro nombre: solo se avisa si cambia la hora. */}
+        {cita.llegada_desde && cita.llegada_hasta && !estaCerrada(cita.estado) && (
+          <p>
+            Llegamos entre <span className="numero">{hora(cita.llegada_desde)}</span> y <span className="numero">{hora(cita.llegada_hasta)}</span>
+            {cita.atiende_nombre && <>, con {cita.atiende_nombre}</>}.
+          </p>
+        )}
         {cita.indicaciones && !estaCerrada(cita.estado) && (
           <p>
             <strong>Indicaciones.</strong> {cita.indicaciones}

@@ -10,11 +10,27 @@ import { useNombreTipoServicio } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
 import { hora } from '@/lib/formato'
 import { puede } from '@/lib/permisos'
-import type { PorRutearRead, RutaRead } from '@/types'
+import type { ParadaRead, PorRutearRead, RutaRead } from '@/types'
 
 import { useAccionRuta, useAgregarParada } from './api'
 import { LineaRuta } from './LineaRuta'
 import { duracion, enRuta, resumen } from './ruta'
+
+/**
+ * A quién se le escribió la hora, al cancelar la ruta (IP-17, unidad 9c). Cuenta familias, no servicios:
+ * una con dos peludos tiene dos paradas, y lo sabe si se le escribió la de todas. Habla del mensaje,
+ * porque la hora la ve además en el portal.
+ */
+function loQueSaben(paradas: ParadaRead[]): string {
+  const familias = new Map<string, boolean>()
+  for (const p of paradas) familias.set(p.familia.id, (familias.get(p.familia.id) ?? true) && Boolean(p.avisada))
+  const todas = familias.size
+  const escritas = [...familias.values()].filter(Boolean).length
+  if (escritas === 0) return todas === 1 ? 'A la familia no se le ha escrito a qué hora llega.' : 'A ninguna familia se le ha escrito a qué hora llega.'
+  const aQuien =
+    escritas < todas ? `A ${escritas} de las ${todas} familias ya se les escribió` : todas === 1 ? 'A la familia ya se le escribió' : 'A las familias ya se les escribió'
+  return `${aQuien} a qué hora llega. Al planear de nuevo, se les escribe solo si esa hora cambia.`
+}
 
 /**
  * La ruta que abrió quien coordina: de quién es, cómo va y su línea. Agregar lo que quedó por
@@ -120,8 +136,8 @@ export function RutaAbierta({
         }
       >
         <p>
-          {servicios === 1 ? 'Su servicio vuelve' : `Sus ${servicios} servicios vuelven`} a quedar por rutear. Las familias
-          ya recibieron la franja de llegada: al planear de nuevo se les avisa la que quede.
+          {servicios === 1 ? 'Su servicio vuelve' : `Sus ${servicios} servicios vuelven`} a quedar por rutear.{' '}
+          {loQueSaben(enRuta(ruta))}
         </p>
         {cancelar.isError && (
           <p className="error" role="alert">

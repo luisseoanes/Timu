@@ -528,6 +528,24 @@ describe('las rutas del día para quien coordina', () => {
     await waitFor(() => expect(cancelada).toBe(true))
   })
 
+  it.each([
+    ['ninguna', [[1, false], [2, false]], 'A ninguna familia se le ha escrito a qué hora llega.'],
+    ['algunas', [[1, true], [2, false]], 'A 1 de las 2 familias ya se les escribió a qué hora llega. Al planear de nuevo, se les escribe solo si esa hora cambia.'],
+    ['todas', [[1, true], [2, true]], 'A las familias ya se les escribió a qué hora llega.'],
+    ['una familia con dos peludos', [[1, true], [1, true]], 'A la familia ya se le escribió a qué hora llega.'],
+    ['la misma, con una parada sin escribir', [[1, true], [1, false]], 'A la familia no se le ha escrito a qué hora llega.'],
+  ] as [string, [number, boolean][], string][])('al cancelarla dice a quién se le escribió de verdad: %s', obligacion('6.7-07', 'la ruta dice a quién se le dijo la franja'), async (_, casos, texto) => {
+    const paradas = casos.map(([f, avisada], i) => {
+      const p = parada(i + 1, 'pendiente', { avisada })
+      return { ...p, familia: { ...p.familia, id: `f${f}` } }
+    })
+    conRutas([ruta(paradas, { estado: 'planificada' })])
+    const user = userEvent.setup()
+    renderizar(<RutasPage />, { ruta: '/panel/rutas?ruta=r1' })
+    await user.click(await screen.findByRole('button', { name: 'Cancelar ruta' }))
+    expect(await screen.findByRole('dialog', { name: 'Cancelar la ruta' })).toHaveTextContent(texto)
+  })
+
   it('una ruta en curso ya no se cancela', async () => {
     conRutas([ruta([parada(1, 'en_camino')])])
     renderizar(<RutasPage />, { ruta: '/panel/rutas?ruta=r1' })

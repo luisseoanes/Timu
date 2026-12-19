@@ -162,7 +162,9 @@ familia no le nombra un perfil del equipo («el equipo de TIMU» en vez de «Ate
 «Comercial»), y lo vigila `backend/tests/test_textos_de_la_familia.py`. **Hecha la parte 4** (2026-12-18)
 IB-40, con sus cinco marcas. Un mensaje que no sale lo anuncia, y el preventivo, la encuesta y el aviso de
 mora se vuelven a intentar hasta tres veces, mientras que la ventana y «en camino» de la parada solo dejan de
-figurar como avisados.
+figurar como avisados. **Hechas en la 9c** (2026-12-19) IP-17, IP-18 e IB-24. La visita dice el día, la
+franja y quién va, si la hora cambia se vuelve a escribir, y cancelar una ruta dice a cuántas familias se les
+escribió de verdad.
 
 La 8d-3 va justo después de la 8d-2 y antes de la 9. Lleva la tanda 1 (el envío que dice la verdad), lo
 falso que leen las familias y el público y lo que les promete un mensaje que depende de su plantilla, del

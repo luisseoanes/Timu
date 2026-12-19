@@ -95,3 +95,9 @@ Decididas con el usuario, con todo lo recomendado (problema de diseño 2, 6.5-13
   y la lista se vuelve a pedir.
 - **El estado es «Confirmada»**, con el tono y el visto de «Programada».
 - **Las indicaciones** salen bajo el estado, con su nombre, mientras la cita no esté cerrada.
+
+## Decisiones tomadas (2026-12-19, unidad 9c, la franja de la visita)
+
+- **La cita en casa con ruta dice «Llegamos entre 8:30 a. m. y 9:30 a. m., con {quién va}.»**, bajo el
+  estado y antes de las indicaciones, según la ruta de ahora. Sin ruta no sale. Si cambia la hora se le
+  avisa por WhatsApp. Si solo cambia quien va, no, y el mensaje puede decir otro nombre.

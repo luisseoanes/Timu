@@ -85,3 +85,12 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 Sobre la mesa: «Paso a paso» (una parada por pantalla, la línea como paginador), «La línea del
 día» y «El plano» (las paradas dibujadas donde quedan, con hoja inferior). Los bocetos
 descartados quedaron en `.impeccable/mocks/decision/`, sin versionar.
+
+## Decisiones tomadas (2026-12-19, unidad 9c)
+
+- **Cancelar una ruta dice a quién se le escribió la hora** (IP-17), a ninguna familia, a algunas o a
+  todas, con el dato de la API en cada parada (`avisada`), y que al planear de nuevo solo se les escribe
+  si la hora cambia. Cuenta familias, no servicios, y habla del mensaje, porque la hora la ven además en
+  el portal.
+- **«Voy en camino» espera con «Guardando…»**, no «Avisando…» (IP-18), porque el aviso depende de su
+  plantilla.

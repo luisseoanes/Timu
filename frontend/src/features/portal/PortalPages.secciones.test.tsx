@@ -453,6 +453,16 @@ describe('citas', () => {
     expect(within(proximas).queryByRole('button', { name: 'Confirmar cita' })).not.toBeInTheDocument()
   })
 
+  it('con la ruta planeada dice entre qué horas llegamos y quién va; cerrada, no', obligacion('6.7-07', 'el portal dice la franja de llegada'), async () => {
+    const visita = { llegada_desde: '2099-01-10T13:30:00Z', llegada_hasta: '2099-01-10T14:30:00Z', atiende_nombre: 'Sara Díaz' }
+    server.use(http.get(`${API}/portal/servicios`, () => HttpResponse.json([cita({ id: 'a', ...visita }), cita({ id: 'b' }), cita({ id: 'c', estado: 'cancelado', ...visita })])))
+    renderizar(<PortalCitas />)
+    const proximas = await screen.findByRole('list', { name: 'Citas próximas' })
+    const dichas = await within(proximas).findAllByText(/^Llegamos entre/)
+    expect(dichas).toHaveLength(1)
+    expect(dichas[0]).toHaveTextContent(/^Llegamos entre 8:30 a\. m\. y 9:30 a\. m\., con Sara Díaz\.$/)
+  })
+
   it('confirmada y después cambiada de fecha, ya no dice que quedó confirmada', obligacion('6.10-05', 'la familia confirma en el portal'), async () => {
     let estado = 'agendado'
     server.use(

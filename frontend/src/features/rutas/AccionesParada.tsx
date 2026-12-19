@@ -44,7 +44,7 @@ export function AccionesParada({ ruta, parada, actual }: { ruta: RutaRead; parad
         )}
         {actual && enCampo && enCurso && parada.estado === 'pendiente' && (
           <button className={estado} type="button" disabled={ocupada} onClick={() => avanzar.mutate({ id: parada.id, accion: 'en-camino' })}>
-            {avanzar.isPending ? 'Avisando…' : 'Voy en camino'}
+            {avanzar.isPending ? 'Guardando…' : 'Voy en camino'}
           </button>
         )}
         {actual && enCampo && enCurso && parada.estado === 'en_camino' && (
