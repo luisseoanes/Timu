@@ -6,17 +6,21 @@ from datetime import datetime, time
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 
+from app.core.enums import Rol
 from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.modules.catalogos import service as catalogos
 from app.modules.catalogos.models import TipoServicioCatalogo
 from app.modules.familias.models import Familia
 from app.modules.institucional.models import DatosTimu
+from app.modules.planes import service as planes
+from app.modules.planes.models import Plan
 from app.modules.portal import service as portal
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Servicio
 from tests import fabricas
+from tests.conftest import login
 
 CONSULTAS = {
     "consulta_domiciliaria": "domiciliario",
@@ -148,3 +152,89 @@ async def test_recargar_el_catalogo_no_cambia_lo_que_gasta_un_tipo(db):
         )
         == "consulta_medica"
     )
+
+
+# --- Parte 2: el administrador elige lo que gasta cada tipo ------------------------------------
+
+
+@pytest.mark.obligacion("6.5-06", parte="qué beneficio gasta cada tipo")
+async def test_el_administrador_cambia_lo_que_gasta_un_tipo_y_queda_en_la_auditoria(
+    client: AsyncClient, db, headers, equipo
+):
+    """Desde que lo guarda, el cupo se cuenta asi, tambien con lo ya agendado."""
+    familia = await _afiliada(db)
+    await _usa(db, familia, "consulta_domiciliaria")
+    assert await _motivos(db, familia, "control_post") == [
+        "El plan Plan con_consulta no incluye Control post atención"
+    ]
+    await db.commit()
+    resp = await client.patch(
+        "/api/v1/catalogos/tipos-servicio/control_post/beneficio",
+        json={"beneficio_codigo": "consulta_medica"},
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["beneficio_codigo"] == "consulta_medica"
+    assert await _motivos(db, familia, "control_post") == [
+        "Se agoto el cupo de Consulta médica (1 por mes)"
+    ]
+    cambio = (
+        await db.execute(
+            text(
+                "SELECT a.cambios, u.email FROM auditoria a JOIN usuarios u ON u.id = a.usuario_id"
+                " WHERE a.entidad = 'tipos_servicio' AND a.accion = 'editar'"
+            )
+        )
+    ).one()
+    assert cambio.cambios == {"beneficio_codigo": ["control_post", "consulta_medica"]}
+    assert cambio.email == equipo[Rol.ADMIN].email
+
+
+async def test_lo_que_gasta_un_tipo_tiene_que_existir(client: AsyncClient, headers):
+    url = "/api/v1/catalogos/tipos-servicio/{}/beneficio"
+    otro = await client.patch(
+        url.format("control_post"), json={"beneficio_codigo": "peluqueria"}, headers=headers
+    )
+    assert otro.status_code == 404
+    assert "peluqueria" in otro.json()["detail"]
+    sin_tipo = await client.patch(
+        url.format("no_existe"), json={"beneficio_codigo": "consulta_medica"}, headers=headers
+    )
+    assert sin_tipo.status_code == 404
+
+
+async def test_solo_el_administrador_de_la_plataforma_cambia_lo_que_gasta(
+    client: AsyncClient, equipo
+):
+    cabeceras = await login(client, equipo[Rol.ADMINISTRACION].email)
+    resp = await client.patch(
+        "/api/v1/catalogos/tipos-servicio/control_post/beneficio",
+        json={"beneficio_codigo": "consulta_medica"},
+        headers=cabeceras,
+    )
+    assert resp.status_code == 403
+
+
+@pytest.mark.obligacion("6.5-06", parte="qué beneficio gasta cada tipo")
+async def test_un_plan_sin_el_beneficio_deja_de_cubrir_el_tipo_y_el_otro_se_sigue_mostrando(
+    client: AsyncClient, db, headers
+):
+    """Lo que avisa la ventana de Configuracion antes de guardar. El plan da la consulta medica y la
+    atencion en clinica aliada, y no el control: la atencion en aliada pasa a gastar el control."""
+    familia = await _afiliada(db)
+    assert await _motivos(db, familia, "atencion_aliada") == []
+    await db.commit()
+    resp = await client.patch(
+        "/api/v1/catalogos/tipos-servicio/atencion_aliada/beneficio",
+        json={"beneficio_codigo": "control_post"},
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    assert await _motivos(db, familia, "atencion_aliada") == [
+        "El plan Plan con_consulta no incluye Atención en clínica aliada"
+    ]
+    # Ningun tipo gasta ya la atencion en clinica aliada, y el plan la sigue diciendo.
+    plan = await db.scalar(select(Plan).where(Plan.codigo == "con_consulta"))
+    [publico] = await db.run_sync(planes.publicos, [plan])
+    aliada = next(b for b in publico["beneficios"] if b["beneficio_codigo"] == "atencion_aliada")
+    assert (aliada["texto"], aliada["modalidades"]) == ("2 al año", [])

@@ -41,6 +41,10 @@ class ClinicaIn(BaseModel):
     a_la_clinica: bool
 
 
+class BeneficioIn(BaseModel):
+    beneficio_codigo: str = Field(min_length=1, max_length=40)
+
+
 class ModoIn(BaseModel):
     modo_atencion: ModoAtencion
 
@@ -239,6 +243,15 @@ async def cambiar_modo(db: DbSession, codigo: str, data: ModoIn) -> ModoCambiado
     ve cuantas visitas en casa quedan, para que Administracion decida (decidido el 2026-12-06)."""
     ciudad, quedan = await db.run_sync(service.cambiar_modo, codigo, data.modo_atencion)
     return ModoCambiado(ciudad=CiudadRead.model_validate(ciudad), visitas_en_casa_agendadas=quedan)
+
+
+@router.patch(
+    "/tipos-servicio/{codigo}/beneficio", response_model=TipoServicioRead, dependencies=[ADMIN]
+)
+async def cambiar_beneficio(db: DbSession, codigo: str, data: BeneficioIn) -> TipoServicioCatalogo:
+    """6.5-06 Que beneficio del plan gasta el tipo (unidad 72b). El cupo se cuenta asi desde ya,
+    tambien con lo agendado en el periodo."""
+    return await db.run_sync(service.cambiar_beneficio, codigo, data.beneficio_codigo)
 
 
 @router.patch("/ciudades/{codigo}/clinica", response_model=CiudadRead, dependencies=[ADMIN])

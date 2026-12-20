@@ -75,6 +75,19 @@ def cambiar_clinica(db: Session, codigo: str, a_la_clinica: bool) -> Ciudad:
     return ciudad
 
 
+def cambiar_beneficio(db: Session, codigo: str, beneficio_codigo: str) -> TipoServicioCatalogo:
+    """6.5-06 Que beneficio del plan gasta el tipo (unidad 72b, parte 2). Vale desde ya, tambien
+    para lo agendado en el periodo: el cupo se cuenta por beneficio al consultarlo."""
+    tipo = db.scalar(select(TipoServicioCatalogo).where(TipoServicioCatalogo.codigo == codigo))
+    if tipo is None:
+        raise NoEncontrado("Tipo de servicio no encontrado")
+    if not db.scalar(select(TipoBeneficio.id).where(TipoBeneficio.codigo == beneficio_codigo)):
+        raise NoEncontrado(f"El beneficio '{beneficio_codigo}' no esta en el catalogo")
+    tipo.beneficio_codigo = beneficio_codigo
+    db.flush()
+    return tipo
+
+
 def modo_atencion(db: Session, ciudad: str) -> ModoAtencion:
     """El modo del municipio. La ciudad de una familia siempre esta en el catalogo (clave
     foranea); si no estuviera, se lee como la elegibilidad: a domicilio."""

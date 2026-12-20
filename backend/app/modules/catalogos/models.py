@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import Boolean, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.auditoria import Auditable
 from app.core.database import Base, EnumDb, JSONTipo, TimestampMixin, UUIDMixin
 from app.core.enums import ModoAtencion, TipoPreventivo, TipoServicio
 
@@ -56,8 +57,9 @@ class TipoBeneficio(Base, UUIDMixin, TimestampMixin):
     nombre: Mapped[str] = mapped_column(String(120))
 
 
-class TipoServicioCatalogo(Base, UUIDMixin, TimestampMixin):
-    """Tipos concretos de atencion (consulta, vacunacion...), agrupados por modalidad (6.5)."""
+class TipoServicioCatalogo(Base, UUIDMixin, TimestampMixin, Auditable):
+    """Tipos concretos de atencion (consulta, vacunacion...), agrupados por modalidad (6.5). Se
+    audita desde la unidad 72b: cambiar lo que gasta mueve el cupo de todas las familias."""
 
     __tablename__ = "tipos_servicio"
     __checks__ = {

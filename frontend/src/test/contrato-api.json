@@ -1578,6 +1578,22 @@
    }
   }
  },
+ "/api/v1/catalogos/tipos-servicio/{codigo}/beneficio": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "beneficio_codigo": {
+      "tipo": "string"
+     }
+    },
+    "obligatorios": [
+     "beneficio_codigo"
+    ]
+   }
+  }
+ },
  "/api/v1/catalogos/{catalogo}/{codigo}/activo": {
   "PATCH": {
    "consulta": {},

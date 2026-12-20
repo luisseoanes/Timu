@@ -148,8 +148,8 @@ Reglas que atraviesan todo el backend:
   distinta del tipo de servicio, que dice cuál gasta en `TipoServicioCatalogo.beneficio_codigo`. La
   consulta en casa, en la clínica y en una aliada gastan la misma, así que el cupo se cuenta por
   beneficio (`servicios._usos`) y nunca por el código del tipo. Con un cupo por tipo, el plan prometía
-  más consultas de las que da. Lo que gasta un tipo lo decide el Administrador de la plataforma, y por
-  eso la recarga del catálogo de cada despliegue no lo pisa (`SOLO_AL_CREAR`).
+  más consultas de las que da. Lo que gasta un tipo lo decide el Administrador de la plataforma en
+  Configuración (`PATCH /catalogos/tipos-servicio/{codigo}/beneficio`, auditado), y por eso la recarga del catálogo de cada despliegue no lo pisa (`SOLO_AL_CREAR`).
 - **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (unidad 8c, decidido con el
   usuario el 2026-12-15). Cada causa se construye con `Motivo(equipo, familia)`, que no admite uno sin
   el otro, y `Elegibilidad` da los dos (`motivos` para el panel y `para_la_familia` para el portal). La
