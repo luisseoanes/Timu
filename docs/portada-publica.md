@@ -119,6 +119,19 @@ a sur, y al final los que no tienen sede abierta. La columna «Siembra» dice qu
   `entregas-timu/recibidos/2026-12-19-logos-aliados/` y los sube Administración.
 - **La aliada de Bogotá** no está en la lista. Falta saber si sale.
 
+### Los logos, lo que se sabe
+
+Primera revisión del usuario, el 2026-12-20. Los demás no se han revisado, y se retoma al cargar los
+aliados. El que no tenga logo sale con su nombre.
+
+| Aliado | Su logo |
+| --- | --- |
+| Consultorio médico Macarena | **No aparece**, pendiente de conseguir |
+| Consultorio médico y spa Cosmo Pets | En muy mala resolución, hace falta uno mejor |
+| Clínica veterinaria La Vete | En muy mala resolución, hace falta uno mejor |
+| Centro Veterinario Agrosanti | En muy mala resolución, hace falta uno mejor |
+| Amascotas | En muy mala calidad. Además, **Google Maps lo da por cerrado permanentemente**, así que antes de buscar otro se confirma con TIMU que sigue abierto |
+
 ## Dónde se prueba
 
 - **Vitest**: `frontend/src/features/publico/portada.test.tsx` (la red, los precios, «Arma tu plan»,
