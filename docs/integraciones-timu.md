@@ -592,6 +592,6 @@ Lo que la plataforma ya hace (por ejemplo, las tareas de cobro del 6.2) se deja 
 - El inventario de herramientas, formularios y hojas de cálculo que se usan hoy.
 - De dónde llegan hoy los interesados (WhatsApp, Instagram, Facebook, web, referidos…).
 - Los textos de las plantillas de WhatsApp, revisados.
-- Lo que falta de la portada (cuál de los dos horarios de la clínica vale, qué aliados salen, los datos de Berny y la dirección de Elemental) y la política de tratamiento de datos en PDF. La misión, la visión, el ADN y los logos de los aliados llegaron el 19 de diciembre de 2026, y las fotos ya las tenemos.
+- Lo que falta de la portada (cuál de los dos horarios de la clínica vale, los datos de Berny y la dirección de Elemental) y la política de tratamiento de datos en PDF. La misión, la visión, el ADN y los logos de los aliados llegaron el 19 de diciembre de 2026, y las fotos ya las tenemos.
 
 *Las tarifas de terceros son aproximadas, consultadas en noviembre de 2026, sin IVA. Las fija cada proveedor (Meta, Wompi, Google) y pueden cambiar.*

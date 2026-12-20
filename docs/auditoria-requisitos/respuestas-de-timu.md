@@ -683,7 +683,7 @@ lo hecho y lo planeado. **Nada de esto toca la unidad 9.**
 
 | Qué | Qué dice | Qué cambia |
 | --- | --- | --- |
-| Los aliados | A las once clínicas del 2026-12-16 suman cuatro, Berny (farmacia veterinaria), Amascotas (tienda veterinaria), Safari y The Dog's Club (guarderías) | La lista queda en quince. Siete de las 17 de la web no aparecen en ninguno de los dos mensajes (Cabañitas, el Centro Veterinario Buenos Aires, el Consultorio Macarena, Cosmo Pets, el Dr. Henry González, AnesVet y Trafunpet), y se entiende que ya no salen. Berny no tiene datos (en la web solo está su logo), y puede ser la farmacia domiciliaria que la web da sin nombre. Amascotas figura hoy como peluquería. Trafunpet es la funeraria, y los planes incluyen servicio fúnebre |
+| Los aliados | A las once clínicas del 2026-12-16 suman cuatro, Berny (farmacia veterinaria), Amascotas (tienda veterinaria), Safari y The Dog's Club (guarderías) | La lista queda en **veintidós** (corregido el 2026-12-20). Siete de las 17 de la web no aparecen en ninguno de los dos mensajes (Cabañitas, el Centro Veterinario Buenos Aires, el Consultorio Macarena, Cosmo Pets, el Dr. Henry González, AnesVet y Trafunpet), y **también salen**. El 2026-12-19 se había entendido que no, y la lista en quince. Berny no tiene datos (en la web solo está su logo), y puede ser la farmacia domiciliaria que la web da sin nombre. Amascotas figura hoy como peluquería. Trafunpet es la funeraria, y los planes incluyen servicio fúnebre |
 | Los logos | Mandan los de todos sus aliados | Van al almacenamiento, no al repositorio, que es público y son marcas de terceros. Los sube Administración en Aliadas (`backend/app/modules/aliadas/service.py:53`) |
 | La misión, la visión y el ADN | Los tres completos. La visión cambia entera, y el ADN son cinco valores con su frase | Cierra lo pedido el 2026-11-30 y el 2026-12-14. El ADN sustituye a los siete valores de la web |
 | Meta | Una captura de la **verificación del negocio**, «Verificado, 2 dic 2026», con el aviso «WhatsApp needs more information» | La verificación de la empresa deja de estar en revisión. Se había preguntado por la **del dominio**, que es otra y sigue sin respuesta. El aviso no dice qué pide, y no se encontró una explicación oficial |
@@ -702,7 +702,10 @@ el nombre del remitente del correo, que será «TIMU» si no dicen otro.
 - Se siembran la misión, la visión y los cinco nombres del ADN (`backend/scripts/datos_portada.py`). Las
   frases del ADN esperan al diseño definitivo de la portada, porque hoy un valor es solo un nombre.
 - Los aliados y el horario no se tocan hasta que TIMU conteste.
+- **Corregido por el usuario el 2026-12-20**, los siete de la web que TIMU no mencionó sí salen en la
+  página nueva. Son veintidós, once clínicas, los cuatro del 2026-12-19 y esos siete. Cuenta a Berny como
+  la farmacia domiciliaria de la web. Si son dos distintas y las dos siguen, son veintitrés.
 
-**La respuesta está preparada** en `entregas-timu/mensajes/` y sin enviar. Dice la lista de quince y los
-siete que entendemos que ya no salen, pregunta por Berny, Amascotas, el horario y Elemental, y pide una
+**La respuesta está preparada** en `entregas-timu/mensajes/` y sin enviar. Dice la lista de
+veintidós, con los siete de la web que siguen (corregido el 2026-12-20), pregunta por Berny, Amascotas, el horario y Elemental, y pide una
 captura del aviso de Meta y otra del apartado de dominios.
