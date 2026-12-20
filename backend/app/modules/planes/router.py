@@ -13,7 +13,7 @@ from app.api.deps import INTERNOS, DbSession, requiere
 from app.core.enums import ColorPlan, Periodicidad, Rol
 from app.core.errores import NoEncontrado
 from app.modules.catalogos import service as catalogos
-from app.modules.catalogos.models import TipoServicioCatalogo
+from app.modules.catalogos.models import TipoBeneficio
 from app.modules.planes import service
 from app.modules.planes.models import CiudadPlan, Plan, TarifaPlan
 from app.modules.planes.schemas import (
@@ -52,7 +52,7 @@ Carencia = Annotated[int | None, Field(default=None, ge=0, le=3650)]
 
 
 class BeneficioIn(BaseModel):
-    tipo_servicio_codigo: str
+    beneficio_codigo: str
     cupo: int | None = Field(default=None, ge=0, description="Vacio = sin tope de usos")
     periodo_cupo: Literal["mensual", "anual"] = "anual"
     cobertura_pct: int = Field(default=100, ge=0, le=100)
@@ -66,6 +66,7 @@ class BeneficioIn(BaseModel):
 class BeneficioRead(BeneficioIn):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
+    nombre: str
 
 
 class AdicionalIn(BaseModel):
@@ -174,14 +175,12 @@ class Recomendacion(BaseModel):
 
 
 async def _validar_beneficios(db: DbSession, beneficios: list[BeneficioIn]) -> None:
-    codigos = {b.tipo_servicio_codigo for b in beneficios}
+    codigos = {b.beneficio_codigo for b in beneficios}
     existentes = set(
-        await db.scalars(
-            select(TipoServicioCatalogo.codigo).where(TipoServicioCatalogo.codigo.in_(codigos))
-        )
+        await db.scalars(select(TipoBeneficio.codigo).where(TipoBeneficio.codigo.in_(codigos)))
     )
     if faltantes := codigos - existentes:
-        raise NoEncontrado(f"Tipos de servicio inexistentes: {', '.join(sorted(faltantes))}")
+        raise NoEncontrado(f"Beneficios inexistentes: {', '.join(sorted(faltantes))}")
 
 
 @router.get("", response_model=list[PlanRead], dependencies=[EQUIPO])

@@ -130,7 +130,8 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
             usados = servicios._usos(db, linea.mascota_id, b)
             beneficios.append(
                 {
-                    "tipo_servicio": b.tipo_servicio_codigo,
+                    "beneficio_codigo": b.beneficio_codigo,
+                    "nombre": b.nombre,
                     "cupo": b.cupo,
                     "periodo": b.periodo_cupo,
                     "usados": usados,

@@ -494,6 +494,26 @@ suyos o amplía los que ya están.
       domicilio, el aviso a la familia y el motivo del panel ofrecen también la consulta en la clínica
       de TIMU, solo si el municipio va a ella y se sabe dónde está (textos decididos con el usuario ese
       día).
+    - **La 72b, decidida con el usuario el 2026-12-20**, en cuatro partes (el cupo único, qué gasta cada
+      tipo, la remisión de una consulta y Bogotá). **(a)** Al fundir dos beneficios de consulta queda
+      entera la fila que da más consultas al año y, si dan lo mismo, la de casa, sin sumar ni mezclar
+      condiciones. Con los planes de hoy queda el valor del plegable. **(b)** Lo consumido en el periodo
+      en curso cuenta todo, sin tocar los servicios, y lo agendado se conserva. **(c)** Se aplica a todos
+      a la vez, aunque quien ya usó las de casa pierda la de la clínica, porque ese cupo era de prueba y
+      no hay datos reales. Los contratos ya generados conservan su PDF con las dos filas, así que tiene
+      que estar en producción antes del primer contrato real. **(d)** El beneficio vive en un catálogo
+      propio (`tipos_beneficio`) y no cuelga de un tipo de servicio, para poder separar lo de una
+      aliada si TIMU lo pide (6.22-08). **(e)** Lo edita el Administrador de la plataforma, el único que
+      escribe el catálogo, y aquí solo elige qué gasta cada tipo (crearlos es la 25). **(f)** En la
+      consulta en una aliada mandan el porcentaje y el tope del plan, y lo demás de una aliada sigue en
+      la 15. **(g)** La consulta con especialista no es consulta médica, y el control post atención
+      conserva su cupo. **(h)** La familia de Bogotá la pide en el portal, como la solicitud de la 8c, y
+      la remisión se emite sobre ella. **(i)** Que una cita de este mes bloquee la del siguiente (6.5-07)
+      se queda en la 13, que va justo después, porque sin el cupo de la clínica se nota más.
+      **La parte 1, hecha el 2026-12-20** (migración 0101). La página del plan dice dónde se presta en
+      el detalle del beneficio, editable («A domicilio o en nuestra clínica, según tu municipio.»,
+      decidido con el usuario ese día). En la parte 3 se añade la aliada, se mira si lo dice también el
+      contrato y se aclara la fila «Atención en clínica aliada», que se puede confundir con ella.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).

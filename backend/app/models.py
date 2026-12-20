@@ -36,6 +36,7 @@ from app.modules.catalogos.models import (  # noqa: F401
     Ciudad,
     Especie,
     EsquemaPreventivo,
+    TipoBeneficio,
     TipoServicioCatalogo,
 )
 from app.modules.clinica.models import (  # noqa: F401

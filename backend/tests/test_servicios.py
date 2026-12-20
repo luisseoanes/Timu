@@ -215,7 +215,7 @@ async def test_cupo_del_beneficio(client: AsyncClient, db, headers, agenda):
     p = await db.run_sync(
         fabricas.plan,
         "con_cupo",
-        beneficios=[{"tipo_servicio_codigo": "consulta_domiciliaria", "cupo": 1}],
+        beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": 1}],
     )
     familia, _ = await fabricas.afiliada(db, hoy(), p)
     familia = ids(familia)
@@ -1366,9 +1366,7 @@ async def _familia_con_servicios(db):
         fabricas.plan,
         codigo="resumen",
         cupos=2,
-        beneficios=[
-            {"tipo_servicio_codigo": "consulta_domiciliaria", "cupo": 5, "periodo_cupo": "mensual"}
-        ],
+        beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": 5, "periodo_cupo": "mensual"}],
     )
     familia, _ = await fabricas.afiliada(db, hoy(), p=plan, mascotas=2)
     luna, max_ = familia.mascotas
@@ -1457,14 +1455,16 @@ async def test_el_resumen_por_defecto_es_el_mes_en_curso_con_lo_abierto_de_una_a
     # se programa). Luna lleva 2 y Max, la confirmada.
     assert sorted(datos["cupos"], key=lambda c: -c["usados"]) == [
         {
-            "tipo_codigo": "consulta_domiciliaria",
+            "beneficio_codigo": "consulta_medica",
+            "nombre": "Consulta médica",
             "cupo": 5,
             "usados": 2,
             "periodo": "mensual",
             "mascota_id": str(luna_id),
         },
         {
-            "tipo_codigo": "consulta_domiciliaria",
+            "beneficio_codigo": "consulta_medica",
+            "nombre": "Consulta médica",
             "cupo": 5,
             "usados": 1,
             "periodo": "mensual",
@@ -1547,12 +1547,12 @@ async def test_la_elegibilidad_y_el_cupo_son_los_del_plan_de_cada_peludo(db):
     from app.modules.servicios import service
 
     consulta = {
-        "tipo_servicio_codigo": "consulta_domiciliaria",
+        "beneficio_codigo": "consulta_medica",
         "cupo": 1,
         "periodo_cupo": "mensual",
     }
     con_consulta = await db.run_sync(fabricas.plan, "con_consulta", beneficios=[consulta])
-    otra = {"tipo_servicio_codigo": "vacunacion", "cupo": None, "periodo_cupo": "anual"}
+    otra = {"beneficio_codigo": "vacunacion", "cupo": None, "periodo_cupo": "anual"}
     sin_consulta = await db.run_sync(fabricas.plan, "sin_consulta", beneficios=[otra])
     familia, contrato = await fabricas.afiliada(db, hoy(), con_consulta, mascotas=2)
     luna, max_ = familia.mascotas
@@ -1862,7 +1862,7 @@ async def test_la_solicitud_de_quien_no_es_elegible_guarda_sus_motivos(
     p = await db.run_sync(
         fabricas.plan,
         "un_cupo",
-        beneficios=[{"tipo_servicio_codigo": "consulta_domiciliaria", "cupo": 1}],
+        beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": 1}],
     )
     familia, _ = await fabricas.afiliada(db, hoy(), p)
     familia = ids(familia)
@@ -2004,7 +2004,7 @@ async def test_el_cupo_cuenta_desde_que_se_programa(client: AsyncClient, db, hea
     p = await db.run_sync(
         fabricas.plan,
         "un_cupo",
-        beneficios=[{"tipo_servicio_codigo": "consulta_domiciliaria", "cupo": 1}],
+        beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": 1}],
     )
     familia, _ = await fabricas.afiliada(db, hoy(), p)
     familia = ids(familia)
@@ -2050,7 +2050,7 @@ async def test_al_autorizar_sin_cupo_del_plan_queda_autorizado_con_tarea(
     p = await db.run_sync(
         fabricas.plan,
         "un_cupo",
-        beneficios=[{"tipo_servicio_codigo": "consulta_domiciliaria", "cupo": 1}],
+        beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": 1}],
     )
     familia, _ = await fabricas.afiliada(db, hoy(), p)
     familia = ids(familia)

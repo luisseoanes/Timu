@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.enums import MESES_PERIODICIDAD, Periodicidad
 from app.core.errores import Conflicto, NoEncontrado, ReglaNegocio
-from app.modules.catalogos.models import TipoServicioCatalogo
+from app.modules.catalogos.models import TipoBeneficio, TipoServicioCatalogo
 from app.modules.planes.models import (
     Beneficio,
     BeneficioAdicional,
@@ -216,7 +216,7 @@ def reemplazar_beneficios(db: Session, plan: Plan, beneficios: list[dict[str, An
     """Los beneficios vigentes pasan a inactivos y se crean los nuevos: nada se borra."""
     for anterior in plan.beneficios:
         anterior.activo = False
-    # Antes de crear los nuevos: el indice unico parcial solo admite uno vigente por tipo.
+    # Antes de crear los nuevos: el indice unico parcial solo admite uno vigente de cada.
     db.flush()
     db.add_all(Beneficio(plan_id=plan.id, **b) for b in beneficios)
     db.flush()
@@ -317,18 +317,17 @@ def texto_carencia(dias: int | None) -> str | None:
 
 
 def publicos(db: Session, planes: list[Plan]) -> list[dict[str, Any]]:
-    """Los planes con cada beneficio nombrado y dicho en palabras, en el orden del catalogo
-    de tipos de servicio: el registro alinea las filas de los tres planes por ese orden."""
-    nombres = dict(
-        db.execute(
-            select(TipoServicioCatalogo.codigo, TipoServicioCatalogo.nombre).order_by(
-                TipoServicioCatalogo.nombre
-            )
+    """Los planes con cada beneficio nombrado y dicho en palabras, por nombre en el orden del
+    catalogo: el registro alinea las filas de los tres planes por ese orden."""
+    codigos = db.scalars(select(TipoBeneficio.codigo).order_by(TipoBeneficio.nombre))
+    orden = {codigo: i for i, codigo in enumerate(codigos)}
+    modalidades: dict[str, set[str]] = {}
+    for beneficio, modalidad in db.execute(
+        select(TipoServicioCatalogo.beneficio_codigo, TipoServicioCatalogo.modalidad).where(
+            TipoServicioCatalogo.activo.is_(True)
         )
-        .tuples()
-        .all()
-    )
-    orden = {codigo: i for i, codigo in enumerate(nombres)}
+    ).tuples():
+        modalidades.setdefault(beneficio, set()).add(modalidad)
     return [
         {
             **{
@@ -349,8 +348,9 @@ def publicos(db: Session, planes: list[Plan]) -> list[dict[str, Any]]:
             },
             "beneficios": [
                 {
-                    "tipo_servicio_codigo": b.tipo_servicio_codigo,
-                    "nombre": nombres.get(b.tipo_servicio_codigo, b.tipo_servicio_codigo),
+                    "beneficio_codigo": b.beneficio_codigo,
+                    "nombre": b.nombre,
+                    "modalidades": sorted(modalidades.get(b.beneficio_codigo, ())),
                     "cupo": b.cupo,
                     "periodo_cupo": b.periodo_cupo,
                     "cobertura_pct": b.cobertura_pct,
@@ -360,7 +360,7 @@ def publicos(db: Session, planes: list[Plan]) -> list[dict[str, Any]]:
                     "carencia": texto_carencia(b.carencia_dias),
                     "detalle": b.detalle,
                 }
-                for b in sorted(plan.beneficios, key=lambda b: orden.get(b.tipo_servicio_codigo, 0))
+                for b in sorted(plan.beneficios, key=lambda b: orden[b.beneficio_codigo])
             ],
             "adicionales": [
                 {

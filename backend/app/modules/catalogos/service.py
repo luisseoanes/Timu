@@ -13,13 +13,15 @@ from app.modules.catalogos.models import (
     Ciudad,
     Especie,
     EsquemaPreventivo,
+    TipoBeneficio,
     TipoServicioCatalogo,
 )
 
-# Orden de carga: los esquemas referencian especies.
+# Orden de carga: los esquemas referencian especies, y los tipos de servicio, su beneficio.
 CATALOGOS: list[tuple[type[Any], list[dict[str, Any]]]] = [
     (Ciudad, datos.CIUDADES),
     (Especie, datos.ESPECIES),
+    (TipoBeneficio, datos.TIPOS_BENEFICIO),
     (TipoServicioCatalogo, datos.TIPOS_SERVICIO),
     (EsquemaPreventivo, datos.ESQUEMAS_PREVENTIVOS),
 ]
@@ -27,7 +29,7 @@ CATALOGOS: list[tuple[type[Any], list[dict[str, Any]]]] = [
 
 # Campos de los datos de arranque que solo valen al crear la fila: despues los decide el
 # administrador desde el panel, y volver a cargar los catalogos no los pisa.
-SOLO_AL_CREAR = {"activa", "modo_atencion", "a_la_clinica"}
+SOLO_AL_CREAR = {"activa", "modo_atencion", "a_la_clinica", "beneficio_codigo"}
 
 
 def _upsert(db: Session, modelo: type[Any], filas: list[dict[str, Any]]) -> dict[str, int]:

@@ -2124,14 +2124,16 @@ fieldset.segmento { margin: 0; min-inline-size: 0; }
 }
 .plan-linea[data-color="naranja"] { --color-plan: var(--plan-naranja); }
 .plan-linea[data-color="azul"] { --color-plan: var(--plan-azul); }
-.plan-linea li { position: relative; display: grid; gap: var(--e3); justify-items: start; }
+/* Los nombres empiezan todos a la misma altura, aunque alguno ocupe dos líneas. */
+.plan-linea li { position: relative; display: grid; gap: var(--e3); justify-items: start; align-content: start; }
 /* Cada estación dibuja el tramo hasta la siguiente: la línea empieza y acaba en una estación. */
 .plan-linea li:not(:last-child)::before {
   content: ""; position: absolute; left: 12px; top: 8px; width: calc(100% + var(--e2)); height: 8px; background: var(--color-plan);
 }
 .plan-linea-estacion { position: relative; z-index: var(--capa-elevada); }
 .plan-linea-estacion { width: 24px; height: 24px; border: 6px solid var(--color-plan); border-radius: var(--r-pastilla); background: var(--superficie-marca); }
-.plan-linea-nombre { font-size: var(--t-menor); font-weight: 600; line-height: 1.3; color: var(--texto-sobre-marca); text-wrap: balance; }
+/* El margen separa un nombre que llena su columna del de la estación siguiente. */
+.plan-linea-nombre { padding-right: var(--e3); font-size: var(--t-menor); font-weight: 600; line-height: 1.3; color: var(--texto-sobre-marca); text-wrap: balance; }
 .plan-cuerpo {
   display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--e5) var(--e8); align-items: start;
   padding: var(--e8) max(var(--e5), calc((100% - 1200px) / 2)) calc(var(--e8) * 2);

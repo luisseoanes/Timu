@@ -65,6 +65,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
 - **Lo que se le dice a la familia de la atención en casa sale de `catalogos.atencion_en_casa_de`**
   (portal, web pública, bot y contrato), con la ciudad de la clínica que el llamador lee de
   `institucional` (catalogos no puede: cerraría un ciclo): nunca escrito en el panel ni en un documento.
+- **El cupo del plan se cuenta por beneficio, nunca por tipo de servicio**: el tipo dice cuál gasta
+  (`TipoServicioCatalogo.beneficio_codigo`), y la consulta médica la gastan tres (unidad 72b).
 - **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (`Motivo(equipo, familia)`),
   y se mantiene al día con el del equipo. El portal se lo muestra a la familia, y una regla que impide
   agendar pide «Lo que ve la familia».

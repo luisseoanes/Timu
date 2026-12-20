@@ -1696,3 +1696,157 @@ def test_0094_la_encuesta_no_enviada_vuelve_a_omitida_al_bajar(base_en_0093):
         assert conn.scalar(text("SELECT estado::text FROM encuestas")) == "omitida"
     assert aristas() == {"respondida"}
     command.upgrade(cfg, "0094")
+
+
+@pytest.fixture
+def base_en_0100():
+    yield from _base_en("0100")
+
+
+def test_0101_funde_los_dos_beneficios_de_consulta_de_cada_plan(base_en_0100):
+    """Unidad 72b (decidido con el usuario el 2026-12-20): queda entera la fila que da mas consultas
+    al ano y, si dan lo mismo, la de casa. Lo historico y los demas beneficios no cambian, y el
+    downgrade devuelve cada plan como estaba."""
+    cfg, engine = base_en_0100
+    casa, clinica = "consulta_domiciliaria", "consulta_clinica"
+    detalle = "A domicilio o en nuestra clínica, según tu municipio."
+    # (tipo, cupo, periodo, porcentaje, vigente) de cada plan.
+    planes = {
+        "mi_amigo_fiel": [(casa, 1, "mensual", 100, True), (clinica, 4, "anual", 100, True)],
+        "colita_feliz": [(casa, 6, "anual", 100, True), (clinica, 4, "anual", 100, True)],
+        "clinica_gana": [(casa, 1, "mensual", 100, True), (clinica, 20, "anual", 50, True)],
+        "sin_tope_gana": [(casa, 2, "mensual", 100, True), (clinica, None, "anual", 80, True)],
+        "empate": [(casa, 1, "mensual", 90, True), (clinica, 12, "anual", 100, True)],
+        "casa_en_cero": [(casa, 0, "anual", 100, True), (clinica, 4, "anual", 100, True)],
+        "solo_clinica": [(clinica, 3, "anual", 100, True)],
+        # Administracion ya habia quitado la de la clinica: no vuelve al bajar.
+        "retirada_antes": [(casa, 2, "mensual", 100, True), (clinica, 9, "anual", 100, False)],
+        "sin_consulta": [("vacunacion", 4, "anual", 100, True)],
+    }
+    with engine.begin() as conn:
+        for codigo, nombre, modalidad in (
+            (casa, "Consulta domiciliaria", "domiciliario"),
+            (clinica, "Consulta clínica", "clinico"),
+            ("vacunacion", "Vacunación", "preventivo"),
+        ):
+            conn.execute(
+                text(
+                    "INSERT INTO tipos_servicio (codigo, nombre, modalidad, duracion_min,"
+                    " requiere_autorizacion, autorizacion_familia, pasos, activo) VALUES"
+                    " (:c, :n, CAST(:m AS tipo_servicio), 30, false, false, '[]', true)"
+                ),
+                {"c": codigo, "n": nombre, "m": modalidad},
+            )
+        for codigo, beneficios in planes.items():
+            plan = conn.execute(
+                text(
+                    "INSERT INTO planes (codigo, nombre, especies, activo, color)"
+                    " VALUES (:c, :c, '[]', true, 'verde') RETURNING id"
+                ),
+                {"c": codigo},
+            ).scalar()
+            for tipo, cupo, periodo, pct, vigente in beneficios:
+                conn.execute(
+                    text(
+                        "INSERT INTO beneficios_plan (plan_id, tipo_servicio_codigo, cupo,"
+                        " periodo_cupo, cobertura_pct, copago, activo) VALUES (:p, :t, :c,"
+                        " CAST(:m AS periodo_cupo), :pct, 0, :v)"
+                    ),
+                    {"p": plan, "t": tipo, "c": cupo, "m": periodo, "pct": pct, "v": vigente},
+                )
+
+        conn.execute(
+            text(
+                "UPDATE beneficios_plan SET detalle = 'Lo que escribió Administración' WHERE"
+                " tipo_servicio_codigo = :t AND plan_id = (SELECT id FROM planes WHERE codigo ="
+                " 'empate')"
+            ),
+            {"t": casa},
+        )
+
+    def detalles() -> dict[str, str | None]:
+        with engine.connect() as conn:
+            return dict(
+                conn.execute(
+                    text(
+                        "SELECT p.codigo, b.detalle FROM beneficios_plan b JOIN planes p"
+                        " ON p.id = b.plan_id WHERE b.activo AND b.detalle IS NOT NULL"
+                    )
+                ).all()
+            )
+
+    def vigentes(codigo: str) -> dict[str, list[tuple]]:
+        with engine.connect() as conn:
+            filas = conn.execute(
+                text(
+                    f"SELECT p.codigo, b.{codigo}, b.cupo, b.periodo_cupo::text, b.cobertura_pct"
+                    " FROM beneficios_plan b JOIN planes p ON p.id = b.plan_id WHERE b.activo"
+                    f" ORDER BY p.codigo, b.{codigo} DESC"
+                )
+            ).all()
+        salida: dict[str, list[tuple]] = {}
+        for plan, *fila in filas:
+            salida.setdefault(plan, []).append(tuple(fila))
+        return salida
+
+    antes = vigentes("tipo_servicio_codigo")
+    command.upgrade(cfg, "0101")
+    consulta = "consulta_medica"
+    assert vigentes("beneficio_codigo") == {
+        "mi_amigo_fiel": [(consulta, 1, "mensual", 100)],
+        "colita_feliz": [(consulta, 6, "anual", 100)],
+        "clinica_gana": [(consulta, 20, "anual", 50)],
+        "sin_tope_gana": [(consulta, None, "anual", 80)],
+        "empate": [(consulta, 1, "mensual", 90)],
+        "casa_en_cero": [(consulta, 4, "anual", 100)],
+        "solo_clinica": [(consulta, 3, "anual", 100)],
+        "retirada_antes": [(consulta, 2, "mensual", 100)],
+        "sin_consulta": [("vacunacion", 4, "anual", 100)],
+    }
+    # Donde habia dos filas que decian donde se presta, lo dice el detalle; lo escrito, se queda.
+    fundidos = {"mi_amigo_fiel", "colita_feliz", "clinica_gana", "sin_tope_gana", "casa_en_cero"}
+    escrito = {"empate": "Lo que escribió Administración"}
+    assert detalles() == {**dict.fromkeys(fundidos, detalle), **escrito}
+    with engine.connect() as conn:
+        # Nada se borra, y cada tipo dice lo que gasta.
+        assert conn.scalar(text("SELECT count(*) FROM beneficios_plan")) == sum(
+            len(b) for b in planes.values()
+        )
+        assert dict(
+            conn.execute(text("SELECT codigo, beneficio_codigo FROM tipos_servicio")).all()
+        ) == {casa: consulta, clinica: consulta, "vacunacion": "vacunacion"}
+        assert dict(conn.execute(text("SELECT codigo, nombre FROM tipos_beneficio")).all()) == {
+            consulta: "Consulta médica",
+            "vacunacion": "Vacunación",
+        }
+    # Lo que Administracion escribe despues no lleva tipo: al bajar, la consulta es la de casa. Y el
+    # catalogo, que se carga tras la migracion, crea la consulta en aliada.
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO tipos_servicio (codigo, nombre, modalidad, duracion_min,"
+                " requiere_autorizacion, autorizacion_familia, pasos, activo, beneficio_codigo)"
+                " VALUES ('consulta_aliada', 'Consulta en clínica aliada', 'aliada', 60, true,"
+                " false, '[]', true, 'consulta_medica')"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO beneficios_plan (plan_id, beneficio_codigo, cupo, periodo_cupo,"
+                " cobertura_pct, copago, activo) SELECT id, 'consulta_medica', 7, 'anual', 100, 0,"
+                " true FROM planes WHERE codigo = 'sin_consulta'"
+            )
+        )
+    command.downgrade(cfg, "0100")
+    antes["sin_consulta"].append((casa, 7, "anual", 100))
+    assert vigentes("tipo_servicio_codigo") == antes
+    assert detalles() == escrito
+    command.upgrade(cfg, "0101")
+    with engine.connect() as conn:
+        assert (
+            conn.scalar(
+                text("SELECT beneficio_codigo FROM tipos_servicio WHERE codigo = 'consulta_aliada'")
+            )
+            == consulta
+        )
+    assert vigentes("beneficio_codigo")["clinica_gana"] == [(consulta, 20, "anual", 50)]

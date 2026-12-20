@@ -6,7 +6,6 @@ aprobado, que se versiona en TERMINOS_VERSION para que cada aceptacion quede ata
 version concreta.
 """
 
-from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
@@ -56,9 +55,8 @@ def _cupo(beneficio: dict[str, Any]) -> str:
     return f"{beneficio['cupo']} {periodo}"
 
 
-def plan_del_contrato(plan: Plan, tipos: Mapping[str, str]) -> dict[str, Any]:
-    """Lo que el contrato dice de un plan: lo mismo que el catalogo y que la portada (R3-PUB-04).
-    `tipos` nombra cada tipo de servicio."""
+def plan_del_contrato(plan: Plan) -> dict[str, Any]:
+    """Lo que el contrato dice de un plan: lo mismo que el catalogo y que la portada (R3-PUB-04)."""
     return {
         "nombre": plan.nombre,
         "color": plan.color,
@@ -66,7 +64,7 @@ def plan_del_contrato(plan: Plan, tipos: Mapping[str, str]) -> dict[str, Any]:
         "exclusiones": plan.exclusiones,
         "beneficios": [
             {
-                "tipo_servicio": tipos.get(b.tipo_servicio_codigo, b.tipo_servicio_codigo),
+                "nombre": b.nombre,
                 "cupo": b.cupo,
                 "periodo_cupo": b.periodo_cupo,
                 "cobertura_pct": b.cobertura_pct,
@@ -182,7 +180,7 @@ def _peludos_planes_y_condiciones(
                 pdf,
                 ("Servicio", "Cupo", "Cobertura", "Aplica"),
                 [
-                    (b["tipo_servicio"], _cupo(b), _cobertura(b), _desde(b.get("carencia_dias")))
+                    (b["nombre"], _cupo(b), _cobertura(b), _desde(b.get("carencia_dias")))
                     for b in plan["beneficios"]
                 ],
                 (30, 22, 28, 20),

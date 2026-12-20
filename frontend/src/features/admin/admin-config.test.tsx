@@ -18,7 +18,7 @@ const base = [
 
 const PLAN = {
   ...PLAN_TIMU,
-  beneficios: [{ id: 'b1', tipo_servicio_codigo: 'consulta_domiciliaria', cupo: 6, periodo_cupo: 'anual', cobertura_pct: 100, copago: '0' }],
+  beneficios: [{ id: 'b1', beneficio_codigo: 'consulta_medica', nombre: 'Consulta médica', cupo: 6, periodo_cupo: 'anual', cobertura_pct: 100, copago: '0' }],
   adicionales: [
     { id: 'a1', nombre: 'Servicio fúnebre', cubre: '100 %', detalle: null, carencia_dias: 30, tercero: false },
     { id: 'a2', nombre: 'Baño y peluquería', cubre: '30 %', detalle: 'Con un tercero.', carencia_dias: null, tercero: true },
@@ -134,7 +134,7 @@ describe('Administración: planes', () => {
         'beneficios',
         [
           {
-            tipo_servicio_codigo: 'vacunacion',
+            beneficio_codigo: 'vacunacion',
             cupo: 4,
             periodo_cupo: 'anual',
             cobertura_pct: 100,

@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 
-import type { CiudadRead, EspecieRead, FamiliaRead, PlanRead, Rol, TipoServicioRead, Usuario } from '@/types'
+import type { CiudadRead, EspecieRead, FamiliaRead, PlanRead, Rol, TipoBeneficioRead, TipoServicioRead, Usuario } from '@/types'
 
 export const USUARIO_ADMIN: Usuario = {
   id: '11111111-1111-1111-1111-111111111111',
@@ -98,6 +98,7 @@ export const TIPOS_SERVICIO: TipoServicioRead[] = [
     nombre: 'Consulta domiciliaria',
     modalidad: 'domiciliario',
     duracion_min: 45,
+    beneficio_codigo: 'consulta_medica',
     requiere_autorizacion: false,
     autorizacion_familia: false,
     activo: true,
@@ -111,12 +112,18 @@ export const TIPOS_SERVICIO: TipoServicioRead[] = [
     nombre: 'Vacunación',
     modalidad: 'preventivo',
     duracion_min: 30,
+    beneficio_codigo: 'vacunacion',
     // Como el catálogo desde la unidad 7: solo la autorización de la familia.
     requiere_autorizacion: false,
     autorizacion_familia: true,
     activo: true,
     pasos: [],
   },
+]
+
+export const BENEFICIOS: TipoBeneficioRead[] = [
+  { codigo: 'consulta_medica', nombre: 'Consulta médica' },
+  { codigo: 'vacunacion', nombre: 'Vacunación' },
 ]
 
 const API = '*/api/v1'
@@ -153,6 +160,7 @@ export const handlers = [
   http.get(`${API}/rutas`, () => HttpResponse.json([])),
   http.get(`${API}/catalogos/ciudades`, () => HttpResponse.json(CIUDADES)),
   http.get(`${API}/catalogos/especies`, () => HttpResponse.json(ESPECIES)),
+  http.get(`${API}/catalogos/beneficios`, () => HttpResponse.json(BENEFICIOS)),
   http.get(`${API}/catalogos/tipos-servicio`, () => HttpResponse.json(TIPOS_SERVICIO)),
   http.get(`${API}/agenda/franjas`, () => HttpResponse.json([])),
   // Sin conexión con 360dialog: la aprobación de las plantillas la marca una persona.

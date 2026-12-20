@@ -176,6 +176,7 @@ MATRIZ = {
     "GET /cartera/familias/{familia_id}/pagos-por-devolver": "D",
     "POST /cartera/transacciones/{transaccion_id}/recuperar": "D",
     "POST /catalogos/cargar": "A",
+    "GET /catalogos/beneficios": "AGCTDMXF",
     "GET /catalogos/ciudades": "AGCTDMXF",
     "GET /catalogos/especies": "AGCTDMXF",
     "GET /catalogos/esquemas-preventivos": "AGCTDMXF",

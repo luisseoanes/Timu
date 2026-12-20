@@ -175,24 +175,28 @@ FRANJAS_MEDELLIN = ("domiciliario", "preventivo", "clinico")
 # Coberturas provisionales (docs/pendientes-externos.md, «Valores provisionales»): PENDIENTES
 # hasta que TIMU confirme las oficiales. Donde el plegable 2026 dice algo, lo del plegable (las
 # consultas al mes y la hospitalizacion, que se cubre como atencion en clinica aliada); lo que
-# no dice, estos cupos de prueba.
+# no dice, estos cupos de prueba. La consulta medica es una sola, en casa, en la clinica o en una
+# aliada (respuesta 68).
 BENEFICIOS: list[dict[str, Any]] = [
-    {"tipo_servicio_codigo": "consulta_domiciliaria", "cupo": 6, "periodo_cupo": "anual"},
-    {"tipo_servicio_codigo": "vacunacion", "cupo": 4, "periodo_cupo": "anual"},
-    {"tipo_servicio_codigo": "desparasitacion", "cupo": 4, "periodo_cupo": "anual"},
-    # La consulta en la clinica de Laureles (DEU-14): sin beneficio, la API no la agenda.
-    {"tipo_servicio_codigo": "consulta_clinica", "cupo": 4, "periodo_cupo": "anual"},
-    {"tipo_servicio_codigo": "control_post", "cupo": 4, "periodo_cupo": "anual"},
-    {"tipo_servicio_codigo": "orientacion_virtual", "cupo": None, "periodo_cupo": "anual"},
-    {"tipo_servicio_codigo": "atencion_aliada", "cupo": 2, "periodo_cupo": "anual"},
+    {
+        "beneficio_codigo": "consulta_medica",
+        "cupo": 6,
+        "periodo_cupo": "anual",
+        "detalle": "A domicilio o en nuestra clínica, según tu municipio.",
+    },
+    {"beneficio_codigo": "vacunacion", "cupo": 4, "periodo_cupo": "anual"},
+    {"beneficio_codigo": "desparasitacion", "cupo": 4, "periodo_cupo": "anual"},
+    {"beneficio_codigo": "control_post", "cupo": 4, "periodo_cupo": "anual"},
+    {"beneficio_codigo": "orientacion_virtual", "cupo": None, "periodo_cupo": "anual"},
+    {"beneficio_codigo": "atencion_aliada", "cupo": 2, "periodo_cupo": "anual"},
 ]
 DEL_PLEGABLE: dict[str, dict[str, dict[str, Any]]] = {
     "mi_amigo_fiel": {
-        "consulta_domiciliaria": {"cupo": 1, "periodo_cupo": "mensual"},
+        "consulta_medica": {"cupo": 1, "periodo_cupo": "mensual"},
         "atencion_aliada": {"cobertura_pct": 40},
     },
     "amigos_por_siempre": {
-        "consulta_domiciliaria": {"cupo": 2, "periodo_cupo": "mensual"},
+        "consulta_medica": {"cupo": 2, "periodo_cupo": "mensual"},
         "atencion_aliada": {"cobertura_pct": 80},
     },
 }
@@ -266,13 +270,18 @@ def beneficios_de(plan: str) -> list[dict[str, Any]]:
     """Los beneficios de un plan: los de prueba con lo que dice el plegable encima."""
     propios = DEL_PLEGABLE.get(plan, {})
     return [
-        {"cobertura_pct": 100, **b, **propios.get(b["tipo_servicio_codigo"], {})}
-        for b in BENEFICIOS
+        {"cobertura_pct": 100, **b, **propios.get(b["beneficio_codigo"], {})} for b in BENEFICIOS
     ]
 
 
 def _clave_beneficio(b: dict[str, Any]) -> tuple[Any, ...]:
-    return (b["tipo_servicio_codigo"], b["cupo"], b["periodo_cupo"], b["cobertura_pct"])
+    return (
+        b["beneficio_codigo"],
+        b["cupo"],
+        b["periodo_cupo"],
+        b["cobertura_pct"],
+        b.get("detalle"),
+    )
 
 
 # Un usuario por perfil del equipo (Seccion 12, docs/perfiles-y-permisos.md); el administrador,

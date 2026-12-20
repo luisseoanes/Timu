@@ -274,9 +274,21 @@ _PASOS_DESPARASITACION = [
     _paso("evidencia", "Evidencia fotográfica", obligatorio=False),
 ]
 
+# 6.5-06 Lo que da un plan. La consulta medica es una sola, por cualquier canal (respuesta 68 de
+# TIMU, 2026-12-10): la gastan tres tipos de servicio.
+TIPOS_BENEFICIO: list[dict[str, Any]] = [
+    {"codigo": "consulta_medica", "nombre": "Consulta médica"},
+    {"codigo": "vacunacion", "nombre": "Vacunación"},
+    {"codigo": "desparasitacion", "nombre": "Desparasitación"},
+    {"codigo": "control_post", "nombre": "Control post atención"},
+    {"codigo": "orientacion_virtual", "nombre": "Orientación veterinaria virtual"},
+    {"codigo": "atencion_aliada", "nombre": "Atención en clínica aliada"},
+]
+
 TIPOS_SERVICIO: list[dict[str, Any]] = [
     {
         "codigo": "consulta_domiciliaria",
+        "beneficio_codigo": "consulta_medica",
         "nombre": "Consulta domiciliaria",
         "modalidad": "domiciliario",
         "duracion_min": 45,
@@ -284,6 +296,7 @@ TIPOS_SERVICIO: list[dict[str, Any]] = [
     },
     {
         "codigo": "vacunacion",
+        "beneficio_codigo": "vacunacion",
         "nombre": "Vacunación",
         "modalidad": "preventivo",
         "duracion_min": 20,
@@ -296,6 +309,7 @@ TIPOS_SERVICIO: list[dict[str, Any]] = [
     },
     {
         "codigo": "desparasitacion",
+        "beneficio_codigo": "desparasitacion",
         "nombre": "Desparasitación",
         "modalidad": "preventivo",
         "duracion_min": 15,
@@ -308,6 +322,7 @@ TIPOS_SERVICIO: list[dict[str, Any]] = [
     },
     {
         "codigo": "consulta_clinica",
+        "beneficio_codigo": "consulta_medica",
         "nombre": "Consulta clínica",
         "modalidad": "clinico",
         "duracion_min": 30,
@@ -315,19 +330,32 @@ TIPOS_SERVICIO: list[dict[str, Any]] = [
     },
     {
         "codigo": "control_post",
+        "beneficio_codigo": "control_post",
         "nombre": "Control post atención",
         "modalidad": "clinico",
         "duracion_min": 20,
     },
     {
         "codigo": "orientacion_virtual",
+        "beneficio_codigo": "orientacion_virtual",
         "nombre": "Orientación veterinaria virtual",
         "modalidad": "virtual",
         "duracion_min": 20,
     },
     {
         "codigo": "atencion_aliada",
+        "beneficio_codigo": "atencion_aliada",
         "nombre": "Atención en clínica aliada",
+        "modalidad": "aliada",
+        "duracion_min": 60,
+        "requiere_autorizacion": True,
+    },
+    # La consulta que TIMU gestiona con una aliada (respuestas 67 y 68): la pide la familia a TIMU y
+    # gasta la consulta medica, no la atencion en clinica aliada (la hospitalizacion).
+    {
+        "codigo": "consulta_aliada",
+        "beneficio_codigo": "consulta_medica",
+        "nombre": "Consulta en clínica aliada",
         "modalidad": "aliada",
         "duracion_min": 60,
         "requiere_autorizacion": True,

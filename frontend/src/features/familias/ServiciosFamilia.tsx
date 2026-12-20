@@ -82,7 +82,7 @@ export function ServiciosFamilia({ familia }: { familia: FamiliaRead }) {
         <Consulta consulta={resumen} cargando="Cargando servicios…" error="No fue posible cargar los servicios.">
           {(d) => (
             <>
-              <CuposPorMascota cupos={d.cupos} nombreTipo={nombreTipo} nombreMascota={nombreMascota} />
+              <CuposPorMascota cupos={d.cupos} nombreMascota={nombreMascota} />
               <TablaServicios
                 titulo="Pendientes"
                 vacio="No hay servicios pendientes en este rango."
@@ -119,15 +119,13 @@ export function ServiciosFamilia({ familia }: { familia: FamiliaRead }) {
 
 /**
  * El cupo del plan es de cada mascota: dos peludos con el mismo plan tienen cada uno su
- * consulta domiciliaria. Una tabla por mascota, con su nombre.
+ * consulta médica. Una tabla por mascota, con su nombre.
  */
 function CuposPorMascota({
   cupos,
-  nombreTipo,
   nombreMascota,
 }: {
   cupos: CupoBeneficioRead[]
-  nombreTipo: (codigo: string) => string
   nombreMascota: (id: string | null | undefined) => string
 }) {
   const grupos = new Map<string, CupoBeneficioRead[]>()
@@ -148,8 +146,8 @@ function CuposPorMascota({
             </thead>
             <tbody>
               {beneficios.map((c) => (
-                <tr key={c.tipo_codigo}>
-                  <td data-etiqueta="Beneficio" className="principal">{nombreTipo(c.tipo_codigo)}</td>
+                <tr key={c.beneficio_codigo}>
+                  <td data-etiqueta="Beneficio" className="principal">{c.nombre}</td>
                   <td data-etiqueta="Usados" className="numero">{c.cupo === null || c.cupo === undefined ? `${c.usados} (sin límite)` : `${c.usados} de ${c.cupo}`}</td>
                   <td data-etiqueta="Periodo">{c.periodo === 'mensual' ? 'Este mes' : 'Este año'}</td>
                 </tr>

@@ -40,7 +40,7 @@ export interface EvaluacionPrompt {
 }
 
 export interface Beneficio {
-  tipo_servicio_codigo: string
+  beneficio_codigo: string
   cupo: number | null
   periodo_cupo: 'mensual' | 'anual'
   cobertura_pct: number

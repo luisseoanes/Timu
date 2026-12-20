@@ -6,7 +6,7 @@ import { Insignia } from '@/components/Distintivo'
 import { FotoEditable } from '@/components/FotoEditable'
 import { Icono } from '@/components/Icono'
 import { Pestanas } from '@/components/Pestanas'
-import { useEspecies, useNombreTipoServicio } from '@/features/catalogos'
+import { useEspecies } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
 import { edad, fechaCompacta, fechaCorta, hoyISO, moneda, peso } from '@/lib/formato'
 import type { MascotaRead } from '@/types'
@@ -350,7 +350,6 @@ function PlanPeludo({
   /** Unidad 66: la afiliación en línea por aprobar o rechazada. */
   sinActivar: SinActivar | null
 }) {
-  const nombreTipo = useNombreTipoServicio()
   if (!plan && sinActivar)
     return <AvisoSinActivar sinActivar={sinActivar} detalle="Su plan queda activo cuando nuestro equipo apruebe tu afiliación." />
   if (!plan) return <p className="apagado">{nombre} no está en un plan vigente.</p>
@@ -362,8 +361,8 @@ function PlanPeludo({
       {aviso && <p className="portal-aviso">{aviso}</p>}
       <ul className="beneficios">
         {plan.beneficios.map((b) => (
-          <li key={b.tipo_servicio}>
-            {!aviso && <Icono nombre="check" size={14} />} {nombreTipo(b.tipo_servicio)}: {cupo(b)}
+          <li key={b.beneficio_codigo}>
+            {!aviso && <Icono nombre="check" size={14} />} {b.nombre}: {cupo(b)}
             {b.cobertura_pct < 100 && ` · cubre el ${b.cobertura_pct} %`}
           </li>
         ))}

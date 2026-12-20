@@ -16,6 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.auditoria import Auditable
 from app.core.database import Base, EnumDb, JSONTipo, TimestampMixin, UUIDMixin
 from app.core.enums import ColorPlan, ModoCambioPlan, Periodicidad, PeriodoCupo, TipoCambioPlan
+from app.modules.catalogos.models import TipoBeneficio
 
 
 class Plan(Base, UUIDMixin, TimestampMixin, Auditable):
@@ -124,7 +125,8 @@ class TarifaPeriodicidad(Base, UUIDMixin, TimestampMixin, Auditable):
 
 
 class Beneficio(Base, UUIDMixin, TimestampMixin, Auditable):
-    """6.2 Lo que cubre el plan por tipo de servicio. `cupo` vacio = sin tope de usos.
+    """6.2 Lo que da el plan. Lo gasta cada servicio cuyo tipo dice ese beneficio en el catalogo
+    (`TipoServicioCatalogo.beneficio_codigo`, unidad 72b). `cupo` vacio = sin tope de usos.
     Lo que la familia lee de el (R3-PUB-04): hasta cuanto cubre por episodio, desde cuantos
     dias de afiliada y el detalle (`detalle`: «el medicamento mas costoso, no superior a...»)."""
 
@@ -136,10 +138,16 @@ class Beneficio(Base, UUIDMixin, TimestampMixin, Auditable):
         "tope_positivo": "tope_episodio IS NULL OR tope_episodio > 0",
         "carencia_no_negativa": "carencia_dias IS NULL OR carencia_dias >= 0",
     }
-    __unicos__ = {"tipo_vigente": (["plan_id", "tipo_servicio_codigo"], "activo")}
+    __unicos__ = {"vigente": (["plan_id", "beneficio_codigo"], "activo")}
 
     plan_id: Mapped[UUID] = mapped_column(ForeignKey("planes.id", ondelete="CASCADE"), index=True)
-    tipo_servicio_codigo: Mapped[str] = mapped_column(
+    beneficio_codigo: Mapped[str] = mapped_column(
+        ForeignKey("tipos_beneficio.codigo", onupdate="CASCADE"), index=True
+    )
+    # Hasta la 0101 el beneficio era de un tipo de servicio. Ya no se lee ni se escribe: queda para
+    # que la version anterior siga sirviendo mientras se despliega esta, y la quita una migracion
+    # posterior (docs/pendiente-en-el-codigo.md).
+    tipo_servicio_codigo: Mapped[str | None] = mapped_column(
         ForeignKey("tipos_servicio.codigo"), index=True
     )
     cupo: Mapped[int | None] = mapped_column(Integer)
@@ -154,6 +162,12 @@ class Beneficio(Base, UUIDMixin, TimestampMixin, Auditable):
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
 
     plan: Mapped[Plan] = relationship(back_populates="beneficios")
+    catalogo: Mapped[TipoBeneficio] = relationship(lazy="joined", innerjoin=True, viewonly=True)
+
+    @property
+    def nombre(self) -> str:
+        """Como se llama en el catalogo: «Consulta médica»."""
+        return self.catalogo.nombre
 
 
 class BeneficioAdicional(Base, UUIDMixin, TimestampMixin, Auditable):

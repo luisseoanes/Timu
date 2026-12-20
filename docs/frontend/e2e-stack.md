@@ -40,7 +40,7 @@ condicionan cómo se escribe un recorrido. Las rutas son relativas a `frontend/`
   con cupo): los recorridos la buscan con `rutaDemo` (`e2e-stack/datos.ts`). Si `datos_demo` se
   sembró otro día, en local fallan con «datos_demo no dejó ninguna ruta en la próxima semana»:
   vuelve a correr `docker compose exec -T api python -m scripts.datos_demo`. Si al hacerlo avisa
-  «Se agoto el cupo de Consulta domiciliaria», la base local está gastada (cada siembra en otro día
+  «Se agoto el cupo de Consulta médica», la base local está gastada (cada siembra en otro día
   agenda más visitas a las mismas familias, y el cupo es anual): `docker compose down -v`, `docker
   compose up -d` y vuelve a sembrar `datos_demo` y `operacion_demo` (2026-12-09), o corre la suite en
   el proyecto de verificación del [`CLAUDE.md` de la raíz](../../CLAUDE.md).

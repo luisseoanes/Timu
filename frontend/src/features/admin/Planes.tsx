@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Consulta } from '@/components/Consulta'
 import { Insignia } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
-import { useEspecies, useTiposServicio } from '@/features/catalogos'
+import { useEspecies } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
 import { moneda } from '@/lib/formato'
 import type { PlanRead } from '@/types'
@@ -106,7 +106,6 @@ function FichaPlan({ id }: { id: string }) {
 function Ficha({ plan: p }: { plan: PlanRead }) {
   const [params] = useSearchParams()
   const actualizar = useActualizarPlan()
-  const tipos = useTiposServicio()
   const especies = useEspecies()
   const [editando, setEditando] = useState(false)
   const volver = new URLSearchParams(params)
@@ -211,7 +210,7 @@ function Ficha({ plan: p }: { plan: PlanRead }) {
             <table className="tabla bandeja-tabla plan-beneficios">
               <thead>
                 <tr>
-                  <th>Servicio</th>
+                  <th>Beneficio</th>
                   <th>Cupo</th>
                   <th>Cobertura</th>
                 </tr>
@@ -219,8 +218,8 @@ function Ficha({ plan: p }: { plan: PlanRead }) {
               <tbody>
                 {p.beneficios.map((b) => (
                   <tr key={b.id}>
-                    <td className="principal" data-etiqueta="Servicio">
-                      {tipos.data?.find((t) => t.codigo === b.tipo_servicio_codigo)?.nombre ?? b.tipo_servicio_codigo.replace(/_/g, ' ')}
+                    <td className="principal" data-etiqueta="Beneficio">
+                      {b.nombre}
                     </td>
                     <td data-etiqueta="Cupo">
                       <span className="numero sin-cortes">{b.cupo ? `${b.cupo} al ${b.periodo_cupo === 'anual' ? 'año' : 'mes'}` : `Sin tope al ${b.periodo_cupo === 'anual' ? 'año' : 'mes'}`}</span>

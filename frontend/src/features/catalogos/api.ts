@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
-import type { CiudadRead, EspecieRead, PlanRead, TipoServicioRead } from '@/types'
+import type { CiudadRead, EspecieRead, PlanRead, TipoBeneficioRead, TipoServicioRead } from '@/types'
 
 // Los catálogos cambian poco: se mantienen en caché diez minutos.
 const DIEZ_MINUTOS = 10 * 60 * 1000
@@ -28,6 +28,15 @@ export function useTiposServicio(modalidad?: string) {
     staleTime: DIEZ_MINUTOS,
     queryFn: async () =>
       (await api.get<TipoServicioRead[]>('/catalogos/tipos-servicio', { params: { modalidad } })).data,
+  })
+}
+
+/** Lo que un plan puede dar (6.5-06): varios tipos de servicio pueden gastar el mismo beneficio. */
+export function useBeneficios() {
+  return useQuery({
+    queryKey: ['catalogos', 'beneficios'],
+    staleTime: DIEZ_MINUTOS,
+    queryFn: async () => (await api.get<TipoBeneficioRead[]>('/catalogos/beneficios')).data,
   })
 }
 

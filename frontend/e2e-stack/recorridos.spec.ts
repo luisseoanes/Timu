@@ -526,7 +526,7 @@ test.describe('una familia que se afilia', () => {
     await ficha.getByText('Mi Amigo Fiel', { exact: true }).click()
     // Lo que cubre, dicho por la API en palabras, y las condiciones del plan.
     await expect(ficha.getByText('Lo que cubre Mi Amigo Fiel')).toBeVisible()
-    await expect(ficha.getByText('Consulta domiciliaria')).toBeVisible()
+    await expect(ficha.getByText('Consulta médica', { exact: true })).toBeVisible()
     await ficha.getByRole('button', { name: /^Comparar los \d planes$/ }).click()
     await expect(ficha.getByRole('table', { name: /Lo que cubre cada plan para Toby/ })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)

@@ -67,12 +67,15 @@ def cotizacion_read(c: Cotizacion) -> CotizacionRead:
 
 
 class BeneficioPublico(BaseModel):
-    """Lo que cubre el plan por tipo de servicio, con sus condiciones dichas en palabras
+    """Lo que da el plan, con sus condiciones dichas en palabras
     (`texto`: «1 al mes», «Sin tope de usos · cubre el 40 %»), para que quien se afilia no tenga
     que interpretar cupos ni porcentajes."""
 
-    tipo_servicio_codigo: str
+    beneficio_codigo: str
     nombre: str
+    # Como se presta: las modalidades de los tipos de servicio activos que lo gastan (la consulta
+    # medica, en casa, en la clinica y en una aliada).
+    modalidades: list[str]
     cupo: int | None
     periodo_cupo: str
     cobertura_pct: int

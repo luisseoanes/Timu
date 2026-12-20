@@ -49,8 +49,8 @@ function Aliada({ aliada: a }: { aliada: AliadaPublica }) {
 /**
  * «La red TIMU» (R3-PUB-04): las aliadas como el plano de una línea de metro, en el orden que fija
  * Administración. Cada barrio es una estación; la de la clínica de TIMU es la de intercambio, y de
- * ella sale el ramal a la casa de la familia si algún plan trae consulta domiciliaria. Lo que no
- * tiene sede abierta (especialistas, farmacia, funeraria) va aparte.
+ * ella sale el ramal a la casa de la familia si algún plan da la consulta médica y se presta a
+ * domicilio. Lo que no tiene sede abierta (especialistas, farmacia, funeraria) va aparte.
  */
 export function RedTimu({ aliadas, datos, aDomicilio }: { aliadas: AliadaPublica[]; datos?: DatosTimuRead; aDomicilio: string[] }) {
   const { estaciones, servicios } = redTimu(aliadas, datos)

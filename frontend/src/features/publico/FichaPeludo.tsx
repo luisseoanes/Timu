@@ -139,7 +139,7 @@ function Cobertura({ plan }: { plan: PlanPublico }) {
       <p className="registro-cobertura-cabeza">Lo que cubre {plan.nombre}</p>
       <dl className="registro-filas">
         {plan.beneficios.map((b) => (
-          <div key={b.tipo_servicio_codigo}>
+          <div key={b.beneficio_codigo}>
             <dt>{b.nombre}</dt>
             <dd>{b.texto}</dd>
           </div>

@@ -785,14 +785,14 @@ async def test_el_plan_muestra_cada_beneficio_con_lo_que_queda(client, db, porta
         [
             Beneficio(
                 plan_id=plan.id,
-                tipo_servicio_codigo="consulta_domiciliaria",
+                beneficio_codigo="consulta_medica",
                 cupo=6,
                 periodo_cupo="anual",
                 cobertura_pct=100,
             ),
             Beneficio(
                 plan_id=plan.id,
-                tipo_servicio_codigo="orientacion_virtual",
+                beneficio_codigo="orientacion_virtual",
                 cupo=None,
                 cobertura_pct=100,
             ),
@@ -806,10 +806,10 @@ async def test_el_plan_muestra_cada_beneficio_con_lo_que_queda(client, db, porta
     ]
     assert peludo["mascota_id"] == str(portal["mascota_id"])
     beneficios = peludo["beneficios"]
-    por_tipo = {b["tipo_servicio"]: b for b in beneficios}
+    por_tipo = {b["beneficio_codigo"]: b for b in beneficios}
     assert (
-        por_tipo["consulta_domiciliaria"]["usados"],
-        por_tipo["consulta_domiciliaria"]["disponibles"],
+        por_tipo["consulta_medica"]["usados"],
+        por_tipo["consulta_medica"]["disponibles"],
     ) == (0, 6)
     assert (
         por_tipo["orientacion_virtual"]["disponibles"] is None

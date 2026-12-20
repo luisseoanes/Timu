@@ -39,7 +39,7 @@ from app.modules.cartera import contratos
 from app.modules.cartera.models import Pago
 from app.modules.cartera.periodos import centavos, dinero, sumar_meses
 from app.modules.catalogos import service as catalogos
-from app.modules.catalogos.models import Especie, TipoServicioCatalogo
+from app.modules.catalogos.models import Especie
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias import service as familias
 from app.modules.familias.models import Familia, Mascota
@@ -81,9 +81,6 @@ def modelo_contrato(db: Session, ciudad: str, peludos: list["Peludo"], periodici
     calculo que cobra y las condiciones que firmara; sin datos de la familia."""
     cotizacion = planes.cotizar(db, ciudad, [(p.especie, p.plan_id) for p in peludos], periodicidad)
     elegidos = {p.plan.id: p.plan for p in cotizacion.peludos}
-    tipos = dict(
-        db.execute(select(TipoServicioCatalogo.codigo, TipoServicioCatalogo.nombre)).tuples().all()
-    )
     especies = dict(db.execute(select(Especie.codigo, Especie.nombre)).tuples().all())
     return documento.generar_modelo(
         mascotas=[
@@ -95,7 +92,7 @@ def modelo_contrato(db: Session, ciudad: str, peludos: list["Peludo"], periodici
             }
             for i, (p, c) in enumerate(zip(peludos, cotizacion.peludos, strict=True), start=1)
         ],
-        planes=[documento.plan_del_contrato(plan, tipos) for plan in elegidos.values()],
+        planes=[documento.plan_del_contrato(plan) for plan in elegidos.values()],
         afiliacion={
             "ciudad": ciudad,
             "periodicidad": periodicidad,

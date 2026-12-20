@@ -50,6 +50,7 @@ ESQUEMAS = [
     "EspecieRead",
     "CampoOpcional",
     "PasoTipoRead",
+    "TipoBeneficioRead",
     "TipoServicioRead",
     "EsquemaPreventivoRead",
     "Periodicidad",

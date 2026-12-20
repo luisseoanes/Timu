@@ -173,11 +173,17 @@ export interface PasoTipoRead {
   lo_registra_la_consulta: boolean
 }
 
+export interface TipoBeneficioRead {
+  codigo: string
+  nombre: string
+}
+
 export interface TipoServicioRead {
   codigo: string
   nombre: string
   modalidad: string
   duracion_min: number
+  beneficio_codigo: string
   requiere_autorizacion: boolean
   autorizacion_familia: boolean
   activo: boolean
@@ -273,7 +279,7 @@ export interface PeludoCotizadoRead {
 }
 
 export interface BeneficioRead {
-  tipo_servicio_codigo: string
+  beneficio_codigo: string
   cupo?: number | null
   periodo_cupo?: 'mensual' | 'anual'
   cobertura_pct?: number
@@ -282,6 +288,7 @@ export interface BeneficioRead {
   carencia_dias?: number | null
   detalle?: string | null
   id: string
+  nombre: string
 }
 
 export interface AdicionalRead {
@@ -561,7 +568,8 @@ export interface PendienteRead {
 }
 
 export interface CupoBeneficioRead {
-  tipo_codigo: string
+  beneficio_codigo: string
+  nombre: string
   cupo: number | null
   usados: number
   periodo: string
@@ -1426,8 +1434,9 @@ export interface PeludoSolicitudRead {
 }
 
 export interface BeneficioPublico {
-  tipo_servicio_codigo: string
+  beneficio_codigo: string
   nombre: string
+  modalidades: string[]
   cupo: number | null
   periodo_cupo: string
   cobertura_pct: number

@@ -10,7 +10,13 @@ from app.api.deps import TODOS, DbSession, requiere
 from app.core.enums import ModoAtencion, Rol
 from app.core.errores import Conflicto, NoEncontrado
 from app.modules.catalogos import service
-from app.modules.catalogos.models import Ciudad, Especie, EsquemaPreventivo, TipoServicioCatalogo
+from app.modules.catalogos.models import (
+    Ciudad,
+    Especie,
+    EsquemaPreventivo,
+    TipoBeneficio,
+    TipoServicioCatalogo,
+)
 
 router = APIRouter(prefix="/catalogos", tags=["catalogos"])
 
@@ -83,12 +89,22 @@ class PasoTipoRead(BaseModel):
         return paso
 
 
+class TipoBeneficioRead(BaseModel):
+    """Lo que un plan da y se gasta (6.5-06)."""
+
+    model_config = ConfigDict(from_attributes=True)
+    codigo: str
+    nombre: str
+
+
 class TipoServicioRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     codigo: str
     nombre: str
     modalidad: str
     duracion_min: int
+    # 6.5-06 Que beneficio del plan gasta (unidad 72b).
+    beneficio_codigo: str
     # 6.5-11 Que autorizaciones pide (unidad 7): la del profesional y la de la familia.
     requiere_autorizacion: bool
     autorizacion_familia: bool
@@ -155,6 +171,11 @@ async def ciudades(db: DbSession, incluir_inactivas: bool = False) -> list[Ciuda
 @router.get("/especies", response_model=list[EspecieRead], dependencies=[LECTURA])
 async def especies(db: DbSession) -> list[Especie]:
     return list(await db.scalars(select(Especie).order_by(Especie.nombre)))
+
+
+@router.get("/beneficios", response_model=list[TipoBeneficioRead], dependencies=[LECTURA])
+async def beneficios(db: DbSession) -> list[TipoBeneficio]:
+    return list(await db.scalars(select(TipoBeneficio).order_by(TipoBeneficio.nombre)))
 
 
 @router.get("/tipos-servicio", response_model=list[TipoServicioRead], dependencies=[LECTURA])

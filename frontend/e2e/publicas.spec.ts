@@ -91,9 +91,9 @@ test('la verificación del carnet apila sus tablas en el celular sin desbordar',
 // El registro en línea (R3-PUB-02): las fichas de la manada, el comparador y el pago, con el
 // catálogo interceptado. Las pastillas de plan y las formas de pago esconden su `input`.
 const BENEFICIOS = [
-  { tipo_servicio_codigo: 'atencion_aliada', nombre: 'Atención en clínica aliada', cupo: 2, periodo_cupo: 'anual', cobertura_pct: 40, copago: '0.00', texto: '2 al año · cubre el 40 %' },
-  { tipo_servicio_codigo: 'consulta_domiciliaria', nombre: 'Consulta domiciliaria', cupo: 1, periodo_cupo: 'mensual', cobertura_pct: 100, copago: '0.00', texto: '1 al mes' },
-  { tipo_servicio_codigo: 'orientacion_virtual', nombre: 'Orientación veterinaria virtual', cupo: null, periodo_cupo: 'anual', cobertura_pct: 100, copago: '0.00', texto: 'Sin tope de usos' },
+  { beneficio_codigo: 'atencion_aliada', nombre: 'Atención en clínica aliada', modalidades: ['aliada'], cupo: 2, periodo_cupo: 'anual', cobertura_pct: 40, copago: '0.00', texto: '2 al año · cubre el 40 %' },
+  { beneficio_codigo: 'consulta_medica', nombre: 'Consulta médica', modalidades: ['aliada', 'clinico', 'domiciliario'], cupo: 1, periodo_cupo: 'mensual', cobertura_pct: 100, copago: '0.00', texto: '1 al mes' },
+  { beneficio_codigo: 'orientacion_virtual', nombre: 'Orientación veterinaria virtual', modalidades: ['virtual'], cupo: null, periodo_cupo: 'anual', cobertura_pct: 100, copago: '0.00', texto: 'Sin tope de usos' },
 ]
 const PLAN_REGISTRO = (id: string, nombre: string, color: string, valor: string) => ({
   id,

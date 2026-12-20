@@ -78,7 +78,7 @@ export function PlanPage() {
             {/* El plan como su línea (DESIGN.md, «La línea de metro»): una estación por servicio. */}
             <ol className="plan-linea" data-color={plan.color} aria-label={`Los servicios de ${plan.nombre}`}>
               {plan.beneficios.map((b) => (
-                <li key={b.tipo_servicio_codigo}>
+                <li key={b.beneficio_codigo}>
                   <span className="plan-linea-estacion" aria-hidden="true" />
                   <span className="plan-linea-nombre">{b.nombre}</span>
                 </li>
@@ -93,7 +93,7 @@ export function PlanPage() {
               </h2>
               <ul className="plan-lista">
                 {plan.beneficios.map((b) => (
-                  <li key={b.tipo_servicio_codigo}>
+                  <li key={b.beneficio_codigo}>
                     <span className="plan-lista-nombre">{b.nombre}</span>
                     <span className="plan-lista-valor">{b.texto}</span>
                     {(b.carencia || b.detalle) && <span className="plan-lista-detalle">{frases(b.carencia, b.detalle)}</span>}

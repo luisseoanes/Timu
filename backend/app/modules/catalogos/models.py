@@ -44,6 +44,18 @@ class Especie(Base, UUIDMixin, TimestampMixin):
     activa: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
+class TipoBeneficio(Base, UUIDMixin, TimestampMixin):
+    """6.5-06 Lo que un plan da y se gasta: la consulta medica, las vacunas, la atencion en clinica
+    aliada. Es una cosa distinta del servicio que lo gasta: la consulta es una sola del plan, sea en
+    casa, en la clinica o en una aliada (respuesta 68 de TIMU, unidad 72b)."""
+
+    __tablename__ = "tipos_beneficio"
+    __checks__ = {"nombre_no_vacio": "btrim(nombre) <> ''"}
+
+    codigo: Mapped[str] = mapped_column(String(40), unique=True)
+    nombre: Mapped[str] = mapped_column(String(120))
+
+
 class TipoServicioCatalogo(Base, UUIDMixin, TimestampMixin):
     """Tipos concretos de atencion (consulta, vacunacion...), agrupados por modalidad (6.5)."""
 
@@ -56,6 +68,10 @@ class TipoServicioCatalogo(Base, UUIDMixin, TimestampMixin):
     nombre: Mapped[str] = mapped_column(String(120))
     modalidad: Mapped[str] = mapped_column(EnumDb(TipoServicio), index=True)  # enums.TipoServicio
     duracion_min: Mapped[int] = mapped_column(Integer, default=30)
+    # 6.5-06 Que beneficio del plan gasta (unidad 72b): varios tipos pueden gastar el mismo.
+    beneficio_codigo: Mapped[str] = mapped_column(
+        ForeignKey("tipos_beneficio.codigo", onupdate="CASCADE"), index=True
+    )
     # 6.5-11 y 6.5-15 Que autorizaciones pide, antes de programar (problema de diseno 9): la del
     # profesional (`requiere_autorizacion`, la que habia) y la de la familia.
     requiere_autorizacion: Mapped[bool] = mapped_column(Boolean, default=False)

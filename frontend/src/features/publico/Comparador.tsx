@@ -22,14 +22,14 @@ export function Comparador({
 }) {
   // Las filas: el precio, cada servicio que trae alguno de los planes y sus condiciones.
   const servicios = new Map<string, string>()
-  for (const p of planes) for (const b of p.beneficios) if (!servicios.has(b.tipo_servicio_codigo)) servicios.set(b.tipo_servicio_codigo, b.nombre)
+  for (const p of planes) for (const b of p.beneficios) if (!servicios.has(b.beneficio_codigo)) servicios.set(b.beneficio_codigo, b.nombre)
   const filas: [string, string, (p: PlanPublico) => string][] = [
     ['valor', 'Al mes', (p) => moneda(tarifaCon(p, totalPeludos))],
     ...[...servicios].map(
       ([codigo, servicio]): [string, string, (p: PlanPublico) => string] => [
         codigo,
         servicio,
-        (p) => p.beneficios.find((b) => b.tipo_servicio_codigo === codigo)?.texto ?? 'No incluye',
+        (p) => p.beneficios.find((b) => b.beneficio_codigo === codigo)?.texto ?? 'No incluye',
       ],
     ),
   ]

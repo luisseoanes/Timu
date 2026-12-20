@@ -50,7 +50,7 @@ def test_el_contrato_lleva_la_marca():
                     "color": "verde",
                     "beneficios": [
                         {
-                            "tipo_servicio": "Consulta domiciliaria",
+                            "nombre": "Consulta domiciliaria",
                             "cupo": None,
                             "periodo_cupo": "mensual",
                             "cobertura_pct": 100,
@@ -97,7 +97,7 @@ def test_el_modelo_del_contrato_dice_lo_elegido_y_las_condiciones_del_plan(monke
                 "exclusiones": "Excluye preexistencias.",
                 "beneficios": [
                     {
-                        "tipo_servicio": "Consulta domiciliaria",
+                        "nombre": "Consulta domiciliaria",
                         "cupo": 1,
                         "periodo_cupo": "mensual",
                         "cobertura_pct": 100,
@@ -251,7 +251,7 @@ def test_el_contrato_dice_tope_carencia_y_adicionales_como_el_catalogo(monkeypat
                 "color": "naranja",
                 "beneficios": [
                     {
-                        "tipo_servicio": "Cirugía",
+                        "nombre": "Cirugía",
                         "cupo": None,
                         "periodo_cupo": "anual",
                         "cobertura_pct": 40,

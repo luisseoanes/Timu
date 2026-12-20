@@ -288,7 +288,7 @@ describe('AdminPage', () => {
         HttpResponse.json([
           {
             ...PLAN,
-            beneficios: [{ id: 'b1', tipo_servicio_codigo: 'consulta_domiciliaria', cupo: 6, periodo_cupo: 'anual', cobertura_pct: 100, copago: '0' }],
+            beneficios: [{ id: 'b1', beneficio_codigo: 'consulta_medica', nombre: 'Consulta médica', cupo: 6, periodo_cupo: 'anual', cobertura_pct: 100, copago: '0' }],
           },
         ]),
       ),

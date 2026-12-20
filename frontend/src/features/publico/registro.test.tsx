@@ -18,9 +18,10 @@ const API = '*/api/v1'
 const REGISTRO = `${API}/afiliaciones/registro`
 const TOKEN = 'tk-0123456789abcdefghij'
 
-const beneficio = (tipo_servicio_codigo: string, nombre: string, texto: string) => ({
-  tipo_servicio_codigo,
+const beneficio = (beneficio_codigo: string, nombre: string, texto: string) => ({
+  beneficio_codigo,
   nombre,
+  modalidades: [],
   cupo: 1,
   periodo_cupo: 'mensual',
   cobertura_pct: 100,
@@ -217,7 +218,7 @@ describe('Registro en línea', () => {
   })
 
   it('el plan elegido dice lo que cubre y sus condiciones, y el comparador pone los planes lado a lado', async () => {
-    const CONSULTA = beneficio('consulta_domiciliaria', 'Consulta domiciliaria', '1 al mes')
+    const CONSULTA = beneficio('consulta_medica', 'Consulta médica', '1 al mes')
     const ALIADA = beneficio('atencion_aliada', 'Atención en clínica aliada', 'Sin tope de usos · cubre el 40\u00a0%')
     catalogo([
       { ...plan('p-basico', 'Colita Feliz', [], '35500.00', 'naranja', [CONSULTA]), exclusiones: 'Excluye preexistencias.' },
@@ -254,7 +255,7 @@ describe('Registro en línea', () => {
     ])
     expect(within(tabla).getByRole('row', { name: /Carencia/ })).toHaveTextContent('—')
     // Lo que es igual en los planes se dice una vez.
-    expect(within(tabla).getByRole('row', { name: /Consulta domiciliaria/ })).toHaveTextContent('1 al mes · igual en los 2')
+    expect(within(tabla).getByRole('row', { name: /Consulta médica/ })).toHaveTextContent('1 al mes · igual en los 2')
     // Los adicionales (R3-PUB-04) también se comparan: el que no lo trae lo dice.
     expect(within(within(tabla).getByRole('row', { name: /Servicio fúnebre/ })).getAllByRole('cell').map(valor)).toEqual([
       'Servicio fúnebre',

@@ -154,7 +154,8 @@ class ServicioListado(ServicioRead):
 class CupoBeneficioRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    tipo_codigo: str
+    beneficio_codigo: str
+    nombre: str
     cupo: int | None = Field(description="Vacio: sin limite")
     usados: int
     periodo: str = Field(description="mensual o anual, en curso")

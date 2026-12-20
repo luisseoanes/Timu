@@ -102,7 +102,7 @@ async def test_lo_del_peludo(db):
 @pytest.mark.obligacion("6.5-03", parte="el porqué dicho a la familia")
 async def test_lo_que_incluye_el_plan_y_su_cupo(db):
     consulta = {
-        "tipo_servicio_codigo": "consulta_domiciliaria",
+        "beneficio_codigo": "consulta_medica",
         "cupo": 1,
         "periodo_cupo": "mensual",
     }
@@ -125,8 +125,7 @@ async def test_lo_que_incluye_el_plan_y_su_cupo(db):
     )
     await db.flush()
     assert await _para_la_familia(db, familia, luna) == [
-        f"{luna.nombre} ya usó lo que su plan incluye de Consulta domiciliaria este mes"
-        " (1 por mes)."
+        f"{luna.nombre} ya usó lo que su plan incluye de Consulta médica este mes" " (1 por mes)."
     ]
 
 

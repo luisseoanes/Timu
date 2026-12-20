@@ -48,7 +48,7 @@ describe('el plan dicho a la familia', () => {
   })
 
   it('dice el cupo de frente, sin «ilimitado»', () => {
-    const b = { tipo_servicio: 'x', cupo: 6, periodo: 'anual', usados: 2, disponibles: 4, cobertura_pct: 100 }
+    const b = { beneficio_codigo: 'x', nombre: 'X', cupo: 6, periodo: 'anual', usados: 2, disponibles: 4, cobertura_pct: 100 }
     expect(cupo(b)).toBe('le quedan 4 de 6 este año')
     expect(cupo({ ...b, periodo: 'mensual', cupo: 2, disponibles: 1 })).toBe('le queda 1 de 2 este mes')
     expect(cupo({ ...b, cupo: null, disponibles: null })).toBe('sin tope de usos este año')

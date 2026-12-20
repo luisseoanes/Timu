@@ -65,6 +65,19 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "backend/app/modules/afiliaciones/documento.py",
+        "El plan cubre los servicios y beneficios descritos para cada tipo de atención, con los cupos indicados",
+        "verdad",
+        prueba="backend/tests/test_consulta_medica.py::test_cada_consulta_gasta_el_cupo_de_todas",
+    ),
+    # Unidad 72b: lo dice la pagina del plan, en el detalle que edita el administrador.
+    Promesa(
+        "backend/scripts/datos_demo.py",
+        "A domicilio o en nuestra clínica, según tu municipio.",
+        "verdad",
+        prueba="backend/tests/test_consulta_medica.py::test_la_consulta_es_a_domicilio_o_en_la_clinica_segun_el_municipio",
+    ),
+    Promesa(
+        "backend/app/modules/afiliaciones/documento.py",
         "si se aprueba la afiliación, el contrato los lleva, con su número y sus fechas, y queda en el portal.",
         "verdad_sin_prueba",
         fila="IB-56",

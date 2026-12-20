@@ -1575,8 +1575,8 @@ Administración → «Datos de TIMU»: la portada no escribe ninguno.
   16 px entre columnas). El punto es una estación de 24 px con borde de 6 px verde y centro blanco.
   La de la clínica de TIMU es la de **intercambio**: 36 px, borde de 9 px marino
   (`ruta-recorrida`) y el halo de intercambio (ver Elevation); su primer renglón es la clínica, con
-  «Nuestra clínica» en verde oscuro y 600. De ella sale el **ramal a casa** si algún plan trae
-  consulta domiciliaria: un círculo de 16 px con borde punteado de 3 px verde y «**Tu casa** ·
+  «Nuestra clínica» en verde oscuro y 600. De ella sale el **ramal a casa** si algún plan da
+  la consulta médica y se presta a domicilio: un círculo de 16 px con borde punteado de 3 px verde y «**Tu casa** ·
   Consulta domiciliaria en los 3 planes» en 13 px. Cada aliada: el nombre en 600 y marino, «·» y lo
   que es en suave; debajo, en 13 px, horario, dirección y teléfono (el «·» va pegado al dato de
   delante y nunca abre renglón; teléfono y hora no se parten); el logo, si lo hay, en 32 px con

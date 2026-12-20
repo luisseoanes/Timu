@@ -35,15 +35,15 @@ async def test_crear_plan_con_beneficios(client: AsyncClient, headers):
             "ciudades": ["Cali"],
             "tarifas": {"por_peludos": ["95000", "90000", "85000", "80000"]},
             "beneficios": [
-                {"tipo_servicio_codigo": "consulta_domiciliaria", "cupo": 4},
-                {"tipo_servicio_codigo": "vacunacion"},
+                {"beneficio_codigo": "consulta_medica", "cupo": 4},
+                {"beneficio_codigo": "vacunacion"},
             ],
         },
         headers=headers,
     )
     assert resp.status_code == 201, resp.text
-    beneficios = {b["tipo_servicio_codigo"]: b["cupo"] for b in resp.json()["beneficios"]}
-    assert beneficios == {"consulta_domiciliaria": 4, "vacunacion": None}
+    beneficios = {b["beneficio_codigo"]: b["cupo"] for b in resp.json()["beneficios"]}
+    assert beneficios == {"consulta_medica": 4, "vacunacion": None}
 
 
 async def test_reemplazar_beneficios_por_la_api(client: AsyncClient, db, headers):
@@ -51,16 +51,16 @@ async def test_reemplazar_beneficios_por_la_api(client: AsyncClient, db, headers
     respuesta se serializa fuera de la sesion sincrona: la coleccion tiene que llegar
     cargada, no caducada."""
     plan = await db.run_sync(
-        fabricas.plan, "reemplazo", beneficios=[{"tipo_servicio_codigo": "vacunacion", "cupo": 1}]
+        fabricas.plan, "reemplazo", beneficios=[{"beneficio_codigo": "vacunacion", "cupo": 1}]
     )
     await db.commit()
     resp = await client.put(
         f"/api/v1/planes/{plan.id}/beneficios",
-        json=[{"tipo_servicio_codigo": "vacunacion", "cupo": 3}],
+        json=[{"beneficio_codigo": "vacunacion", "cupo": 3}],
         headers=headers,
     )
     assert resp.status_code == 200, resp.text
-    assert [(b["tipo_servicio_codigo"], b["cupo"]) for b in resp.json()["beneficios"]] == [
+    assert [(b["beneficio_codigo"], b["cupo"]) for b in resp.json()["beneficios"]] == [
         ("vacunacion", 3)
     ]
     inactivos = await db.scalar(
@@ -78,7 +78,7 @@ async def test_beneficio_con_tipo_inexistente(client: AsyncClient, headers):
             "nombre": "Plan X",
             "ciudades": ["Cali"],
             "tarifas": {"por_peludos": ["1", "1", "1", "1"]},
-            "beneficios": [{"tipo_servicio_codigo": "peluqueria"}],
+            "beneficios": [{"beneficio_codigo": "peluqueria"}],
         },
         headers=headers,
     )
@@ -216,10 +216,10 @@ async def test_quien_se_afilia_ve_cada_beneficio_en_palabras_y_las_condiciones(
         service.reemplazar_beneficios,
         plan,
         [
-            {"tipo_servicio_codigo": "vacunacion", "cupo": 4, "periodo_cupo": "anual"},
-            {"tipo_servicio_codigo": "consulta_domiciliaria", "cupo": 1, "periodo_cupo": "mensual"},
+            {"beneficio_codigo": "vacunacion", "cupo": 4, "periodo_cupo": "anual"},
+            {"beneficio_codigo": "consulta_medica", "cupo": 1, "periodo_cupo": "mensual"},
             {
-                "tipo_servicio_codigo": "atencion_aliada",
+                "beneficio_codigo": "atencion_aliada",
                 "cupo": None,
                 "periodo_cupo": "anual",
                 "cobertura_pct": 40,
@@ -233,8 +233,14 @@ async def test_quien_se_afilia_ve_cada_beneficio_en_palabras_y_las_condiciones(
     assert amigo["exclusiones"] == "Excluye preexistencias." and amigo["carencia"] is None
     assert [(b["nombre"], b["texto"]) for b in amigo["beneficios"]] == [
         ("Atención en clínica aliada", "Sin tope de usos · cubre el 40\u00a0% · copago de $15.000"),
-        ("Consulta domiciliaria", "1 al mes"),
+        ("Consulta médica", "1 al mes"),
         ("Vacunación", "4 al año"),
+    ]
+    # Como se presta cada uno: la consulta es una sola, por cualquier canal (respuesta 68).
+    assert [b["modalidades"] for b in amigo["beneficios"]] == [
+        ["aliada"],
+        ["aliada", "clinico", "domiciliario"],
+        ["preventivo"],
     ]
 
 
@@ -686,7 +692,7 @@ async def test_el_administrador_escribe_tope_carencia_y_detalle_de_cada_benefici
         url,
         json=[
             {
-                "tipo_servicio_codigo": "atencion_aliada",
+                "beneficio_codigo": "atencion_aliada",
                 "cobertura_pct": 40,
                 "tope_episodio": "850000",
                 "carencia_dias": 30,
@@ -704,7 +710,7 @@ async def test_el_administrador_escribe_tope_carencia_y_detalle_de_cada_benefici
     assert beneficio["detalle"] == "Hasta el día 3 de estadía."
     for malo in ({"tope_episodio": "0"}, {"carencia_dias": -1}):
         mal = await client.put(
-            url, json=[{"tipo_servicio_codigo": "vacunacion", **malo}], headers=headers
+            url, json=[{"beneficio_codigo": "vacunacion", **malo}], headers=headers
         )
         assert mal.status_code == 422, malo
 
@@ -766,13 +772,13 @@ async def test_quien_se_afilia_lee_topes_carencias_y_adicionales(client: AsyncCl
         plan,
         [
             {
-                "tipo_servicio_codigo": "atencion_aliada",
+                "beneficio_codigo": "atencion_aliada",
                 "cobertura_pct": 40,
                 "tope_episodio": Decimal("850000"),
                 "carencia_dias": 30,
                 "detalle": "Hasta el día 3.",
             },
-            {"tipo_servicio_codigo": "vacunacion", "cupo": 1, "carencia_dias": 1},
+            {"beneficio_codigo": "vacunacion", "cupo": 1, "carencia_dias": 1},
         ],
     )
     await db.run_sync(

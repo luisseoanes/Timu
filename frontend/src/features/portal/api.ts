@@ -27,7 +27,8 @@ import type {
 import type { Carnet } from '@/features/preventivos'
 
 export interface BeneficioPortal {
-  tipo_servicio: string
+  beneficio_codigo: string
+  nombre: string
   cupo: number | null
   periodo: string
   usados: number

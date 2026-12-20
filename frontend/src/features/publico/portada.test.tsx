@@ -28,8 +28,9 @@ const plan = (codigo: string, nombre: string, color: PlanPublico['color'], valor
   tarifas_periodicidad: [{ periodicidad: 'trimestral', valor: String(Number(valores[0]) * 2.9) }],
   beneficios: [
     {
-      tipo_servicio_codigo: 'cirugia',
+      beneficio_codigo: 'cirugia',
       nombre: 'Cirugía',
+      modalidades: ['aliada'],
       cupo: null,
       periodo_cupo: 'anual',
       cobertura_pct: 40,
@@ -220,7 +221,7 @@ describe('Portada (R3-PUB-04)', () => {
   })
 
   it('de la clínica sale el ramal a casa solo si algún plan trae consulta domiciliaria', async () => {
-    const domicilio = { ...PLANES[0]!.beneficios[0]!, tipo_servicio_codigo: 'consulta_domiciliaria', nombre: 'Consulta domiciliaria' }
+    const domicilio = { ...PLANES[0]!.beneficios[0]!, beneficio_codigo: 'consulta_medica', nombre: 'Consulta médica', modalidades: ['clinico', 'domiciliario'] }
     server.use(http.get(`${REGISTRO}/planes`, () => HttpResponse.json([{ ...PLANES[0], beneficios: [domicilio] }, PLANES[1]])))
     renderizar(<PortadaPage />)
     const linea = await screen.findByRole('list', { name: 'Estaciones de la red TIMU' })
@@ -228,7 +229,7 @@ describe('Portada (R3-PUB-04)', () => {
   })
 
   it('al elegir un municipio sin domicilio lo dice bajo la ciudad y la red no sale a casa', obligacion('6.5-06', 'la atención según el municipio'), async () => {
-    const domicilio = { ...PLANES[0]!.beneficios[0]!, tipo_servicio_codigo: 'consulta_domiciliaria', nombre: 'Consulta domiciliaria' }
+    const domicilio = { ...PLANES[0]!.beneficios[0]!, beneficio_codigo: 'consulta_medica', nombre: 'Consulta médica', modalidades: ['clinico', 'domiciliario'] }
     server.use(http.get(`${REGISTRO}/planes`, () => HttpResponse.json([{ ...PLANES[0], beneficios: [domicilio] }, PLANES[1]])))
     const user = userEvent.setup()
     renderizar(<PortadaPage />)

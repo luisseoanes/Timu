@@ -68,9 +68,9 @@ const PLAN = {
       color: 'naranja',
       valor_mensual: '35500.00',
       beneficios: [
-        { tipo_servicio: 'orientacion_virtual', cupo: null, periodo: 'anual', usados: 3, disponibles: null, cobertura_pct: 100 },
-        { tipo_servicio: 'vacunacion', cupo: 2, periodo: 'mensual', usados: 1, disponibles: 1, cobertura_pct: 100 },
-        { tipo_servicio: 'consulta_domiciliaria', cupo: 6, periodo: 'anual', usados: 0, disponibles: 6, cobertura_pct: 70 },
+        { beneficio_codigo: 'orientacion_virtual', nombre: 'Orientación veterinaria virtual', cupo: null, periodo: 'anual', usados: 3, disponibles: null, cobertura_pct: 100 },
+        { beneficio_codigo: 'vacunacion', nombre: 'Vacunación', cupo: 2, periodo: 'mensual', usados: 1, disponibles: 1, cobertura_pct: 100 },
+        { beneficio_codigo: 'consulta_medica', nombre: 'Consulta médica', cupo: 6, periodo: 'anual', usados: 0, disponibles: 6, cobertura_pct: 70 },
       ],
     },
   ],

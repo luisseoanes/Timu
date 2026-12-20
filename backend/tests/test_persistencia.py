@@ -814,12 +814,12 @@ async def test_reemplazar_beneficios_conserva_los_anteriores(db: AsyncSession):
     plan = await db.run_sync(
         fabricas.plan,
         "conservado",
-        beneficios=[{"tipo_servicio_codigo": "consulta_clinica", "cupo": 2}],
+        beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": 2}],
     )
     await db.run_sync(
         planes.reemplazar_beneficios,
         plan,
-        [{"tipo_servicio_codigo": "consulta_clinica", "cupo": 5}],
+        [{"beneficio_codigo": "consulta_medica", "cupo": 5}],
     )
     await db.refresh(plan, ["beneficios"])
     assert [b.cupo for b in plan.beneficios] == [5]

@@ -32,7 +32,7 @@ async def escenario(client: AsyncClient, db, headers):
         60_000,
         1,
         None,
-        [{"tipo_servicio_codigo": "atencion_aliada", "cupo": 1, "periodo_cupo": "anual"}],
+        [{"beneficio_codigo": "atencion_aliada", "cupo": 1, "periodo_cupo": "anual"}],
     )
     familia, contrato = await fabricas.afiliada(db, HOY, plan)
     datos = {

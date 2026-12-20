@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Modal } from '@/components/Modal'
-import { useCiudades, useEspecies, useTiposServicio } from '@/features/catalogos'
+import { useBeneficios, useCiudades, useEspecies } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
 import type { ColorPlan, PlanRead } from '@/types'
 
@@ -246,7 +246,7 @@ function CamposPlan({ plan }: { plan?: PlanRead }) {
 }
 
 export function EditarPlan({ plan, onCerrar }: { plan: PlanRead; onCerrar: () => void }) {
-  const tipos = useTiposServicio()
+  const catalogo = useBeneficios()
   const actualizar = useActualizarPlan()
   const guardarBeneficios = useGuardarBeneficios()
   const guardarTarifas = useGuardarTarifas()
@@ -254,7 +254,7 @@ export function EditarPlan({ plan, onCerrar }: { plan: PlanRead; onCerrar: () =>
   const [aviso, setAviso] = useState<string | null>(null)
   const [beneficios, setBeneficios] = useState<Beneficio[]>(
     plan.beneficios.map((b) => ({
-      tipo_servicio_codigo: b.tipo_servicio_codigo,
+      beneficio_codigo: b.beneficio_codigo,
       cupo: b.cupo ?? null,
       periodo_cupo: b.periodo_cupo ?? 'anual',
       cobertura_pct: b.cobertura_pct ?? 100,
@@ -264,7 +264,7 @@ export function EditarPlan({ plan, onCerrar }: { plan: PlanRead; onCerrar: () =>
       detalle: b.detalle ?? null,
     })),
   )
-  const disponibles = tipos.data?.filter((t) => !beneficios.some((b) => b.tipo_servicio_codigo === t.codigo)) ?? []
+  const disponibles = catalogo.data?.filter((c) => !beneficios.some((b) => b.beneficio_codigo === c.codigo)) ?? []
   const error = actualizar.error ?? guardarCiudades.error ?? guardarTarifas.error ?? guardarBeneficios.error
   const guardando = actualizar.isPending || guardarCiudades.isPending || guardarTarifas.isPending || guardarBeneficios.isPending
 
@@ -323,8 +323,8 @@ export function EditarPlan({ plan, onCerrar }: { plan: PlanRead; onCerrar: () =>
         </div>
         <h4 className="subtitulo">Beneficios</h4>
         {beneficios.map((b, i) => (
-          <fieldset key={b.tipo_servicio_codigo} className="formulario">
-            <legend className="ancho">{tipos.data?.find((t) => t.codigo === b.tipo_servicio_codigo)?.nombre ?? b.tipo_servicio_codigo}</legend>
+          <fieldset key={b.beneficio_codigo} className="formulario">
+            <legend className="ancho">{catalogo.data?.find((c) => c.codigo === b.beneficio_codigo)?.nombre ?? b.beneficio_codigo}</legend>
             <label className="campo">
               <span>Cupo (vacío = sin tope de usos)</span>
               <input
@@ -388,13 +388,13 @@ export function EditarPlan({ plan, onCerrar }: { plan: PlanRead; onCerrar: () =>
               e.target.value &&
               setBeneficios((a) => [
                 ...a,
-                { tipo_servicio_codigo: e.target.value, cupo: null, periodo_cupo: 'anual', cobertura_pct: 100, copago: '0', tope_episodio: null, carencia_dias: null, detalle: null },
+                { beneficio_codigo: e.target.value, cupo: null, periodo_cupo: 'anual', cobertura_pct: 100, copago: '0', tope_episodio: null, carencia_dias: null, detalle: null },
               ])
             }
           >
             <option value="">Agregar beneficio…</option>
-            {disponibles.map((t) => (
-              <option key={t.codigo} value={t.codigo}>{t.nombre}</option>
+            {disponibles.map((c) => (
+              <option key={c.codigo} value={c.codigo}>{c.nombre}</option>
             ))}
           </select>
         )}

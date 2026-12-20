@@ -523,7 +523,7 @@ describe('FamiliaDetallePage', () => {
                 estado: 'pendiente_autorizacion',
               },
             ],
-            cupos: [{ tipo_codigo: 'consulta_domiciliaria', cupo: 4, usados: 1, periodo: 'anual', mascota_id: FAMILIA.mascotas![0]!.id }],
+            cupos: [{ beneficio_codigo: 'consulta_medica', nombre: 'Consulta médica', cupo: 4, usados: 1, periodo: 'anual', mascota_id: FAMILIA.mascotas![0]!.id }],
           }),
         )
       }),
@@ -547,7 +547,7 @@ describe('FamiliaDetallePage', () => {
   it('separa el cupo de cada mascota aunque compartan beneficio', async () => {
     const luna = FAMILIA.mascotas![0]!
     const kira = { ...luna, id: 'm2', nombre: 'Kira' }
-    const cupo = (mascota_id: string, usados: number) => ({ tipo_codigo: 'consulta_domiciliaria', cupo: 4, usados, periodo: 'anual', mascota_id })
+    const cupo = (mascota_id: string, usados: number) => ({ beneficio_codigo: 'consulta_medica', nombre: 'Consulta médica', cupo: 4, usados, periodo: 'anual', mascota_id })
     server.use(
       http.get(`${API}/familias/:id`, () => HttpResponse.json({ ...FAMILIA, mascotas: [luna, kira] })),
       http.get(`${API}/servicios/resumen`, () =>

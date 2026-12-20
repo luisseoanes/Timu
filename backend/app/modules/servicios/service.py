@@ -333,7 +333,9 @@ def elegibilidad(
         linea = afiliada
 
     plan = planes.obtener(db, linea.plan_id)
-    beneficio = next((b for b in plan.beneficios if b.tipo_servicio_codigo == tipo.codigo), None)
+    beneficio = next(
+        (b for b in plan.beneficios if b.beneficio_codigo == tipo.beneficio_codigo), None
+    )
     peludo = mascota.nombre if mascota else _nombre_del_peludo(db, linea.mascota_id)
     if plan.beneficios and beneficio is None:
         motivos.append(
@@ -349,8 +351,8 @@ def elegibilidad(
             periodo = "mes" if mensual else "ano"
             motivos.append(
                 Motivo(
-                    f"Se agoto el cupo de {tipo.nombre} ({beneficio.cupo} por {periodo})",
-                    f"{peludo} ya usó lo que su plan incluye de {tipo.nombre} "
+                    f"Se agoto el cupo de {beneficio.nombre} ({beneficio.cupo} por {periodo})",
+                    f"{peludo} ya usó lo que su plan incluye de {beneficio.nombre} "
                     f"{'este mes' if mensual else 'este año'} "
                     f"({beneficio.cupo} por {'mes' if mensual else 'año'}).",
                 )
@@ -383,8 +385,9 @@ def _nombre_del_peludo(db: Session, mascota_id: UUID) -> str:
 
 
 def _usos(db: Session, mascota_id: UUID, beneficio: Beneficio) -> int:
-    """Servicios del peludo con ese beneficio en el periodo del cupo (mes o ano) en curso, desde
-    que se programan (`GASTAN_BENEFICIO`)."""
+    """Servicios del peludo que gastan ese beneficio en el periodo del cupo (mes o ano) en curso,
+    desde que se programan (`GASTAN_BENEFICIO`): los de todos los tipos que lo dicen en el catalogo.
+    La consulta es una sola del plan, en casa, en la clinica o en una aliada (respuesta 68)."""
     dia = hoy()
     mensual = beneficio.periodo_cupo == "mensual"
     desde = dia.replace(day=1) if mensual else dia.replace(month=1, day=1)
@@ -395,7 +398,11 @@ def _usos(db: Session, mascota_id: UUID, beneficio: Beneficio) -> int:
             .select_from(Servicio)
             .where(
                 Servicio.mascota_id == mascota_id,
-                Servicio.tipo_codigo == beneficio.tipo_servicio_codigo,
+                Servicio.tipo_codigo.in_(
+                    select(TipoServicioCatalogo.codigo).where(
+                        TipoServicioCatalogo.beneficio_codigo == beneficio.beneficio_codigo
+                    )
+                ),
                 Servicio.estado.in_(GASTAN_BENEFICIO),
                 Servicio.programado_para >= _utc(inicio),
             )
@@ -426,7 +433,8 @@ PENDIENTES_ATENCION_ABIERTOS = (
 
 @dataclass
 class CupoBeneficio:
-    tipo_codigo: str
+    beneficio_codigo: str
+    nombre: str
     cupo: int | None  # None: sin limite
     usados: int
     periodo: str  # mensual | anual: el del beneficio, en curso
@@ -489,7 +497,8 @@ def resumen(
             for b in planes.obtener(db, linea.plan_id).beneficios:
                 cupos.append(
                     CupoBeneficio(
-                        b.tipo_servicio_codigo,
+                        b.beneficio_codigo,
+                        b.nombre,
                         b.cupo,
                         _usos(db, linea.mascota_id, b),
                         b.periodo_cupo,

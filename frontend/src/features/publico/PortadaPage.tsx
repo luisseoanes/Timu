@@ -213,7 +213,7 @@ export function PortadaPage() {
           <RedTimu
             aliadas={aliadas.data}
             datos={datos.data}
-            aDomicilio={sinDomicilio ? [] : lista.filter((p) => p.beneficios.some((b) => b.tipo_servicio_codigo === 'consulta_domiciliaria')).map((p) => p.nombre)}
+            aDomicilio={sinDomicilio ? [] : lista.filter((p) => p.beneficios.some((b) => b.beneficio_codigo === 'consulta_medica' && b.modalidades.includes('domiciliario'))).map((p) => p.nombre)}
           />
         )}
       </section>

@@ -1417,6 +1417,11 @@
    "consulta": {}
   }
  },
+ "/api/v1/catalogos/beneficios": {
+  "GET": {
+   "consulta": {}
+  }
+ },
  "/api/v1/catalogos/cargar": {
   "POST": {
    "consulta": {}
