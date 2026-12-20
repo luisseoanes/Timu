@@ -707,5 +707,6 @@ el nombre del remitente del correo, que será «TIMU» si no dicen otro.
   la farmacia domiciliaria de la web. Si son dos distintas y las dos siguen, son veintitrés.
 
 **La respuesta está preparada** en `entregas-timu/mensajes/` y sin enviar. Dice la lista de
-veintidós, con los siete de la web que siguen (corregido el 2026-12-20), pregunta por Berny, Amascotas, el horario y Elemental, y pide una
+veintidós, con los siete de la web que siguen (corregido el 2026-12-20), pregunta por Berny, Amascotas, la dirección de La Vete, los horarios
+y teléfonos que faltan, el horario de la clínica y Elemental, y pide una
 captura del aviso de Meta y otra del apartado de dominios.
