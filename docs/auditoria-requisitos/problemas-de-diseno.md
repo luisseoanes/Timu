@@ -514,6 +514,10 @@ suyos o amplía los que ya están.
       el detalle del beneficio, editable («A domicilio o en nuestra clínica, según tu municipio.»,
       decidido con el usuario ese día). En la parte 3 se añade la aliada, se mira si lo dice también el
       contrato y se aclara la fila «Atención en clínica aliada», que se puede confundir con ella.
+      **La parte 2, hecha el 2026-12-20** (migración 0102, decidida con el usuario ese día): la fila de
+      cada tipo en Configuración dice lo que gasta, y «Cambiar» abre una ventana que avisa antes de
+      guardar que el cupo se recuenta desde ya, qué planes dejan de cubrir el tipo y qué beneficio se
+      queda sin ningún tipo que lo gaste. El tipo de servicio pasa a la auditoría.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).

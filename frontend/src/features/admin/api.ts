@@ -21,6 +21,7 @@ import type {
   RecuentosUsuarios,
   ReglaRead,
   Rol,
+  TipoServicioRead,
   UsuarioRead,
 } from '@/types'
 
@@ -342,6 +343,15 @@ export function useCambiarModoAtencion() {
   return useMutacion(
     async ({ codigo, modo_atencion }: { codigo: string; modo_atencion: ModoAtencion }) =>
       (await api.patch<ModoCambiado>(`/catalogos/ciudades/${codigo}/modo`, { modo_atencion })).data,
+    'catalogos',
+  )
+}
+
+/** 6.5-06 Qué beneficio del plan gasta un tipo de servicio (unidad 72b, parte 2). */
+export function useCambiarBeneficio() {
+  return useMutacion(
+    async ({ codigo, beneficio_codigo }: { codigo: string; beneficio_codigo: string }) =>
+      (await api.patch<TipoServicioRead>(`/catalogos/tipos-servicio/${codigo}/beneficio`, { beneficio_codigo })).data,
     'catalogos',
   )
 }

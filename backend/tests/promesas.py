@@ -69,6 +69,31 @@ PROMESAS: list[Promesa] = [
         "verdad",
         prueba="backend/tests/test_consulta_medica.py::test_cada_consulta_gasta_el_cupo_de_todas",
     ),
+    # Unidad 72b, parte 2: lo que avisa Configuracion antes de cambiar lo que gasta un tipo.
+    Promesa(
+        "frontend/src/features/admin/Catalogos.tsx",
+        "Cada servicio de este tipo descuenta del cupo de este beneficio del plan.",
+        "verdad",
+        prueba="backend/tests/test_consulta_medica.py::test_el_administrador_cambia_lo_que_gasta_un_tipo_y_queda_en_la_auditoria",
+    ),
+    Promesa(
+        "frontend/src/features/admin/Catalogos.tsx",
+        "El cupo se cuenta así desde que guardes, también con lo ya agendado este periodo.",
+        "verdad",
+        prueba="backend/tests/test_consulta_medica.py::test_el_administrador_cambia_lo_que_gasta_un_tipo_y_queda_en_la_auditoria",
+    ),
+    Promesa(
+        "frontend/src/features/admin/Catalogos.tsx",
+        "así que ${uno ? 'deja' : 'dejan'} de cubrir",
+        "verdad",
+        prueba="backend/tests/test_consulta_medica.py::test_un_plan_sin_el_beneficio_deja_de_cubrir_el_tipo_y_el_otro_se_sigue_mostrando",
+    ),
+    Promesa(
+        "frontend/src/features/admin/Catalogos.tsx",
+        "los planes que lo dan lo siguen mostrando a las familias, pero nada lo usa.",
+        "verdad",
+        prueba="backend/tests/test_consulta_medica.py::test_un_plan_sin_el_beneficio_deja_de_cubrir_el_tipo_y_el_otro_se_sigue_mostrando",
+    ),
     # Unidad 72b: lo dice la pagina del plan, en el detalle que edita el administrador.
     Promesa(
         "backend/scripts/datos_demo.py",

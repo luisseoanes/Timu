@@ -149,3 +149,24 @@ el principal. Al crear, lo mismo».
 - **Revisión final (2026-12-09)**: `ship` tras una pasada de arreglos: a 390 la celda de perfiles
   es un solo valor a la derecha de su etiqueta, con el botón debajo, y la ventana ya no repite
   lo de los permisos en su descripción.
+
+
+## Decisiones tomadas (2026-12-20, unidad 72b parte 2: qué beneficio gasta cada tipo)
+
+Elegida por el usuario entre opciones (seed: none, pinned): «La línea de datos de cada tipo dice
+"gasta Consulta médica", con un "Cambiar" al lado. Abre una ventana con el selector que, antes de
+guardar, dice qué cambia: el cupo se recuenta desde ya (también lo agendado este periodo), qué planes
+no dan el beneficio elegido (allí el tipo deja de estar cubierto) y qué beneficio se queda sin ningún
+tipo que lo gaste. Se confirma con "Guardar".» El tipo de servicio pasa a la auditoría (migración
+0102), también decidido ese día.
+
+- **En la fila del tipo**, al final de su línea de datos, «gasta <beneficio> · Cambiar». El «·» y
+  «Cambiar» van juntos (`.catalogo-gasta-accion`, sin cortes). «Cambiar» es `btn-accion` en color de
+  enlace y **subrayado**, excepción a DESIGN.md (que quita el subrayado de los controles con clase):
+  va dentro de una frase en texto suave, y sin subrayado solo lo separaría el color (WCAG 1.4.1).
+- **La ventana «Qué gasta <tipo>»**: el selector «Beneficio del plan»; «Guardar» (la única verde) se
+  activa solo con un cambio. Los planes que dejan de cubrir el tipo (los que daban el beneficio de
+  antes y no dan el nuevo) van en `aviso-alerta`, porque es lo único que cambia lo que reciben las
+  familias; el recuento del cupo y el beneficio que se queda sin ningún tipo (apagados incluidos),
+  en lista debajo.
+- **Tras guardar**, `aviso-ok` al pie de la tarjeta, como el modo de atención de una ciudad.

@@ -297,6 +297,85 @@ describe('Administración: dónde va TIMU a casa', () => {
   })
 })
 
+describe('Administración: qué gasta cada tipo de servicio', () => {
+  // Unidad 72b, parte 2 (decidido con el usuario el 2026-12-20): se elige en una ventana que dice,
+  // antes de guardar, qué cambia para los planes.
+  const TIPO = { codigo: 'consulta_clinica', nombre: 'Consulta clínica', modalidad: 'clinico', duracion_min: 30, beneficio_codigo: 'consulta_medica', requiere_autorizacion: false, autorizacion_familia: false, activo: true, pasos: [] }
+  const OTRO = { ...TIPO, codigo: 'consulta_domiciliaria', nombre: 'Consulta domiciliaria', modalidad: 'domiciliario' }
+  const BENEFICIOS = [
+    { codigo: 'consulta_medica', nombre: 'Consulta médica' },
+    { codigo: 'control_post', nombre: 'Control post atención' },
+  ]
+  const plan = (id: string, nombre: string, codigos: string[]) => ({ ...PLAN, id, nombre, beneficios: codigos.map((c, i) => ({ ...PLAN.beneficios[0], id: `${id}-${i}`, beneficio_codigo: c })) })
+
+  function conCatalogo(tipos: { codigo: string; beneficio_codigo: string }[], cambio: (cuerpo: unknown) => void) {
+    // La API guarda el cambio: la lista que se vuelve a pedir ya lo trae.
+    const guardados = tipos.map((x) => ({ ...x }))
+    server.use(
+      ...base,
+      http.get(`${API}/catalogos/ciudades`, () => HttpResponse.json([])),
+      http.get(`${API}/catalogos/esquemas-preventivos`, () => HttpResponse.json([])),
+      http.get(`${API}/catalogos/tipos-servicio`, () => HttpResponse.json(guardados)),
+      http.get(`${API}/catalogos/beneficios`, () => HttpResponse.json(BENEFICIOS)),
+      // Un plan sin beneficios no entra: sin ninguno cargado, hoy lo cubre todo (unidad 13).
+      http.get(`${API}/planes`, () => HttpResponse.json([plan('p1', 'Colita Feliz', ['consulta_medica']), plan('p2', 'Mi Amigo Fiel', ['consulta_medica', 'control_post']), plan('p3', 'Sin cargar', [])])),
+      http.patch(`${API}/catalogos/tipos-servicio/consulta_clinica/beneficio`, async ({ request }) => {
+        const cuerpo = (await request.json()) as { beneficio_codigo: string }
+        cambio(cuerpo)
+        guardados.find((x) => x.codigo === 'consulta_clinica')!.beneficio_codigo = cuerpo.beneficio_codigo
+        return HttpResponse.json({ ...TIPO, beneficio_codigo: cuerpo.beneficio_codigo })
+      }),
+    )
+  }
+
+  it('dice lo que gasta cada tipo y, antes de guardar otro, qué deja de cubrir', obligacion('6.5-06', 'qué beneficio gasta cada tipo'), async () => {
+    let cambio: unknown = null
+    conCatalogo([TIPO, OTRO], (c) => (cambio = c))
+    const user = await abrirPestana('Catálogos')
+    expect(await screen.findByText(/En la clínica · 30 min · gasta Consulta médica/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cambiar lo que gasta Consulta clínica' }))
+    const ventana = await screen.findByRole('dialog', { name: 'Qué gasta Consulta clínica' })
+    const guardar = within(ventana).getByRole('button', { name: 'Guardar' })
+    expect(guardar).toBeDisabled()
+    await user.selectOptions(within(ventana).getByLabelText('Beneficio del plan'), 'Control post atención')
+    expect(ventana).toHaveTextContent('El cupo se cuenta así desde que guardes, también con lo ya agendado este periodo.')
+    expect(ventana).toHaveTextContent('Colita Feliz no da Control post atención, así que deja de cubrir Consulta clínica.')
+    expect(ventana).not.toHaveTextContent('Sin cargar')
+    // Consulta domiciliaria sigue gastando la consulta médica: no se queda sin uso.
+    expect(ventana).not.toHaveTextContent('Ningún otro tipo')
+    await user.click(guardar)
+    await waitFor(() => expect(cambio).toEqual({ beneficio_codigo: 'control_post' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Consulta clínica gasta ahora Control post atención.')
+    // La fila se vuelve a leer y dice lo guardado.
+    expect(await screen.findByText(/En la clínica · 30 min · gasta Control post atención/)).toBeInTheDocument()
+  })
+
+  it('avisa si el beneficio que gastaba se queda sin ningún tipo que lo use', async () => {
+    conCatalogo([TIPO], () => {})
+    const user = await abrirPestana('Catálogos')
+    await user.click(await screen.findByRole('button', { name: 'Cambiar lo que gasta Consulta clínica' }))
+    const ventana = await screen.findByRole('dialog', { name: 'Qué gasta Consulta clínica' })
+    await user.selectOptions(within(ventana).getByLabelText('Beneficio del plan'), 'Control post atención')
+    expect(ventana).toHaveTextContent('Colita Feliz no da Control post atención, así que deja de cubrir Consulta clínica.')
+    expect(ventana).toHaveTextContent('Ningún otro tipo gasta Consulta médica: los planes que lo dan lo siguen mostrando a las familias, pero nada lo usa.')
+  })
+
+  it('no nombra un plan que ya no cubría el tipo, ni da por sin uso un beneficio que gasta un tipo apagado', async () => {
+    // Revisor de diseño de la 72b, parte 2: el plan que no da ni el beneficio actual ni el elegido ya
+    // no cubría el tipo; y lo programado de un tipo apagado sigue contando en el cupo.
+    const apagado = { ...OTRO, activo: false }
+    conCatalogo([TIPO, apagado], () => {})
+    server.use(http.get(`${API}/planes`, () => HttpResponse.json([plan('p1', 'Colita Feliz', ['consulta_medica']), plan('p4', 'Solo vacunas', ['vacunacion'])])))
+    const user = await abrirPestana('Catálogos')
+    await user.click(await screen.findByRole('button', { name: 'Cambiar lo que gasta Consulta clínica' }))
+    const ventana = await screen.findByRole('dialog', { name: 'Qué gasta Consulta clínica' })
+    await user.selectOptions(within(ventana).getByLabelText('Beneficio del plan'), 'Control post atención')
+    expect(within(ventana).getByRole('status')).toHaveTextContent('Colita Feliz no da Control post atención, así que deja de cubrir Consulta clínica.')
+    expect(ventana).not.toHaveTextContent('Solo vacunas')
+    expect(ventana).not.toHaveTextContent('Ningún otro tipo')
+  })
+})
+
 describe('Administración: quién va a la clínica', () => {
   it('marca si las familias de un municipio agendan en la clínica de TIMU', obligacion(['6.5-10', '6.5-12'], 'qué municipios van a la clínica'), async () => {
     let cambio: unknown = null

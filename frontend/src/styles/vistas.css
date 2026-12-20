@@ -1807,6 +1807,16 @@ fieldset.segmento { margin: 0; min-inline-size: 0; }
 /* Si el estado no cabe y baja, va a la derecha, como en las ciudades apagadas. */
 .catalogo-ciudad .catalogo-estado { margin-left: auto; }
 .catalogo-modo { width: auto; min-width: 11rem; }
+/* Lo que gasta un tipo (unidad 72b): «Cambiar» va dentro de su línea de datos, como un enlace, y
+   su zona táctil crece por arriba y por abajo sin mover el renglón. */
+.btn.catalogo-gasta {
+  display: inline; min-height: 0; padding: 10px 0; margin-block: -10px;
+  font: inherit; text-decoration: underline; text-underline-offset: 2px;
+}
+/* El «·» y «Cambiar» no se separan (`.fila-cuerpo span` es bloque). */
+.fila-cuerpo .catalogo-gasta-accion { display: inline; white-space: nowrap; }
+/* Lo que cambia al guardar: cada efecto, una frase. */
+.catalogo-efectos { display: grid; gap: var(--e2); margin: 0; padding-left: var(--e5); font-size: var(--t-menor); color: var(--texto); }
 /* Si sus familias van a la clínica de TIMU (2026-12-08): una casilla con su palabra, del alto táctil. */
 .catalogo-clinica { display: inline-flex; align-items: center; gap: var(--e1); min-height: 44px; font-size: var(--t-menor); color: var(--texto); cursor: pointer; }
 

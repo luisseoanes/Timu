@@ -2,12 +2,13 @@ import { useState } from 'react'
 
 import { Consulta } from '@/components/Consulta'
 import { Insignia } from '@/components/Distintivo'
+import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
-import { MODO_EN_FRASE, MODOS_ATENCION, NOMBRE_MODO_ATENCION, nombreModalidad, useEspecies, useTiposServicio } from '@/features/catalogos'
+import { MODO_EN_FRASE, MODOS_ATENCION, NOMBRE_MODO_ATENCION, nombreModalidad, useBeneficios, useEspecies, useTiposServicio } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
-import type { EsquemaPreventivoRead, ModoAtencion, ModoCambiado } from '@/types'
+import type { EsquemaPreventivoRead, ModoAtencion, ModoCambiado, PlanRead, TipoBeneficioRead, TipoServicioRead } from '@/types'
 
-import { useActivarCatalogo, useCambiarClinica, useCambiarModoAtencion, useCiudadesTodas, useEsquemas } from './api'
+import { useActivarCatalogo, useCambiarBeneficio, useCambiarClinica, useCambiarModoAtencion, useCiudadesTodas, useEsquemas, usePlanesAdmin } from './api'
 
 type Catalogo = 'ciudades' | 'tipos-servicio' | 'esquemas-preventivos'
 
@@ -28,6 +29,39 @@ function trasCambiarModo({ ciudad, visitas_en_casa_agendadas: n }: ModoCambiado)
   return `${queda} ${visitas}: Administración decide si ${n === 1 ? 'la reprograma' : 'las reprograma'}.`
 }
 
+/** «Colita Feliz y Mi Amigo Fiel»: varios nombres en una frase. */
+function enFrase(nombres: string[]): string {
+  return nombres.length <= 1 ? (nombres[0] ?? '') : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`
+}
+
+/** Lo que cambia si `tipo` pasa a gastar `elegido` (unidad 72b, parte 2, decidido con el usuario el
+ * 2026-12-20). El cupo se cuenta por beneficio al consultarlo (`servicios._usos`), así que vale desde
+ * ya. Deja de cubrir el tipo el plan que daba el beneficio de antes y no da el nuevo: el que no
+ * daba ninguno de los dos ya no lo cubría. Y un tipo apagado sigue gastando, porque lo que tenía
+ * programado cuenta en el cupo (revisor de diseño de la 72b, parte 2). */
+function efectosDeGastar(
+  tipo: TipoServicioRead,
+  elegido: string,
+  beneficios: TipoBeneficioRead[],
+  tipos: TipoServicioRead[],
+  planes: PlanRead[],
+): { cobertura: string | null; otros: string[] } | null {
+  if (elegido === tipo.beneficio_codigo) return null
+  const nombre = (codigo: string) => beneficios.find((b) => b.codigo === codigo)?.nombre ?? codigo
+  const dan = (p: PlanRead, codigo: string) => p.beneficios.some((b) => b.beneficio_codigo === codigo)
+  const actual = tipo.beneficio_codigo
+  const otros = ['El cupo se cuenta así desde que guardes, también con lo ya agendado este periodo.']
+  const pierden = planes.filter((p) => dan(p, actual) && !dan(p, elegido)).map((p) => p.nombre)
+  const uno = pierden.length === 1
+  const cobertura =
+    pierden.length > 0 ? `${enFrase(pierden)} no ${uno ? 'da' : 'dan'} ${nombre(elegido)}, así que ${uno ? 'deja' : 'dejan'} de cubrir ${tipo.nombre}.` : null
+  const loGastaOtro = tipos.some((t) => t.codigo !== tipo.codigo && t.beneficio_codigo === actual)
+  if (!loGastaOtro && planes.some((p) => dan(p, actual))) {
+    otros.push(`Ningún otro tipo gasta ${nombre(actual)}: los planes que lo dan lo siguen mostrando a las familias, pero nada lo usa.`)
+  }
+  return { cobertura, otros }
+}
+
 interface Apagando {
   catalogo: Catalogo
   codigo: string
@@ -44,6 +78,10 @@ export function Catalogos() {
   const activar = useActivarCatalogo()
   const cambiarModo = useCambiarModoAtencion()
   const cambiarClinica = useCambiarClinica()
+  const beneficios = useBeneficios()
+  const [gastando, setGastando] = useState<TipoServicioRead | null>(null)
+  const [gastaAhora, setGastaAhora] = useState<string | null>(null)
+  const nombreBeneficio = (codigo: string) => beneficios.data?.find((b) => b.codigo === codigo)?.nombre ?? codigo
   const [apagando, setApagando] = useState<Apagando | null>(null)
   const nombreEspecie = (codigo: string) => especies.data?.find((e) => e.codigo === codigo)?.nombre ?? codigo
 
@@ -131,13 +169,35 @@ export function Catalogos() {
                     <span className="fila-cuerpo">
                       <strong>{t.nombre}</strong>
                       {/* Un solo texto: dentro de .fila-cuerpo cada span es un bloque y partía la línea. */}
-                      <span>{`${nombreModalidad(t.modalidad)} · ${t.duracion_min} min${t.requiere_autorizacion ? ' · requiere autorización' : ''}`}</span>
+                      <span>
+                        {`${nombreModalidad(t.modalidad)} · ${t.duracion_min} min${t.requiere_autorizacion ? ' · requiere autorización' : ''} · gasta ${nombreBeneficio(t.beneficio_codigo)} `}
+                        {/* El «·» y «Cambiar» van juntos: si no caben, bajan los dos. */}
+                        <span className="catalogo-gasta-accion">
+                          ·{' '}
+                          <button
+                            className="btn btn-plano btn-accion catalogo-gasta"
+                            type="button"
+                            onClick={() => {
+                              setGastaAhora(null)
+                              setGastando(t)
+                            }}
+                            aria-label={`Cambiar lo que gasta ${t.nombre}`}
+                          >
+                            Cambiar
+                          </button>
+                        </span>
+                      </span>
                     </span>
                     <Interruptor nombre={t.nombre} activo={t.activo} pendiente={activar.isPending} onApagar={() => setApagando({ catalogo: 'tipos-servicio', codigo: t.codigo, nombre: t.nombre })} onEncender={() => activar.mutate({ catalogo: 'tipos-servicio', codigo: t.codigo, activo: true })} />
                   </div>
                 ))
               }
             </Consulta>
+            {gastaAhora && (
+              <p className="aviso-ok" role="status">
+                {gastaAhora}
+              </p>
+            )}
           </section>
           <section className="tarjeta">
             <div className="tarjeta-cabeza">
@@ -183,7 +243,99 @@ export function Catalogos() {
           }
         />
       )}
+      {gastando && (
+        <QueGasta
+          tipo={gastando}
+          tipos={tipos.data ?? []}
+          beneficios={beneficios.data ?? []}
+          onCerrar={() => setGastando(null)}
+          onGuardado={(t) => {
+            setGastando(null)
+            setGastaAhora(`${t.nombre} gasta ahora ${nombreBeneficio(t.beneficio_codigo)}.`)
+          }}
+        />
+      )}
     </div>
+  )
+}
+
+/** Qué beneficio del plan gasta un tipo (unidad 72b, parte 2, decidido con el usuario el 2026-12-20):
+ * dice antes de guardar qué cambia para los planes, porque el cupo se recuenta desde ya. */
+function QueGasta({
+  tipo,
+  tipos,
+  beneficios,
+  onCerrar,
+  onGuardado,
+}: {
+  tipo: TipoServicioRead
+  tipos: TipoServicioRead[]
+  beneficios: TipoBeneficioRead[]
+  onCerrar: () => void
+  onGuardado: (tipo: TipoServicioRead) => void
+}) {
+  const planes = usePlanesAdmin()
+  const cambiar = useCambiarBeneficio()
+  const [elegido, setElegido] = useState(tipo.beneficio_codigo)
+  const efectos = efectosDeGastar(tipo, elegido, beneficios, tipos, planes.data ?? [])
+  return (
+    <Modal
+      abierto
+      onCambio={(v) => !v && onCerrar()}
+      titulo={`Qué gasta ${tipo.nombre}`}
+      descripcion="Cada servicio de este tipo descuenta del cupo de este beneficio del plan."
+      pie={
+        <>
+          <button className="btn btn-secundario" type="button" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button
+            className="btn btn-primario"
+            type="button"
+            disabled={elegido === tipo.beneficio_codigo || planes.isPending || cambiar.isPending}
+            onClick={() => cambiar.mutate({ codigo: tipo.codigo, beneficio_codigo: elegido }, { onSuccess: onGuardado })}
+          >
+            Guardar
+          </button>
+        </>
+      }
+    >
+      <div className="pila">
+        <label className="campo">
+          <span>Beneficio del plan</span>
+          <select className="input" value={elegido} onChange={(e) => setElegido(e.target.value)}>
+            {beneficios.map((b) => (
+              <option key={b.codigo} value={b.codigo}>
+                {b.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        {planes.isError && (
+          <p className="error" role="alert">
+            {mensajeError(planes.error, 'No fue posible leer los planes para decir qué cambia.')}
+          </p>
+        )}
+        {/* Lo único que cambia lo que reciben las familias va destacado; lo demás, en lista. */}
+        {efectos?.cobertura && (
+          <p className="aviso-alerta" role="status">
+            <Icono nombre="alerta" size={16} /> <span>{efectos.cobertura}</span>
+          </p>
+        )}
+        {efectos && (
+          <ul className="catalogo-efectos" aria-label="Qué más cambia al guardar">
+            {efectos.otros.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        )}
+        {cambiar.isError && (
+          <p className="error" role="alert">
+            {mensajeError(cambiar.error, 'No fue posible guardar lo que gasta este tipo.')}
+          </p>
+        )}
+      </div>
+    </Modal>
   )
 }
 
