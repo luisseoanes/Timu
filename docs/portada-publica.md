@@ -110,9 +110,8 @@ a sur, y al final los que no tienen sede abierta. La columna «Siembra» dice c�
   administre los aliados en el editor. Mientras, salen sin ellos.
 - **El fijo lleva el 604**, que el mensaje omite en La Vete y LIVET. La Vete lo trae en la web, y el de
   LIVET se completa por estar en Sabaneta.
-- **Lo que hoy no cabe en la aliada.** Guarda un solo teléfono (tres traen dos). Lo resuelve el
-  [editor de aliados](pendiente-en-el-codigo.md). El tipo «tienda» que se había pensado no hace falta,
-  porque la única tienda es también peluquería.
+- **Lo que hoy no cabe en la aliada.** Guarda un solo teléfono (tres traen dos) y un solo
+  tipo, sin «tienda» (Amascotas es peluquería y tienda). Lo resuelve el [editor de aliados](#el-editor-de-aliados-lo-decidido).
 - **`datos_demo` solo crea las que faltan, por su nombre.** Donde ya están sembradas, un cambio se hace en
   Administración, Aliadas, o volviendo a sembrar. «Peluquería Amascotas» y «Farmacia veterinaria
   domiciliaria» cambiaron de nombre, así que se renombran antes (Amascotas y Berny) o salen duplicadas.
@@ -131,6 +130,39 @@ aliados. El que no tenga logo sale con su nombre.
 | Clínica veterinaria La Vete | En muy mala resolución, hace falta uno mejor |
 | Centro Veterinario Agrosanti | En muy mala resolución, hace falta uno mejor |
 | Amascotas | En muy mala calidad. Google Maps lo daba por cerrado el 2026-12-20, y TIMU lo confirmó como aliado el 2026-12-21 |
+
+## El editor de aliados, lo decidido
+
+Aprobado por el usuario el 2026-12-21 y sin construir. Va después de la parte 4 de la unidad 72b, en esa
+sesión o en otra. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
+todos los casos de cada campo. Cuando esté, el usuario lo prueba y se ajusta lo que haga falta.
+
+| Qué | Lo decidido |
+| --- | --- |
+| Quién | El perfil Administración, que ya lleva los convenios (`redAliadas`), y no el Administrador de la plataforma |
+| Dónde | Una sola ventana «Editar aliado» con apartados. Sustituye a «Editar cómo sale en la portada» |
+| Todos los campos | También los que hoy no se corrigen en el panel (nombre, dirección, teléfono, correo y servicios) ni en la API (ciudad y NIT) |
+| Teléfonos | Varios, cada uno fijo o celular, con la marca de WhatsApp |
+| Horario | Por días, con varias franjas, cerrado, 24 horas, festivos y una nota. El texto se arma solo |
+| Qué es | Varios tipos a la vez, con «tienda» incluida |
+| Dónde atiende | En su sede, a domicilio o sin sede. Hoy se deduce del tipo (`SIN_SEDE`, `portada.ts`) |
+| Dirección | El barrio y cómo llegar, aparte |
+| Logo | Subir, cambiar y quitar, como hoy, y un aviso si la imagen es pequeña |
+| Eliminar | Sale de todas las listas, se cierra el acceso de su usuario y se conserva el historial (la base no borra datos de negocio). Con remisiones por usar no deja, y dice cuántas. **Antes, una ventana advierte de lo que va a pasar** y pide confirmarlo |
+| Partes | Primero los datos y la API, después la pantalla |
+
+La portada sigue como está hasta el rediseño, y la API entrega los datos separados.
+
+### Para el rediseño, los aliados cambian solos
+
+**Lo que hay que mirar al aplicar el diseño de la diseñadora** (pedido por el usuario el 2026-12-21). La
+lista ya no es fija. Administración agrega, quita y edita aliados cuando quiera, y el diseño tiene que
+aguantarlo sin romperse.
+
+- **Un carrusel de logos**, probable, solo toma los logos. Falta decidir qué hace con el que no tiene.
+- **La sección propia de los aliados** es la delicada. Se prueba con pocos y con muchos, con nombres,
+  direcciones y horarios largos, con varios teléfonos y tipos, y con los que no tienen logo, dirección,
+  teléfono, horario ni sede.
 
 ## Dónde se prueba
 

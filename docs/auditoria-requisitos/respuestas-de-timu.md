@@ -728,7 +728,7 @@ parte 4 de la unidad 72b**, porque sigue sin decir cuál es la aliada de Bogotá
 | Dr. Henry González | «Especialista en oftalmología», de lunes a viernes de 8:00 a. m. a 6:00 p. m. | Se siembra con «Oftalmología de perros y gatos». La web habla de un diplomado, así que el texto no le pone el título. Sigue sin teléfono |
 | Berny | 304 460 5955 | No es el número de la farmacia sin nombre de la web (301 709 9052). La sustituye, sin heredar su horario |
 | La Vete | Vale la dirección del mensaje del 2026-12-16 | La de Samaria, y no la de la web. La completa, en [la portada](../portada-publica.md) |
-| Amascotas | Tienda y peluquería | Sigue como peluquería y su presentación dice las dos cosas. **Se elimina** el tipo «tienda» que estaba planeado |
+| Amascotas | Tienda y peluquería | Sigue como peluquería y su presentación dice las dos cosas. El [editor de aliados](../portada-publica.md#el-editor-de-aliados-lo-decidido) admitirá varios tipos, con «tienda» |
 | Elemental | «Transversal» | Se siembra así. Cierra lo preguntado el 2026-12-16 |
 
 No contestan el horario de la clínica, los de The Dog's Club y Safari, los teléfonos del Dr. Henry González
@@ -743,4 +743,9 @@ decisión, porque ninguno trata los datos de los aliados.
 - **No se le vuelve a pedir a TIMU ningún dato de los aliados ni el horario de la clínica.** Los aliados
   se administran en un editor completo ([lo que falta en el código](../pendiente-en-el-codigo.md)), y el
   horario ya se edita en Datos de TIMU.
-- La respuesta a TIMU solo confirma lo recibido y recuerda lo pendiente del 2026-12-19.
+- El plan del [editor](../portada-publica.md#el-editor-de-aliados-lo-decidido), que lleva Administración.
+
+**Enviado a TIMU el 2026-12-21**, sin cambios sobre lo preparado (`entregas-timu/mensajes/`). Confirma lo
+recibido y que la lista queda en dieciocho, y recuerda lo pendiente del 2026-12-19 (las dos capturas de
+Meta, el SPF, la contraseña del correo, Google Cloud y GitHub). Se le dijo que el SPF seguía siendo el
+anterior, comprobado ese día en el DNS público.
