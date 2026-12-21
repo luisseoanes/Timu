@@ -40,8 +40,9 @@ export function useConvenios(clinicaId: string | null) {
   })
 }
 
-export function useRemisiones(filtros: { clinica_id?: string; familia_id?: string; estado?: string }) {
+export function useRemisiones(filtros: { clinica_id?: string; familia_id?: string; servicio_id?: string; estado?: string }, habilitado = true) {
   return useQuery({
+    enabled: habilitado,
     queryKey: ['aliadas', 'remisiones', filtros],
     queryFn: async () => (await api.get<RemisionRead[]>('/aliadas/remisiones', { params: filtros })).data,
   })

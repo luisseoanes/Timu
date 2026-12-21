@@ -1,6 +1,6 @@
 import type { NombreIcono } from '@/components/Icono'
 import type { Tono } from '@/lib/estados'
-import type { ServicioPortalRead } from '@/types'
+import type { RemisionPortal, ServicioPortalRead } from '@/types'
 
 // Las citas dichas a la familia (R3-POR-02): el estado con sus palabras y qué se puede hacer
 // con cada una, según lo que dice el backend (`portal/service.py`, `que_puede`).
@@ -47,6 +47,24 @@ export function estadoDeCita(estado: string, falta: readonly string[] = []): Est
   return { ...base, explicacion: falta.includes('familia') ? FALTA_LA_FAMILIA : FALTA_EL_MEDICO }
 }
 
+/** Lo remitido a una clínica aliada (unidad 72b, decidido con el usuario el 2026-12-21): lo sigue su remisión, no
+ * una hora de TIMU. Atendida o cancelada se dice como cualquier cita. */
+const DE_LA_REMISION: Partial<Record<RemisionPortal['situacion'], EstadoCita>> = {
+  vigente: { label: 'Aprobada', tono: 'ok' },
+  suspendida: { label: 'En pausa', tono: 'alerta' },
+  vencida: { label: 'Vencida', tono: 'neutro', explicacion: 'Ya no sirve. Si la necesitas otra vez, escríbenos por WhatsApp.' },
+}
+
+/** El estado de una cita, esté en la agenda de TIMU o en una clínica aliada. */
+export const estadoDe = (s: ServicioPortalRead): EstadoCita =>
+  (s.remision && DE_LA_REMISION[s.remision.situacion]) || estadoDeCita(s.estado, s.falta_autorizacion)
+
+/** Venció sin que la clínica la reportara: ya no viene, aunque TIMU todavía no la haya cerrado. */
+const vencio = (s: ServicioPortalRead) => s.remision?.situacion === 'vencida'
+
+/** Lo que viene: lo que la API da por abierto, menos la remisión que ya venció. */
+export const proximas = (abiertas: ServicioPortalRead[]) => abiertas.filter((s) => !vencio(s))
+
 /** Qué se puede hacer con una cita lo dice el backend en cada una (estado, ruta y antelación): el
  * portal no copia sus reglas (DEU-2). */
 export const puedeCambiar = (s: ServicioPortalRead) => s.puede_cambiar ?? false
@@ -68,9 +86,12 @@ export const estaCerrada = (estado: string) => CERRADAS.has(estado)
 // Siguen abiertas aunque su fecha ya pasara: en curso, o esperando autorización o una fecha nueva.
 const ESTA_EN_CURSO = new Set(['en_ruta', 'en_atencion', 'pendiente_autorizacion', 'autorizado'])
 
+/** Para ordenar las pasadas: de una remisión, el día en que la atendieron o en que venció. */
+const cuandoFue = (s: ServicioPortalRead) => (s.remision ? (s.remision.fecha_atencion ?? s.remision.vence_en) : (s.programado_para ?? ''))
+
 /** Las pasadas: atendidas, canceladas o con la hora ya cumplida; de la más reciente a la más antigua. */
 export function pasadas(todas: ServicioPortalRead[], ahora = new Date()): ServicioPortalRead[] {
   return todas
-    .filter((s) => CERRADAS.has(s.estado) || (s.programado_para !== null && new Date(s.programado_para) < ahora && !ESTA_EN_CURSO.has(s.estado)))
-    .sort((a, b) => (b.programado_para ?? '').localeCompare(a.programado_para ?? ''))
+    .filter((s) => CERRADAS.has(s.estado) || vencio(s) || (s.programado_para !== null && new Date(s.programado_para) < ahora && !ESTA_EN_CURSO.has(s.estado)))
+    .sort((a, b) => cuandoFue(b).localeCompare(cuandoFue(a)))
 }

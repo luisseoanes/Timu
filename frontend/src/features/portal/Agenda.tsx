@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { Modal } from '@/components/Modal'
-import { mensajeError } from '@/lib/errores'
+import { esErrorPasajero, mensajeError } from '@/lib/errores'
 import { fechaCortaConDia, fechaHora, hora, hoyISO } from '@/lib/formato'
 
 import { ConWhatsApp, Urgencias } from './Contacto'
@@ -18,6 +18,8 @@ import {
 
 // Agendar una cita y pedir orientación: se abren desde el inicio, la ficha de cada peludo y
 // las citas.
+
+const YA_PEDIDA = 'Ya le pediste a TIMU que revise esta cita. Verás la respuesta en «Tus citas».'
 
 export function SelectorCupo({ tipo, valor, onCambio }: { tipo: string; valor: string; onCambio: (inicio: string) => void }) {
   const [dia, setDia] = useState(hoyISO())
@@ -58,7 +60,8 @@ export function SelectorCupo({ tipo, valor, onCambio }: { tipo: string; valor: s
 /** Agendar una cita: lo que la familia puede agendar sola lo dice el plan (`tipos_agendables`),
  * en casa o en la clínica. Desde la ficha de un peludo llega con él elegido. Si su plan no lo
  * permite, dice por qué y, si se puede, ofrece pedir que TIMU lo revise en lugar de elegir horario
- * (unidad 8c, problema de diseño 14). */
+ * (unidad 8c, problema de diseño 14). La consulta en una clínica aliada no tiene horarios de TIMU: se pide, y
+ * el equipo la gestiona (unidad 72b). */
 export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolean; onCerrar: () => void; mascotaId?: string }) {
   const familia = useMiFamilia()
   const plan = useMiPlan()
@@ -79,6 +82,8 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
   // Un preventivo se agenda desde el suyo y tiene su propio camino: no se pregunta.
   const elegibilidad = useElegibilidadPortal(mascotaElegida, tipo, abierto && !esPreventivo)
   const noPuede = elegibilidad.data?.elegible === false ? elegibilidad.data : null
+  const enAliada = elegido?.modalidad === 'aliada'
+  const yaPedida = elegibilidad.data?.ya_pedida ?? false
   const solicitar = useSolicitarPortal()
   const pedida = solicitar.isSuccess
 
@@ -104,6 +109,13 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
               Pedir que TIMU lo revise
             </button>
           )
+        ) : enAliada ? (
+          !yaPedida &&
+          !elegibilidad.isError && (
+            <button className="btn btn-primario" type="submit" form="agendar-portal" disabled={!elegibilidad.data || solicitar.isPending}>
+              Pedir la consulta
+            </button>
+          )
         ) : (
           <button
             className="btn btn-primario"
@@ -123,7 +135,7 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
       ) : pedida ? (
         // Solo lo que pasa: la respuesta se ve en «Tus citas» (problema de diseño 16).
         <p className="aviso-ok" role="status">
-          Listo. Le pedimos a TIMU que revise tu solicitud. Verás la respuesta en «Tus citas».
+          Listo. Le pedimos a TIMU que {enAliada && !noPuede ? 'gestione tu consulta' : 'revise tu solicitud'}. Verás la respuesta en «Tus citas».
         </p>
       ) : (
         <form
@@ -133,7 +145,7 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
             e.preventDefault()
             const d = new FormData(e.currentTarget)
             const observaciones = String(d.get('observaciones') ?? '').trim() || undefined
-            if (noPuede) {
+            if (noPuede || enAliada) {
               solicitar.mutate({ mascota_id: mascotaElegida, tipo_codigo: tipo, observaciones })
               return
             }
@@ -174,7 +186,7 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
               {tipos.map((t) => (
                 <option key={t.codigo} value={t.codigo}>
                   {t.nombre}
-                  {t.modalidad === 'clinico' ? ' · en la clínica' : ' · en casa'}
+                  {t.modalidad === 'clinico' ? ' · en la clínica' : t.modalidad === 'aliada' ? '' : ' · en casa'}
                 </option>
               ))}
             </select>
@@ -183,7 +195,7 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
             <p className="campo-ayuda ancho">Es en la clínica TIMU, no en tu casa.</p>
           )}
           {/* La zona céntrica (unidad 70): la familia sabe dónde vive; si está fuera, escribe antes. */}
-          {elegido && elegido.modalidad !== 'clinico' && plan.data?.modo_atencion === 'zona_centrica' && plan.data.atencion_en_casa && (
+          {elegido && !enAliada && elegido.modalidad !== 'clinico' && plan.data?.modo_atencion === 'zona_centrica' && plan.data.atencion_en_casa && (
             <p className="portal-aviso portal-aviso-alerta ancho">{plan.data.atencion_en_casa}</p>
           )}
           {esPreventivo &&
@@ -221,14 +233,34 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
                   ))}
                 </ul>
               )}
-              {noPuede.ya_pedida && <p>Ya le pediste a TIMU que revise esta cita. Verás la respuesta en «Tus citas».</p>}
+              {yaPedida && <p>{YA_PEDIDA}</p>}
             </div>
+          ) : enAliada && elegibilidad.isError ? (
+            // Sin calendario que lo diga: el error, con su salida.
+            <div className="ancho pila">
+              <p className="error" role="alert">
+                {mensajeError(elegibilidad.error, 'No pudimos comprobar si puedes pedirla.')}
+              </p>
+              {/* Ante un rechazo firme, repetir da lo mismo: el mensaje dice por qué. */}
+              {esErrorPasajero(elegibilidad.error) && (
+                <div>
+                  <button className="btn btn-secundario" type="button" onClick={() => void elegibilidad.refetch()}>
+                    Reintentar
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : enAliada ? (
+            // En lugar del calendario: la cita la da la aliada (texto del backend, unidad 72b).
+            <p className="portal-aviso portal-aviso-info ancho" role={yaPedida ? 'status' : undefined}>
+              {yaPedida ? YA_PEDIDA : plan.data?.consulta_en_aliada}
+            </p>
           ) : tipo && !esPreventivo && elegibilidad.isPending ? (
             <p className="apagado ancho">Buscando horarios…</p>
           ) : (
             <SelectorCupo tipo={tipo} valor={inicio} onCambio={setInicio} />
           )}
-          {(!noPuede || noPuede.puede_pedir) && (
+          {(enAliada || noPuede ? !elegibilidad.isError && elegibilidad.data?.puede_pedir !== false : true) && (
             <label className="campo ancho">
               <span>¿Algo que debamos saber? (opcional)</span>
               <textarea className="input" name="observaciones" rows={2} />

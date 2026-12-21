@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { obligacion } from '@/test/obligacion'
 import type { ServicioPortalRead } from '@/types'
 
-import { estadoDeCita, pasadas, puedeCambiar, puedeCancelar } from './citas'
+import { estadoDe, estadoDeCita, pasadas, proximas, puedeCambiar, puedeCancelar } from './citas'
 
 const cita = (estado: string, programado_para: string | null, id = estado): ServicioPortalRead => ({
   id,
@@ -12,6 +12,27 @@ const cita = (estado: string, programado_para: string | null, id = estado): Serv
   estado,
   programado_para,
   termina_en: null,
+})
+
+describe('lo remitido a una clínica aliada (unidad 72b)', () => {
+  const remitida = (situacion: 'vigente' | 'suspendida' | 'vencida' | 'usada' | 'anulada', estado = 'agendado', fecha_atencion: string | null = null): ServicioPortalRead => ({
+    ...cita(estado, null, situacion),
+    tipo_codigo: 'consulta_aliada',
+    remision: { situacion, clinica: 'Clínica Norte', direccion: null, telefono: null, codigo: null, emitida_en: '2026-11-01', vence_en: '2026-12-01', fecha_atencion },
+  })
+
+  it('lo sigue su remisión: no está «Programada» y, cerrada, se dice como las demás', () => {
+    expect(estadoDe(remitida('vigente'))).toEqual({ label: 'Aprobada', tono: 'ok' })
+    expect(estadoDe(remitida('usada', 'completado')).label).toBe('Atendida')
+    expect(estadoDe(remitida('anulada', 'cancelado')).label).toBe('Cancelada')
+    expect(estadoDe(cita('agendado', null)).label).toBe('Programada')
+  })
+
+  it('viene mientras sirva, y vencida pasa a las pasadas, ordenada por su día', () => {
+    const todas = [remitida('vigente'), remitida('suspendida'), remitida('vencida'), remitida('usada', 'completado', '2026-11-20'), cita('completado', '2026-11-25T15:00:00Z')]
+    expect(proximas(todas.slice(0, 3)).map((s) => s.id)).toEqual(['vigente', 'suspendida'])
+    expect(pasadas(todas).map((s) => s.id)).toEqual(['vencida', 'completado', 'usada'])
+  })
 })
 
 describe('las citas dichas a la familia', () => {

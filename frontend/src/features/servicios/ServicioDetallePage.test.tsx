@@ -510,6 +510,7 @@ describe('la solicitud de una clínica aliada (unidad 72b, parte 4)', () => {
       http.get(`${API}/catalogos/beneficios`, () => HttpResponse.json([{ codigo: 'consulta_medica', nombre: 'Consulta médica' }])),
       http.get(`${API}/aliadas`, () => HttpResponse.json([{ id: 'cl1', nombre: 'Clínica Norte', ciudad: 'Bogotá', activa: true }])),
       http.get(`${API}/aliadas/cl1/convenios`, () => HttpResponse.json([])),
+      http.get(`${API}/aliadas/remisiones`, () => HttpResponse.json([])),
     ),
   )
 
@@ -586,6 +587,25 @@ describe('la solicitud de una clínica aliada (unidad 72b, parte 4)', () => {
     expect(screen.getByRole('link', { name: 'Ver las remisiones' })).toHaveAttribute('href', '/panel/aliadas')
     for (const nombre of ['Cancelar servicio', 'Reprogramar', 'Iniciar atención', 'Programar', 'Salir en ruta'])
       expect(screen.queryByRole('button', { name: nombre })).not.toBeInTheDocument()
+  })
+
+  it('dice a qué clínica va, con qué código y hasta cuándo, también cerrada', async () => {
+    let servicioId: string | null = null
+    server.use(
+      http.get(`${API}/aliadas/remisiones`, ({ request }) => {
+        servicioId = new URL(request.url).searchParams.get('servicio_id')
+        return HttpResponse.json([{ id: 'r1', codigo: 'BD6S8KKS', clinica: 'Clínica Norte', vence_en: '2026-11-25', estado: 'emitida' }])
+      }),
+    )
+    const remitida = { ...DE_ALIADA, autorizado: true, programado_para: '2026-10-26T14:30:00Z' }
+    abrir({ ...remitida, estado: 'agendado' })
+    const ficha = await screen.findByRole('region', { name: 'Servicio abierto' })
+    await waitFor(() => expect(ficha).toHaveTextContent('La atiende Clínica Norte con el código BD6S8KKS, hasta el 25 nov. Para cancelarla, la anula Atención al Afiliado.'))
+    expect(servicioId).toBe('s1')
+    cleanup()
+    abrir({ ...remitida, estado: 'completado' })
+    const cerrada = await screen.findByRole('region', { name: 'Servicio abierto' })
+    await waitFor(() => expect(cerrada).toHaveTextContent('Se remitió a Clínica Norte con el código BD6S8KKS.'))
   })
 
   it('quien no emite remisiones sabe a quién le toca', async () => {

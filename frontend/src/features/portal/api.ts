@@ -61,7 +61,10 @@ export interface PlanPortal {
   modo_atencion: ModoAtencion
   /** Cómo es la atención en casa en su municipio, en sus palabras; null donde se va a domicilio. Lo dice el backend. */
   atencion_en_casa: string | null
-  /** Lo que la familia puede agendar sola: en casa, preventivos y en la clínica. Sin domicilio, solo la clínica. */
+  /** Donde la consulta en clínica es en una aliada (Bogotá), cómo se pide; null donde no. Lo dice el backend. */
+  consulta_en_aliada: string | null
+  /** Lo que la familia puede agendar sola: en casa, preventivos y en la clínica. Sin domicilio, solo la clínica.
+   * La consulta en una aliada (modalidad `aliada`) se pide, sin fecha. */
   tipos_agendables: { codigo: string; nombre: string; modalidad: string }[]
 }
 

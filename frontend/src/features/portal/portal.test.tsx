@@ -47,6 +47,7 @@ const plan = (estado: string) => ({
   cobertura_vuelve: null as string | null,
   modo_atencion: 'a_domicilio',
   atencion_en_casa: null as string | null,
+  consulta_en_aliada: null as string | null,
   tipos_agendables: [
     { codigo: 'consulta_domiciliaria', nombre: 'Consulta domiciliaria', modalidad: 'domiciliario' },
     { codigo: 'vacunacion', nombre: 'Vacunación', modalidad: 'preventivo' },
@@ -494,6 +495,176 @@ describe('pedir que TIMU lo revise', () => {
     expect(within(pasadas).getByText('Sin fecha')).toBeInTheDocument()
     expect(within(pasadas).queryByText('Por confirmar')).not.toBeInTheDocument()
     expect(within(pasadas).getByRole('link', { name: 'escríbenos por WhatsApp' })).toBeInTheDocument()
+  })
+})
+
+// Unidad 72b, parte 4b (respuestas 67 y 68 de TIMU; decidido con el usuario el 2026-12-20 y el 2026-12-21): en
+// Bogotá la consulta en clínica es en una aliada. Se pide sin fecha y, remitida, dice adónde ir.
+describe('la consulta en una clínica aliada', () => {
+  const EN_BOGOTA = 'En Bogotá, la consulta en clínica es en una clínica aliada. Pídela aquí y el equipo de TIMU la gestiona.'
+  const deBogota = () => ({
+    ...plan('activa'),
+    consulta_en_aliada: EN_BOGOTA,
+    tipos_agendables: [
+      { codigo: 'consulta_domiciliaria', nombre: 'Consulta domiciliaria', modalidad: 'domiciliario' },
+      { codigo: 'consulta_aliada', nombre: 'Consulta en clínica aliada', modalidad: 'aliada' },
+    ],
+  })
+
+  async function elegirla(respuesta: { elegible: boolean; motivos: string[]; puede_pedir: boolean; ya_pedida: boolean }) {
+    let pedida: unknown = null
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/plan`, () => HttpResponse.json(deBogota())),
+      http.get(`${API}/portal/elegibilidad`, () => HttpResponse.json(respuesta)),
+      http.post(`${API}/portal/solicitudes`, async ({ request }) => {
+        pedida = await request.json()
+        return HttpResponse.json({ id: 'sol1', estado: 'solicitado', programado_para: null }, { status: 201 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    await user.click(await screen.findByRole('button', { name: /agendar una cita/i }))
+    const modal = await screen.findByRole('dialog', { name: 'Agendar una cita' })
+    // Su nombre ya dice dónde es: ni «en casa» ni «en la clínica».
+    await within(modal).findByRole('option', { name: 'Consulta en clínica aliada' })
+    await user.selectOptions(within(modal).getByLabelText('Qué necesitas'), 'consulta_aliada')
+    return { user, modal, pedida: () => pedida }
+  }
+
+  it('se pide sin elegir día ni hora', obligacion('6.5-10'), async () => {
+    const { user, modal, pedida } = await elegirla({ elegible: true, motivos: [], puede_pedir: true, ya_pedida: false })
+    expect(await within(modal).findByText(EN_BOGOTA)).toBeInTheDocument()
+    expect(within(modal).queryByLabelText('Día')).not.toBeInTheDocument()
+    expect(within(modal).queryByRole('button', { name: 'Agendar' })).not.toBeInTheDocument()
+    await user.type(within(modal).getByLabelText('¿Algo que debamos saber? (opcional)'), 'Tose por las noches')
+    const pedir = await within(modal).findByRole('button', { name: 'Pedir la consulta' })
+    await waitFor(() => expect(pedir).toBeEnabled())
+    await user.click(pedir)
+    await waitFor(() => expect(pedida()).toEqual({ mascota_id: LUNA_ID, tipo_codigo: 'consulta_aliada', observaciones: 'Tose por las noches' }))
+    expect(await within(modal).findByRole('status')).toHaveTextContent('Listo. Le pedimos a TIMU que gestione tu consulta. Verás la respuesta en «Tus citas».')
+  })
+
+  it('sin cupo dice por qué y ofrece que TIMU lo revise', obligacion('6.5-10'), async () => {
+    const { modal } = await elegirla({ elegible: false, motivos: ['Luna ya usó lo que su plan incluye de Consulta médica este mes (1 por mes).'], puede_pedir: true, ya_pedida: false })
+    expect(await within(modal).findByRole('status')).toHaveTextContent('Luna ya usó lo que su plan incluye de Consulta médica este mes (1 por mes).')
+    expect(within(modal).getByRole('button', { name: 'Pedir que TIMU lo revise' })).toBeInTheDocument()
+    // «Pídela aquí» junto al motivo por el que no se puede sería contradecirse.
+    expect(within(modal).queryByText(EN_BOGOTA)).not.toBeInTheDocument()
+  })
+
+  it('si ya la pidió, no la pide otra vez', async () => {
+    const { modal } = await elegirla({ elegible: true, motivos: [], puede_pedir: false, ya_pedida: true })
+    expect(await within(modal).findByText('Ya le pediste a TIMU que revise esta cita. Verás la respuesta en «Tus citas».')).toBeInTheDocument()
+    expect(within(modal).queryByRole('button', { name: /pedir/i })).not.toBeInTheDocument()
+    expect(within(modal).queryByLabelText('¿Algo que debamos saber? (opcional)')).not.toBeInTheDocument()
+  })
+
+  const REMISION = {
+    situacion: 'vigente', clinica: 'Clínica Norte', direccion: 'Calle 127 # 15-30', telefono: '+576017654321', codigo: 'BD6S8KKS',
+    emitida_en: '2026-11-13', vence_en: '2026-12-13', fecha_atencion: null as string | null,
+  }
+  const cita = (remision: Partial<typeof REMISION> = {}, cambios = {}) => ({
+    id: 'c1', mascota_id: LUNA_ID, tipo_codigo: 'consulta_aliada', estado: 'agendado', programado_para: null, termina_en: null,
+    puede_cambiar: false, puede_cancelar: false, puede_confirmar: false, sin_cambios: 'Para cancelarla, escríbenos por WhatsApp.',
+    falta_autorizacion: [], indicaciones: 'Tu cita es el jueves a las 3', remision: { ...REMISION, ...remision }, ...cambios,
+  })
+  const conCitas = (citas: { estado: string }[]) => {
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/plan`, () => HttpResponse.json(deBogota())),
+      // Como la API: sin pedir las pasadas, solo lo que sigue abierto.
+      http.get(`${API}/portal/servicios`, ({ request }) =>
+        HttpResponse.json(new URL(request.url).searchParams.get('incluir_pasados') === 'true' ? citas : citas.filter((c) => c.estado !== 'completado')),
+      ),
+    )
+    renderizar(<PortalCitas />)
+    return userEvent.setup()
+  }
+
+  it('remitida, dice adónde ir, con qué código y hasta cuándo, sin una hora que nadie dio', obligacion('6.5-10'), async () => {
+    const user = conCitas([cita()])
+    const proximas = await screen.findByRole('list', { name: 'Citas próximas' })
+    expect(within(proximas).getByText('Hasta el 13 dic')).toBeInTheDocument()
+    expect(within(proximas).getByText('Aprobada')).toBeInTheDocument()
+    expect(proximas).toHaveTextContent('Tu consulta es en Clínica Norte, Calle 127 # 15-30. Muestra el código BD6S8KKS.')
+    expect(within(proximas).getByRole('link', { name: '+57 601 765 4321' })).toHaveAttribute('href', 'tel:+576017654321')
+    expect(proximas).toHaveTextContent('Indicaciones. Tu cita es el jueves a las 3')
+    expect(within(proximas).queryByText('Programada')).not.toBeInTheDocument()
+    expect(within(proximas).queryByText('Por confirmar')).not.toBeInTheDocument()
+    expect(within(proximas).queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument()
+    // Lo que manda a escribir lleva su enlace.
+    expect(await within(proximas).findByRole('link', { name: 'escríbenos por WhatsApp' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Pasadas' }))
+    expect(await screen.findByText(/Aún no tienes citas pasadas/)).toBeInTheDocument()
+  })
+
+  it('con el plan en pausa no enseña un código que la clínica no recibe', async () => {
+    conCitas([cita({ situacion: 'suspendida', codigo: null as never })])
+    const proximas = await screen.findByRole('list', { name: 'Citas próximas' })
+    expect(within(proximas).getByText('En pausa')).toBeInTheDocument()
+    expect(proximas).toHaveTextContent('Tu plan está sin cobertura y Clínica Norte no la recibe todavía. Volverá a servir cuando vuelva la cobertura, hasta el 13 dic.')
+    expect(proximas).not.toHaveTextContent('Muestra el código')
+  })
+
+  it('las indicaciones solo salen mientras sirve: en pausa o vencida mandarían a una cita que no va', async () => {
+    const user = conCitas([
+      cita({ situacion: 'suspendida', codigo: null as never }),
+      cita({ situacion: 'vencida', codigo: null as never }, { id: 'c2' }),
+    ])
+    expect(await screen.findByText('En pausa')).toBeInTheDocument()
+    expect(screen.queryByText('Indicaciones.')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Pasadas' }))
+    expect(await screen.findByText('Vencida')).toBeInTheDocument()
+    expect(screen.queryByText('Indicaciones.')).not.toBeInTheDocument()
+  })
+
+  it('la vencida conserva su fecha también cuando TIMU ya la cerró, y la anulada no tiene ninguna', async () => {
+    const user = conCitas([
+      cita({ situacion: 'vencida', codigo: null as never }, { estado: 'cancelado', sin_cambios: null }),
+      cita({ situacion: 'anulada', codigo: null as never }, { id: 'c2', estado: 'cancelado', sin_cambios: null }),
+    ])
+    await user.click(await screen.findByRole('tab', { name: 'Pasadas' }))
+    const pasadas = await screen.findByRole('list', { name: 'Citas pasadas' })
+    const textos = within(pasadas).getAllByRole('listitem').map((li) => li.textContent)
+    expect(textos).toEqual([expect.stringMatching(/^Venció el 13 dic.*Vencida/), expect.stringMatching(/^Sin fecha.*Cancelada/)])
+  })
+
+  it('si no se puede comprobar, lo dice y deja reintentar: el botón apagado no es una salida', async () => {
+    let intentos = 0
+    server.use(
+      ...comoFamilia,
+      http.get(`${API}/portal/plan`, () => HttpResponse.json(deBogota())),
+      http.get(`${API}/portal/elegibilidad`, () =>
+        ++intentos === 1 ? new HttpResponse(null, { status: 503 }) : HttpResponse.json({ elegible: true, motivos: [], puede_pedir: true, ya_pedida: false }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    await user.click(await screen.findByRole('button', { name: /agendar una cita/i }))
+    const modal = await screen.findByRole('dialog', { name: 'Agendar una cita' })
+    await within(modal).findByRole('option', { name: 'Consulta en clínica aliada' })
+    await user.selectOptions(within(modal).getByLabelText('Qué necesitas'), 'consulta_aliada')
+    expect(await within(modal).findByRole('alert')).toHaveTextContent('No pudimos comprobar si puedes pedirla.')
+    expect(within(modal).queryByRole('button', { name: 'Pedir la consulta' })).not.toBeInTheDocument()
+    await user.click(within(modal).getByRole('button', { name: 'Reintentar' }))
+    expect(await within(modal).findByRole('button', { name: 'Pedir la consulta' })).toBeEnabled()
+  })
+
+  it('vencida va a las pasadas, y atendida dice dónde y qué día', async () => {
+    const user = conCitas([
+      cita({ situacion: 'vencida', codigo: null as never }),
+      cita({ situacion: 'usada', codigo: null as never, fecha_atencion: '2026-11-20' }, { id: 'c2', estado: 'completado', sin_cambios: null }),
+    ])
+    expect(await screen.findByText(/No tienes citas próximas/)).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Pasadas' }))
+    const pasadas = await screen.findByRole('list', { name: 'Citas pasadas' })
+    const [vencida, atendida] = within(pasadas).getAllByRole('listitem')
+    expect(vencida).toHaveTextContent('Venció el 13 dic')
+    expect(vencida).toHaveTextContent('Ya no sirve. Si la necesitas otra vez, escríbenos por WhatsApp.')
+    expect(atendida).toHaveTextContent('vie 20 nov')
+    expect(atendida).toHaveTextContent('Atendida')
+    expect(atendida).toHaveTextContent('En Clínica Norte.')
   })
 })
 

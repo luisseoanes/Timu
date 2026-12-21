@@ -227,6 +227,27 @@ describe('remisiones', () => {
     expect(within(modal).queryByRole('button', { name: 'Emitir' })).not.toBeInTheDocument()
   })
 
+  it('si la familia tiene portal, dice que allí ve el código y que nadie le avisa', async () => {
+    server.use(
+      http.get(`${API}/familias`, () => HttpResponse.json({ items: [{ ...FAMILIA, mascotas: [LUNA] }], total: 1, limit: 6, offset: 0 })),
+      http.post(`${API}/aliadas/remisiones`, () => HttpResponse.json({ ...REMISION, codigo: 'REM9X', estado: 'emitida', familia_en_portal: true }, { status: 201 })),
+    )
+    const user = userEvent.setup()
+    renderizar(<AliadasPage />)
+    await user.click(await screen.findByRole('button', { name: /emitir remisión/i }))
+    const modal = await screen.findByRole('dialog')
+    await user.type(within(modal).getByRole('searchbox'), 'Ana')
+    await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
+    await user.selectOptions(within(modal).getByLabelText('Mascota'), LUNA.id)
+    await user.selectOptions(within(modal).getByLabelText('Qué se remite'), 'Consulta en clínica aliada')
+    await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
+    await user.type(within(modal).getByLabelText('Motivo de la remisión'), 'Consulta por tos')
+    await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
+    expect(await within(modal).findByRole('status')).toHaveTextContent(
+      'Remisión emitida con código REM9X. La familia lo ve en «Tus citas» del portal. La plataforma no le avisa, avísale tú.',
+    )
+  })
+
   it('una consulta gasta la consulta médica con la cobertura del plan, y la del especialista no es esta', obligacion('6.22-08', 'la remisión de una consulta'), async () => {
     let enviado: unknown = null
     server.use(

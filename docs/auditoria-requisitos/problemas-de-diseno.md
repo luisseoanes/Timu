@@ -536,6 +536,13 @@ suyos o amplía los que ya están.
       familia, y cierra su tarea. Lo remitido no se programa, ni se inicia, ni se cancela desde Servicios
       (cancelarlo dejaba viva la remisión y la clínica no podía reportarla), y la solicitud se cancela al
       irse la familia o el peludo.
+      **La 4b, hecha el 2026-12-21**, y con ella la 72b y 6.5-10 (Cumple). La familia lee sus remisiones y
+      solo la clínica a la que va (migración 0105). El código se le enseña mientras la clínica lo recibe.
+      Con el plan sin cobertura su cita dice «En pausa», y vencida, «Vencida». La fecha de emisión, que es
+      la que guarda el servicio, ya no se dice como la de la cita. La línea pone lo remitido
+      en su último día o en el que se atendió, y «Atrasados» y el Inicio del equipo no lo cuentan.
+      Queda un resto, que quien no lee remisiones (el médico, el auxiliar y Comercial) ve lo ya atendido en
+      el día en que se emitió.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { Distintivo } from '@/components/Distintivo'
+import { Distintivo, Insignia } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
 import { mensajeError } from '@/lib/errores'
 import { fechaCorta, fechaCortaConDia, moneda } from '@/lib/formato'
@@ -9,6 +9,7 @@ import { colorDeEstacion, type ColorLinea } from '@/features/familias'
 import type { EstacionRead, EstadoCuenta, PlanDeFamiliaRead, ServicioPortalRead } from '@/types'
 
 import { usePagarPortal } from './api'
+import { estadoDe } from './citas'
 import { BotonWhatsApp } from './Contacto'
 import { accionPrincipal, meses, PROXIMO_COBRO, type Elemento } from './linea'
 
@@ -44,7 +45,7 @@ export function LineaPortal({ elementos, hoy, color, planes = [], cuenta, servic
   const [desplegado, setDesplegado] = useState(false)
   const idHechas = useId()
   const principal = accionPrincipal(elementos, sinAgendar === null)
-  const estadoServicio = (id: string) => servicios.find((s) => s.id === id)?.estado
+  const servicioDe = (id: string) => servicios.find((s) => s.id === id)
   const porPagar = (id: string): string | null => {
     if (id === PROXIMO_COBRO) return cuenta?.proximo_cobro?.valor ?? null
     const cuota = cuenta?.cuotas.find((c) => c.id === id)
@@ -186,7 +187,9 @@ export function LineaPortal({ elementos, hoy, color, planes = [], cuenta, servic
 
         const { estacion } = e
         const valor = estacion.tipo === 'cuota' ? porPagar(estacion.referencia_id) : null
-        const estado = estacion.tipo === 'servicio' ? estadoServicio(estacion.referencia_id) : undefined
+        const servicio = estacion.tipo === 'servicio' ? servicioDe(estacion.referencia_id) : undefined
+        // Lo remitido a una clínica aliada, como en «Tus citas»: no es una visita programada (unidad 72b).
+        const deAliada = servicio?.remision ? estadoDe(servicio) : null
         return (
           <li key={`${estacion.tipo}-${estacion.referencia_id}-${i}`} className="parada-portal" data-estado={estacion.estado} data-color={colorDeEstacion(planes, [estacion])}>
             <Punto estado={estacion.estado} />
@@ -196,7 +199,13 @@ export function LineaPortal({ elementos, hoy, color, planes = [], cuenta, servic
               </h3>
               {valor && <p className="numero">{moneda(valor)}</p>}
               {estacion.tipo === 'preventivo' && estacion.estado !== 'hecha' && <p>{estacion.estado === 'vencida' ? 'Vencida' : 'Programada'}</p>}
-              {estado && <Distintivo dominio="servicio" valor={estado} />}
+              {deAliada ? (
+                <Insignia tono={deAliada.tono} icono={deAliada.icono}>
+                  {deAliada.label}
+                </Insignia>
+              ) : (
+                servicio && <Distintivo dominio="servicio" valor={servicio.estado} />
+              )}
               {estacion.tipo === 'servicio' && estacion.estado !== 'hecha' && (
                 <p>
                   <Link to="/portal/citas">Ver tus citas</Link>

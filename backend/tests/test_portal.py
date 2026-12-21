@@ -1560,7 +1560,7 @@ async def _emitir(db, familia, servicio_id: str):
     return datos
 
 
-@pytest.mark.obligacion("6.5-10", parte="la consulta en una aliada, en la API del portal")
+@pytest.mark.obligacion("6.5-10")
 async def test_la_familia_de_bogota_pide_la_consulta_en_la_aliada(client, db, en_bogota):
     """Respuestas 67 y 68 de TIMU: se le propone, la pide sin fecha y le llega a Atencion. Antes el
     portal solo le ofrecia lo que va a su casa."""
@@ -1604,7 +1604,7 @@ async def test_la_familia_de_bogota_pide_la_consulta_en_la_aliada(client, db, en
     assert (await _pedir(client, en_bogota)).status_code == 422
 
 
-@pytest.mark.obligacion("6.5-10", parte="la consulta en una aliada, en la API del portal")
+@pytest.mark.obligacion("6.5-10")
 @pytest.mark.parametrize("por_que", ["sin_aliada", "va_a_la_clinica"])
 async def test_solo_se_ofrece_donde_hay_una_aliada_y_no_la_clinica(client, db, en_bogota, por_que):
     if por_que == "sin_aliada":
@@ -1623,7 +1623,7 @@ async def test_solo_se_ofrece_donde_hay_una_aliada_y_no_la_clinica(client, db, e
     assert "a traves del equipo de TIMU" in pedida.json()["detail"]
 
 
-@pytest.mark.obligacion("6.5-10", parte="la consulta en una aliada, en la API del portal")
+@pytest.mark.obligacion("6.5-10")
 async def test_la_cita_en_la_aliada_dice_donde_con_que_codigo_y_hasta_cuando(client, db, en_bogota):
     """La remision guarda la hora de emision como fecha del servicio: en «Tus citas» salia como
     Programada a esa hora, entre las pasadas, y decia que faltaban menos de 4 horas."""
@@ -1659,7 +1659,7 @@ async def test_la_cita_en_la_aliada_dice_donde_con_que_codigo_y_hasta_cuando(cli
     assert cancelar.status_code == 422
 
 
-@pytest.mark.obligacion("6.5-10", parte="la consulta en una aliada, en la API del portal")
+@pytest.mark.obligacion("6.5-10")
 async def test_la_cita_en_la_aliada_sigue_a_su_remision(client, db, en_bogota, monkeypatch):
     """Con el plan en pausa la clinica no la recibe, y vencida o anulada ya no sirve: el codigo solo
     se ensena mientras vale."""

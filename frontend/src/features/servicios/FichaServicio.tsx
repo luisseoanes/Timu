@@ -5,7 +5,7 @@ import { Consulta } from '@/components/Consulta'
 import { Distintivo, Insignia } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
-import { EmitirRemision } from '@/features/aliadas'
+import { EmitirRemision, useRemisiones } from '@/features/aliadas'
 import { useAuth } from '@/features/auth'
 import { useNombreTipoServicio, useTiposServicio } from '@/features/catalogos'
 import { useFamilia } from '@/features/familias'
@@ -229,6 +229,8 @@ function AccionesServicio({
   const deAliada = servicio.tipo === 'aliada'
   const solicitud = estado === 'solicitado'
   const remitida = deAliada && !solicitud
+  // A qué clínica y con qué código: solo lo lee quien trabaja las remisiones.
+  const remision = useRemisiones({ servicio_id: servicio.id }, remitida && puede(usuario, 'remisiones')).data?.[0]
   const programar = !deAliada && (estado === 'autorizado' || solicitud) && puede(usuario, 'agendar')
   const remitir = deAliada && solicitud && puede(usuario, 'remisiones')
   const rechazar = solicitud && puede(usuario, 'agendar')
@@ -295,10 +297,22 @@ function AccionesServicio({
         </p>
       )}
       {cerrado && <p className="apagado">El servicio ya está cerrado.</p>}
+      {cerrado && remision && (
+        <p className="apagado">
+          Se remitió a {remision.clinica} con el código <span className="numero">{remision.codigo}</span>.
+        </p>
+      )}
       {deAliada && solicitud && !remitir && puede(usuario, 'agendar') && <p className="apagado">La remisión la emite Atención al Afiliado.</p>}
       {remitida && !cerrado && (
         <p className="apagado">
-          La atiende la clínica aliada con su remisión. Para cancelarla, la anula Atención al Afiliado.
+          {remision ? (
+            <>
+              La atiende {remision.clinica} con el código <span className="numero">{remision.codigo}</span>, hasta el {fechaCorta(remision.vence_en)}.
+            </>
+          ) : (
+            'La atiende la clínica aliada con su remisión.'
+          )}{' '}
+          Para cancelarla, la anula Atención al Afiliado.
           {puede(usuario, 'remisiones') && (
             <>
               {' '}

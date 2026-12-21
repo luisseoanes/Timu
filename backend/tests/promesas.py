@@ -122,7 +122,7 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "frontend/src/features/servicios/FichaServicio.tsx",
-        "La atiende la clínica aliada con su remisión. Para cancelarla, la anula Atención al Afiliado.",
+        "Para cancelarla, la anula Atención al Afiliado.",
         "verdad",
         prueba="backend/tests/test_aliadas.py::test_lo_remitido_se_anula_y_no_se_cancela_desde_su_servicio",
     ),
@@ -144,6 +144,42 @@ PROMESAS: list[Promesa] = [
         "la consulta en clínica es en una clínica aliada. Pídela aquí y",
         "verdad",
         prueba="backend/tests/test_portal.py::test_la_familia_de_bogota_pide_la_consulta_en_la_aliada",
+    ),
+    Promesa(
+        "frontend/src/features/portal/Agenda.tsx",
+        "'gestione tu consulta' : 'revise tu solicitud'}. Verás la respuesta en «Tus citas».",
+        "verdad",
+        prueba="backend/tests/test_portal.py::test_la_cita_en_la_aliada_dice_donde_con_que_codigo_y_hasta_cuando",
+    ),
+    Promesa(
+        "frontend/src/features/portal/CitasPortal.tsx",
+        "Muestra el código",
+        "verdad",
+        prueba="backend/tests/test_portal.py::test_la_cita_en_la_aliada_dice_donde_con_que_codigo_y_hasta_cuando",
+    ),
+    Promesa(
+        "frontend/src/features/portal/CitasPortal.tsx",
+        "no la recibe todavía. Volverá a servir cuando vuelva la cobertura",
+        "verdad",
+        prueba="backend/tests/test_portal.py::test_la_cita_en_la_aliada_sigue_a_su_remision",
+    ),
+    Promesa(
+        "frontend/src/features/portal/citas.ts",
+        "Ya no sirve. Si la necesitas otra vez, escríbenos por WhatsApp.",
+        "verdad",
+        prueba="backend/tests/test_portal.py::test_la_cita_en_la_aliada_sigue_a_su_remision",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/EmitirRemision.tsx",
+        "La familia lo ve en «Tus citas» del portal. La plataforma no le avisa, avísale tú.",
+        "verdad",
+        prueba="backend/tests/test_portal.py::test_la_cita_en_la_aliada_dice_donde_con_que_codigo_y_hasta_cuando",
+    ),
+    Promesa(
+        "frontend/src/features/servicios/FichaServicio.tsx",
+        "'La atiende la clínica aliada con su remisión.'",
+        "verdad",
+        prueba="backend/tests/test_aliadas.py::test_la_ficha_de_lo_remitido_dice_adonde_va_y_con_que_codigo",
     ),
     # Unidad 72b: lo dice la pagina del plan, en el detalle que edita el administrador.
     Promesa(

@@ -79,8 +79,7 @@ Decididas con el usuario, con todo lo recomendado (problema de diseño 14, 6.5-0
   Si tienes dudas, escríbenos por WhatsApp.», sin decir quién.
 - **Revisión final (2026-12-15)**, `ship` tras tres pasadas (el «Por confirmar» de lo cerrado, los
   enlaces de WhatsApp, el anuncio del aviso, la sangría de la lista y la separación dentro del aviso).
-  Queda anotado que el aviso `sin_cambios` de cada cita («Faltan menos de 4 horas…») sigue sin enlace,
-  anterior a esta unidad.
+  El aviso `sin_cambios` de cada cita («Faltan menos de 4 horas…») quedó sin enlace hasta la 72b (2026-12-21).
 
 ## Decisiones tomadas (2026-12-19, unidad 9b, confirmar la cita)
 
@@ -101,3 +100,22 @@ Decididas con el usuario, con todo lo recomendado (problema de diseño 2, 6.5-13
 - **La cita en casa con ruta dice «Llegamos entre 8:30 a. m. y 9:30 a. m., con {quién va}.»**, bajo el
   estado y antes de las indicaciones, según la ruta de ahora. Sin ruta no sale. Si cambia la hora se le
   avisa por WhatsApp. Si solo cambia quien va, no, y el mensaje puede decir otro nombre.
+
+## Decisiones tomadas (2026-12-21, unidad 72b parte 4b: la consulta en una clínica aliada)
+
+Aprobadas por el usuario (seed: none, pinned): «Dentro de "Agendar una cita", como una opción más. Al
+elegirla sale tu texto aprobado en lugar del calendario, con el botón "Pedir la consulta"» y, emitida,
+«"Aprobada", con "Hasta el 14 ene" en el lugar de la fecha y "Tu consulta es en {clínica}, {dirección}.
+Muestra el código {código}"».
+
+- **En «Agendar una cita»**, donde la consulta en clínica es en una aliada (lo dice la API,
+  `consulta_en_aliada`), la opción va con su nombre, sin «en casa» ni «en la clínica». Si no le queda cupo,
+  el porqué ocupa el sitio del texto y el verde pasa a «Pedir que TIMU lo revise», como en la 8c.
+- **En «Tus citas»**, la remitida no lleva hora, porque la que guarda es la de emitirla. Añade el teléfono de
+  la clínica, que se marca. Las indicaciones siguen con su nombre y, como el
+  código, solo mientras sirve.
+- **El código solo sale mientras la clínica lo recibe.** Sin cobertura la cita dice «En pausa» y por qué, y
+  vencida pasa a Pasadas como «Vencida». Atendida dice el día en que la atendieron y dónde.
+- **No se cancela sola**, con «Para cancelarla, escríbenos por WhatsApp.». Ese aviso (`sin_cambios`) lleva ahora
+  su enlace en todas las citas, que era lo que quedaba anotado de la 8c.
+- **En la línea del inicio** va en su último día, «Último día de la consulta en clínica aliada», con «Aprobada».

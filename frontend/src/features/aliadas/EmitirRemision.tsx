@@ -76,7 +76,10 @@ export function EmitirRemision({ abierto, onCerrar, solicitud }: { abierto: bool
       {emitir.isSuccess ? (
         <p className="aviso-ok" role="status">
           <span>
-            Remisión emitida con código <strong className="numero">{emitir.data.codigo}</strong>. Dáselo a la familia: la plataforma no se lo envía.
+            Remisión emitida con código <strong className="numero">{emitir.data.codigo}</strong>.{' '}
+            {emitir.data.familia_en_portal
+              ? 'La familia lo ve en «Tus citas» del portal. La plataforma no le avisa, avísale tú.'
+              : 'Dáselo a la familia: la plataforma no se lo envía.'}
           </span>
         </p>
       ) : (

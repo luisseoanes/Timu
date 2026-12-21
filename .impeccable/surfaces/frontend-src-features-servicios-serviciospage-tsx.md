@@ -161,7 +161,8 @@ indicaciones al emitir, que la familia lee en su cita».
 - **En la ficha de la solicitud, «Emitir remisión» ocupa el lugar verde de «Programar»**. Quien no emite
   (Administración) lee «La remisión la emite Atención al Afiliado.».
 - **Ya remitida, la ficha no ofrece acciones de estado**. Dice «Remitida el 21 dic» en vez de una hora
-  falsa (también en su fila), y que la anula Atención al Afiliado, con el enlace a quien puede. No lleva «Autorizaciones», porque emitirla es la
+  falsa (también en su fila), y que la anula Atención al Afiliado, con el enlace a quien puede. Quien trabaja las
+  remisiones lee además a qué clínica va, con qué código y hasta cuándo (4b). No lleva «Autorizaciones», porque emitirla es la
   autorización y la da Atención, y de «La cita con la familia» solo las indicaciones.
 - **La ventana sobre una solicitud** cambia los tres selectores por lo que se remite, y la familia va en la
   descripción. Es la misma de Aliadas (`EmitirRemision`).

@@ -8,13 +8,13 @@ import { Modal } from '@/components/Modal'
 import { Pestanas } from '@/components/Pestanas'
 import { useNombreTipoServicio } from '@/features/catalogos'
 import { esConflicto, mensajeError } from '@/lib/errores'
-import { diaISO, fechaCortaConDia, hora } from '@/lib/formato'
-import type { ServicioPortalRead } from '@/types'
+import { diaISO, fechaCorta, fechaCortaConDia, hora, telefono } from '@/lib/formato'
+import type { RemisionPortal, ServicioPortalRead } from '@/types'
 
 import { AgendarModal, SelectorCupo } from './Agenda'
 import { useCancelarPortal, useConfirmarPortal, useMiFamilia, useMiPlan, useMisServicios, useReprogramarPortal } from './api'
 import { ConWhatsApp } from './Contacto'
-import { estadoDeCita, estaCerrada, fechaQueVale, pasadas, puedeCambiar, puedeCancelar } from './citas'
+import { estadoDe, estaCerrada, fechaQueVale, pasadas, proximas, puedeCambiar, puedeCancelar } from './citas'
 import { AvisoSinActivar } from './AvisoAfiliacion'
 import { motivoSinAgendar } from './plan'
 import { afiliacionSinActivar } from './sinActivar'
@@ -79,13 +79,17 @@ function Proximas() {
         cargando="Cargando tus citas…"
         error="No pudimos cargar tus citas."
         vacio="No tienes citas próximas. Cuando agendes una, la verás aquí con su fecha y su franja."
-        estaVacio={(d) => d.length === 0}
+        estaVacio={(d) => proximas(d).length === 0}
       >
         {(d) => (
           <ul className="citas" aria-label="Citas próximas">
-            {d.map((s) => (
+            {proximas(d).map((s) => (
               <Cita key={s.id} cita={s}>
-                {s.sin_cambios && <p className="cita-nota">{s.sin_cambios}</p>}
+                {s.sin_cambios && (
+                  <p className="cita-nota">
+                    <ConWhatsApp texto={s.sin_cambios} />
+                  </p>
+                )}
                 {(s.puede_confirmar || puedeCambiar(s) || puedeCancelar(s)) && (
                   <div className="cita-acciones">
                     {s.puede_confirmar && s.programado_para && (
@@ -162,12 +166,16 @@ function Cita({ cita, children }: { cita: ServicioPortalRead; children?: React.R
   const nombreTipo = useNombreTipoServicio()
   const familia = useMiFamilia()
   const peludo = familia.data?.mascotas?.find((m) => m.id === cita.mascota_id)?.nombre
-  const estado = estadoDeCita(cita.estado, cita.falta_autorizacion)
+  const estado = estadoDe(cita)
+  const remision = cita.remision
   const cuando = fechaQueVale(cita)
   return (
     <li className="cita">
       <p className="cita-cuando">
-        {cuando ? (
+        {remision && remision.situacion !== 'anulada' ? (
+          // De una clínica aliada no hay hora de TIMU: el día en que la atendieron o hasta cuándo sirve.
+          <strong>{plazo(remision)}</strong>
+        ) : cuando ? (
           <>
             <strong>{fechaCortaConDia(diaISO(cuando))}</strong>
             <span className="numero">{hora(cuando)}</span>
@@ -191,6 +199,7 @@ function Cita({ cita, children }: { cita: ServicioPortalRead; children?: React.R
             <ConWhatsApp texto={estado.explicacion} />
           </p>
         )}
+        {remision && <EnLaAliada cita={cita} remision={remision} />}
         {/* La franja y quién va según la ruta de ahora (unidad 9c). Si cambió quien va, el mensaje de
             WhatsApp puede decir otro nombre: solo se avisa si cambia la hora. */}
         {cita.llegada_desde && cita.llegada_hasta && !estaCerrada(cita.estado) && (
@@ -199,7 +208,8 @@ function Cita({ cita, children }: { cita: ServicioPortalRead; children?: React.R
             {cita.atiende_nombre && <>, con {cita.atiende_nombre}</>}.
           </p>
         )}
-        {cita.indicaciones && !estaCerrada(cita.estado) && (
+        {/* De una remisión, solo mientras sirve, como su código: en pausa mandarían a una cita que no va. */}
+        {cita.indicaciones && !estaCerrada(cita.estado) && (!remision || remision.situacion === 'vigente') && (
           <p>
             <strong>Indicaciones.</strong> {cita.indicaciones}
           </p>
@@ -207,6 +217,35 @@ function Cita({ cita, children }: { cita: ServicioPortalRead; children?: React.R
       </div>
       {children}
     </li>
+  )
+}
+
+const plazo = (r: RemisionPortal) =>
+  r.fecha_atencion ? fechaCortaConDia(r.fecha_atencion) : `${r.situacion === 'vencida' ? 'Venció' : 'Hasta'} el ${fechaCorta(r.vence_en)}`
+
+/** Adónde va la familia con lo remitido a una clínica aliada (unidad 72b): el código, solo mientras la
+ * clínica lo recibe (lo dice el backend). */
+function EnLaAliada({ cita, remision: r }: { cita: ServicioPortalRead; remision: RemisionPortal }) {
+  if (r.situacion === 'usada') return <p>En {r.clinica}.</p>
+  if (r.situacion === 'suspendida')
+    return (
+      <p>
+        Tu plan está sin cobertura y {r.clinica} no la recibe todavía. Volverá a servir cuando vuelva la cobertura, hasta el {fechaCorta(r.vence_en)}.
+      </p>
+    )
+  if (r.situacion !== 'vigente') return null
+  return (
+    <>
+      <p>
+        {cita.tipo_codigo === 'consulta_aliada' ? 'Tu consulta es' : 'Te atienden'} en {r.clinica}
+        {r.direccion && `, ${r.direccion}`}. Muestra el código <strong className="numero">{r.codigo}</strong>.
+      </p>
+      {r.telefono && (
+        <p>
+          Teléfono de la clínica, <a href={`tel:${r.telefono}`}>{telefono(r.telefono)}</a>
+        </p>
+      )}
+    </>
   )
 }
 

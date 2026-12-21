@@ -414,7 +414,9 @@ describe('citas', () => {
     )
     renderizar(<PortalCitas />)
     const proximas = await screen.findByRole('list', { name: 'Citas próximas' })
-    expect(await within(proximas).findByText(motivo)).toBeInTheDocument()
+    await waitFor(() => expect(proximas).toHaveTextContent(motivo))
+    // Y lo que manda a escribir lleva su enlace: no es un callejón sin salida (R4-CIE-02).
+    expect(await within(proximas).findByRole('link', { name: 'escríbenos por WhatsApp' })).toBeInTheDocument()
     // El título de cada cita cuelga del h1 de la página: es un h2, no un h3 (lo encontró el barrido).
     expect(within(proximas).getByRole('heading', { level: 2 })).toBeInTheDocument()
     expect(within(proximas).queryByRole('button', { name: 'Cambiar la fecha' })).not.toBeInTheDocument()
