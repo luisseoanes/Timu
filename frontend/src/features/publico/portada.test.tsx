@@ -69,9 +69,9 @@ const aliada = (nombre: string, cambios: Partial<AliadaPublica> = {}): AliadaPub
 })
 
 const ALIADAS = [
-  aliada('Cabañitas', { ciudad: 'Bello' }),
+  aliada('Catper', { ciudad: 'Bello' }),
   aliada('Mira Bosques', { barrio: 'Laureles' }),
-  aliada('Macarena', { barrio: 'Laureles', horario: 'Lunes a sábado' }),
+  aliada('Consultorio Laureles', { barrio: 'Laureles', horario: 'Lunes a sábado' }),
   aliada('Integral Vet', { barrio: 'Aguacatala', atiende_24h: true, telefono: '+573001112233' }),
   aliada('AnesVet', { tipo: 'especialista', tipo_nombre: 'Especialista' }),
 ]
@@ -135,14 +135,14 @@ describe('La red y los precios de la portada (portada.ts)', () => {
   })
 
   it('sin aliadas en el barrio de la clínica, la clínica abre la línea con su propia estación', () => {
-    const { estaciones } = redTimu([aliada('Cabañitas', { ciudad: 'Bello' })], DATOS)
+    const { estaciones } = redTimu([aliada('Catper', { ciudad: 'Bello' })], DATOS)
     expect(estaciones[0]).toMatchObject({ nombre: 'Los Conquistadores, Laureles', ciudad: 'Medellín', aliadas: [], clinicaTimu: true })
   })
 
   it('una aliada sin barrio en un municipio con barrios no inventa su estación: va con los servicios', () => {
-    const { estaciones, servicios } = redTimu([...ALIADAS, aliada('Cosmo Pets', { tipo: 'peluqueria' })], DATOS)
+    const { estaciones, servicios } = redTimu([...ALIADAS, aliada('Amascotas', { tipo: 'peluqueria' })], DATOS)
     expect(estaciones.map((e) => e.nombre)).not.toContain('Medellín')
-    expect(servicios.map((a) => a.nombre)).toEqual(['AnesVet', 'Cosmo Pets'])
+    expect(servicios.map((a) => a.nombre)).toEqual(['AnesVet', 'Amascotas'])
   })
 
   it('sin datos de la clínica, ninguna estación es de intercambio', () => {
@@ -213,7 +213,7 @@ describe('Portada (R3-PUB-04)', () => {
     const laureles = within(linea).getByRole('heading', { name: /Laureles/ }).closest('li')!
     expect(laureles).toHaveAttribute('data-intercambio', 'true')
     expect(within(laureles).getByText('TIMU clínica veterinaria')).toBeInTheDocument()
-    expect(within(laureles).getByText('Macarena')).toBeInTheDocument()
+    expect(within(laureles).getByText('Consultorio Laureles')).toBeInTheDocument()
     expect(within(linea).getByText('24 horas')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Especialistas y servicios de la red' }).parentElement).toHaveTextContent('AnesVet')
     // Sin consulta domiciliaria en ningún plan, no hay ramal a casa.

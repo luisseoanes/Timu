@@ -75,48 +75,50 @@ de las fotos del equipo y la licencia de las fotos de las piezas impresas están
 (2026-11-24). Las fotos y su procedencia:
 `frontend/src/assets/portada/README.md`.
 
-## Los 22 aliados de la página nueva
+## Los 18 aliados de la página nueva
 
-La ficha de cada uno, reunida el 2026-12-20 para cargarla con el diseño definitivo. Sale del mensaje de
-TIMU del 2026-12-16, que manda donde los dos dicen algo, y de su
-[página de aliados](https://timu.com.co/aliados/), leída el 2026-12-20. Va en el orden de la red, de norte
-a sur, y al final los que no tienen sede abierta. La columna «Siembra» dice qué hacer con
+La ficha de cada uno, reunida el 2026-12-20 y puesta al día con lo que TIMU respondió el
+2026-12-21. Sale de sus mensajes, que mandan donde dicen algo, y de su
+[página de aliados](https://timu.com.co/aliados/), leída el 2026-12-20, sin los cuatro que TIMU dio de baja el
+2026-12-21. Va en el orden de la red, de norte
+a sur, y al final los que no tienen sede abierta. La columna «Siembra» dice cómo está en
 `ALIADAS` (`backend/scripts/datos_portada.py`).
 
 | Aliado | Tipo | Dónde | Teléfono | Horario | Siembra |
 | --- | --- | --- | --- | --- | --- |
-| The Dog's Club | Hotel y guardería | Girardota, con ruta de transporte. Sin dirección | 301 336 5229 | Falta | Ya está. TIMU lo llama guardería |
-| Clínica veterinaria Catper | Clínica | Diagonal 53 # 43-54, Ciudad Niquía, Bello | 323 281 3374 | Lunes a sábado de 10:00 a. m. a 8:00 p. m. | **Nueva** |
-| Clínica Veterinaria Cabañitas | Clínica | Calle 23 # 57a-16, Bello | 304 222 3956 | Lunes a viernes de 10:00 a. m. a 7:00 p. m., sábados de 10:00 a. m. a 6:00 p. m. | Ya está |
-| Hospital Veterinario Universidad de Antioquia | Clínica | Carrera 75 # 65-87, bloque 41, sede Robledo, Medellín | 301 553 1096 | Lunes a viernes de 8:00 a. m. a 5:00 p. m., sábados de 8:00 a. m. a 4:00 p. m. | **Nueva** |
-| Centro Veterinario Buenos Aires | Clínica | Calle 49 # 30-45, avenida Ayacucho, diagonal a la estación del tranvía de Buenos Aires, Medellín | (604) 269 3066 | Falta | Ya está |
-| CVA Centro Veterinario La América | Clínica | Carrera 84 # 44c-40, La América, Medellín | 313 467 2337 | Lunes a viernes de 9:00 a. m. a 8:00 p. m., sábados de 9:00 a. m. a 6:00 p. m., domingos de 9:00 a. m. a 3:00 p. m. | **Nueva** |
-| Clínica Veterinaria Mira Bosques | Clínica | Carrera 86 # 34-4, Laureles, detrás de la Universidad Adventista, Medellín | (604) 253 6999 y 300 430 5499 | 24 horas | **Cambia**, faltan las 24 horas y el celular. Tiene especialista en dermatología |
-| Consultorio médico Macarena | Clínica | Calle 35 # 73a-22, Laureles, Medellín | 310 595 5825 | Lunes a sábado de 10:00 a. m. a 7:00 p. m., domingos de 10:00 a. m. a 2:00 p. m. | Ya está |
-| Consultorio médico y spa Cosmo Pets | Consultorio y peluquería | Circular 74a # 39b-147, interior 102, Medellín | 312 217 7872 y (604) 421 4382 | Lunes a sábado de 10:00 a. m. a 6:00 p. m. | Ya está, sin el fijo |
-| Clínica Veterinaria Integral Vet | Clínica | Calle 15 sur # 48-144, Aguacatala, cerca de la estación del metro, Medellín | (604) 506 0790 y 305 227 6909 | 24 horas | Ya está, sin el fijo |
-| Clínica veterinaria La Vete | Clínica | Carrera 56 # 34-47, Samaria, Itagüí | (604) 281 2058 | 24 horas | **Cambia la dirección**. La web dice Calle 34a # 54-40, Las Margaritas. Por confirmar |
-| Centro Veterinario Agrosanti | Clínica | Calle 77 # 50-30, Santa María, Itagüí, cerca de la entrada peatonal de la Mayorista | (604) 433 4974 | Lunes a sábado de 10:00 a. m. a 7:00 p. m. | **Cambia el horario**, que decía «12 horas» |
-| Clínica Veterinaria Vida Animal | Clínica | Calle 39 sur # 43a-26, Alcalá, Envigado | 314 723 4881 | 24 horas | Ya está |
-| Clínica Veterinaria Elemental | Clínica | «v. 36 Sur # 29-92», La Sebastiana, Envigado. Falta saber si es diagonal, transversal o calle | 313 798 1817 | 24 horas | **Nueva** |
-| Amascotas | Tienda veterinaria | Calle 39a sur # 46-24, Alcalá, Envigado | 350 627 6400 | Lunes a sábado de 10:00 a. m. a 7:00 p. m. | **Cambia el tipo**, en la web es peluquería. Por confirmar si sigue siéndolo |
-| Clínica veterinaria LIVET | Clínica | Calle 75 sur # 38a-17, vía a la doctora, primer piso del edificio Jordania Real, Sabaneta | (604) 494 9277 y WhatsApp 300 407 4393 | Lunes a sábado de 9:00 a. m. a 6:00 p. m. | **Nueva** |
-| Clínica veterinaria Kahuana | Clínica | Carrera 57 # 76b sur-12, La Estrella | 300 388 9231 | Lunes a viernes de 10:00 a. m. a 7:00 p. m., sábados de 10:00 a. m. a 5:00 p. m. | Ya está |
-| Safari campamento de mascotas | Guardería | Santa Elena, Medellín, con ruta de transporte. Sin dirección | 302 261 1480 | Falta | Ya está |
-| Dr. Henry González | Especialista | Medicina interna y cirugía de pequeñas especies, con diplomado en oftalmología de perros y gatos | Falta | Falta | Ya está |
-| AnesVet | Especialista | Anestesia segura | Falta | Falta | Ya está |
-| Berny | Farmacia veterinaria | A domicilio, si es la farmacia de la web, que no da su nombre. Por confirmar | 301 709 9052, si es la misma | Lunes a viernes de 8:00 a. m. a 8:00 p. m., sábados de 8:00 a. m. a 5:00 p. m., si es la misma | Está como «Farmacia veterinaria domiciliaria», **cambia el nombre** |
-| Trafunpet | Funeraria | Transporte y funeraria para mascotas. Sin dirección | 305 356 4555 | Falta | Ya está |
+| The Dog's Club | Hotel y guardería | Girardota, con ruta de transporte. Sin dirección | 301 336 5229 | Falta | Sembrada. TIMU lo llama guardería |
+| Clínica veterinaria Catper | Clínica | Diagonal 53 # 43-54, Ciudad Niquía, Bello | 323 281 3374 | Lunes a sábado de 10:00 a. m. a 8:00 p. m. | Sembrada |
+| Hospital Veterinario Universidad de Antioquia | Clínica | Carrera 75 # 65-87, bloque 41, sede Robledo, Medellín | 301 553 1096 | Lunes a viernes de 8:00 a. m. a 5:00 p. m., sábados de 8:00 a. m. a 4:00 p. m. | Sembrada |
+| CVA Centro Veterinario La América | Clínica | Carrera 84 # 44c-40, La América, Medellín | 313 467 2337 | Lunes a viernes de 9:00 a. m. a 8:00 p. m., sábados de 9:00 a. m. a 6:00 p. m., domingos de 9:00 a. m. a 3:00 p. m. | Sembrada |
+| Clínica Veterinaria Mira Bosques | Clínica | Carrera 86 # 34-4, Laureles, detrás de la Universidad Adventista, Medellín | (604) 253 6999 y 300 430 5499 | 24 horas | Sembrada, sin el celular. Tiene especialista en dermatología |
+| Clínica Veterinaria Integral Vet | Clínica | Calle 15 sur # 48-144, Aguacatala, cerca de la estación del metro, Medellín | (604) 506 0790 y 305 227 6909 | 24 horas | Sembrada, sin el fijo |
+| Clínica veterinaria La Vete | Clínica | Carrera 56 # 34-47, Samaria, Itagüí | (604) 281 2058 | 24 horas | Sembrada. TIMU confirmó esta dirección y no la de la web |
+| Centro Veterinario Agrosanti | Clínica | Calle 77 # 50-30, Santa María, Itagüí, cerca de la entrada peatonal de la Mayorista | (604) 433 4974 | Lunes a sábado de 10:00 a. m. a 7:00 p. m. | Sembrada |
+| Clínica Veterinaria Vida Animal | Clínica | Calle 39 sur # 43a-26, Alcalá, Envigado | 314 723 4881 | 24 horas | Sembrada |
+| Amascotas | Peluquería y tienda veterinaria | Calle 39a sur # 46-24, Alcalá, Envigado | 350 627 6400 | Lunes a sábado de 10:00 a. m. a 7:00 p. m. | Sembrada como peluquería, y su presentación dice las dos cosas |
+| Clínica Veterinaria Elemental | Clínica | Transversal 36 sur # 29-92, La Sebastiana, Envigado | 313 798 1817 | 24 horas | Sembrada |
+| Clínica veterinaria LIVET | Clínica | Calle 75 sur # 38a-17, vía a la doctora, primer piso del edificio Jordania Real, Sabaneta | (604) 494 9277 y WhatsApp 300 407 4393 | Lunes a sábado de 9:00 a. m. a 6:00 p. m. | Sembrada, sin el celular |
+| Clínica veterinaria Kahuana | Clínica | Carrera 57 # 76b sur-12, La Estrella | 300 388 9231 | Lunes a viernes de 10:00 a. m. a 7:00 p. m., sábados de 10:00 a. m. a 5:00 p. m. | Sembrada |
+| Safari campamento de mascotas | Guardería | Santa Elena, Medellín, con ruta de transporte. Sin dirección | 302 261 1480 | Falta | Sembrada |
+| Dr. Henry González | Especialista | Oftalmología de perros y gatos. La web dice medicina interna y cirugía de pequeñas especies, con diplomado en oftalmología | Falta | Lunes a viernes de 8:00 a. m. a 6:00 p. m. | Sembrado |
+| AnesVet | Especialista | Anestesia segura | Falta | Lunes a sábado de 9:00 a. m. a 7:00 p. m. | Sembrado |
+| Berny | Farmacia veterinaria | Sin dirección | 304 460 5955 | Falta | Sembrada. La ciudad (Medellín) es la de la farmacia sin nombre de la web, a la que sustituye |
+| Trafunpet | Funeraria | Transporte y funeraria para mascotas. Sin dirección | 305 356 4555 | 24 horas | Sembrada |
 
-- **Pueden ser 23** si Berny y la farmacia domiciliaria son dos y las dos siguen.
+- **Lo que falta no se le vuelve a pedir a TIMU** (decidido con el usuario el 2026-12-21). Los horarios de
+  The Dog's Club, Safari y Berny, y los teléfonos del Dr. Henry González y de AnesVet, los escribe quien
+  administre los aliados en el editor. Mientras, salen sin ellos.
 - **El fijo lleva el 604**, que el mensaje omite en La Vete y LIVET. La Vete lo trae en la web, y el de
   LIVET se completa por estar en Sabaneta.
-- **Lo que hoy no cabe en la aliada.** Guarda un solo teléfono (cuatro traen dos), y no hay tipo para una
-  tienda veterinaria (`TipoAliada`).
-- **`datos_demo` solo crea las que faltan.** Donde ya están sembradas, un cambio se hace en
-  Administración, Aliadas, o volviendo a sembrar.
+- **Lo que hoy no cabe en la aliada.** Guarda un solo teléfono (tres traen dos). Lo resuelve el
+  [editor de aliados](pendiente-en-el-codigo.md). El tipo «tienda» que se había pensado no hace falta,
+  porque la única tienda es también peluquería.
+- **`datos_demo` solo crea las que faltan, por su nombre.** Donde ya están sembradas, un cambio se hace en
+  Administración, Aliadas, o volviendo a sembrar. «Peluquería Amascotas» y «Farmacia veterinaria
+  domiciliaria» cambiaron de nombre, así que se renombran antes (Amascotas y Berny) o salen duplicadas.
 - **Los logos** son marcas de terceros y no van al repositorio. Se guardan en
   `entregas-timu/recibidos/2026-12-19-logos-aliados/` y los sube Administración.
+- **Las cuatro que TIMU dio de baja** están desactivadas en local y en staging desde el 2026-12-21.
 - **La aliada de Bogotá** no está en la lista. Falta saber si sale.
 
 ### Los logos, lo que se sabe
@@ -126,11 +128,9 @@ aliados. El que no tenga logo sale con su nombre.
 
 | Aliado | Su logo |
 | --- | --- |
-| Consultorio médico Macarena | **No aparece**, pendiente de conseguir |
-| Consultorio médico y spa Cosmo Pets | En muy mala resolución, hace falta uno mejor |
 | Clínica veterinaria La Vete | En muy mala resolución, hace falta uno mejor |
 | Centro Veterinario Agrosanti | En muy mala resolución, hace falta uno mejor |
-| Amascotas | En muy mala calidad. Además, **Google Maps lo da por cerrado permanentemente**, así que antes de buscar otro se confirma con TIMU que sigue abierto |
+| Amascotas | En muy mala calidad. Google Maps lo daba por cerrado el 2026-12-20, y TIMU lo confirmó como aliado el 2026-12-21 |
 
 ## Dónde se prueba
 

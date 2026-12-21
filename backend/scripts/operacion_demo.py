@@ -1404,9 +1404,9 @@ ALIADAS_MEDELLIN = [
         ],
     ),
     (
-        "Centro Veterinario Buenos Aires",
-        "aliada.buenosaires@timu.co",
-        "Recepción Buenos Aires",
+        "Clínica veterinaria Integral Vet",
+        "aliada.integralvet@timu.co",
+        "Recepción Integral Vet",
         {
             "beneficio": "Hospitalización",
             "cobertura_pct": 60,

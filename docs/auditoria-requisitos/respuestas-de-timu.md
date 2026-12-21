@@ -606,7 +606,7 @@ ese día contra todo lo recibido y lo entregado, lo hecho, la 8d-3 y lo planeado
 
 | Qué | Qué dice | Qué cambia |
 | --- | --- | --- |
-| Las aliadas | Once clínicas, con dirección, teléfono y horario. Seis estaban en la web actual (Mira Bosques, Vida Animal, La Vete, Agrosanti, Integral Vet y Kahuana) y cinco son nuevas (La América, el Hospital Veterinario de la Universidad de Antioquia, Elemental, LIVET y Catper). La Vete cambia de dirección | **Faltan once de las 17 de la web** (`backend/scripts/datos_portada.py:62` en adelante), tres clínicas o consultorios y los ocho aliados que no son clínicas (hospedaje, peluquerías, especialistas, la farmacia y la funeraria). No dicen si dejaron de ser aliados o solo no salen. Tampoco dicen si aceptan aparecer ni mandan logos. No viene la aliada de Bogotá (respuesta 67). Una aliada guarda un solo teléfono (`aliadas/models.py:26`), y tres traen dos |
+| Las aliadas | Once clínicas, con dirección, teléfono y horario. Seis estaban en la web actual (Mira Bosques, Vida Animal, La Vete, Agrosanti, Integral Vet y Kahuana) y cinco son nuevas (La América, el Hospital Veterinario de la Universidad de Antioquia, Elemental, LIVET y Catper). La Vete cambia de dirección | **Faltan once de las 17 de la web** (las que sembraba `backend/scripts/datos_portada.py` hasta el 2026-12-21), tres clínicas o consultorios y los ocho aliados que no son clínicas (hospedaje, peluquerías, especialistas, la farmacia y la funeraria). No dicen si dejaron de ser aliados o solo no salen. Tampoco dicen si aceptan aparecer ni mandan logos. No viene la aliada de Bogotá (respuesta 67). Una aliada guarda un solo teléfono (`aliadas/models.py:26`), y tres traen dos |
 | El horario de la clínica | El mismo mensaje da dos. Arriba, de lunes a viernes de 9:00 a. m. a 6:00 p. m. y sábados hasta las 5:00 p. m. (el de la página «Aliados» de la web, el que se sembró). Al final, de lunes a viernes de 8:00 a. m. a 5:00 p. m. y sábados de 9:00 a. m. a 4:00 p. m. | **Sigue sin resolverse**, y ahora también entre semana. Solo lo dice la portada (`clinica_horario`, `institucional/models.py:40`). Las franjas de la agenda son datos aparte que escribe Administración (`servicios/models.py:26`), así que no cambia código |
 | La misión y la visión | «Queda pendiente la visión». La misión no viene, aunque el 2026-12-14 dijeron que la tenían completa | La misión sigue pendiente. La visión de la web está completa (`datos_portada.py:27`), así que se entiende que la quieren cambiar |
 | El rol «Desarrollo» de Wompi | Mandan la lista de permisos del panel y preguntan cuáles marcar para las llaves, los secretos, la URL de eventos y las transacciones | Wompi no publica qué incluye cada permiso (su documentación de roles, revisada el 2026-12-16, solo dice cómo crear el rol, y la de eventos aún llama «Mi cuenta» a donde están los secretos). La integración usa la API con las llaves (`integrations/payments.py:97`) y no necesita el panel para nada más |
@@ -705,8 +705,42 @@ el nombre del remitente del correo, que será «TIMU» si no dicen otro.
 - **Corregido por el usuario el 2026-12-20**, los siete de la web que TIMU no mencionó sí salen en la
   página nueva. Son veintidós, once clínicas, los cuatro del 2026-12-19 y esos siete. Cuenta a Berny como
   la farmacia domiciliaria de la web. Si son dos distintas y las dos siguen, son veintitrés.
+- **Corregido por TIMU el 2026-12-21**, cuatro de esos siete ya no son aliados (Cabañitas, el Centro
+  Veterinario Buenos Aires, el Consultorio Macarena y Cosmo Pets). Se quitaron de la siembra, de la lista
+  de la portada y de los logos guardados. Quedan dieciocho.
 
 **La respuesta está preparada** en `entregas-timu/mensajes/` y sin enviar. Dice la lista de
 veintidós, con los siete de la web que siguen (corregido el 2026-12-20), pregunta por Berny, Amascotas, la dirección de La Vete, los horarios
 y teléfonos que faltan, el horario de la clínica y Elemental, y pide una
 captura del aviso de Meta y otra del apartado de dominios.
+
+
+## Los aliados vigentes y sus datos (recibidos el 2026-12-21)
+
+Un mensaje, literal en `entregas-timu/recibidos/` (fuera de git). Responde al punto 1 de lo enviado el
+2026-12-19. Revisado ese día contra todo lo recibido y lo entregado, lo hecho y lo planeado. **No toca la
+parte 4 de la unidad 72b**, porque sigue sin decir cuál es la aliada de Bogotá.
+
+| Qué | Qué dice | Qué cambia |
+| --- | --- | --- |
+| Los que ya no están | Cabañitas («Cabañas»), Buenos Aires, el Consultorio Macarena y Cosmo Pets | La lista pasa de veintidós a **dieciocho**. Salen de la siembra y de los documentos, se borran sus logos y quedan desactivadas en local y en staging |
+| AnesVet y Trafunpet | De lunes a sábado de 9:00 a. m. a 7:00 p. m., y 24 horas | Se siembran. AnesVet sigue sin teléfono |
+| Dr. Henry González | «Especialista en oftalmología», de lunes a viernes de 8:00 a. m. a 6:00 p. m. | Se siembra con «Oftalmología de perros y gatos». La web habla de un diplomado, así que el texto no le pone el título. Sigue sin teléfono |
+| Berny | 304 460 5955 | No es el número de la farmacia sin nombre de la web (301 709 9052). La sustituye, sin heredar su horario |
+| La Vete | Vale la dirección del mensaje del 2026-12-16 | La de Samaria, y no la de la web. La completa, en [la portada](../portada-publica.md) |
+| Amascotas | Tienda y peluquería | Sigue como peluquería y su presentación dice las dos cosas. **Se elimina** el tipo «tienda» que estaba planeado |
+| Elemental | «Transversal» | Se siembra así. Cierra lo preguntado el 2026-12-16 |
+
+No contestan el horario de la clínica, los de The Dog's Club y Safari, los teléfonos del Dr. Henry González
+y de AnesVet, ni los puntos 3 a 5 del mensaje del 2026-12-19 (Meta, el correo, Google Cloud y GitHub).
+
+**Ninguna fila cambia de estado**, no cambia ningún recuento y ningún problema de diseño cambia de
+decisión, porque ninguno trata los datos de los aliados.
+
+**Decidido con el usuario el 2026-12-21.**
+
+- Se siembran los dieciocho (`backend/scripts/datos_portada.py`).
+- **No se le vuelve a pedir a TIMU ningún dato de los aliados ni el horario de la clínica.** Los aliados
+  se administran en un editor completo ([lo que falta en el código](../pendiente-en-el-codigo.md)), y el
+  horario ya se edita en Datos de TIMU.
+- La respuesta a TIMU solo confirma lo recibido y recuerda lo pendiente del 2026-12-19.

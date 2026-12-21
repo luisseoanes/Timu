@@ -60,8 +60,8 @@ con historia (decidido con el usuario el 2026-11-16, `DEU-14`). Siembra:
 - **Tareas** cerradas y abiertas vencidas, **remisiones** atendidas, anulada, vencida y por usar (la vencida, emitida hace 40 días, pasa a «Vencidas» la primera vez que corre `aliadas.vencer_remisiones`, a las 4:10),
   **orientaciones virtuales** cerradas y **una campaña** enviada hace tres semanas.
 - **Atenciones de aliadas** (6.22) para la liquidación que ve Gerencia: la Clínica del Norte en
-  Bogotá y dos aliadas de Medellín del catálogo, AnesVet y Centro Veterinario Buenos Aires, cada una
-  con su convenio y su usuario (`aliada.anesvet@timu.co` y `aliada.buenosaires@timu.co`, clave
+  Bogotá y dos aliadas de Medellín del catálogo, AnesVet e Integral Vet, cada una
+  con su convenio y su usuario (`aliada.anesvet@timu.co` y `aliada.integralvet@timu.co`, clave
   `demo12345`). Atención al Afiliado emite cada remisión y la clínica reporta la atención por la API,
   repartidas en los últimos tres meses y también en el mes en curso.
 

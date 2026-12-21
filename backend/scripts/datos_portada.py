@@ -56,9 +56,10 @@ DATOS_TIMU: dict[str, Any] = {
     ],
 }
 
-# Administracion -> Aliadas: las de la pagina /aliados/ de la web, en el orden de la red del
-# valle (de norte a sur) y despues las que no tienen sede. Sin logos: son marcas de terceros
-# que la administracion sube.
+# Administracion -> Aliadas: los 18 aliados vigentes que confirmo TIMU (mensajes del 2026-12-16 al
+# 2026-12-21), con lo que no dijeron tomado de su web, en el orden de la red del valle (de norte a
+# sur) y despues los que no tienen sede. Sin logos: son marcas de terceros que la administracion
+# sube. La ficha de cada uno, con su segundo telefono, en docs/portada-publica.md.
 ALIADAS: list[dict[str, Any]] = [
     {
         "nombre": "The Dog's Club",
@@ -68,50 +69,45 @@ ALIADAS: list[dict[str, Any]] = [
         "presentacion": "Hotel canino, con ruta de transporte.",
     },
     {
-        "nombre": "Clínica Veterinaria Cabañitas",
+        "nombre": "Clínica veterinaria Catper",
         "tipo": "clinica",
         "ciudad": "Bello",
-        "direccion": "Calle 23 # 57a 16",
-        "telefono": "3042223956",
-        "horario": (
-            "Lunes a viernes de 10:00 a. m. a 7:00 p. m.; " "sábados de 10:00 a. m. a 6:00 p. m."
-        ),
+        "barrio": "Ciudad Niquía",
+        "direccion": "Diagonal 53 # 43-54",
+        "telefono": "3232813374",
+        "horario": "Lunes a sábado de 10:00 a. m. a 8:00 p. m.",
     },
     {
-        "nombre": "Centro Veterinario Buenos Aires",
+        "nombre": "Hospital Veterinario Universidad de Antioquia",
         "tipo": "clinica",
         "ciudad": "Medellín",
-        "barrio": "Buenos Aires",
-        "direccion": "Calle 49 # 30-45, avenida Ayacucho",
-        "telefono": "6042693066",
+        "barrio": "Robledo",
+        "direccion": "Carrera 75 # 65-87, bloque 41",
+        "telefono": "3015531096",
+        "horario": "Lunes a viernes de 8:00 a. m. a 5:00 p. m.; sábados de 8:00 a. m. a 4:00 p. m.",
+    },
+    {
+        "nombre": "CVA Centro Veterinario La América",
+        "tipo": "clinica",
+        "ciudad": "Medellín",
+        "barrio": "La América",
+        "direccion": "Carrera 84 # 44c-40",
+        "telefono": "3134672337",
+        "horario": (
+            "Lunes a viernes de 9:00 a. m. a 8:00 p. m.; sábados de 9:00 a. m. a 6:00 p. m.; "
+            "domingos de 9:00 a. m. a 3:00 p. m."
+        ),
     },
     {
         "nombre": "Clínica Veterinaria Mira Bosques",
         "tipo": "clinica",
+        "atiende_24h": True,
         "ciudad": "Medellín",
         "barrio": "Laureles",
         "direccion": "Carrera 86 # 34-4",
         "telefono": "6042536999",
+        "horario": "24 horas",
         "presentacion": "Con el Dr. Juan David Patiño, especialista en dermatología veterinaria.",
-    },
-    {
-        "nombre": "Consultorio médico Macarena",
-        "tipo": "clinica",
-        "ciudad": "Medellín",
-        "barrio": "Laureles",
-        "direccion": "Calle 35 # 73a-22",
-        "telefono": "3105955825",
-        "horario": (
-            "Lunes a sábado de 10:00 a. m. a 7:00 p. m.; " "domingos de 10:00 a. m. a 2:00 p. m."
-        ),
-    },
-    {
-        "nombre": "Consultorio médico y spa Cosmo Pets",
-        "tipo": "peluqueria",
-        "ciudad": "Medellín",
-        "direccion": "Circular 74a # 39b 147, interior 102",
-        "telefono": "3122177872",
-        "horario": "Lunes a sábado de 10:00 a. m. a 6:00 p. m.",
     },
     {
         "nombre": "Clínica veterinaria Integral Vet",
@@ -128,8 +124,8 @@ ALIADAS: list[dict[str, Any]] = [
         "tipo": "clinica",
         "atiende_24h": True,
         "ciudad": "Itagüí",
-        "barrio": "Las Margaritas",
-        "direccion": "Calle 34a # 54-40",
+        "barrio": "Samaria",
+        "direccion": "Carrera 56 # 34-47",
         "telefono": "6042812058",
         "horario": "24 horas",
     },
@@ -140,7 +136,7 @@ ALIADAS: list[dict[str, Any]] = [
         "barrio": "Santa María",
         "direccion": "Calle 77 # 50-30",
         "telefono": "6044334974",
-        "horario": "12 horas",
+        "horario": "Lunes a sábado de 10:00 a. m. a 7:00 p. m.",
     },
     {
         "nombre": "Clínica Veterinaria Vida Animal",
@@ -153,13 +149,32 @@ ALIADAS: list[dict[str, Any]] = [
         "horario": "24 horas",
     },
     {
-        "nombre": "Peluquería Amascotas",
+        "nombre": "Amascotas",
         "tipo": "peluqueria",
         "ciudad": "Envigado",
         "barrio": "Alcalá",
         "direccion": "Calle 39a sur # 46-24",
         "telefono": "3506276400",
         "horario": "Lunes a sábado de 10:00 a. m. a 7:00 p. m.",
+        "presentacion": "Peluquería y tienda veterinaria.",
+    },
+    {
+        "nombre": "Clínica Veterinaria Elemental",
+        "tipo": "clinica",
+        "atiende_24h": True,
+        "ciudad": "Envigado",
+        "barrio": "La Sebastiana",
+        "direccion": "Transversal 36 sur # 29-92",
+        "telefono": "3137981817",
+        "horario": "24 horas",
+    },
+    {
+        "nombre": "Clínica veterinaria LIVET",
+        "tipo": "clinica",
+        "ciudad": "Sabaneta",
+        "direccion": "Calle 75 sur # 38a-17, primer piso del edificio Jordania Real",
+        "telefono": "6044949277",
+        "horario": "Lunes a sábado de 9:00 a. m. a 6:00 p. m.",
     },
     {
         "nombre": "Clínica veterinaria Kahuana",
@@ -168,7 +183,7 @@ ALIADAS: list[dict[str, Any]] = [
         "direccion": "Carrera 57 # 76b sur 12",
         "telefono": "3003889231",
         "horario": (
-            "Lunes a viernes de 10:00 a. m. a 7:00 p. m.; " "sábados de 10:00 a. m. a 5:00 p. m."
+            "Lunes a viernes de 10:00 a. m. a 7:00 p. m.; sábados de 10:00 a. m. a 5:00 p. m."
         ),
     },
     {
@@ -183,29 +198,29 @@ ALIADAS: list[dict[str, Any]] = [
         "nombre": "Dr. Henry González",
         "tipo": "especialista",
         "ciudad": "Medellín",
-        "presentacion": (
-            "Especialista clínico en pequeñas especies (medicina interna y cirugía), con "
-            "diplomado en oftalmología de perros y gatos."
-        ),
+        "horario": "Lunes a viernes de 8:00 a. m. a 6:00 p. m.",
+        "presentacion": "Oftalmología de perros y gatos.",
     },
     {
         "nombre": "AnesVet",
         "tipo": "especialista",
         "ciudad": "Medellín",
+        "horario": "Lunes a sábado de 9:00 a. m. a 7:00 p. m.",
         "presentacion": "Especialistas en anestesia segura.",
     },
     {
-        "nombre": "Farmacia veterinaria domiciliaria",
+        "nombre": "Berny",
         "tipo": "farmacia",
         "ciudad": "Medellín",
-        "telefono": "3017099052",
-        "horario": "Lunes a viernes de 8:00 a. m. a 8:00 p. m.; sábados de 8:00 a. m. a 5:00 p. m.",
+        "telefono": "3044605955",
     },
     {
         "nombre": "Trafunpet",
         "tipo": "funeraria",
+        "atiende_24h": True,
         "ciudad": "Medellín",
         "telefono": "3053564555",
+        "horario": "24 horas",
         "presentacion": "Transporte y funeraria para mascotas.",
     },
 ]
