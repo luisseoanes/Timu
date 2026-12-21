@@ -86,6 +86,21 @@ git commit --fixup <sha>                  # corrige un commit local aún sin emp
 git rebase -i --autosquash origin/main    # funde los fixup antes de empujar
 ```
 
+Sin editor (un script o Claude Code):
+
+```bash
+# funde los fixup! y amend!
+GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --autostash origin/main
+# corrige el mensaje de un commit sin empujar
+GIT_SEQUENCE_EDITOR="sed -i 's/^pick <sha>/reword <sha>/'" \
+  GIT_EDITOR="sed -i 's/<mal>/<bien>/'" git rebase -i <sha>~1
+```
+
+- **Los `fixup!` y `amend!` se funden antes de verificar commit a commit**, porque el autosquash
+  reescribe los posteriores y su verificación deja de valer.
+- **Si el arreglo deja desfasado el mensaje del commit que corrige**, va como `amend!`, con la
+  cabecera `amend! <asunto>` y el mensaje nuevo (`git commit -F`). El mismo autosquash lo funde.
+
 Con mucho trabajo sin commit, los commits se construyen en un worktree aparte, para no
 tocar la copia de trabajo: `git worktree add -b <rama> ../timu-<rama> HEAD`, y en él cada
 commit con la batería de [§1](#1-antes-de-hacer-commit) pasada sobre su propio estado. Si

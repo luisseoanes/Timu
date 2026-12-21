@@ -100,6 +100,7 @@ uvicorn app.main:app --reload
 
 docker compose up -d db-test        # PostgreSQL de pruebas (puerto 5433, perfil `test`: el up general no la levanta). Sin esto, pytest aborta.
 pytest                              # suite completa, con cobertura y umbral del 92%
+scripts/suite_en_dos.sh             # la misma, en dos mitades con dos bases: unos 12 min en vez de 16
 pytest -m unit --no-cov             # sólo lo que no toca la base de datos
 pytest tests/test_alcance.py::test_una_familia_solo_se_ve_a_si_misma --no-cov   # una sola prueba
                                     # Sin --no-cov, una parte de la suite sale con 1 aunque pase: el umbral mide toda la app
@@ -248,14 +249,8 @@ commit, el formato `tipo(scope): descripción`, los scopes, la longitud, los pie
 `Co-Authored-By` ni enlace de sesión de Claude) y cómo `semantic-release` decide la versión.
 `commits-sin-convencion.mjs` no mide los 72 caracteres: compruébalo con un comando que falle (exit ≠ 0)
 encadenado con `&&` antes de `git push`. Con mucho trabajo sin commit, los commits se construyen en un
-worktree aparte, con sus trampas ([`CONTRIBUTING.md` §2](CONTRIBUTING.md#tamaño)). Para fundir un
-`--fixup` sin editor: `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --autostash origin/main`.
-Los `fixup!` y `amend!` se funden antes de verificar commit a commit, porque el autosquash reescribe
-los posteriores y su verificación deja de valer.
-Si el arreglo deja desfasado el mensaje del commit que corrige, va como `amend!` (cabecera `amend!
-<asunto>` y el mensaje nuevo, con `git commit -F`), y el mismo autosquash lo funde.
-Para corregir el mensaje de uno sin empujar, sin editor: `GIT_SEQUENCE_EDITOR="sed -i 's/^pick <sha>/reword <sha>/'"
-GIT_EDITOR="sed -i 's/<mal>/<bien>/'" git rebase -i <sha>~1`. El mensaje va con `git commit -F - <<'EOF'`
+worktree aparte, con sus trampas ([`CONTRIBUTING.md` §2](CONTRIBUTING.md#tamaño)), y allí está también
+cómo fundir un `fixup!` o corregir un mensaje sin editor. El mensaje va con `git commit -F - <<'EOF'`
 (delimitador entre comillas): sin ellas, bash ejecuta las comillas invertidas de los identificadores y el
 cuerpo sale con huecos.
 

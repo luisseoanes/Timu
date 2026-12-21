@@ -161,6 +161,15 @@ ssh_api tail -n 3 /tmp/operacion.log   # ~5 min, hasta «Listo: … rutas, … v
   comprobar los mínimos; si alguno queda corto, después escribe «La operación quedó corta» y el
   script termina con error.
 - Todo comando `railway` lleva `-p $P`: este repositorio no tiene un proyecto enlazado.
+- **Un script propio** (corregir un dato sin vaciar) se manda en base64, porque las comillas anidadas se
+  pierden por SSH. Primero uno que solo mire, y después el que cambia:
+
+  ```bash
+  B=$(base64 -w0 mi_script.py)   # con `import app.models` y `sesion_worker`, que audita el cambio
+  ssh_api sh -c "echo $B | base64 -d > /tmp/x.py && cd /app && PYTHONPATH=/app python /tmp/x.py"
+  ```
+- **`datos_demo` reconoce lo sembrado por su nombre**: lo que cambió de nombre en la siembra se
+  renombra antes en staging, o sale duplicado (los aliados, el 2026-12-21).
 - Las fechas son relativas al día en que se siembra: la ruta de la médica de `datos_demo` cae en el
   primer día con cupo de esa semana, y con los días se queda en el pasado. Y la mora corre: Ana, que
   se siembra debiendo una semana, se congela, y a los 30 días la regla la cancela. Volver a correr

@@ -268,6 +268,8 @@ servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, 
   ([pruebas](../docs/backend/pruebas.md)). El resto de las pruebas, sí.
 - Antes de una petición con un perfil del equipo, `await db.flush()` lo que la prueba cambió con
   `db`: si no, se escribe en la petición con ese perfil y la base lo niega (`StaleDataError`).
+- Un campo nuevo en una respuesta de la API rompe las pruebas que la comparan entera
+  (`== {"elegible": …}`): se buscan todas con `grep` antes de lanzar la suite.
 - Tras `await db.commit()`, o tras una petición de la prueba que falla (4xx), los objetos ORM
   caducan (`MissingGreenlet`): guarda los ids antes.
 - Una fila con estado avanzado se inserta ya en él: el trigger de transiciones solo valida `UPDATE`.

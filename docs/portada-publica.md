@@ -133,8 +133,7 @@ aliados. El que no tenga logo sale con su nombre.
 
 ## El editor de aliados, lo decidido
 
-Aprobado por el usuario el 2026-12-21 y sin construir. Va después de la parte 4 de la unidad 72b, en esa
-sesión o en otra. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
+Aprobado por el usuario el 2026-12-21 y sin construir. Es lo siguiente, antes de la unidad 13. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
 todos los casos de cada campo. Cuando esté, el usuario lo prueba y se ajusta lo que haga falta.
 
 | Qué | Lo decidido |

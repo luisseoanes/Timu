@@ -64,6 +64,13 @@ lo aprendido al cerrar Familias, Rutas, Clínica, el portal, el Inicio y Servici
   captura del portal que necesita agendar simula su plan activo interceptando `/portal/plan` y se le
   dice al revisor (pasó el 2026-12-15, en la 8c).
 
+- **Una captura en blanco sin error en la consola** puede ser la red del equipo: al cambiar
+  (`ERR_NETWORK_CHANGED`), Chrome corta las conexiones, Vite recarga y la página se queda a medio
+  cargar (2026-12-21). Se escucha `requestfailed` y se repite, y el script falla si el `body` casi no
+  tiene texto.
+- **Sin cupo de consulta en la base local** (la gasta cada siembra) se sube un momento
+  `beneficios_plan.cupo` de `consulta_medica`, guardando antes los valores, y se devuelve al terminar.
+
 ## Páginas públicas (sin sesión)
 
 Lo aprendido con la encuesta, el carnet y el registro en línea (`R3-PUB-03` y `R3-PUB-02`), y lo
