@@ -67,6 +67,9 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   `institucional` (catalogos no puede: cerraría un ciclo): nunca escrito en el panel ni en un documento.
 - **El cupo del plan se cuenta por beneficio, nunca por tipo de servicio**: el tipo dice cuál gasta
   (`TipoServicioCatalogo.beneficio_codigo`), y la consulta médica la gastan tres (unidad 72b).
+- **La fecha de un servicio de una clínica aliada es la de emitir su remisión** (con ella se cuenta el cupo),
+  no la de una cita. Lo que lea `programado_para` como agenda deja fuera `TipoServicio.ALIADA` o usa la
+  remisión (`vence_en`, `fecha_atencion`). Salía vencido al día siguiente en cuatro sitios (unidad 72b).
 - **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (`Motivo(equipo, familia)`),
   y se mantiene al día con el del equipo. El portal se lo muestra a la familia, y una regla que impide
   agendar pide «Lo que ve la familia».

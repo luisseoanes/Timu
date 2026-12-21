@@ -71,7 +71,7 @@ Las rutas de la evidencia son relativas a la raíz del repositorio.
 
 | ID | Pide | Tipo | Veredicto | Evidencia y hallazgo |
 | --- | --- | --- | --- | --- |
-| 6.15-01 | Registro preventivo por mascota que permite consultar: vacunaciones | Exige | Cumple | Su tabla, con la dosis y si es refuerzo (`test_carnet_separa_aplicado_vencido_y_proximo`, `backend/tests/test_preventivos.py:681`; `test_carnet_de_sus_mascotas`, `backend/tests/test_portal.py:258`; panel `PreventivosPage.test.tsx:207`). |
+| 6.15-01 | Registro preventivo por mascota que permite consultar: vacunaciones | Exige | Cumple | Su tabla, con la dosis y si es refuerzo (`test_carnet_separa_aplicado_vencido_y_proximo`, `backend/tests/test_preventivos.py:681`; `test_carnet_de_sus_mascotas`, `backend/tests/test_portal.py:260`; panel `PreventivosPage.test.tsx:207`). |
 | 6.15-02 | … desparasitación interna | Exige | Cumple | Su tabla, con el peso de cada una (`test_el_carnet_lleva_el_peso_de_cada_desparasitacion`, `backend/tests/test_preventivos.py:704`). |
 | 6.15-03 | … desparasitación externa | Exige | Cumple | Su tabla, armada igual que la interna (`filas_seccion`, `backend/app/modules/preventivos/documento.py:40`), y en lo pendiente (`test_carnet_separa_aplicado_vencido_y_proximo`, con una externa vencida). |
 | 6.15-04 | … productos utilizados | Exige | Cumple | Producto y lote de cada aplicación (`test_completar_la_visita_aplica_el_preventivo`, `backend/tests/test_preventivos.py:492`; panel `PreventivosPage.test.tsx:207`, «Drontal · 8,4 kg · aplicó…»). |
