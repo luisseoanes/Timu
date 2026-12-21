@@ -125,7 +125,8 @@ Todas, en [`docs/frontend/trampas.md`](../docs/frontend/trampas.md); una nueva s
   de otro).
 - Una regla con `display:` le gana al atributo `hidden`, y jsdom no aplica el CSS: un pliegue que no
   pliega pasa en Vitest. Se prueba en `e2e/` con `toBeHidden()`.
-- `e2e/` no lo revisa `tsc`: al cambiar un schema, sus datos simulados de la API se revisan a mano.
+- `e2e/` y `e2e-stack/` no los revisa `tsc`. Al cambiar un schema o renombrar un texto que ve alguien, se
+  busca a mano en los dos.
 - Una página pública nueva va en `PAGINAS_PUBLICAS` (`src/api/client.ts`): si no, un 401 la manda a
   `/login`.
 - `verificar` muestra un aviso previo de ESLint en `AuthContext.tsx`

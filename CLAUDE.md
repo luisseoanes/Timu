@@ -39,7 +39,8 @@ su respuesta 57 (2026-12-04), y cada proceso se acuerda antes de construirlo
   que van llegando). Se arregla por
   unidades ([plan](docs/auditoria-requisitos/plan-de-arreglos.md)): antes de una se lee la decisión de
   su problema, y en el mismo commit cambian la fila y el recuento. Al arreglar, cada obligación queda
-  atada a la prueba que lleva su ID (punto 5 de su método).
+  atada a la prueba que lleva su ID (punto 5 de su método), y se busca ese ID en toda la auditoría,
+  porque otra fila puede contar lo de antes (pasó con la 6.5-10 en la unidad 72b).
 - **Una fila que deja de cumplir** (también a Decidido, que no cuenta como cumplida) cambia en el mismo
   commit: sus marcas pasan a `parte=`, se corrigen las filas que la cuentan (B, 2-xx, 5-xx) y, si
   queda abierta, entra en la lista «Obligaciones:» de un problema o en la tanda 17.

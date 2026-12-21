@@ -215,7 +215,8 @@ destructiva. La primera migración no tiene ese problema porque parte de una bas
 - Editar una migración ya aplicada en la base del stack no la vuelve a aplicar. Antes de editarla,
   `docker compose exec api alembic downgrade -1`.
 - Una migración de datos se prueba en `tests/test_migraciones.py` con `_base_en("<revisión anterior>")`:
-  se llena la base, `upgrade`, se comprueba, `downgrade` y se vuelve a comprobar (`test_0048_…`).
+  se llena la base, `upgrade`, se comprueba, `downgrade` y se vuelve a comprobar (`test_0048_…`). Si
+  el catálogo crea filas después de ella, también un segundo `upgrade` con esas filas (`test_0101_…`).
 - Una migración que redefine una función SQL (`anonimizar_familia`) copia la versión anterior
   de la migración previa con `runpy.run_path(...)["_ANONIMIZAR"]`: el `downgrade` queda exacto.
 - Columna `NOT NULL` nueva en una tabla con filas: `server_default` para rellenarlas y
