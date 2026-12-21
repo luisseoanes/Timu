@@ -699,6 +699,16 @@ async def test_lo_remitido_se_anula_y_no_se_cancela_desde_su_servicio(
     assert cancelada.status_code == 200, cancelada.text
 
 
+async def test_lo_remitido_no_sale_entre_lo_atrasado(client, db, headers, escenario):
+    """La fecha del servicio es la de emision: desde el dia siguiente salia en «Atrasados», y en lo
+    de hoy sin atender. Lo sigue la clinica; la solicitud, TIMU."""
+    await _con_consulta(db, escenario)
+    assert (await _remitir(client, headers, escenario)).status_code == 201
+    s = await _solicitar(client, headers, escenario)
+    abiertos = await client.get("/api/v1/servicios", params={"abiertos": True}, headers=headers)
+    assert [x["id"] for x in abiertos.json()["items"]] == [s["id"]]
+
+
 @pytest.mark.obligacion("6.23-07", parte="la solicitud de una aliada")
 @pytest.mark.parametrize("como", ["retiro", "contrato"])
 async def test_sin_plan_la_solicitud_de_una_aliada_se_cancela(client, db, headers, escenario, como):

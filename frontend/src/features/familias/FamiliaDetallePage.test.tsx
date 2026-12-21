@@ -568,6 +568,21 @@ describe('FamiliaDetallePage', () => {
     expect(within(screen.getByRole('table', { name: 'Cupo de Kira' })).getByText('3 de 4')).toBeInTheDocument()
   })
 
+  it('lo remitido a una clínica aliada dice cuándo se remitió, no una hora de cita que nadie dio', async () => {
+    const luna = FAMILIA.mascotas![0]!
+    const remitida = { id: 's9', mascota_id: luna.id, tipo_codigo: 'consulta_aliada', tipo: 'aliada', estado: 'agendado', ciudad: 'Bogotá', programado_para: '2026-11-12T20:12:00Z' }
+    server.use(
+      http.get(`${API}/servicios/resumen`, () =>
+        HttpResponse.json({ desde: '2026-11-01', hasta: '2026-11-30', utilizados: [], pendientes: [remitida], pendientes_atencion: [], cupos: [] }),
+      ),
+    )
+    const user = userEvent.setup()
+    abrirFicha()
+    await user.click(await screen.findByRole('tab', { name: 'Servicios' }))
+    expect(await screen.findByText('Remitida el 12 nov')).toBeInTheDocument()
+    expect(screen.queryByText(/3:12/)).not.toBeInTheDocument()
+  })
+
   it('filtra por mascota, por rango y muestra los cancelados si se piden', async () => {
     const consultas: URLSearchParams[] = []
     server.use(

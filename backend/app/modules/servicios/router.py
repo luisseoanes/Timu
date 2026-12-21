@@ -14,7 +14,7 @@ from pydantic import (
     StringConstraints,
     model_validator,
 )
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from app.api.deps import DbSession, requiere, solo_lo_suyo
 from app.core.enums import (
@@ -23,6 +23,7 @@ from app.core.enums import (
     EstadoServicio,
     MedioAutorizacion,
     Rol,
+    TipoServicio,
 )
 from app.core.errores import NoEncontrado, Prohibido, ReglaNegocio
 from app.core.tiempo import ZONA_NEGOCIO, hoy
@@ -454,14 +455,19 @@ async def listar(
     ciudad: str | None = None,
     desde: date | None = None,
     hasta: date | None = None,
-    abiertos: bool = Query(False, description="Solo los que no se completaron ni cancelaron"),
+    abiertos: bool = Query(False, description="Solo lo que TIMU tiene por atender"),
 ) -> Page[ServicioListado]:
     stmt = select(Servicio)
     if solo_lo_suyo(usuario, _ATENCION_ADMINISTRACION_Y_CAMPO):
         stmt = stmt.where(Servicio.profesional_id == usuario.id)
     if abiertos:
         stmt = stmt.where(
-            Servicio.estado.notin_((EstadoServicio.COMPLETADO, EstadoServicio.CANCELADO))
+            Servicio.estado.notin_((EstadoServicio.COMPLETADO, EstadoServicio.CANCELADO)),
+            # Lo remitido a una aliada lo sigue ella, y su fecha es la de emision (unidad 72b).
+            or_(
+                Servicio.tipo != TipoServicio.ALIADA,
+                Servicio.estado == EstadoServicio.SOLICITADO,
+            ),
         )
     if familia_id:
         stmt = stmt.where(Servicio.familia_id == familia_id)

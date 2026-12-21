@@ -14,6 +14,7 @@ from app.core.enums import (
     TipoServicio,
 )
 from app.modules.afiliaciones import linea
+from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada, RemisionAliada
 from app.modules.cartera.models import Contrato, Cuota, EstadoCuota
 from app.modules.preventivos.models import EventoPreventivo
 from app.modules.servicios.models import Servicio
@@ -207,3 +208,77 @@ async def test_la_linea_trae_los_planes_vigentes_con_su_color(db):
     [plan] = planes[familia.id]
     assert (plan.nombre, plan.color) == ("Plan azulito", ColorPlan.AZUL)
     assert plan.mascotas == tuple(sorted(m.nombre for m in familia.mascotas))
+
+
+async def test_lo_remitido_a_una_aliada_va_en_su_ultimo_dia_y_no_en_el_que_se_emitio(db):
+    """La remision guarda la hora de emision como fecha del servicio: desde el dia siguiente salia
+    vencida en la linea. Va en su ultimo dia y, atendida, en el dia en que se atendio."""
+    familia, _ = await fabricas.afiliada(db, DIA)
+    mascota = familia.mascotas[0]
+    clinica = ClinicaAliada(nombre="Clinica Norte", ciudad="Bogotá")
+    db.add(clinica)
+    await db.flush()
+    convenio = ConvenioAliada(
+        clinica_id=clinica.id, beneficio="Radiografia", tarifa=1, vigente_desde=DIA
+    )
+    db.add(convenio)
+    await db.flush()
+    ids = {}
+    casos = [
+        ("por_usar", EstadoServicio.AGENDADO, "emitida", date(2026, 12, 1), None),
+        ("vencida", EstadoServicio.AGENDADO, "emitida", date(2026, 11, 8), None),
+        (
+            "atendida",
+            EstadoServicio.COMPLETADO,
+            "utilizada",
+            date(2026, 12, 1),
+            date(2026, 11, 6),
+        ),
+    ]
+    for nombre, estado, de_la_remision, vence, atendida in casos:
+        servicio = Servicio(
+            familia_id=familia.id,
+            mascota_id=mascota.id,
+            tipo_codigo="consulta_aliada",
+            tipo=TipoServicio.ALIADA,
+            ciudad="Bogotá",
+            programado_para=datetime(2026, 11, 2, 15, tzinfo=UTC),
+            estado=estado,
+        )
+        db.add(servicio)
+        await db.flush()
+        db.add(
+            RemisionAliada(
+                codigo=nombre.upper(),
+                clinica_id=clinica.id,
+                convenio_id=convenio.id,
+                familia_id=familia.id,
+                mascota_id=mascota.id,
+                servicio_id=servicio.id,
+                motivo="Tos",
+                cobertura_pct=100,
+                vence_en=vence,
+                estado=de_la_remision,
+                fecha_atencion=atendida,
+                reportada_en=datetime(2026, 11, 6, 20, tzinfo=UTC) if atendida else None,
+            )
+        )
+        ids[servicio.id] = nombre
+    await db.flush()
+    lineas = await db.run_sync(linea.lineas, [familia.id], DIA)
+    de_aliada = [
+        (ids[e.referencia_id], e.fecha, e.estado, e.titulo)
+        for e in lineas[familia.id]
+        if e.referencia_id in ids
+    ]
+    # La vencida sin reportar no se le reclama a nadie: el proceso diario la cierra.
+    assert de_aliada == [
+        ("atendida", date(2026, 11, 6), "hecha", "Consulta en clínica aliada"),
+        (
+            "por_usar",
+            date(2026, 12, 1),
+            de_aliada[1][2],
+            "Último día de la consulta en clínica aliada",
+        ),
+    ]
+    assert de_aliada[1][2] in ("futura", "proxima")

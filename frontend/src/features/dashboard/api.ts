@@ -112,7 +112,7 @@ export function useProximosServicios(desde: string, habilitado = true) {
     queryFn: async () =>
       (
         await api.get<Page<ServicioListado>>('/servicios', {
-          params: { desde, estado: ['agendado', 'confirmado'], limit: 20, orden: 'programado_para' },
+          params: { abiertos: true, desde, estado: ['agendado', 'confirmado'], limit: 20, orden: 'programado_para' },
           // `estado=a&estado=b`, que es lo que lee FastAPI.
           paramsSerializer: { indexes: null },
         })

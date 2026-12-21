@@ -20,7 +20,13 @@ from uuid import UUID
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.enums import ColorPlan, EstadoEventoPreventivo, EstadoServicio, TipoPreventivo
+from app.core.enums import (
+    ColorPlan,
+    EstadoEventoPreventivo,
+    EstadoServicio,
+    TipoPreventivo,
+    TipoServicio,
+)
 from app.core.tiempo import ZONA_NEGOCIO, con_zona, hoy
 from app.modules.afiliaciones.schemas import (
     EstacionRead,
@@ -29,6 +35,7 @@ from app.modules.afiliaciones.schemas import (
     PlanDeFamiliaRead,
     TipoEstacion,
 )
+from app.modules.aliadas.models import RemisionAliada
 from app.modules.cartera.models import AfiliacionMascota, Contrato, Cuota, EstadoCuota
 from app.modules.cartera.periodos import sumar_meses
 from app.modules.catalogos.models import TipoServicioCatalogo
@@ -189,9 +196,10 @@ def _servicios(db: Session, familias: list[UUID], dia: date) -> list[tuple[UUID,
     fin = datetime.combine(hasta, time.max, ZONA_NEGOCIO)
     hoy_inicio = datetime.combine(dia, time.min, ZONA_NEGOCIO)
     filas = db.execute(
-        select(Servicio, TipoServicioCatalogo.nombre, Mascota.nombre)
+        select(Servicio, TipoServicioCatalogo.nombre, Mascota.nombre, RemisionAliada)
         .join(TipoServicioCatalogo, Servicio.tipo_codigo == TipoServicioCatalogo.codigo)
         .outerjoin(Mascota, Servicio.mascota_id == Mascota.id)
+        .outerjoin(RemisionAliada, RemisionAliada.servicio_id == Servicio.id)
         .where(
             Servicio.familia_id.in_(familias),
             Servicio.estado != EstadoServicio.CANCELADO,
@@ -205,9 +213,20 @@ def _servicios(db: Session, familias: list[UUID], dia: date) -> list[tuple[UUID,
         )
     )
     resultado = []
-    for servicio, tipo, mascota in filas:
+    for servicio, tipo, mascota, remision in filas:
         assert servicio.programado_para is not None  # el filtro de fechas excluye los NULL
         fecha = con_zona(servicio.programado_para).astimezone(ZONA_NEGOCIO).date()
+        if servicio.tipo == TipoServicio.ALIADA:
+            # Su fecha es la de emitir la remision (unidad 72b): va el dia en que se atendio o, por
+            # usar, en su ultimo dia. Vencida, o de un perfil que no lee remisiones, no sale: no es
+            # una visita que nadie haya dejado de hacer.
+            if remision is not None and remision.fecha_atencion is not None:
+                fecha = remision.fecha_atencion
+            elif servicio.estado != EstadoServicio.COMPLETADO:
+                if remision is None or remision.vence_en < dia:
+                    continue
+                fecha = remision.vence_en
+                tipo = f"Último día de la {tipo[0].lower()}{tipo[1:]}"
         estacion = Estacion(
             tipo="servicio",
             referencia_id=servicio.id,

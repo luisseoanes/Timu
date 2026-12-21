@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Consulta } from '@/components/Consulta'
 import { Distintivo } from '@/components/Distintivo'
 import { useNombreTipoServicio } from '@/features/catalogos'
-import { fechaHora, mesEnCurso } from '@/lib/formato'
+import { diaISO, fechaCorta, fechaHora, mesEnCurso } from '@/lib/formato'
 import type { CupoBeneficioRead, FamiliaRead, PendienteRead, ServicioRead } from '@/types'
 
 import { useResumenServicios, type FiltrosResumen } from './api'
@@ -194,7 +194,7 @@ function TablaServicios({
                 <tr key={s.id}>
                   <td data-etiqueta="Servicio" className="principal">{nombreTipo(s.tipo_codigo)}</td>
                   <td data-etiqueta="Mascota">{nombreMascota(s.mascota_id)}</td>
-                  <td data-etiqueta="Fecha" className="numero">{s.programado_para ? fechaHora(s.programado_para) : 'Sin programar'}</td>
+                  <td data-etiqueta="Fecha" className="numero">{!s.programado_para ? 'Sin programar' : s.tipo === 'aliada' ? `Remitida el ${fechaCorta(diaISO(s.programado_para))}` : fechaHora(s.programado_para)}</td>
                   <td data-etiqueta="Estado">
                     <Distintivo dominio="servicio" valor={s.estado} />
                   </td>

@@ -290,6 +290,8 @@ describe('La línea del día', () => {
       http.get(`${API}/auth/equipo`, () => HttpResponse.json([{ id: 'm1', nombre: 'Sara Díaz', rol: 'medico' }])),
       http.get(`${API}/servicios`, ({ request }) => {
         pedidos = new URL(request.url).searchParams.getAll('estado')
+        // Lo remitido a una clínica aliada lo sigue ella: sin esto, su fecha de emisión salía «sin atender».
+        expect(new URL(request.url).searchParams.get('abiertos')).toBe('true')
         return HttpResponse.json({
           items: [
             { id: 's0', tipo_codigo: 'consulta_domiciliaria', ciudad: 'Medellín', programado_para: '2026-11-13T11:00:00Z', profesional_id: null, familia, mascota: null },
