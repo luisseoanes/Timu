@@ -251,7 +251,8 @@ servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, 
   suelto con `-k` ni uno marcado `unit` mientras otra suite corre, también en un worktree
   (`ps -eo pid,args | grep '[.]venv/bin/pytest' | grep -v 'bash -c'` antes, porque sin el último filtro
   la orden se encuentra a sí misma): el fixture `esquema` recrea el esquema al
-  arrancar y la otra suite deja de valer.
+  arrancar y la otra suite deja de valer. La suite entera va en dos mitades con dos bases, en la mitad
+  de tiempo, con `scripts/suite_en_dos.sh`.
 - Una suite que cruza la medianoche falla en `test_dashboard` y `test_preventivos` (fijan «hoy» al
   empezar): se repiten solas antes de investigar, y la suite se relanza entera.
 - Para ver que una prueba de RLS falla sin el arreglo, quita la matriz **y** la migración: la base de
