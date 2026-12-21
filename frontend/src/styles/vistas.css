@@ -219,7 +219,7 @@
 /* En el celular, la acción de estado al alcance del pulgar: a todo el ancho y de 48 px. */
 @media (max-width: 899px) {
   .servicio-acciones > .btn { flex: 1 1 auto; }
-  .servicio-acciones > .btn:first-child { flex-basis: 100%; }
+  .servicio-acciones > .btn:first-child:not(.btn-plano-peligro) { flex-basis: 100%; }
   .servicio-acciones > .btn-primario { flex-basis: 100%; min-height: 48px; font-size: var(--t-seccion); }
   .servicio-paso-cabeza > .btn { flex: 1 0 100%; margin-left: 0; }
 }
@@ -228,7 +228,7 @@
 .agenda-servicios > .ficha-abierta { container: ficha-servicio / inline-size; }
 @container ficha-servicio (max-width: 599px) {
   .servicio-acciones > .btn { flex: 1 1 auto; }
-  .servicio-acciones > .btn:first-child { flex-basis: 100%; }
+  .servicio-acciones > .btn:first-child:not(.btn-plano-peligro) { flex-basis: 100%; }
   .servicio-acciones > .btn-primario { flex-basis: 100%; min-height: 48px; font-size: var(--t-seccion); }
 }
 

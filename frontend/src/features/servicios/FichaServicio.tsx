@@ -5,6 +5,7 @@ import { Consulta } from '@/components/Consulta'
 import { Distintivo, Insignia } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
+import { EmitirRemision } from '@/features/aliadas'
 import { useAuth } from '@/features/auth'
 import { useNombreTipoServicio, useTiposServicio } from '@/features/catalogos'
 import { useFamilia } from '@/features/familias'
@@ -37,7 +38,7 @@ import {
 } from './api'
 import { SelectorFranja } from './SelectorFranja'
 
-type ModalFicha = 'reprogramar' | 'cancelar' | 'programar' | 'rechazar'
+type ModalFicha = 'reprogramar' | 'cancelar' | 'programar' | 'rechazar' | 'remitir'
 
 // Texto de cada botón de avance: dice la acción, no el estado de destino.
 const ACCION: Partial<Record<EstadoServicio, string>> = {
@@ -89,6 +90,7 @@ function Ficha({ servicio: s }: { servicio: ServicioRead }) {
   const [elegido, setAbierto] = useState<string | null | undefined>(undefined)
   const abierto = elegido === undefined ? (enAtencion ? (faltan[0]?.codigo ?? null) : null) : elegido
   const mascota = familia.data?.mascotas?.find((m) => m.id === s.mascota_id)
+  const deAliada = s.tipo === 'aliada'
   const desdeRuta = params.get('origen') === 'ruta'
   const lista = new URLSearchParams(params)
   lista.delete('origen')
@@ -108,7 +110,9 @@ function Ficha({ servicio: s }: { servicio: ServicioRead }) {
         </p>
         <div className="ficha-datos">
           <Distintivo dominio="servicio" valor={s.estado} />
-          {s.programado_para && (
+          {/* La cita de una remisión la da la aliada: esta fecha es la de emitirla (unidad 72b, parte 4). */}
+          {s.programado_para && deAliada && <span>Remitida el {fechaCorta(diaISO(s.programado_para))}</span>}
+          {s.programado_para && !deAliada && (
             <span className="numero">
               {/* Mientras espera autorización, la fecha es una propuesta: no toma cupo (unidad 7). */}
               {s.estado === 'pendiente_autorizacion' && 'Propuesta: '}
@@ -175,6 +179,22 @@ function Ficha({ servicio: s }: { servicio: ServicioRead }) {
       <ProgramarModal servicio={s} abierto={modal === 'programar'} onCerrar={() => setModal(null)} />
       <RechazarModal servicio={s} abierto={modal === 'rechazar'} onCerrar={() => setModal(null)} />
       <CancelarModal servicio={s} abierto={modal === 'cancelar'} onCerrar={() => setModal(null)} />
+      {/* Se monta al abrir. Emitida, la ficha cambia por detrás y la ventana sigue, con su código. */}
+      {modal === 'remitir' && s.mascota_id && (
+        <EmitirRemision
+          abierto
+          onCerrar={() => setModal(null)}
+          solicitud={{
+            servicioId: s.id,
+            mascotaId: s.mascota_id,
+            mascota: mascota?.nombre ?? '…',
+            titular: familia.data?.titular_nombre ?? '…',
+            ciudad: s.ciudad,
+            tipoCodigo: s.tipo_codigo,
+            motivo: s.observaciones ?? '',
+          }}
+        />
+      )}
     </>
   )
 }
@@ -205,22 +225,32 @@ function AccionesServicio({
   const estado = servicio.estado as EstadoServicio
   // Autorizado sin cupo en su fecha (unidad 7) o una solicitud (unidad 8b): lo que toca es
   // programarlo en una franja. La solicitud que TIMU no cubre se rechaza.
-  const programar = (estado === 'autorizado' || estado === 'solicitado') && puede(usuario, 'agendar')
-  const rechazar = estado === 'solicitado' && puede(usuario, 'agendar')
-  const destinos = TRANSICIONES[estado]
+  // La de una clínica aliada no se programa: se emite su remisión, y desde ahí la sigue ella (6.22).
+  const deAliada = servicio.tipo === 'aliada'
+  const solicitud = estado === 'solicitado'
+  const remitida = deAliada && !solicitud
+  const programar = !deAliada && (estado === 'autorizado' || solicitud) && puede(usuario, 'agendar')
+  const remitir = deAliada && solicitud && puede(usuario, 'remisiones')
+  const rechazar = solicitud && puede(usuario, 'agendar')
+  const cerrado = TRANSICIONES[estado].length === 0
+  const destinos = remitida ? [] : TRANSICIONES[estado]
   const adelante = destinos.filter((d) => d !== 'reprogramado' && d !== 'cancelado')
-  // A domicilio se sale en ruta; en la clínica o en una aliada se empieza directamente.
+  // A domicilio se sale en ruta; en la clínica se empieza directamente.
   const programado = estado === 'agendado' || estado === 'confirmado'
-  const principal = programado && servicio.tipo !== 'domiciliario' ? 'en_atencion' : adelante[0]
+  const principal = programado && !remitida && servicio.tipo !== 'domiciliario' ? 'en_atencion' : adelante[0]
   const otras = adelante.filter((d) => d !== principal && !(d === 'en_ruta' && servicio.tipo !== 'domiciliario'))
   const bloqueada = principal === 'completado' && (faltan.length > 0 || pasosPorSaber)
-  const cerrado = destinos.length === 0
 
   return (
     <div className="ficha-acciones servicio-acciones">
       {programar && (
         <button className={`btn ${verdeOcupado ? 'btn-secundario' : 'btn-primario'}`} type="button" onClick={() => onModal('programar')}>
           Programar
+        </button>
+      )}
+      {remitir && (
+        <button className={`btn ${verdeOcupado ? 'btn-secundario' : 'btn-primario'}`} type="button" onClick={() => onModal('remitir')}>
+          Emitir remisión
         </button>
       )}
       {principal && (
@@ -265,6 +295,18 @@ function AccionesServicio({
         </p>
       )}
       {cerrado && <p className="apagado">El servicio ya está cerrado.</p>}
+      {deAliada && solicitud && !remitir && puede(usuario, 'agendar') && <p className="apagado">La remisión la emite Atención al Afiliado.</p>}
+      {remitida && !cerrado && (
+        <p className="apagado">
+          La atiende la clínica aliada con su remisión. Para cancelarla, la anula Atención al Afiliado.
+          {puede(usuario, 'remisiones') && (
+            <>
+              {' '}
+              <Link to="/panel/aliadas">Ver las remisiones</Link>
+            </>
+          )}
+        </p>
+      )}
       {cambiar.isError && (
         <p className="error" role="alert">
           {mensajeError(cambiar.error, 'No fue posible cambiar el estado.')}
@@ -531,6 +573,8 @@ function AutorizacionesServicio({ servicio: s }: { servicio: ServicioRead }) {
   const [modal, setModal] = useState<'familia-si' | 'familia-no' | 'profesional-no' | null>(null)
   const autorizar = useAutorizar(s.id)
   if (!s.requiere_autorizacion && !s.pide_autorizacion_familia) return null
+  // Emitir la remisión es la autorización, y la da Atención, no un profesional (unidad 72b, parte 4).
+  if (s.tipo === 'aliada') return null
   const espera = s.estado === 'pendiente_autorizacion'
   // Lo agendado antes de la unidad 7 puede seguir esperando la del profesional sin estar «por
   // autorizar»: el médico la da mientras el servicio no esté cerrado.
@@ -621,7 +665,7 @@ const SIN_EMPEZAR: readonly EstadoServicio[] = ['solicitado', 'pendiente_autoriz
 /**
  * 6.5-13 Lo que se habla con la familia de esta cita (unidad 9b): si la confirmó, con cuándo y por
  * dónde, y las indicaciones que ella lee en el portal. Las dos filas de «Autorizaciones», una por
- * cosa. Una remisión no lo lleva: la cita la da la aliada.
+ * cosa. De una remisión, solo las indicaciones, ya emitida: la cita la da la aliada.
  */
 function CitaConLaFamilia({ servicio: s }: { servicio: ServicioRead }) {
   const { usuario } = useAuth()
@@ -631,7 +675,8 @@ function CitaConLaFamilia({ servicio: s }: { servicio: ServicioRead }) {
   const programada = estado === 'agendado'
   // Lo que el backend no confirma: la cita cuya hora ya pasó.
   const aTiempo = s.programado_para !== null && new Date(s.programado_para) > new Date()
-  if (s.tipo === 'aliada' || !(abierta || s.confirmado_en || s.indicaciones)) return null
+  const deAliada = s.tipo === 'aliada'
+  if ((deAliada && estado === 'solicitado') || !(abierta || s.confirmado_en || s.indicaciones)) return null
   const agenda = puede(usuario, 'agendar')
   const cerrar = () => setModal(null)
 
@@ -641,7 +686,7 @@ function CitaConLaFamilia({ servicio: s }: { servicio: ServicioRead }) {
         La cita con la familia
       </h3>
       <ul className="servicio-pendientes servicio-autorizaciones">
-        {(programada || s.confirmado_en) && (
+        {!deAliada && (programada || s.confirmado_en) && (
           <li>
             <span>Confirmación</span>
             <span className="servicio-autorizacion">

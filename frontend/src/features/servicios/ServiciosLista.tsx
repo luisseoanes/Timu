@@ -227,7 +227,9 @@ function FilaServicio({
         <Distintivo dominio="servicio" valor={s.estado} />
       </span>
       <span className="servicio-fila-datos">
-        {s.programado_para && (
+        {/* La cita de una remisión la da la aliada: esta fecha es la de emitirla (unidad 72b, parte 4). */}
+        {s.programado_para && s.tipo === 'aliada' && <span>Remitida el {fechaCorta(diaISO(s.programado_para))}</span>}
+        {s.programado_para && s.tipo !== 'aliada' && (
           <span className="numero">
             {conDia ? `${fechaCortaConDia(diaISO(s.programado_para))} · ` : ''}
             {hora(s.programado_para)}

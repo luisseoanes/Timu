@@ -159,12 +159,26 @@ export function useCrearConvenio() {
   )
 }
 
+export interface NuevaRemision {
+  clinica_id: string
+  mascota_id: string
+  tipo_codigo: string
+  motivo: string
+  convenio_id?: string
+  /** La solicitud que se resuelve con ella (6.5-03); sin ella nace un servicio nuevo. */
+  servicio_id?: string
+  /** Lo que la familia lee en su cita del portal. */
+  indicaciones?: string
+}
+
 export function useEmitirRemision() {
-  return useMutacion(
-    async (datos: { clinica_id: string; mascota_id: string; tipo_codigo: string; motivo: string; convenio_id?: string }) =>
-      (await api.post<RemisionRead>('/aliadas/remisiones', datos)).data,
-    'aliadas',
-  )
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (datos: NuevaRemision) => (await api.post<RemisionRead>('/aliadas/remisiones', datos)).data,
+    // El servicio que se remite cambia con ella, y su tarea se cierra. También si falla: si otra persona ya
+    // la remitió o la familia la canceló, la ficha enseña cómo quedó.
+    onSettled: () => Promise.all(['aliadas', 'servicios', 'tareas'].map((clave) => qc.invalidateQueries({ queryKey: [clave] }))),
+  })
 }
 
 export function useAnularRemision() {

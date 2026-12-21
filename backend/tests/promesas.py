@@ -96,7 +96,7 @@ PROMESAS: list[Promesa] = [
     ),
     # Unidad 72b, parte 3: lo que lee quien emite una remision y la familia de la otra fila.
     Promesa(
-        "frontend/src/features/aliadas/Remisiones.tsx",
+        "frontend/src/features/aliadas/EmitirRemision.tsx",
         "'se cubre según el convenio con la clínica.' : 'se cubre con el porcentaje y el tope del plan.",
         "verdad",
         prueba="backend/tests/test_aliadas.py::test_la_consulta_en_una_aliada_gasta_la_consulta_medica_y_la_cubre_el_plan",
@@ -108,6 +108,30 @@ PROMESAS: list[Promesa] = [
         prueba="backend/tests/test_aliadas.py::test_la_consulta_en_una_aliada_gasta_la_consulta_medica_y_la_cubre_el_plan",
     ),
     # Unidad 72b, parte 4: la consulta en una aliada se remite sobre la solicitud.
+    Promesa(
+        "frontend/src/features/aliadas/EmitirRemision.tsx",
+        "Salen en su cita del portal, si la familia tiene acceso. Escribe aquí el día y la hora",
+        "verdad",
+        prueba="backend/tests/test_aliadas.py::test_la_familia_lee_en_su_cita_las_indicaciones_de_la_remision",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/EmitirRemision.tsx",
+        "la plataforma no se lo envía.",
+        "verdad_sin_prueba",
+        fila="IP-102",
+    ),
+    Promesa(
+        "frontend/src/features/servicios/FichaServicio.tsx",
+        "La atiende la clínica aliada con su remisión. Para cancelarla, la anula Atención al Afiliado.",
+        "verdad",
+        prueba="backend/tests/test_aliadas.py::test_lo_remitido_se_anula_y_no_se_cancela_desde_su_servicio",
+    ),
+    Promesa(
+        "frontend/src/features/servicios/NuevoServicioModal.tsx",
+        "así que queda como solicitud y se remite desde su ficha.",
+        "verdad",
+        prueba="backend/tests/test_aliadas.py::test_la_remision_se_emite_sobre_la_solicitud",
+    ),
     Promesa(
         "backend/app/modules/servicios/service.py",
         "la consulta en clínica es en una clínica aliada, y la gestiona el",

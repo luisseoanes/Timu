@@ -524,6 +524,18 @@ suyos o amplía los que ya están.
       sigue con el convenio hasta la 15 (el copago del plan tampoco llega a la remisión). El detalle de
       la consulta suma la clínica aliada, y la fila «Atención en clínica aliada» dice que la consulta
       médica no va ahí. Un plan que no da la consulta no la remite, tampoco si no tiene ningún beneficio. El contrato no muestra esos detalles, y se decide con la 13.
+      **La parte 4, decidida con el usuario el 2026-12-21**, en dos (4a, el panel, y 4b, el portal). Se
+      ofrece a quien no va a la clínica de TIMU y tiene en su ciudad una clínica aliada activa con convenio
+      vigente (la base responde solo sí o no, `hay_clinica_aliada`, migración 0104). La familia la pide en
+      «Agendar una cita», con el texto aprobado en lugar del calendario y «Pedir la consulta», y sin cupo se
+      le ofrece «Pedir que TIMU lo revise». Emitida, su cita sale como «Aprobada» hasta que vence, con la
+      clínica, su dirección y el código. Quien emite puede escribir indicaciones, por si TIMU ya le
+      consiguió día y hora. La solicitud la cancela ella, y lo ya remitido no, porque hay que anular el
+      código. Al emitirse no sale ningún WhatsApp, porque no hay plantilla.
+      **La 4a, hecha el 2026-12-21**. La remisión se emite sobre la solicitud, que conserva lo que pidió la
+      familia, y cierra su tarea. Lo remitido no se programa, ni se inicia, ni se cancela desde Servicios
+      (cancelarlo dejaba viva la remisión y la clínica no podía reportarla), y la solicitud se cancela al
+      irse la familia o el peludo.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).

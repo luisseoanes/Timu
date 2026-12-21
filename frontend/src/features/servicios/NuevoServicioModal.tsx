@@ -16,7 +16,8 @@ import { SelectorFranja } from './SelectorFranja'
  * Agendar un servicio: familia → mascota → tipo → día → franja con cupo. Antes de
  * guardar se muestra si el plan de la familia lo cubre (elegibilidad, 6.5). Sin fecha todavía,
  * queda como solicitud con el canal por el que llegó (6.5-03, unidad 8b): también lo que el plan
- * no cubre, para que Atención la revise.
+ * no cubre, para que Atención la revise. Lo de una clínica aliada va siempre así: se resuelve con su
+ * remisión (unidad 72b, parte 4).
  */
 export function NuevoServicioModal({
   abierto,
@@ -31,7 +32,7 @@ export function NuevoServicioModal({
   const [familia, setFamilia] = useState<FamiliaRead | null>(familiaInicial)
   const [mascotaId, setMascotaId] = useState('')
   const [tipo, setTipo] = useState('')
-  const [sinFecha, setSinFecha] = useState(false)
+  const [pideSinFecha, setSinFecha] = useState(false)
   const [canal, setCanal] = useState<MedioDelEquipo | ''>('')
   // Al pasar a «Sin fecha todavía» desde el aviso, el botón que se pulsó desaparece: el foco va al
   // siguiente dato que falta, el canal, en vez de volver al principio del diálogo (WCAG 2.4.3).
@@ -44,6 +45,8 @@ export function NuevoServicioModal({
   // La autorización de la familia (unidad 7): vacío es «Todavía no».
   const [autorizacion, setAutorizacion] = useState<MedioDelEquipo | ''>('')
   const tipos = useTiposServicio()
+  const deAliada = tipos.data?.find((t) => t.codigo === tipo)?.modalidad === 'aliada'
+  const sinFecha = deAliada || pideSinFecha
   const crear = useCrearServicio()
   const solicitar = useSolicitar()
   const guardando = crear.isPending || solicitar.isPending
@@ -52,6 +55,7 @@ export function NuevoServicioModal({
   const elegibilidad = useElegibilidad(
     familia && tipo ? { familia_id: familia.id, tipo_codigo: tipo, mascota_id: mascotaId || undefined } : null,
   )
+  const enSuLugar = elegibilidad.data?.en_su_lugar
   const mascotas = familia?.mascotas?.filter((m) => m.activa) ?? []
   const pideFamilia = tipos.data?.find((t) => t.codigo === tipo)?.autorizacion_familia ?? false
   const espera = pideFamilia && !autorizacion
@@ -65,6 +69,13 @@ export function NuevoServicioModal({
       setInicio('')
     }
     onCambio(v)
+  }
+
+  /** El botón que se pulsó desaparece: flushSync pinta el modo sin fecha antes de mover el foco al canal,
+   * que aún no existía. */
+  function alCanal(cambio: () => void) {
+    flushSync(cambio)
+    canalRef.current?.focus()
   }
 
   function guardar(e: React.FormEvent) {
@@ -100,7 +111,7 @@ export function NuevoServicioModal({
       titulo="Agendar servicio"
       descripcion={
         sinFecha
-          ? 'Elige la familia, la mascota y el servicio. Queda como solicitud para programarla después.'
+          ? `Elige la familia, la mascota y el servicio. Queda como solicitud para ${deAliada ? 'remitirla' : 'programarla'} después.`
           : 'Elige la familia, la mascota y una franja con cupo en su ciudad.'
       }
       pie={
@@ -161,55 +172,60 @@ export function NuevoServicioModal({
               ?.filter((t) => t.activo)
               .map((t) => (
                 <option key={t.codigo} value={t.codigo}>
-                  {t.nombre} · {t.duracion_min} min
+                  {/* De una aliada no se dice la duración: no ocupa la agenda de TIMU. */}
+                  {t.modalidad === 'aliada' ? t.nombre : `${t.nombre} · ${t.duracion_min} min`}
                 </option>
               ))}
           </select>
         </label>
 
-        <div className="segmento ancho" role="group" aria-label="¿Ya tiene fecha?">
-          {[
-            { valor: false, label: 'Con fecha' },
-            { valor: true, label: 'Sin fecha todavía' },
-          ].map((o) => (
-            <button
-              key={o.label}
-              type="button"
-              className="segmento-opcion"
-              data-state={sinFecha === o.valor ? 'active' : 'inactive'}
-              aria-pressed={sinFecha === o.valor}
-              onClick={() => setSinFecha(o.valor)}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+        {deAliada ? (
+          <p className="campo-ayuda ancho">La cita la da la clínica aliada, así que queda como solicitud y se remite desde su ficha.</p>
+        ) : (
+          <div className="segmento ancho" role="group" aria-label="¿Ya tiene fecha?">
+            {[
+              { valor: false, label: 'Con fecha' },
+              { valor: true, label: 'Sin fecha todavía' },
+            ].map((o) => (
+              <button
+                key={o.label}
+                type="button"
+                className="segmento-opcion"
+                data-state={sinFecha === o.valor ? 'active' : 'inactive'}
+                aria-pressed={sinFecha === o.valor}
+                onClick={() => setSinFecha(o.valor)}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {elegibilidad.data && (
           // Sin fecha, lo no cubierto ya se puede registrar: deja de ser un error y pasa a alerta, como
           // en la ficha de la solicitud (el rojo solo dice error, peligro o una acción destructiva).
           <div
-            className={`ancho ${elegibilidad.data.elegible ? 'aviso-ok' : sinFecha ? 'aviso-alerta' : 'aviso-error aviso-con-accion'}`}
+            className={`ancho ${elegibilidad.data.elegible ? 'aviso-ok' : sinFecha ? `aviso-alerta${enSuLugar ? ' aviso-con-accion' : ''}` : 'aviso-error aviso-con-accion'}`}
             role="status"
           >
             <p>
               {elegibilidad.data.elegible
                 ? 'El plan de la familia cubre este servicio.'
-                : `No está cubierto: ${elegibilidad.data.motivos.join('. ')}`}
+                : `${enSuLugar ? '' : 'No está cubierto: '}${elegibilidad.data.motivos.join('. ')}`}
             </p>
             {/* Lo que no se puede agendar se registra igual, para que Atención lo revise (problema 14). */}
-            {!elegibilidad.data.elegible && !sinFecha && (
-              <button
-                className="btn btn-secundario"
-                type="button"
-                onClick={() => {
-                  // flushSync pinta el modo sin fecha antes de mover el foco al canal, que aún no existía.
-                  flushSync(() => setSinFecha(true))
-                  canalRef.current?.focus()
-                }}
-              >
-                Registrarla como solicitud
+            {enSuLugar ? (
+              // Donde la consulta en la clínica es en una aliada: esta no la podría programar nadie (6.5-10).
+              <button className="btn btn-secundario" type="button" onClick={() => alCanal(() => setTipo(enSuLugar.codigo))}>
+                Pasar a {enSuLugar.nombre}
               </button>
+            ) : (
+              !elegibilidad.data.elegible &&
+              !sinFecha && (
+                <button className="btn btn-secundario" type="button" onClick={() => alCanal(() => setSinFecha(true))}>
+                  Registrarla como solicitud
+                </button>
+              )
             )}
           </div>
         )}

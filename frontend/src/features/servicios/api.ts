@@ -75,8 +75,10 @@ export function medioEnPalabras(medio: string | null | undefined): string {
   return (medio && MEDIO_EN_PALABRAS[medio]) || 'sin medio registrado'
 }
 
-/** Si al servicio le falta alguna de las autorizaciones que pide (unidad 7). */
-export function faltaAutorizacion(s: Pick<ServicioRead, 'requiere_autorizacion' | 'autorizado' | 'pide_autorizacion_familia' | 'familia_autorizo_en'>): boolean {
+/** Si al servicio le falta alguna de las autorizaciones que pide (unidad 7). A lo de una clínica aliada no:
+ * emitir su remisión es la autorización (6.22). */
+export function faltaAutorizacion(s: Pick<ServicioRead, 'tipo' | 'requiere_autorizacion' | 'autorizado' | 'pide_autorizacion_familia' | 'familia_autorizo_en'>): boolean {
+  if (s.tipo === 'aliada') return false
   return (s.requiere_autorizacion && !s.autorizado) || (s.pide_autorizacion_familia && !s.familia_autorizo_en)
 }
 

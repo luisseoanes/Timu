@@ -1,18 +1,17 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { Consulta } from '@/components/Consulta'
 import { Distintivo } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
-import { useBeneficios, useTiposServicio } from '@/features/catalogos'
-import { SelectorFamilia } from '@/features/familias'
 import { mensajeError } from '@/lib/errores'
 import { fechaCompacta, moneda } from '@/lib/formato'
-import type { FamiliaRead, RecuentosRemisiones, RemisionRead } from '@/types'
+import type { RecuentosRemisiones, RemisionRead } from '@/types'
 
-import { useAnularRemision, useClinicas, useConvenios, useEmitirRemision, useRecuentosRemisiones, useRemisiones } from './api'
-import { cobertura, SEGUN_EL_CONVENIO } from './remision'
+import { useAnularRemision, useRecuentosRemisiones, useRemisiones } from './api'
+import { EmitirRemision } from './EmitirRemision'
+import { cobertura } from './remision'
 
 // Los valores son los del backend (core/enums.py, EstadoRemision); «todas» no filtra.
 type Vista = keyof RecuentosRemisiones
@@ -171,155 +170,9 @@ export function Remisiones() {
           </div>
         )}
       </Consulta>
-      <NuevaRemision abierto={nueva} onCerrar={() => setNueva(false)} />
+      <EmitirRemision abierto={nueva} onCerrar={() => setNueva(false)} />
       <AnularRemision remision={anulando} onCerrar={() => setAnulando(null)} />
     </section>
-  )
-}
-
-function NuevaRemision({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
-  const emitir = useEmitirRemision()
-  const [familia, setFamilia] = useState<FamiliaRead | null>(null)
-  const [clinicaId, setClinicaId] = useState('')
-  // Qué se remite decide qué gasta del plan y quién lo cubre: no se elige por nadie (unidad 72b).
-  const [tipoCodigo, setTipoCodigo] = useState('')
-  const tipos = useTiposServicio('aliada')
-  const beneficios = useBeneficios()
-  const deAliada = tipos.data?.filter((t) => t.activo) ?? []
-  const tipo = deAliada.find((t) => t.codigo === tipoCodigo)
-  const segunConvenio = tipoCodigo === SEGUN_EL_CONVENIO
-  const nombreBeneficio = beneficios.data?.find((b) => b.codigo === tipo?.beneficio_codigo)?.nombre
-  // La consulta con especialista se remite como lo demás de una aliada, si ese tipo está activo.
-  const deEspecialista = deAliada.find((t) => t.codigo === SEGUN_EL_CONVENIO)
-  const id = useId()
-  const clinicas = useClinicas(familia?.ciudad)
-  const convenios = useConvenios(clinicaId || null)
-  const activas = (familia?.mascotas ?? []).filter((m) => m.activa)
-
-  function cerrar() {
-    emitir.reset()
-    setFamilia(null)
-    setClinicaId('')
-    setTipoCodigo('')
-    onCerrar()
-  }
-
-  return (
-    <Modal
-      abierto={abierto}
-      onCambio={(v) => !v && cerrar()}
-      titulo="Emitir remisión"
-      descripcion="La clínica valida el código y reporta la atención."
-      pie={
-        !emitir.isSuccess && (
-          <button className="btn btn-primario" type="submit" form="nueva-remision" disabled={!familia || !clinicaId || !tipo || emitir.isPending}>
-            Emitir
-          </button>
-        )
-      }
-    >
-      {emitir.isSuccess ? (
-        <p className="aviso-ok" role="status">
-          <span>
-            Remisión emitida con código <strong className="numero">{emitir.data.codigo}</strong>. Dáselo a la familia: la plataforma no se lo envía.
-          </span>
-        </p>
-      ) : (
-        <form
-          id="nueva-remision"
-          className="formulario"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const d = new FormData(e.currentTarget)
-            emitir.mutate({
-              clinica_id: clinicaId,
-              mascota_id: String(d.get('mascota_id')),
-              tipo_codigo: tipoCodigo,
-              motivo: String(d.get('motivo')).trim(),
-              convenio_id: String(d.get('convenio_id') ?? '') || undefined,
-            })
-          }}
-        >
-          <div className="ancho">
-            <SelectorFamilia valor={familia} onCambio={setFamilia} />
-          </div>
-          <label className="campo ancho">
-            <span>Mascota</span>
-            {/* Como la clínica: dice qué falta en vez de quedarse en blanco, y no elige por nadie. */}
-            <select className="input" name="mascota_id" required disabled={!familia} defaultValue="" key={familia?.id ?? 'sin-familia'}>
-              <option value="" disabled>
-                {!familia ? 'Elige primero la familia' : activas.length === 0 ? 'La familia no tiene mascotas activas' : 'Elige la mascota'}
-              </option>
-              {activas.map((m) => (
-                <option key={m.id} value={m.id}>{m.nombre}</option>
-              ))}
-            </select>
-          </label>
-          <div className="campo ancho">
-            <label htmlFor={`${id}-que`}>Qué se remite</label>
-            <select
-              id={`${id}-que`}
-              className="input"
-              value={tipoCodigo}
-              onChange={(e) => setTipoCodigo(e.target.value)}
-              required
-              aria-describedby={tipo ? `${id}-gasta` : undefined}
-            >
-              <option value="" disabled>
-                {tipos.isPending ? 'Cargando…' : tipos.isError ? 'No se pudo cargar' : deAliada.length === 0 ? 'No hay ningún tipo activo' : 'Elige qué se remite'}
-              </option>
-              {deAliada.map((t) => (
-                <option key={t.codigo} value={t.codigo}>{t.nombre}</option>
-              ))}
-            </select>
-            {tipo && (
-              <p className="campo-ayuda" id={`${id}-gasta`}>
-                {/* Sin el catálogo de beneficios no se enseña un código. */}
-                {nombreBeneficio ? `Gasta «${nombreBeneficio}» del plan y ` : 'Al emitirla, '}
-                {segunConvenio ? 'se cubre según el convenio con la clínica.' : 'se cubre con el porcentaje y el tope del plan.'}
-                {!segunConvenio && deEspecialista && ` Si es con especialista, elige «${deEspecialista.nombre}».`}
-              </p>
-            )}
-          </div>
-          <label className={tipo && !segunConvenio ? 'campo ancho' : 'campo'}>
-            <span>Clínica{familia ? ` en ${familia.ciudad}` : ''}</span>
-            <select className="input" value={clinicaId} onChange={(e) => setClinicaId(e.target.value)} required disabled={!familia}>
-              <option value="" disabled>
-                {clinicas.data?.length === 0 ? 'No hay aliadas en la ciudad' : 'Elige la clínica'}
-              </option>
-              {clinicas.data?.map((c) => (
-                <option key={c.id} value={c.id}>{c.nombre}</option>
-              ))}
-            </select>
-          </label>
-          {/* En una consulta el convenio no decide la cobertura: el backend toma el vigente que aplique. */}
-          {(!tipo || segunConvenio) && (
-            <label className="campo">
-              <span>Convenio</span>
-              <select className="input" name="convenio_id" disabled={!clinicaId}>
-                <option value="">El que aplique por plan</option>
-                {convenios.data
-                  ?.filter((c) => c.activo)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.beneficio} · {c.cobertura_pct}%
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
-          <label className="campo ancho">
-            <span>Motivo de la remisión</span>
-            <textarea className="input" name="motivo" rows={2} required minLength={5} />
-          </label>
-          {emitir.isError && (
-            <p className="error ancho" role="alert">
-              {mensajeError(emitir.error, 'No fue posible emitir la remisión.')}
-            </p>
-          )}
-        </form>
-      )}
-    </Modal>
   )
 }
 

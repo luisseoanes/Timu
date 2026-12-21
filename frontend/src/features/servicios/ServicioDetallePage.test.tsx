@@ -418,8 +418,8 @@ describe('la acción que toca', () => {
     expect(verdes()).toHaveLength(1)
   })
 
-  it('en una aliada o en la clínica se empieza directamente, sin salir en ruta', async () => {
-    abrir({ tipo: 'aliada' })
+  it('en la clínica se empieza directamente, sin salir en ruta', async () => {
+    abrir({ tipo: 'clinico' })
     expect(await screen.findByRole('button', { name: 'Iniciar atención' })).toHaveClass('btn-primario')
     expect(screen.queryByRole('button', { name: 'Salir en ruta' })).not.toBeInTheDocument()
   })
@@ -491,6 +491,109 @@ describe('la acción que toca', () => {
     await user.click(await screen.findByRole('button', { name: 'Cancelar servicio' }))
     const modal = await screen.findByRole('dialog')
     expect(within(modal).getByRole('button', { name: 'Confirmar cancelación' })).toHaveClass('btn-peligro')
+  })
+})
+
+describe('la solicitud de una clínica aliada (unidad 72b, parte 4)', () => {
+  const CONSULTA_ALIADA = {
+    codigo: 'consulta_aliada', nombre: 'Consulta en clínica aliada', modalidad: 'aliada', duracion_min: 60,
+    beneficio_codigo: 'consulta_medica', requiere_autorizacion: true, autorizacion_familia: false, activo: true, pasos: [],
+  }
+  const DE_ALIADA: Partial<ServicioRead> = {
+    tipo: 'aliada', tipo_codigo: 'consulta_aliada', estado: 'solicitado', programado_para: null, termina_en: null,
+    requiere_autorizacion: true, canal: 'portal', motivos_solicitud: [], observaciones: 'Tose por las noches',
+  }
+  beforeEach(() =>
+    server.use(
+      sesionDe('atencion_cliente'),
+      http.get(`${API}/catalogos/tipos-servicio`, () => HttpResponse.json([...TIPOS_SERVICIO, CONSULTA_ALIADA])),
+      http.get(`${API}/catalogos/beneficios`, () => HttpResponse.json([{ codigo: 'consulta_medica', nombre: 'Consulta médica' }])),
+      http.get(`${API}/aliadas`, () => HttpResponse.json([{ id: 'cl1', nombre: 'Clínica Norte', ciudad: 'Bogotá', activa: true }])),
+      http.get(`${API}/aliadas/cl1/convenios`, () => HttpResponse.json([])),
+    ),
+  )
+
+  it('se remite desde su ficha, con el peludo, el servicio y lo que escribió la familia ya puestos', obligacion('6.5-03', 'la consulta en una aliada'), async () => {
+    let enviado: unknown = null
+    let emitida = false
+    server.use(
+      http.post(`${API}/aliadas/remisiones`, async ({ request }) => {
+        enviado = await request.json()
+        emitida = true
+        return HttpResponse.json({ id: 'r1', codigo: 'REM9X', servicio_id: 's1', estado: 'emitida' }, { status: 201 })
+      }),
+    )
+    const user = abrir(DE_ALIADA)
+    server.use(
+      http.get(`${API}/servicios/s1`, () =>
+        HttpResponse.json({ ...SERVICIO, ...DE_ALIADA, ...(emitida && { estado: 'agendado', autorizado: true, programado_para: '2026-10-26T14:30:00Z' }) }),
+      ),
+    )
+    // Una franja de TIMU no le sirve: la cita la da la aliada.
+    const emitir = await screen.findByRole('button', { name: 'Emitir remisión' })
+    expect(emitir).toHaveClass('btn-primario')
+    expect(screen.queryByRole('button', { name: 'Programar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Rechazar' })).toBeInTheDocument()
+    // Emitirla es la autorización: ni antes ni después hay una del profesional.
+    expect(screen.queryByRole('heading', { name: 'Autorizaciones' })).not.toBeInTheDocument()
+    await user.click(emitir)
+    const modal = await screen.findByRole('dialog', { name: 'Emitir remisión' })
+    expect(within(modal).getByText(/^Para Luna, de Ana Ruiz\./)).toBeInTheDocument()
+    expect(within(modal).queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(within(modal).queryByLabelText('Mascota')).not.toBeInTheDocument()
+    expect(within(modal).getByText('Consulta en clínica aliada')).toBeInTheDocument()
+    expect(await within(modal).findByText('Gasta «Consulta médica» del plan y se cubre con el porcentaje y el tope del plan.')).toBeInTheDocument()
+    expect(within(modal).getByLabelText('Motivo de la remisión')).toHaveValue('Tose por las noches')
+    await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
+    await user.type(within(modal).getByLabelText('Indicaciones para la familia (opcional)'), ' El jueves a las 3 ')
+    await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
+    await waitFor(() =>
+      expect(enviado).toEqual({
+        clinica_id: 'cl1', mascota_id: SERVICIO.mascota_id, tipo_codigo: 'consulta_aliada', motivo: 'Tose por las noches', servicio_id: 's1', indicaciones: 'El jueves a las 3',
+      }),
+    )
+    // El código sigue a la vista aunque la ficha ya cambió por detrás.
+    expect(await within(modal).findByRole('status')).toHaveTextContent('Remisión emitida con código REM9X.')
+    await user.keyboard('{Escape}')
+    expect(await screen.findByText('Remitida el 26 oct')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Emitir remisión' })).not.toBeInTheDocument()
+  })
+
+  it('si otra persona ya la resolvió, lo dice y la ficha enseña cómo quedó', async () => {
+    let cancelada = false
+    server.use(
+      http.post(`${API}/aliadas/remisiones`, () => {
+        cancelada = true
+        return HttpResponse.json({ detail: 'La solicitud cambió mientras la mirabas. Revisa cómo quedó.', codigo: 'conflicto' }, { status: 409 })
+      }),
+    )
+    const user = abrir(DE_ALIADA)
+    server.use(http.get(`${API}/servicios/s1`, () => HttpResponse.json({ ...SERVICIO, ...DE_ALIADA, ...(cancelada && { estado: 'cancelado' }) })))
+    await user.click(await screen.findByRole('button', { name: 'Emitir remisión' }))
+    const modal = await screen.findByRole('dialog', { name: 'Emitir remisión' })
+    await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
+    await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
+    expect(await within(modal).findByRole('alert')).toHaveTextContent('La solicitud cambió mientras la mirabas. Revisa cómo quedó.')
+    await user.keyboard('{Escape}')
+    expect(await screen.findByText('El servicio ya está cerrado.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Emitir remisión' })).not.toBeInTheDocument()
+  })
+
+  it('ya remitida, la sigue su remisión: ni se cancela, ni se reprograma, ni se inicia aquí', async () => {
+    abrir({ ...DE_ALIADA, estado: 'agendado', autorizado: true, programado_para: '2026-10-26T14:30:00Z' })
+    expect(await screen.findByText(/La atiende la clínica aliada con su remisión\. Para cancelarla, la anula Atención al Afiliado\./)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Autorizaciones' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver las remisiones' })).toHaveAttribute('href', '/panel/aliadas')
+    for (const nombre of ['Cancelar servicio', 'Reprogramar', 'Iniciar atención', 'Programar', 'Salir en ruta'])
+      expect(screen.queryByRole('button', { name: nombre })).not.toBeInTheDocument()
+  })
+
+  it('quien no emite remisiones sabe a quién le toca', async () => {
+    server.use(sesionDe('administracion'))
+    abrir(DE_ALIADA)
+    expect(await screen.findByText('La remisión la emite Atención al Afiliado.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Emitir remisión' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Programar' })).not.toBeInTheDocument()
   })
 })
 
@@ -805,10 +908,11 @@ describe('la cita con la familia', () => {
     await waitFor(() => expect(enviados).toEqual([{ indicaciones: null }]))
   })
 
-  it('una remisión no la lleva, y lo cerrado solo lo enseña', async () => {
-    abrir({ tipo: 'aliada', indicaciones: 'Traer el carnet' })
-    expect(await screen.findByRole('link', { name: 'Ana Ruiz' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'La cita con la familia' })).not.toBeInTheDocument()
+  it('una remisión lleva las indicaciones y no la confirmación, y lo cerrado solo lo enseña', async () => {
+    abrir({ tipo: 'aliada', tipo_codigo: 'consulta_aliada', indicaciones: 'Traer el carnet' })
+    const remision = (await screen.findByRole('heading', { name: 'La cita con la familia' })).closest('section')!
+    expect(within(remision).getByText('Traer el carnet')).toBeInTheDocument()
+    expect(within(remision).queryByText('Confirmación')).not.toBeInTheDocument()
     cleanup()
     abrir({ estado: 'completado', indicaciones: 'Traer el carnet' })
     const bloque = (await screen.findByRole('heading', { name: 'La cita con la familia' })).closest('section')!

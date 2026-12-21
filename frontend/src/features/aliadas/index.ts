@@ -3,3 +3,4 @@
 export { AliadasPage } from './AliadasPage'
 export { MiClinicaPage } from './MiClinicaPage'
 export { useClinicas } from './api'
+export { EmitirRemision, type SolicitudPorRemitir } from './EmitirRemision'

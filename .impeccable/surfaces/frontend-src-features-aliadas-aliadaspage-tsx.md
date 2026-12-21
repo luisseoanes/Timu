@@ -85,3 +85,20 @@ según el convenio, como hoy.»
   porcentaje y el tope del plan», que es lo que hace (el copago es de la unidad 15); y el campo
   «Convenio» se oculta en una consulta, porque ya no decide la cobertura.
 - La descripción de la ventana ya no dice «el beneficio se aplica según el convenio».
+
+## Decisiones tomadas (2026-12-21, unidad 72b parte 4a: emitir sobre una solicitud)
+
+Aprobadas por el usuario (seed: none, pinned): «"Emitir remisión" en la ficha abre la ventana de hoy, con
+familia, peludo y tipo ya puestos y lo que escribió la familia como motivo», y «un campo opcional de
+indicaciones al emitir, que la familia lee en su cita».
+
+- **En la ficha de la solicitud, «Emitir remisión» ocupa el lugar verde de «Programar»**. Quien no emite
+  (Administración) lee «La remisión la emite Atención al Afiliado.».
+- **Ya remitida, la ficha no ofrece acciones de estado**. Dice «Remitida el 21 dic» en vez de una hora
+  falsa (también en su fila), y que la anula Atención al Afiliado, con el enlace a quien puede. No lleva «Autorizaciones», porque emitirla es la
+  autorización y la da Atención, y de «La cita con la familia» solo las indicaciones.
+- **La ventana sobre una solicitud** cambia los tres selectores por lo que se remite, y la familia va en la
+  descripción. Es la misma de Aliadas (`EmitirRemision`).
+- **En «Agendar servicio»**, un tipo de clínica aliada no pregunta si tiene fecha ni dice su duración. Donde
+  la consulta en la clínica es en una aliada, el aviso trae «Pasar a Consulta en clínica aliada» en lugar de
+  «Registrarla como solicitud», que dejaba una que nadie podía programar.

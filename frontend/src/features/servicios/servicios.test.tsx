@@ -6,11 +6,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ServicioDetallePage } from './ServicioDetallePage'
 import { ServiciosPage } from './ServiciosPage'
-import { FAMILIA, sesionDe, USUARIO_ADMIN } from '@/test/handlers'
+import { FAMILIA, sesionDe, TIPOS_SERVICIO, USUARIO_ADMIN } from '@/test/handlers'
 import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
-import type { ServicioListado, ServicioRead } from '@/types'
+import type { ElegibilidadRead, ServicioListado, ServicioRead } from '@/types'
 
 // Sección 12: esta pantalla se prueba con el perfil que la usa (docs/perfiles-y-permisos.md).
 beforeEach(() => server.use(sesionDe('atencion_cliente')))
@@ -315,7 +315,7 @@ describe('ServicioDetallePage', () => {
 
 describe('la solicitud sin fecha (unidad 8b)', () => {
   /** Familia, mascota y tipo en el modal de agendar, con la elegibilidad que se le pase. */
-  async function abrirModal(elegibilidad = { elegible: true, motivos: [] as string[], avisos: [] as string[] }) {
+  async function abrirModal(elegibilidad: ElegibilidadRead = { elegible: true, motivos: [], avisos: [], en_su_lugar: null }) {
     server.use(
       http.get(`${API}/servicios/elegibilidad`, () => HttpResponse.json(elegibilidad)),
       http.get(`${API}/agenda/disponibilidad`, () => HttpResponse.json([])),
@@ -361,8 +361,50 @@ describe('la solicitud sin fecha (unidad 8b)', () => {
     )
   })
 
+  it('la consulta en una aliada se registra sin fecha: la cita la da la clínica', obligacion('6.5-03', 'la consulta en una aliada'), async () => {
+    let enviado: unknown = null
+    const domiciliaria = TIPOS_SERVICIO[0]!
+    server.use(
+      http.get(`${API}/catalogos/tipos-servicio`, () =>
+        HttpResponse.json([...TIPOS_SERVICIO, { ...domiciliaria, codigo: 'consulta_aliada', nombre: 'Consulta en clínica aliada', modalidad: 'aliada', pasos: [] }]),
+      ),
+      http.post(`${API}/servicios/solicitudes`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ ...SERVICIO, estado: 'solicitado', programado_para: null }, { status: 201 })
+      }),
+    )
+    const { user, modal } = await abrirModal()
+    await user.selectOptions(within(modal).getByLabelText('Tipo de servicio'), 'consulta_aliada')
+    expect(within(modal).getByText('La cita la da la clínica aliada, así que queda como solicitud y se remite desde su ficha.')).toBeInTheDocument()
+    expect(within(modal).queryByRole('button', { name: 'Con fecha' })).not.toBeInTheDocument()
+    expect(within(modal).queryByLabelText('Día')).not.toBeInTheDocument()
+    await user.selectOptions(within(modal).getByLabelText('¿Por dónde lo pidió?'), 'whatsapp')
+    await user.click(within(modal).getByRole('button', { name: 'Registrar solicitud' }))
+    await waitFor(() => expect(enviado).toMatchObject({ tipo_codigo: 'consulta_aliada', canal: 'whatsapp' }))
+  })
+
+  it('donde la consulta en la clínica es en una aliada, pasa a ese tipo en vez de registrar la que no se puede', obligacion('6.5-10', 'la consulta en una aliada, en el panel'), async () => {
+    const aliada = { ...TIPOS_SERVICIO[0]!, codigo: 'consulta_aliada', nombre: 'Consulta en clínica aliada', modalidad: 'aliada', pasos: [] }
+    server.use(http.get(`${API}/catalogos/tipos-servicio`, () => HttpResponse.json([...TIPOS_SERVICIO, aliada])))
+    const { user, modal } = await abrirModal({
+      elegible: false,
+      motivos: ['En Bogotá, la consulta en clínica es en una clínica aliada. Regístrala como Consulta en clínica aliada'],
+      avisos: [],
+      en_su_lugar: { codigo: 'consulta_aliada', nombre: 'Consulta en clínica aliada' },
+    })
+    const pasar = await within(modal).findByRole('button', { name: 'Pasar a Consulta en clínica aliada' })
+    // Su plan sí la da, en la aliada: no se dice que no está cubierta.
+    expect(within(modal).queryByText(/No está cubierto/)).not.toBeInTheDocument()
+    await user.click(pasar)
+    expect(within(modal).queryByRole('button', { name: 'Registrarla como solicitud' })).not.toBeInTheDocument()
+    expect(within(modal).getByLabelText('Tipo de servicio')).toHaveValue('consulta_aliada')
+    // Una hora de atención es de la agenda de TIMU: de una aliada no se dice.
+    expect(within(modal).getByRole('option', { name: 'Consulta en clínica aliada' })).toBeInTheDocument()
+    await waitFor(() => expect(within(modal).getByLabelText('¿Por dónde lo pidió?')).toHaveFocus())
+  })
+
   it('si el plan no lo cubre, ofrece registrarla como solicitud', obligacion('6.5-03'), async () => {
-    const { user, modal } = await abrirModal({ elegible: false, motivos: ['Se agotó el cupo de Consulta domiciliaria (1 por mes)'], avisos: [] })
+    const { user, modal } = await abrirModal({ elegible: false, motivos: ['Se agotó el cupo de Consulta domiciliaria (1 por mes)'], avisos: [], en_su_lugar: null })
     expect(await within(modal).findByText(/No está cubierto: Se agotó el cupo/)).toBeInTheDocument()
     await user.click(within(modal).getByRole('button', { name: 'Registrarla como solicitud' }))
     expect(within(modal).getByRole('button', { name: 'Sin fecha todavía' })).toHaveAttribute('aria-pressed', 'true')

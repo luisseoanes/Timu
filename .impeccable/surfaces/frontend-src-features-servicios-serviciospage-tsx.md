@@ -152,6 +152,23 @@ Decididas con el usuario, con todo lo recomendado (problema de diseño 2, 6.5-13
 - **Cancelar dice si una regla le escribe a la familia** (IP-32), por su nombre, también con la casilla
   desmarcada y en una solicitud. Si la pregunta falla, no afirma nada.
 
+## Decisiones tomadas (2026-12-21, unidad 72b parte 4a: la solicitud de una clínica aliada)
+
+Aprobadas por el usuario (seed: none, pinned): «"Emitir remisión" en la ficha abre la ventana de hoy, con
+familia, peludo y tipo ya puestos y lo que escribió la familia como motivo», y «un campo opcional de
+indicaciones al emitir, que la familia lee en su cita».
+
+- **En la ficha de la solicitud, «Emitir remisión» ocupa el lugar verde de «Programar»**. Quien no emite
+  (Administración) lee «La remisión la emite Atención al Afiliado.».
+- **Ya remitida, la ficha no ofrece acciones de estado**. Dice «Remitida el 21 dic» en vez de una hora
+  falsa (también en su fila), y que la anula Atención al Afiliado, con el enlace a quien puede. No lleva «Autorizaciones», porque emitirla es la
+  autorización y la da Atención, y de «La cita con la familia» solo las indicaciones.
+- **La ventana sobre una solicitud** cambia los tres selectores por lo que se remite, y la familia va en la
+  descripción. Es la misma de Aliadas (`EmitirRemision`).
+- **En «Agendar servicio»**, un tipo de clínica aliada no pregunta si tiene fecha ni dice su duración. Donde
+  la consulta en la clínica es en una aliada, el aviso trae «Pasar a Consulta en clínica aliada» en lugar de
+  «Registrarla como solicitud», que dejaba una que nadie podía programar.
+
 ## Pendiente
 
 - Lo que quedó, en las notas de cierre del rediseño (`docs/rediseno/notas-de-cierre.md`, «Lo que quedó de Servicios y Tareas tras cerrar `R2-PAN-05`»).

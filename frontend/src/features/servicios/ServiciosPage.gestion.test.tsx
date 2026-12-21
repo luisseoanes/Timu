@@ -92,6 +92,23 @@ describe('listado de servicios', () => {
     expect(screen.getByRole('heading', { name: /^Servicios/ })).toHaveTextContent('3')
   })
 
+  it('a la solicitud de una aliada no le falta autorización: emitir su remisión es la autorización', async () => {
+    const pedida = servicio({ tipo: 'aliada', estado: 'solicitado', programado_para: null, requiere_autorizacion: true })
+    server.use(http.get(`${API}/servicios`, () => HttpResponse.json(pagina([pedida]))))
+    renderizar(<ServiciosPage />)
+    // En las filas: el filtro de estados sí tiene esa opción.
+    const filas = await screen.findByRole('list', { name: 'Servicios' })
+    expect(within(filas).getAllByText('Pendiente').length).toBeGreaterThan(0)
+    expect(within(filas).queryByText('Por autorizar')).not.toBeInTheDocument()
+  })
+
+  it('la fila de lo remitido dice cuándo se remitió, no una hora de cita que nadie dio', async () => {
+    server.use(agenda([servicio({ tipo: 'aliada', programado_para: '2026-10-26T14:30:00Z' })]))
+    renderizar(<ServiciosPage />)
+    expect(await screen.findByText('Remitida el 26 oct')).toBeInTheDocument()
+    expect(screen.queryByText(/9:30/)).not.toBeInTheDocument()
+  })
+
   it('no repite «Por autorizar» cuando el estado ya lo dice', async () => {
     server.use(
       agenda([servicio({ id: 'd', estado: 'pendiente_autorizacion', requiere_autorizacion: true })]),
