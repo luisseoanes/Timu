@@ -26,6 +26,8 @@ from app.modules.planes.models import Plan
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Servicio
 
+# Lo que se atiende en una aliada y no es la consulta (hospitalizacion, imagenes): se cubre segun el
+# convenio con la clinica, hasta la unidad 15. En lo demas que se remite manda el plan.
 TIPO_SERVICIO_ALIADA = "atencion_aliada"
 
 
@@ -130,13 +132,16 @@ def emitir(
     *,
     clinica_id: UUID,
     mascota_id: UUID,
+    tipo_codigo: str,
     motivo: str,
     usuario_id: UUID,
     convenio_id: UUID | None = None,
 ) -> RemisionAliada:
     """Valida plan vigente, cartera al dia y beneficio disponible (las mismas reglas de
     elegibilidad que el agendamiento) y que la aliada tenga convenio vigente para el plan.
-    La remision consume el cupo del beneficio como cualquier servicio."""
+    La remision consume el cupo del beneficio como cualquier servicio: el que gasta lo que se
+    remite (`tipo_codigo`). La consulta gasta la consulta medica y la cubre el plan, no el convenio
+    (respuesta 68 de TIMU, unidad 72b)."""
 
     clinica = obtener_clinica(db, clinica_id)
     if not clinica.activa:
@@ -146,7 +151,9 @@ def emitir(
         raise NoEncontrado("Mascota no encontrada")
     familia = db.get(Familia, mascota.familia_id)
     assert familia is not None
-    tipo = servicios.tipo_servicio(db, TIPO_SERVICIO_ALIADA)
+    tipo = servicios.tipo_servicio(db, tipo_codigo)
+    if tipo.modalidad != TipoServicio.ALIADA:
+        raise ReglaNegocio(f"{tipo.nombre} no se remite a una clinica aliada")
     elegibilidad = servicios.elegibilidad(db, familia, mascota, tipo)
     if not elegibilidad.elegible:
         raise ReglaNegocio("No se puede remitir: " + "; ".join(elegibilidad.motivos))
@@ -160,6 +167,17 @@ def emitir(
     if not vigentes:
         raise ReglaNegocio(f"{clinica.nombre} no tiene convenio vigente para el plan {plan.nombre}")
     convenio = vigentes[0]
+    # Quien cubre: el convenio, lo que no es la consulta; el plan, la consulta. Un plan sin ningun
+    # beneficio cargado pasa la elegibilidad (hasta la unidad 13), y no la cubre el convenio por el.
+    del_plan = None
+    if tipo.codigo != TIPO_SERVICIO_ALIADA:
+        del_plan = next(
+            (b for b in plan.beneficios if b.beneficio_codigo == tipo.beneficio_codigo), None
+        )
+        if del_plan is None:
+            raise ReglaNegocio(
+                f"No se puede remitir: el plan {plan.nombre} no incluye {tipo.nombre}"
+            )
 
     servicio = Servicio(
         familia_id=familia.id,
@@ -189,9 +207,9 @@ def emitir(
         mascota_id=mascota.id,
         servicio_id=servicio.id,
         motivo=motivo,
-        beneficio_aplicado=convenio.beneficio,
-        cobertura_pct=convenio.cobertura_pct,
-        tope_cubierto=convenio.tope_cubierto,
+        beneficio_aplicado=del_plan.nombre if del_plan else convenio.beneficio,
+        cobertura_pct=del_plan.cobertura_pct if del_plan else convenio.cobertura_pct,
+        tope_cubierto=del_plan.tope_episodio if del_plan else convenio.tope_cubierto,
         vence_en=hoy() + timedelta(days=settings.REMISION_VIGENCIA_DIAS),
         emitida_por_id=usuario_id,
     )
@@ -442,8 +460,8 @@ def reportar_atencion(
     resumen: str,
     usuario_id: UUID,
 ) -> RemisionAliada:
-    """La aliada reporta la atencion: se calcula lo cubierto (porcentaje y tope del
-    convenio) y el servicio se completa."""
+    """La aliada reporta la atencion: se calcula lo cubierto (el porcentaje y el tope con que se
+    emitio la remision) y el servicio se completa."""
 
     remision = _de_la_clinica(db, codigo, clinica_id)
     if remision.estado == "vencida":

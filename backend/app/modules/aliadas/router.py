@@ -125,6 +125,9 @@ class ConvenioRead(ConvenioIn):
 class RemisionIn(BaseModel):
     clinica_id: UUID
     mascota_id: UUID
+    # Que se remite: dice que beneficio gasta y quien lo cubre. Obligatorio, porque una consulta
+    # emitida por omision como atencion en aliada gastaria el beneficio equivocado (unidad 72b).
+    tipo_codigo: str = Field(min_length=1, max_length=40)
     motivo: str = Field(min_length=5, max_length=2000)
     convenio_id: UUID | None = None
 
@@ -380,6 +383,7 @@ async def emitir(db: DbSession, usuario: Atencion, data: RemisionIn) -> Remision
             s,
             clinica_id=data.clinica_id,
             mascota_id=data.mascota_id,
+            tipo_codigo=data.tipo_codigo,
             motivo=data.motivo,
             usuario_id=usuario.id,
             convenio_id=data.convenio_id,

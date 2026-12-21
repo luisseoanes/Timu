@@ -518,6 +518,12 @@ suyos o amplía los que ya están.
       cada tipo en Configuración dice lo que gasta, y «Cambiar» abre una ventana que avisa antes de
       guardar que el cupo se recuenta desde ya, qué planes dejan de cubrir el tipo y qué beneficio se
       queda sin ningún tipo que lo gaste. El tipo de servicio pasa a la auditoría.
+      **La parte 3, hecha el 2026-12-20** (migración 0103, textos decididos con el usuario ese día): al
+      emitir una remisión se dice qué se remite, sin nada marcado y obligatorio también en la API. La
+      consulta gasta la consulta médica con el porcentaje y el tope del plan, y lo demás de una aliada
+      sigue con el convenio hasta la 15 (el copago del plan tampoco llega a la remisión). El detalle de
+      la consulta suma la clínica aliada, y la fila «Atención en clínica aliada» dice que la consulta
+      médica no va ahí. Un plan que no da la consulta no la remite, tampoco si no tiene ningún beneficio. El contrato no muestra esos detalles, y se decide con la 13.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).

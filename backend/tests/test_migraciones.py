@@ -1850,3 +1850,72 @@ def test_0101_funde_los_dos_beneficios_de_consulta_de_cada_plan(base_en_0100):
             == consulta
         )
     assert vigentes("beneficio_codigo")["clinica_gana"] == [(consulta, 20, "anual", 50)]
+
+
+@pytest.fixture
+def base_en_0102():
+    yield from _base_en("0102")
+
+
+def test_0103_dice_la_aliada_en_la_consulta_y_aclara_la_otra_fila(base_en_0102):
+    """Unidad 72b, parte 3 (decidido con el usuario el 2026-12-20): solo donde sigue el texto de la
+    0101 y donde la atencion en aliada no dice nada, en los planes que dan la consulta medica."""
+    cfg, engine = base_en_0102
+    de_la_0101 = "A domicilio o en nuestra clínica, según tu municipio."
+    escrito = "Lo que escribió Administración"
+    filas = [  # (plan, beneficio, detalle, vigente)
+        ("fiel", "consulta_medica", de_la_0101, True),
+        ("fiel", "consulta_medica", de_la_0101, False),
+        ("fiel", "atencion_aliada", None, True),
+        ("editado", "consulta_medica", escrito, True),
+        ("editado", "atencion_aliada", escrito, True),
+        ("sin_consulta", "atencion_aliada", None, True),
+    ]
+    with engine.begin() as conn:
+        for codigo in ("consulta_medica", "atencion_aliada"):
+            conn.execute(
+                text("INSERT INTO tipos_beneficio (codigo, nombre) VALUES (:c, :c)"), {"c": codigo}
+            )
+        for plan in ("fiel", "editado", "sin_consulta"):
+            conn.execute(
+                text(
+                    "INSERT INTO planes (codigo, nombre, especies, activo, color)"
+                    " VALUES (:c, :c, '[]', true, 'verde')"
+                ),
+                {"c": plan},
+            )
+        for plan, beneficio, detalle, vigente in filas:
+            conn.execute(
+                text(
+                    "INSERT INTO beneficios_plan (plan_id, beneficio_codigo, periodo_cupo,"
+                    " cobertura_pct, copago, detalle, activo) SELECT id, :b, 'anual', 100, 0,"
+                    " :d, :v FROM planes WHERE codigo = :p"
+                ),
+                {"p": plan, "b": beneficio, "d": detalle, "v": vigente},
+            )
+
+    def detalles() -> set[tuple]:
+        with engine.connect() as conn:
+            return set(
+                conn.execute(
+                    text(
+                        "SELECT p.codigo, b.beneficio_codigo, b.detalle, b.activo"
+                        " FROM beneficios_plan b JOIN planes p ON p.id = b.plan_id"
+                    )
+                )
+                .tuples()
+                .all()
+            )
+
+    command.upgrade(cfg, "0103")
+    cambiados = {
+        ("fiel", "consulta_medica", de_la_0101, True): (
+            "A domicilio, en nuestra clínica o en una clínica aliada, según tu municipio."
+        ),
+        ("fiel", "atencion_aliada", None, True): (
+            "La consulta médica en una clínica aliada no va aquí, tiene su propio cupo."
+        ),
+    }
+    assert detalles() == {(p, b, cambiados.get((p, b, d, v), d), v) for p, b, d, v in filas}
+    command.downgrade(cfg, "0102")
+    assert detalles() == set(filas)

@@ -182,13 +182,18 @@ BENEFICIOS: list[dict[str, Any]] = [
         "beneficio_codigo": "consulta_medica",
         "cupo": 6,
         "periodo_cupo": "anual",
-        "detalle": "A domicilio o en nuestra clínica, según tu municipio.",
+        "detalle": ("A domicilio, en nuestra clínica o en una clínica aliada, según tu municipio."),
     },
     {"beneficio_codigo": "vacunacion", "cupo": 4, "periodo_cupo": "anual"},
     {"beneficio_codigo": "desparasitacion", "cupo": 4, "periodo_cupo": "anual"},
     {"beneficio_codigo": "control_post", "cupo": 4, "periodo_cupo": "anual"},
     {"beneficio_codigo": "orientacion_virtual", "cupo": None, "periodo_cupo": "anual"},
-    {"beneficio_codigo": "atencion_aliada", "cupo": 2, "periodo_cupo": "anual"},
+    {
+        "beneficio_codigo": "atencion_aliada",
+        "cupo": 2,
+        "periodo_cupo": "anual",
+        "detalle": "La consulta médica en una clínica aliada no va aquí, tiene su propio cupo.",
+    },
 ]
 DEL_PLEGABLE: dict[str, dict[str, dict[str, Any]]] = {
     "mi_amigo_fiel": {
@@ -1212,6 +1217,7 @@ def main() -> None:
             {
                 "clinica_id": clinicas[0]["id"],
                 "mascota_id": familias[3]["mascotas"][0]["id"],
+                "tipo_codigo": "atencion_aliada",
                 "motivo": "Radiografía de cadera por cojera",
             },
         )

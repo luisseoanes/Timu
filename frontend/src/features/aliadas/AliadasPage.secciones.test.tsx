@@ -58,8 +58,20 @@ const REMISION: RemisionRead = {
   clinica: 'Clínica Norte',
 }
 
+const DE_ALIADA = { modalidad: 'aliada', duracion_min: 60, requiere_autorizacion: true, autorizacion_familia: false, activo: true, pasos: [] }
+const TIPOS_ALIADA = [
+  { ...DE_ALIADA, codigo: 'atencion_aliada', nombre: 'Atención en clínica aliada', beneficio_codigo: 'atencion_aliada' },
+  { ...DE_ALIADA, codigo: 'consulta_aliada', nombre: 'Consulta en clínica aliada', beneficio_codigo: 'consulta_medica' },
+]
+const BENEFICIOS = [
+  { codigo: 'consulta_medica', nombre: 'Consulta médica' },
+  { codigo: 'atencion_aliada', nombre: 'Atención en clínica aliada' },
+]
+
 beforeEach(() =>
   server.use(
+    http.get(`${API}/catalogos/tipos-servicio`, () => HttpResponse.json(TIPOS_ALIADA)),
+    http.get(`${API}/catalogos/beneficios`, () => HttpResponse.json(BENEFICIOS)),
     http.get(`${API}/aliadas/remisiones/recuentos`, () => HttpResponse.json({ emitida: 1, utilizada: 1, anulada: 0, vencida: 0, todas: 2 })),
     http.get(`${API}/aliadas`, () => HttpResponse.json([CLINICA])),
     http.get(`${API}/aliadas/remisiones`, () => HttpResponse.json([])),
@@ -191,20 +203,73 @@ describe('remisiones', () => {
     // No elige la mascota por nadie.
     expect(within(modal).getByLabelText('Mascota')).toHaveDisplayValue('Elige la mascota')
     await user.selectOptions(within(modal).getByLabelText('Mascota'), LUNA.id)
+    // Unidad 72b, parte 3: qué se remite decide qué gasta, así que tampoco lo elige por nadie.
+    const que = within(modal).getByLabelText('Qué se remite')
+    expect(que).toHaveDisplayValue('Elige qué se remite')
     await waitFor(() => expect(ciudades).toContain('Bogotá'))
     await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
+    expect(within(modal).getByRole('button', { name: 'Emitir' })).toBeDisabled()
+    await user.selectOptions(que, 'Atención en clínica aliada')
+    expect(modal).toHaveTextContent('Gasta «Atención en clínica aliada» del plan y se cubre según el convenio con la clínica.')
     await waitFor(() => expect(within(modal).getByRole('option', { name: 'Radiografía · 80%' })).toBeInTheDocument())
     expect(within(modal).queryByRole('option', { name: /Vencido/ })).not.toBeInTheDocument()
     await user.selectOptions(within(modal).getByLabelText('Convenio'), 'cv1')
     await user.type(within(modal).getByLabelText('Motivo de la remisión'), ' Radiografía de cadera ')
     await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
     await waitFor(() =>
-      expect(enviado).toEqual({ clinica_id: 'cl1', mascota_id: LUNA.id, motivo: 'Radiografía de cadera', convenio_id: 'cv1' }),
+      expect(enviado).toEqual({ clinica_id: 'cl1', mascota_id: LUNA.id, tipo_codigo: 'atencion_aliada', motivo: 'Radiografía de cadera', convenio_id: 'cv1' }),
     )
     expect(await within(modal).findByRole('status')).toHaveTextContent(
       'Remisión emitida con código REM9X. Dáselo a la familia: la plataforma no se lo envía.',
     )
     expect(within(modal).queryByRole('button', { name: 'Emitir' })).not.toBeInTheDocument()
+  })
+
+  it('una consulta gasta la consulta médica con la cobertura del plan, y la del especialista no es esta', obligacion('6.22-08', 'la remisión de una consulta'), async () => {
+    let enviado: unknown = null
+    server.use(
+      http.get(`${API}/familias`, () => HttpResponse.json({ items: [{ ...FAMILIA, mascotas: [LUNA] }], total: 1, limit: 6, offset: 0 })),
+      http.post(`${API}/aliadas/remisiones`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ ...REMISION, codigo: 'REM9X', estado: 'emitida' }, { status: 201 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<AliadasPage />)
+    await user.click(await screen.findByRole('button', { name: /emitir remisión/i }))
+    const modal = await screen.findByRole('dialog')
+    await user.type(within(modal).getByRole('searchbox'), 'Ana')
+    await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
+    await user.selectOptions(within(modal).getByLabelText('Mascota'), LUNA.id)
+    await user.selectOptions(within(modal).getByLabelText('Qué se remite'), 'Consulta en clínica aliada')
+    expect(modal).toHaveTextContent('Gasta «Consulta médica» del plan y se cubre con el porcentaje y el tope del plan. Si es con especialista, elige «Atención en clínica aliada».')
+    await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
+    // El convenio no decide nada en una consulta: no se pregunta.
+    expect(within(modal).queryByLabelText('Convenio')).not.toBeInTheDocument()
+    await user.type(within(modal).getByLabelText('Motivo de la remisión'), 'Consulta por tos')
+    await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
+    await waitFor(() => expect(enviado).toEqual({ clinica_id: 'cl1', mascota_id: LUNA.id, tipo_codigo: 'consulta_aliada', motivo: 'Consulta por tos' }))
+  })
+
+  it('no manda a un tipo apagado ni enseña un código, y dice si no se pudo cargar qué se remite', async () => {
+    server.use(
+      http.get(`${API}/catalogos/tipos-servicio`, () => HttpResponse.json(TIPOS_ALIADA.map((t) => ({ ...t, activo: t.codigo === 'consulta_aliada' })))),
+      http.get(`${API}/catalogos/beneficios`, () => HttpResponse.json({ detail: 'x' }, { status: 500 })),
+    )
+    const user = userEvent.setup()
+    const { unmount } = renderizar(<AliadasPage />)
+    await user.click(await screen.findByRole('button', { name: /emitir remisión/i }))
+    let modal = await screen.findByRole('dialog')
+    await within(modal).findByRole('option', { name: 'Consulta en clínica aliada' })
+    await user.selectOptions(within(modal).getByLabelText('Qué se remite'), 'Consulta en clínica aliada')
+    expect(within(modal).getByLabelText('Qué se remite')).toHaveAccessibleDescription('Al emitirla, se cubre con el porcentaje y el tope del plan.')
+    unmount()
+
+    server.use(http.get(`${API}/catalogos/tipos-servicio`, () => HttpResponse.json({ detail: 'x' }, { status: 500 })))
+    renderizar(<AliadasPage />)
+    await user.click(await screen.findByRole('button', { name: /emitir remisión/i }))
+    modal = await screen.findByRole('dialog')
+    expect(await within(modal).findByRole('option', { name: 'No se pudo cargar' })).toBeInTheDocument()
   })
 
   it('dice cuándo la familia no tiene mascotas activas', async () => {
@@ -246,6 +311,7 @@ describe('remisiones', () => {
     await user.type(within(modal).getByRole('searchbox'), 'Ana')
     await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
     await user.selectOptions(within(modal).getByLabelText('Mascota'), LUNA.id)
+    await user.selectOptions(within(modal).getByLabelText('Qué se remite'), 'Atención en clínica aliada')
     await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
     await user.type(within(modal).getByLabelText('Motivo de la remisión'), 'Radiografía')
     await user.click(within(modal).getByRole('button', { name: 'Emitir' }))

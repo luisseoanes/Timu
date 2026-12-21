@@ -1438,7 +1438,12 @@ def _remitir(
         for (motivo, dias, final, valor), (_, mascota) in zip(lista, pares, strict=False):
             remision = c.post(
                 "/aliadas/remisiones",
-                {"clinica_id": clinica_id, "mascota_id": mascota["id"], "motivo": motivo},
+                {
+                    "clinica_id": clinica_id,
+                    "mascota_id": mascota["id"],
+                    "tipo_codigo": "atencion_aliada",
+                    "motivo": motivo,
+                },
             )
             if remision is None:
                 continue

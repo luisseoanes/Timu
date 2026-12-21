@@ -13,6 +13,7 @@ from app.core.enums import EstadoServicio, Rol
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.aliadas.models import RemisionAliada
 from app.modules.cartera.models import Contrato, PeriodoSinCobertura
+from app.modules.planes import service as planes
 from app.modules.planes.models import Plan
 from app.modules.servicios.models import Servicio
 from tests import fabricas
@@ -74,6 +75,7 @@ async def _remitir(client, headers, escenario, **extra):
         json={
             "clinica_id": escenario["clinica_id"],
             "mascota_id": str(escenario["mascota_id"]),
+            "tipo_codigo": "atencion_aliada",
             "motivo": "Ecografia abdominal",
             **extra,
         },
@@ -116,6 +118,105 @@ async def test_remision_valida_y_consume_el_cupo(client, db, headers, escenario)
     )
     assert anulada.json()["estado"] == "anulada"
     assert (await _remitir(client, headers, escenario)).status_code == 201
+
+
+async def _con_consulta(db, escenario) -> None:
+    """El plan da ademas una consulta medica al mes, con otra cobertura que la del convenio."""
+    plan = await db.get(Plan, escenario["plan_id"])
+    await db.run_sync(
+        planes.reemplazar_beneficios,
+        plan,
+        [
+            {"beneficio_codigo": "atencion_aliada", "cupo": 1, "cobertura_pct": 40},
+            {
+                "beneficio_codigo": "consulta_medica",
+                "cupo": 1,
+                "periodo_cupo": "mensual",
+                "cobertura_pct": 90,
+                "tope_episodio": Decimal("150000"),
+            },
+        ],
+    )
+    await db.commit()
+
+
+@pytest.mark.obligacion("6.22-08", parte="la remisión de una consulta")
+@pytest.mark.obligacion("6.22-10", parte="la consulta, con la cobertura del plan")
+async def test_la_consulta_en_una_aliada_gasta_la_consulta_medica_y_la_cubre_el_plan(
+    client, db, headers, escenario, aliada
+):
+    """Respuesta 68 de TIMU (unidad 72b, parte 3): «aplica como consulta medica dentro del plan».
+    Gastaba la atencion en clinica aliada y cubria lo del convenio (80 %, hasta $100.000)."""
+    await _con_consulta(db, escenario)
+    resp = await _remitir(
+        client, headers, escenario, tipo_codigo="consulta_aliada", motivo="Consulta por tos"
+    )
+    assert resp.status_code == 201, resp.text
+    remision = resp.json()
+    assert (remision["beneficio_aplicado"], remision["cobertura_pct"]) == ("Consulta médica", 90)
+    assert Decimal(remision["tope_cubierto"]) == Decimal("150000")
+    servicio = await db.get(Servicio, UUID(remision["servicio_id"]))
+    assert (servicio.tipo_codigo, servicio.tipo) == ("consulta_aliada", "aliada")
+
+    # La consulta del mes ya no esta, por ningun canal; lo demas de la aliada, si, con su convenio.
+    otra = await _remitir(client, headers, escenario, tipo_codigo="consulta_aliada")
+    assert otra.status_code == 422
+    assert "Se agoto el cupo de Consulta médica (1 por mes)" in otra.json()["detail"]
+    en_casa = await client.get(
+        "/api/v1/servicios/elegibilidad",
+        params={
+            "familia_id": str(escenario["familia_id"]),
+            "mascota_id": str(escenario["mascota_id"]),
+            "tipo_codigo": "consulta_domiciliaria",
+        },
+        headers=headers,
+    )
+    assert en_casa.json()["motivos"] == ["Se agoto el cupo de Consulta médica (1 por mes)"]
+    ecografia = await _remitir(client, headers, escenario)
+    assert ecografia.status_code == 201, ecografia.text
+    assert (ecografia.json()["beneficio_aplicado"], ecografia.json()["cobertura_pct"]) == (
+        "Consulta especializada",
+        80,
+    )
+
+    # Lo que ve y lo que reporta la clinica es lo del plan: el 90 % de $120.000.
+    vista = await client.get(
+        f"/api/v1/aliadas/mi-clinica/remisiones/{remision['codigo']}", headers=aliada
+    )
+    assert (vista.json()["beneficio"], vista.json()["cobertura_pct"]) == ("Consulta médica", 90)
+    reporte = await client.post(
+        f"/api/v1/aliadas/mi-clinica/remisiones/{remision['codigo']}/atencion",
+        json={"fecha": str(HOY), "valor_atencion": "120000", "resumen": "Tos leve, control."},
+        headers=aliada,
+    )
+    assert reporte.status_code == 200, reporte.text
+    assert Decimal(reporte.json()["valor_cubierto"]) == Decimal("108000")
+
+
+@pytest.mark.obligacion("6.22-10", parte="la consulta, con la cobertura del plan")
+async def test_sin_la_consulta_en_el_plan_no_la_cubre_el_convenio(client, db, headers, escenario):
+    """Un plan sin ningun beneficio cargado pasa la elegibilidad (hasta la unidad 13): la consulta
+    se remitia con el porcentaje del convenio, que no es quien la cubre."""
+    plan = await db.get(Plan, escenario["plan_id"])
+    nombre = plan.nombre
+    await db.run_sync(planes.reemplazar_beneficios, plan, [])
+    await db.commit()
+    resp = await _remitir(client, headers, escenario, tipo_codigo="consulta_aliada")
+    assert resp.status_code == 422, resp.text
+    assert f"el plan {nombre} no incluye Consulta en clínica aliada" in resp.json()["detail"]
+    assert await db.scalar(text("SELECT count(*) FROM remisiones_aliadas")) == 0
+
+
+async def test_la_remision_dice_que_se_remite_y_solo_lo_de_una_aliada(
+    client, db, headers, escenario
+):
+    """Sin decirlo no se emite: por omision gastaria el beneficio equivocado."""
+    sin_tipo = await _remitir(client, headers, escenario, tipo_codigo=None)
+    assert sin_tipo.status_code == 422
+    en_casa = await _remitir(client, headers, escenario, tipo_codigo="consulta_domiciliaria")
+    assert en_casa.status_code == 422
+    assert "no se remite a una clinica aliada" in en_casa.json()["detail"]
+    assert await db.scalar(text("SELECT count(*) FROM remisiones_aliadas")) == 0
 
 
 @pytest.mark.obligacion("6.22-03")

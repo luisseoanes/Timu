@@ -598,12 +598,16 @@
      },
      "motivo": {
       "tipo": "string"
+     },
+     "tipo_codigo": {
+      "tipo": "string"
      }
     },
     "obligatorios": [
      "clinica_id",
      "mascota_id",
-     "motivo"
+     "motivo",
+     "tipo_codigo"
     ]
    }
   }

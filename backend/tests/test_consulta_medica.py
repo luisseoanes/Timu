@@ -121,10 +121,12 @@ async def test_el_portal_y_la_ficha_dicen_una_sola_consulta_medica(db):
 async def test_la_consulta_es_a_domicilio_o_en_la_clinica_segun_el_municipio(
     db, ciudad: str, a_domicilio: bool, en_la_clinica: bool
 ):
-    """Lo que dice la pagina del plan: «A domicilio o en nuestra clínica, según tu municipio.»"""
+    """Lo que dice la pagina del plan: «A domicilio, en nuestra clínica o en una clínica aliada,
+    según tu municipio.»"""
     familia = await _afiliada(db, ciudad=ciudad)
     assert (await _motivos(db, familia, "consulta_domiciliaria") == []) is a_domicilio
     assert (await _motivos(db, familia, "consulta_clinica") == []) is en_la_clinica
+    assert await _motivos(db, familia, "consulta_aliada") == []
 
 
 async def test_el_catalogo_dice_que_gasta_cada_tipo(client: AsyncClient, headers):

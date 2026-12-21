@@ -69,3 +69,19 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 ## Pendiente
 
 - Lo que quede, en las notas de cierre del rediseño (`docs/rediseno/notas-de-cierre.md`, «Lo que quedó de Aliadas y administración»).
+
+## Decisiones tomadas (2026-12-20, unidad 72b parte 3: qué se remite)
+
+Elegida por el usuario entre opciones (seed: none, pinned): «Un campo obligatorio "Qué se remite", sin
+nada marcado, con "Consulta en clínica aliada" y "Atención en clínica aliada". Debajo, una ayuda que
+cambia con lo elegido. Con la consulta dice "Gasta la consulta médica del plan y se cubre como dice el
+plan. Con especialista no es esta, elige atención en clínica aliada". Con la atención dice que se cubre
+según el convenio, como hoy.»
+
+- **En «Emitir remisión»**, el selector va tras la mascota, a lo ancho, con los tipos activos de
+  modalidad aliada, y su ayuda debajo (`campo-ayuda`, enlazada al campo). Nombra el beneficio que gasta
+  el tipo, leído del catálogo, porque el Administrador de la plataforma lo puede cambiar.
+- **Tras el revisor, decidido con el usuario ese día**: la ayuda de la consulta dice «se cubre con el
+  porcentaje y el tope del plan», que es lo que hace (el copago es de la unidad 15); y el campo
+  «Convenio» se oculta en una consulta, porque ya no decide la cobertura.
+- La descripción de la ventana ya no dice «el beneficio se aplica según el convenio».

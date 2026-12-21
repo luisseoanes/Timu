@@ -161,7 +161,7 @@ export function useCrearConvenio() {
 
 export function useEmitirRemision() {
   return useMutacion(
-    async (datos: { clinica_id: string; mascota_id: string; motivo: string; convenio_id?: string }) =>
+    async (datos: { clinica_id: string; mascota_id: string; tipo_codigo: string; motivo: string; convenio_id?: string }) =>
       (await api.post<RemisionRead>('/aliadas/remisiones', datos)).data,
     'aliadas',
   )

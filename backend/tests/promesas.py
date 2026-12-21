@@ -94,10 +94,23 @@ PROMESAS: list[Promesa] = [
         "verdad",
         prueba="backend/tests/test_consulta_medica.py::test_un_plan_sin_el_beneficio_deja_de_cubrir_el_tipo_y_el_otro_se_sigue_mostrando",
     ),
+    # Unidad 72b, parte 3: lo que lee quien emite una remision y la familia de la otra fila.
+    Promesa(
+        "frontend/src/features/aliadas/Remisiones.tsx",
+        "'se cubre según el convenio con la clínica.' : 'se cubre con el porcentaje y el tope del plan.",
+        "verdad",
+        prueba="backend/tests/test_aliadas.py::test_la_consulta_en_una_aliada_gasta_la_consulta_medica_y_la_cubre_el_plan",
+    ),
+    Promesa(
+        "backend/scripts/datos_demo.py",
+        "La consulta médica en una clínica aliada no va aquí, tiene su propio cupo.",
+        "verdad",
+        prueba="backend/tests/test_aliadas.py::test_la_consulta_en_una_aliada_gasta_la_consulta_medica_y_la_cubre_el_plan",
+    ),
     # Unidad 72b: lo dice la pagina del plan, en el detalle que edita el administrador.
     Promesa(
         "backend/scripts/datos_demo.py",
-        "A domicilio o en nuestra clínica, según tu municipio.",
+        "A domicilio, en nuestra clínica o en una clínica aliada, según tu municipio.",
         "verdad",
         prueba="backend/tests/test_consulta_medica.py::test_la_consulta_es_a_domicilio_o_en_la_clinica_segun_el_municipio",
     ),
