@@ -222,6 +222,8 @@ describe('remisiones', () => {
     expect(await within(modal).findByRole('status')).toHaveTextContent(
       'Remisión emitida con código REM9X. Dáselo a la familia: la plataforma no se lo envía.',
     )
+    // El aviso es flexible: con el texto suelto, el código salía en una columna aparte.
+    expect(within(modal).getByRole('status').childNodes).toHaveLength(1)
     expect(within(modal).queryByRole('button', { name: 'Emitir' })).not.toBeInTheDocument()
   })
 

@@ -220,7 +220,9 @@ function NuevaRemision({ abierto, onCerrar }: { abierto: boolean; onCerrar: () =
     >
       {emitir.isSuccess ? (
         <p className="aviso-ok" role="status">
-          Remisión emitida con código <strong className="numero">{emitir.data.codigo}</strong>. Dáselo a la familia: la plataforma no se lo envía.
+          <span>
+            Remisión emitida con código <strong className="numero">{emitir.data.codigo}</strong>. Dáselo a la familia: la plataforma no se lo envía.
+          </span>
         </p>
       ) : (
         <form
