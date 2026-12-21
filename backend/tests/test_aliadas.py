@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import text, update
+from sqlalchemy import select, text, update
 
 from app.core.enums import EstadoServicio, Rol
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
@@ -16,6 +16,7 @@ from app.modules.cartera.models import Contrato, PeriodoSinCobertura
 from app.modules.planes import service as planes
 from app.modules.planes.models import Plan
 from app.modules.servicios.models import Servicio
+from app.modules.tareas.models import Tarea
 from tests import fabricas
 from tests.conftest import crear_usuario, login
 
@@ -515,6 +516,99 @@ async def test_sin_cobertura_la_remision_queda_suspendida_y_vuelve_con_ella(
     assert vuelta["vigente"] is True and vuelta["sin_cobertura"] is None
     cubierta = await client.post(f"{url}/atencion", json=reporte, headers=aliada)
     assert cubierta.status_code == 200, cubierta.text
+
+
+# --- Unidad 72b, parte 4: la consulta en una aliada se pide y se remite sobre la solicitud -------
+
+
+async def _solicitar(client, headers, escenario, **extra):
+    resp = await client.post(
+        "/api/v1/servicios/solicitudes",
+        json={
+            "familia_id": str(escenario["familia_id"]),
+            "mascota_id": str(escenario["mascota_id"]),
+            "tipo_codigo": "consulta_aliada",
+            "canal": "whatsapp",
+            "observaciones": "Tose por las noches",
+            **extra,
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+async def _tareas_de(db, servicio_id: str) -> list[tuple[str, str | None]]:
+    filas = await db.execute(
+        select(Tarea.estado, Tarea.resolucion).where(Tarea.servicio_id == UUID(servicio_id))
+    )
+    return list(filas.tuples())
+
+
+async def test_lo_remitido_se_anula_y_no_se_cancela_desde_su_servicio(
+    client, db, headers, escenario, aliada
+):
+    """Cancelado desde Servicios, la clinica seguia viendo vigente la remision y al reportar la
+    atencion fallaba. Lo mismo al iniciarlo o reprogramarlo: lo sigue su remision."""
+    remision = (await _remitir(client, headers, escenario)).json()
+    url = f"/api/v1/servicios/{remision['servicio_id']}"
+    for estado in ("cancelado", "en_atencion", "reprogramado"):
+        resp = await client.post(
+            f"{url}/estado", json={"estado": estado, "motivo": "Ya no va"}, headers=headers
+        )
+        assert resp.status_code == 422, (estado, resp.text)
+        assert "la anula Atención al Afiliado" in resp.json()["detail"]
+    vista = await client.get(
+        f"/api/v1/aliadas/mi-clinica/remisiones/{remision['codigo']}", headers=aliada
+    )
+    assert vista.json()["vigente"] is True
+    anulada = await client.post(
+        f"/api/v1/aliadas/remisiones/{remision['id']}/anulacion",
+        json={"motivo": "Ya no va"},
+        headers=headers,
+    )
+    assert anulada.status_code == 200, anulada.text
+    servicio = await db.get(Servicio, UUID(remision["servicio_id"]), populate_existing=True)
+    assert servicio.estado == "cancelado"
+
+    # La solicitud aun sin remision si se cancela: no hay nada que anular.
+    await _con_consulta(db, escenario)
+    s = await _solicitar(client, headers, escenario)
+    cancelada = await client.post(
+        f"/api/v1/servicios/{s['id']}/estado",
+        json={"estado": "cancelado", "motivo": "La familia la retiró"},
+        headers=headers,
+    )
+    assert cancelada.status_code == 200, cancelada.text
+
+
+@pytest.mark.obligacion("6.23-07", parte="la solicitud de una aliada")
+@pytest.mark.parametrize("como", ["retiro", "contrato"])
+async def test_sin_plan_la_solicitud_de_una_aliada_se_cancela(client, db, headers, escenario, como):
+    """Lo de una aliada lo sigue su remision, pero una solicitud aun no la tiene: quedaba abierta
+    para siempre, con su tarea, al cancelar el contrato o retirar el peludo."""
+    await _con_consulta(db, escenario)
+    if como == "retiro":
+        # El unico peludo de un contrato no se retira: hace falta otro que se quede.
+        plan = await db.get(Plan, escenario["plan_id"])
+        familia, _ = await fabricas.afiliada(db, HOY, plan, mascotas=2, telefono="+573004445566")
+        escenario = {
+            **escenario,
+            "familia_id": familia.id,
+            "mascota_id": familia.mascotas[0].id,
+        }
+        await db.commit()
+    s = await _solicitar(client, headers, escenario)
+    if como == "retiro":
+        url = f"/api/v1/mascotas/{escenario['mascota_id']}/baja"
+    else:
+        url = f"/api/v1/cartera/contratos/{escenario['contrato_id']}/cancelar"
+    resp = await client.post(url, json={"motivo": "Se muda de ciudad"}, headers=headers)
+    assert resp.status_code == 200, resp.text
+    await db.commit()
+    servicio = await db.get(Servicio, UUID(s["id"]), populate_existing=True)
+    assert servicio.estado == "cancelado"
+    assert [estado for estado, _ in await _tareas_de(db, s["id"])] == ["cerrada"]
 
 
 @pytest.mark.obligacion("6.22-06")

@@ -948,6 +948,12 @@ def no_autorizar(db: Session, servicio: Servicio, motivo: str, usuario_id: UUID)
     return servicio
 
 
+def lo_sigue_su_remision(servicio: Servicio) -> bool:
+    """Lo remitido a una clinica aliada lo cierra ella al reportar la atencion, o se anula en
+    Aliadas. Cambiarlo suelto dejaba viva la remision, y al reportarla fallaba."""
+    return servicio.tipo == TipoServicio.ALIADA and servicio.estado != EstadoServicio.SOLICITADO
+
+
 def por_que_no_se_confirma(servicio: Servicio) -> str | None:
     """Por que no se puede confirmar ahora, o None. Una remision no: la cita la da la aliada."""
     if servicio.tipo == TipoServicio.ALIADA:
@@ -1218,14 +1224,18 @@ def _cortar(
 ) -> list[UUID]:
     """Lo que no ha empezado de `de` se cancela con su motivo (y sale de su ruta,
     `rutas._seguir_servicio`), y lo que esta en ruta o en atencion deja una tarea a
-    Administracion para que decida. Lo de una clinica aliada lo sigue su remision (aliadas).
+    Administracion para que decida. Lo de una clinica aliada lo sigue su remision (aliadas), salvo
+    la solicitud, que aun no la tiene.
     Devuelve los cancelados."""
     abiertos = db.scalars(
         select(Servicio)
         .where(
             de,
             Servicio.estado.in_(SIN_EMPEZAR + EN_CURSO),
-            Servicio.tipo != TipoServicio.ALIADA,
+            or_(
+                Servicio.tipo != TipoServicio.ALIADA,
+                Servicio.estado == EstadoServicio.SOLICITADO,
+            ),
         )
         .order_by(Servicio.id)
     ).all()

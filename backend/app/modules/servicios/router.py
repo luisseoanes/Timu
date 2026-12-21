@@ -599,6 +599,10 @@ async def cambiar_estado(
     servicio = _lo_atiende(
         usuario, await db.run_sync(service.obtener, servicio_id), _ATENCION_ADMINISTRACION_Y_CAMPO
     )
+    if service.lo_sigue_su_remision(servicio):
+        raise ReglaNegocio(
+            "Lo remitido a una clínica aliada lo sigue su remisión: la anula Atención al Afiliado"
+        )
     if servicio.estado == EstadoServicio.AUTORIZADO and data.estado == EstadoServicio.AGENDADO:
         # Programarlo toma el cupo en una fecha (unidad 7): con /programar.
         raise ReglaNegocio("Un servicio autorizado se programa con su fecha")
