@@ -262,11 +262,20 @@ class CupoRead(BaseModel):
     disponibles: int
 
 
+class TipoEnSuLugar(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    codigo: str
+    nombre: str
+
+
 class ElegibilidadRead(BaseModel):
     elegible: bool
     motivos: list[str]
     # No impiden agendar: quien agenda los lee antes de confirmar (la zona centrica, unidad 70).
     avisos: list[str]
+    # Con que tipo se pide lo mismo donde este no se presta (la consulta en una aliada, 6.5-10).
+    en_su_lugar: TipoEnSuLugar | None
 
 
 class FranjaIn(BaseModel):

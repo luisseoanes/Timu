@@ -130,6 +130,12 @@ class RemisionIn(BaseModel):
     tipo_codigo: str = Field(min_length=1, max_length=40)
     motivo: str = Field(min_length=5, max_length=2000)
     convenio_id: UUID | None = None
+    # La solicitud que se resuelve con esta remision (6.5-03): sin ella nace un servicio nuevo.
+    servicio_id: UUID | None = None
+    # Lo que la familia lee en su cita del portal, si TIMU ya le consiguio dia y hora, por ejemplo.
+    indicaciones: Annotated[
+        Annotated[str, Field(max_length=300)] | None, BeforeValidator(_vacio_es_nada)
+    ] = None
 
 
 class RemisionRead(BaseModel):
@@ -387,6 +393,8 @@ async def emitir(db: DbSession, usuario: Atencion, data: RemisionIn) -> Remision
             motivo=data.motivo,
             usuario_id=usuario.id,
             convenio_id=data.convenio_id,
+            servicio_id=data.servicio_id,
+            indicaciones=data.indicaciones,
         )
     )
 

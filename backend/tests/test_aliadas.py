@@ -7,12 +7,14 @@ from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 
 from app.core.enums import EstadoServicio, Rol
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
-from app.modules.aliadas.models import RemisionAliada
+from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada, RemisionAliada
 from app.modules.cartera.models import Contrato, PeriodoSinCobertura
+from app.modules.catalogos.models import TipoServicioCatalogo
+from app.modules.familias.models import Familia
 from app.modules.planes import service as planes
 from app.modules.planes.models import Plan
 from app.modules.servicios.models import Servicio
@@ -545,6 +547,121 @@ async def _tareas_de(db, servicio_id: str) -> list[tuple[str, str | None]]:
     return list(filas.tuples())
 
 
+@pytest.mark.obligacion("6.5-03", parte="la consulta en una aliada")
+@pytest.mark.obligacion("6.22-08", parte="la remisión de una consulta")
+async def test_la_remision_se_emite_sobre_la_solicitud(client, db, headers, escenario, aliada):
+    """Lo que pidio la familia es lo que se remite: el mismo servicio, con lo que ella escribio, y
+    la tarea cerrada. Emitir aparte dejaba la solicitud abierta y un segundo servicio."""
+    await _con_consulta(db, escenario)
+    s = await _solicitar(client, headers, escenario)
+    assert [estado for estado, _ in await _tareas_de(db, s["id"])] == ["abierta"]
+
+    resp = await _remitir(
+        client,
+        headers,
+        escenario,
+        tipo_codigo="consulta_aliada",
+        motivo="Tose por las noches",
+        servicio_id=s["id"],
+        indicaciones="Tu cita es el jueves a las 3:00 p. m.",
+    )
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["servicio_id"] == s["id"]
+    servicio = await db.get(Servicio, UUID(s["id"]), populate_existing=True)
+    assert (servicio.estado, servicio.autorizado, servicio.canal, servicio.ciudad) == (
+        "agendado",
+        True,
+        "whatsapp",
+        "Cali",
+    )
+    assert servicio.observaciones == "Tose por las noches"
+    assert servicio.indicaciones == "Tu cita es el jueves a las 3:00 p. m."
+    assert await _tareas_de(db, s["id"]) == [
+        ("cerrada", "Se cerró sola: la solicitud se remitió a una clínica aliada")
+    ]
+    cuantos = select(func.count()).select_from(Servicio)
+    assert await db.scalar(cuantos.where(Servicio.mascota_id == escenario["mascota_id"])) == 1
+
+    # La clinica la valida y la reporta como cualquier otra.
+    reporte = await client.post(
+        f"/api/v1/aliadas/mi-clinica/remisiones/{resp.json()['codigo']}/atencion",
+        json={"fecha": str(HOY), "valor_atencion": "100000", "resumen": "Tos leve, control."},
+        headers=aliada,
+    )
+    assert reporte.status_code == 200, reporte.text
+    await db.refresh(servicio)
+    assert servicio.estado == "completado"
+
+
+async def test_la_familia_lee_en_su_cita_las_indicaciones_de_la_remision(
+    client, db, headers, escenario
+):
+    """Si TIMU ya le consiguio dia y hora con la clinica, la familia lo lee en su cita."""
+    familia = await crear_usuario(db, "ana.remitida@example.com", Rol.FAMILIA)
+    await db.execute(update(Familia).values(usuario_portal_id=familia.id))
+    await db.commit()
+    resp = await _remitir(client, headers, escenario, indicaciones=" El jueves a las 3 ")
+    assert resp.status_code == 201, resp.text
+    portal = await login(client, "ana.remitida@example.com")
+    citas = await client.get(
+        "/api/v1/portal/servicios", params={"incluir_pasados": True}, headers=portal
+    )
+    assert [c["indicaciones"] for c in citas.json()] == ["El jueves a las 3"]
+
+
+@pytest.mark.obligacion("6.5-03", parte="la consulta en una aliada")
+async def test_solo_se_remite_una_solicitud_abierta_y_la_que_es(client, db, headers, escenario):
+    """Dos personas de Atencion con la misma solicitud delante no emiten dos remisiones, ni sale
+    para otro peludo u otra cosa que lo que se pidio."""
+    await _con_consulta(db, escenario)
+    s = await _solicitar(client, headers, escenario)
+    de_la_solicitud = {"tipo_codigo": "consulta_aliada", "servicio_id": s["id"]}
+
+    otro_tipo = await _remitir(
+        client, headers, escenario, **{**de_la_solicitud, "tipo_codigo": "atencion_aliada"}
+    )
+    assert otro_tipo.status_code == 422 and "no es la de la solicitud" in otro_tipo.json()["detail"]
+    otra = await db.run_sync(fabricas.familia, telefono="+573007778899")
+    ajeno = {**escenario, "mascota_id": otra.mascotas[0].id}
+    await db.commit()
+    otro_peludo = await _remitir(client, headers, ajeno, **de_la_solicitud)
+    assert otro_peludo.status_code == 422, otro_peludo.text
+    inexistente = await _remitir(
+        client, headers, escenario, **{**de_la_solicitud, "servicio_id": str(uuid4())}
+    )
+    assert inexistente.status_code == 404
+
+    assert (await _remitir(client, headers, escenario, **de_la_solicitud)).status_code == 201
+    repetida = await _remitir(client, headers, escenario, **de_la_solicitud)
+    assert repetida.status_code == 409, repetida.text
+    assert "La solicitud cambió" in repetida.json()["detail"]
+    assert await db.scalar(text("SELECT count(*) FROM remisiones_aliadas")) == 1
+
+
+@pytest.mark.obligacion("6.5-03", parte="la consulta en una aliada")
+async def test_lo_de_una_aliada_no_se_programa_en_una_franja(client, db, headers, escenario):
+    """La cita la da la aliada: ni la solicitud ni un servicio nuevo toman una franja de TIMU."""
+    await _con_consulta(db, escenario)
+    s = await _solicitar(client, headers, escenario)
+    inicio = datetime.combine(HOY + timedelta(days=3), time(9)).isoformat()
+    programar = await client.post(
+        f"/api/v1/servicios/{s['id']}/programar", json={"inicio": inicio}, headers=headers
+    )
+    assert programar.status_code == 422
+    assert "se emite su remisión" in programar.json()["detail"]
+    nuevo = await client.post(
+        "/api/v1/servicios",
+        json={
+            "familia_id": str(escenario["familia_id"]),
+            "mascota_id": str(escenario["mascota_id"]),
+            "tipo_codigo": "consulta_aliada",
+            "inicio": inicio,
+        },
+        headers=headers,
+    )
+    assert nuevo.status_code == 422 and "se emite su remisión" in nuevo.json()["detail"]
+
+
 async def test_lo_remitido_se_anula_y_no_se_cancela_desde_su_servicio(
     client, db, headers, escenario, aliada
 ):
@@ -609,6 +726,53 @@ async def test_sin_plan_la_solicitud_de_una_aliada_se_cancela(client, db, header
     servicio = await db.get(Servicio, UUID(s["id"]), populate_existing=True)
     assert servicio.estado == "cancelado"
     assert [estado for estado, _ in await _tareas_de(db, s["id"])] == ["cerrada"]
+
+
+@pytest.mark.obligacion("6.5-10", parte="la consulta en una aliada, en el panel")
+@pytest.mark.parametrize("falta", [None, "convenio", "activa", "clinica", "ciudad", "tipo"])
+async def test_donde_hay_una_aliada_el_panel_propone_la_consulta_en_ella(
+    client, db, headers, escenario, falta
+):
+    """Respuesta 67 de TIMU: en Bogota la consulta en la clinica es en una aliada, y el panel decia
+    que esas familias no la tienen. Solo se propone si hay una clinica activa con convenio vigente
+    en su ciudad: si no, no habria a quien remitirla."""
+    await db.execute(update(Familia).values(ciudad="Bogotá"))
+    clinica = await db.get(ClinicaAliada, UUID(escenario["clinica_id"]))
+    clinica.ciudad = "Cali" if falta == "ciudad" else "Bogotá"
+    clinica.activa = falta != "activa"
+    if falta == "clinica":
+        clinica.tipo = "farmacia"
+    if falta == "convenio":
+        await db.execute(update(ConvenioAliada).values(vigente_hasta=HOY - timedelta(days=1)))
+    if falta == "tipo":
+        await db.execute(
+            update(TipoServicioCatalogo)
+            .where(TipoServicioCatalogo.codigo == "consulta_aliada")
+            .values(activo=False)
+        )
+    await _con_consulta(db, escenario)
+    resp = await client.get(
+        "/api/v1/servicios/elegibilidad",
+        params={
+            "familia_id": str(escenario["familia_id"]),
+            "mascota_id": str(escenario["mascota_id"]),
+            "tipo_codigo": "consulta_clinica",
+        },
+        headers=headers,
+    )
+    esperado = (
+        "En Bogotá, la consulta en clínica es en una clínica aliada. "
+        "Regístrala como Consulta en clínica aliada"
+        if falta is None
+        else "Las familias de Bogotá no tienen consulta en la clínica de TIMU"
+    )
+    assert resp.json()["motivos"] == [esperado]
+    # Quien agenda pasa a ese tipo sin registrar una consulta que nadie podria programar.
+    assert resp.json()["en_su_lugar"] == (
+        {"codigo": "consulta_aliada", "nombre": "Consulta en clínica aliada"}
+        if falta is None
+        else None
+    )
 
 
 @pytest.mark.obligacion("6.22-06")

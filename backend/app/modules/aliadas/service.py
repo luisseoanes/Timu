@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.enums import EstadoServicio, TipoAliada, TipoServicio
-from app.core.errores import NoEncontrado, ReglaNegocio
+from app.core.errores import Conflicto, NoEncontrado, ReglaNegocio
 from app.core.tiempo import ZONA_NEGOCIO, ahora, con_zona, hoy, momento_en_palabras
 from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada, RemisionAliada
 from app.modules.archivos import service as archivos
@@ -127,6 +127,19 @@ def _codigo(db: Session) -> str:
             return codigo
 
 
+def _la_solicitud(db: Session, servicio_id: UUID, mascota: Mascota, tipo_codigo: str) -> Servicio:
+    """La solicitud que se remite, bloqueada: dos personas con la misma ficha abierta no emiten dos
+    remisiones, ni se emite una que la familia acaba de cancelar."""
+    solicitud = db.get(Servicio, servicio_id, with_for_update=True, populate_existing=True)
+    if solicitud is None:
+        raise NoEncontrado("Solicitud no encontrada")
+    if solicitud.estado != EstadoServicio.SOLICITADO:
+        raise Conflicto("La solicitud cambió mientras la mirabas. Revisa cómo quedó.")
+    if solicitud.mascota_id != mascota.id or solicitud.tipo_codigo != tipo_codigo:
+        raise ReglaNegocio("La mascota o el servicio no es la de la solicitud")
+    return solicitud
+
+
 def emitir(
     db: Session,
     *,
@@ -136,12 +149,15 @@ def emitir(
     motivo: str,
     usuario_id: UUID,
     convenio_id: UUID | None = None,
+    servicio_id: UUID | None = None,
+    indicaciones: str | None = None,
 ) -> RemisionAliada:
     """Valida plan vigente, cartera al dia y beneficio disponible (las mismas reglas de
     elegibilidad que el agendamiento) y que la aliada tenga convenio vigente para el plan.
     La remision consume el cupo del beneficio como cualquier servicio: el que gasta lo que se
     remite (`tipo_codigo`). La consulta gasta la consulta medica y la cubre el plan, no el convenio
-    (respuesta 68 de TIMU, unidad 72b)."""
+    (respuesta 68 de TIMU, unidad 72b). Con `servicio_id` se emite sobre esa solicitud, que
+    conserva lo que pidio la familia y por donde; sin ella, nace el servicio (parte 4)."""
 
     clinica = obtener_clinica(db, clinica_id)
     if not clinica.activa:
@@ -154,6 +170,7 @@ def emitir(
     tipo = servicios.tipo_servicio(db, tipo_codigo)
     if tipo.modalidad != TipoServicio.ALIADA:
         raise ReglaNegocio(f"{tipo.nombre} no se remite a una clinica aliada")
+    solicitud = _la_solicitud(db, servicio_id, mascota, tipo.codigo) if servicio_id else None
     elegibilidad = servicios.elegibilidad(db, familia, mascota, tipo)
     if not elegibilidad.elegible:
         raise ReglaNegocio("No se puede remitir: " + "; ".join(elegibilidad.motivos))
@@ -179,22 +196,22 @@ def emitir(
                 f"No se puede remitir: el plan {plan.nombre} no incluye {tipo.nombre}"
             )
 
-    servicio = Servicio(
+    servicio = solicitud or Servicio(
         familia_id=familia.id,
         mascota_id=mascota.id,
         tipo_codigo=tipo.codigo,
         tipo=TipoServicio.ALIADA,
-        ciudad=clinica.ciudad,
-        # La fecha de emision cuenta para el cupo del beneficio del periodo.
-        programado_para=ahora(),
-        requiere_autorizacion=True,
-        # Emitir la remision ES la autorizacion: queda registrada quien la dio.
-        autorizado=True,
-        autorizado_por_id=usuario_id,
-        autorizado_en=ahora(),
         observaciones=f"Remision a {clinica.nombre}: {motivo}",
         estado=EstadoServicio.SOLICITADO,
     )
+    servicio.ciudad = clinica.ciudad
+    # La fecha de emision cuenta para el cupo del beneficio del periodo.
+    servicio.programado_para = ahora()
+    # Emitir la remision ES la autorizacion: queda registrada quien la dio.
+    servicio.requiere_autorizacion = servicio.autorizado = True
+    servicio.autorizado_por_id = usuario_id
+    servicio.autorizado_en = ahora()
+    servicio.indicaciones = indicaciones
     db.add(servicio)
     db.flush()
     servicios.cambiar_estado(db, servicio, EstadoServicio.AGENDADO, actor_id=usuario_id)

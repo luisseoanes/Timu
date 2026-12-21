@@ -92,6 +92,7 @@ ESQUEMAS = [
     "ResumenServiciosRead",
     "PasoRead",
     "CupoRead",
+    "TipoEnSuLugar",
     "ElegibilidadRead",
     "EventoRead",
     "EventoBandeja",

@@ -83,6 +83,10 @@ GASTAN_BENEFICIO = (
 )
 
 
+# La consulta que TIMU gestiona con una aliada (respuestas 67 y 68).
+CONSULTA_ALIADA = "consulta_aliada"
+
+
 @dataclass(frozen=True)
 class AutorizacionFamilia:
     """6.5-11 La autorizacion de la familia: por que medio, quien la registro y cuando."""
@@ -157,6 +161,8 @@ class Elegibilidad:
     causas: list[Motivo]
     # Lo que quien agenda tiene que saber sin que impida agendar (la zona centrica, unidad 70).
     avisos: list[str] = field(default_factory=list)
+    # El tipo con que si se puede: donde la consulta en la clinica es en una aliada (6.5-10).
+    en_su_lugar: TipoServicioCatalogo | None = None
 
     @property
     def motivos(self) -> list[str]:
@@ -218,6 +224,15 @@ def sin_la_clinica(db: Session, ciudad: str) -> Motivo | None:
     """6.5 Por que una familia de `ciudad` no tiene consulta en la clinica de TIMU, o None si la
     tiene: su municipio no va a ella, o no se sabe donde esta la clinica."""
     if not db.scalar(select(Ciudad.a_la_clinica).where(Ciudad.nombre == ciudad)):
+        en_aliada = consulta_en_aliada(db, ciudad)
+        if en_aliada is not None:
+            # Texto decidido con el usuario el 2026-12-21 (unidad 72b, parte 4).
+            return Motivo(
+                f"En {ciudad}, la consulta en clínica es en una clínica aliada."
+                f" Regístrala como {en_aliada.nombre}",
+                f"En {ciudad}, la consulta en clínica es en una clínica aliada, y la gestiona el"
+                " equipo de TIMU.",
+            )
         return Motivo(
             f"Las familias de {ciudad} no tienen consulta en la clínica de TIMU",
             f"La consulta en la clínica de TIMU no está disponible en {ciudad}.",
@@ -229,6 +244,23 @@ def sin_la_clinica(db: Session, ciudad: str) -> Motivo | None:
             "Por ahora no podemos agendar consultas en la clínica. Escríbenos por WhatsApp.",
         )
     return None
+
+
+def consulta_en_aliada(db: Session, ciudad: str) -> TipoServicioCatalogo | None:
+    """6.5-10 El tipo con que se pide la consulta en una clinica aliada en `ciudad`, o None si alli
+    no se ofrece: su municipio va a la clinica de TIMU, el tipo esta apagado o no hay una clinica
+    activa con convenio vigente a la que remitir (respuestas 67 y 68 de TIMU)."""
+    if db.scalar(select(Ciudad.a_la_clinica).where(Ciudad.nombre == ciudad)):
+        return None
+    tipo = db.scalar(
+        select(TipoServicioCatalogo).where(
+            TipoServicioCatalogo.codigo == CONSULTA_ALIADA, TipoServicioCatalogo.activo.is_(True)
+        )
+    )
+    # La familia no lee las clinicas ni sus convenios: la base solo responde si o no (0104).
+    if tipo is None or not db.scalar(select(func.hay_clinica_aliada(ciudad, hoy()))):
+        return None
+    return tipo
 
 
 def _agenda(db: Session, ciudad: str, modalidad: str) -> str | None:
@@ -372,11 +404,13 @@ def elegibilidad(
     sin_domicilio, aviso = _segun_el_municipio(db, familia, tipo)
     if sin_domicilio:
         motivos.append(sin_domicilio)
+    en_su_lugar = None
     if tipo.modalidad == TipoServicio.CLINICO and (
         sin_clinica := sin_la_clinica(db, familia.ciudad)
     ):
         motivos.append(sin_clinica)
-    return Elegibilidad(not motivos, motivos, [aviso] if aviso else [])
+        en_su_lugar = consulta_en_aliada(db, familia.ciudad)
+    return Elegibilidad(not motivos, motivos, [aviso] if aviso else [], en_su_lugar)
 
 
 def _nombre_del_peludo(db: Session, mascota_id: UUID) -> str:
@@ -627,6 +661,9 @@ def _reservar(
     commit, para que dos agendamientos simultaneos no tomen el mismo cupo. Sin `con_cupo`, solo
     que la fecha sea una propuesta posible (dentro de una franja, ni pasada ni bloqueada): lo que
     espera autorizacion no toma el cupo (unidad 7)."""
+    if tipo.modalidad == TipoServicio.ALIADA:
+        # La cita la da la aliada (unidad 72b, parte 4): se emite su remision (`aliadas.emitir`).
+        raise ReglaNegocio(f"{tipo.nombre} no se programa en una franja: se emite su remisión")
     local = _local(inicio)
     if local <= ahora():
         raise ReglaNegocio("No se puede agendar en el pasado")
@@ -1158,9 +1195,9 @@ def cambiar_estado(
     if anterior == EstadoServicio.SOLICITADO:
         # La solicitud se resolvio (unidad 8a): su tarea se cierra antes de que las reglas del
         # estado nuevo dejen las suyas.
-        tareas.cerrar_las_de_servicios(
-            db, [servicio.id], f"Se cerró sola: la solicitud {_RESUELTA[destino]}"
-        )
+        remitida = destino == EstadoServicio.AGENDADO and servicio.tipo == TipoServicio.ALIADA
+        como = "se remitió a una clínica aliada" if remitida else _RESUELTA[destino]
+        tareas.cerrar_las_de_servicios(db, [servicio.id], f"Se cerró sola: la solicitud {como}")
     elif anterior == EstadoServicio.AUTORIZADO and destino == EstadoServicio.CANCELADO:
         # Cancelado, ya no hay que acordar otra fecha: la tarea de `_al_autorizar` se cierra
         # (revisor de diseno de la 8d-3, 2026-12-17).

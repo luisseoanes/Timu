@@ -151,7 +151,7 @@ async def test_sin_domicilio_no_se_agenda_en_casa_aunque_haya_agenda(
 async def test_sin_domicilio_se_agenda_lo_que_no_va_a_casa(client: AsyncClient, db, headers):
     familia, mascota = await _familia_en(db, "Barbosa", "+573001000102")
     respuesta = await _elegibilidad(client, headers, familia, "consulta_clinica")
-    assert respuesta == {"elegible": True, "motivos": [], "avisos": []}
+    assert respuesta == {"elegible": True, "motivos": [], "avisos": [], "en_su_lugar": None}
     resp = await client.post(
         API,
         json={
@@ -194,7 +194,7 @@ async def test_en_la_zona_centrica_se_agenda_con_un_aviso(client: AsyncClient, d
 async def test_a_domicilio_ni_bloquea_ni_avisa(client: AsyncClient, db, headers):
     familia, _ = await _familia_en(db, "Medellín", "+573001000104")
     respuesta = await _elegibilidad(client, headers, familia, "consulta_domiciliaria")
-    assert respuesta == {"elegible": True, "motivos": [], "avisos": []}
+    assert respuesta == {"elegible": True, "motivos": [], "avisos": [], "en_su_lugar": None}
 
 
 @pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")

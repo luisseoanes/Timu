@@ -599,10 +599,16 @@ export interface CupoRead {
   disponibles: number
 }
 
+export interface TipoEnSuLugar {
+  codigo: string
+  nombre: string
+}
+
 export interface ElegibilidadRead {
   elegible: boolean
   motivos: string[]
   avisos: string[]
+  en_su_lugar: TipoEnSuLugar | null
 }
 
 export interface EventoRead {

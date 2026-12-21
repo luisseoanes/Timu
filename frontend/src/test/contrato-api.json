@@ -593,10 +593,18 @@
       "nulo": true,
       "tipo": "string"
      },
+     "indicaciones": {
+      "nulo": true,
+      "tipo": "string"
+     },
      "mascota_id": {
       "tipo": "string"
      },
      "motivo": {
+      "tipo": "string"
+     },
+     "servicio_id": {
+      "nulo": true,
       "tipo": "string"
      },
      "tipo_codigo": {
