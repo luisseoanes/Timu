@@ -541,8 +541,8 @@ suyos o amplía los que ya están.
       Con el plan sin cobertura su cita dice «En pausa», y vencida, «Vencida». La fecha de emisión, que es
       la que guarda el servicio, ya no se dice como la de la cita. La línea pone lo remitido
       en su último día o en el que se atendió, y «Atrasados» y el Inicio del equipo no lo cuentan.
-      Queda un resto, que quien no lee remisiones (el médico, el auxiliar y Comercial) ve lo ya atendido en
-      el día en que se emitió.
+      Queda un resto en la línea que ve Comercial, que no lee remisiones ([lo que falta en el
+      código](../pendiente-en-el-codigo.md)).
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).
