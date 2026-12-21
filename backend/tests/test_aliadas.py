@@ -106,6 +106,7 @@ async def test_remision_valida_y_consume_el_cupo(client, db, headers, escenario)
     remision = resp.json()
     assert remision["beneficio_aplicado"] == "Consulta especializada"
     assert len(remision["codigo"]) == 8
+    assert remision["familia_en_portal"] is False
     servicio = await db.get(Servicio, remision["servicio_id"])
     assert (servicio.estado, servicio.autorizado, servicio.tipo) == ("agendado", True, "aliada")
 
@@ -602,6 +603,8 @@ async def test_la_familia_lee_en_su_cita_las_indicaciones_de_la_remision(
     await db.commit()
     resp = await _remitir(client, headers, escenario, indicaciones=" El jueves a las 3 ")
     assert resp.status_code == 201, resp.text
+    # Quien emite sabe si la familia vera el codigo en el portal o se lo tiene que dar.
+    assert resp.json()["familia_en_portal"] is True
     portal = await login(client, "ana.remitida@example.com")
     citas = await client.get(
         "/api/v1/portal/servicios", params={"incluir_pasados": True}, headers=portal
@@ -707,6 +710,26 @@ async def test_lo_remitido_no_sale_entre_lo_atrasado(client, db, headers, escena
     s = await _solicitar(client, headers, escenario)
     abiertos = await client.get("/api/v1/servicios", params={"abiertos": True}, headers=headers)
     assert [x["id"] for x in abiertos.json()["items"]] == [s["id"]]
+
+
+async def test_la_ficha_de_lo_remitido_dice_adonde_va_y_con_que_codigo(
+    client, db, headers, escenario
+):
+    await _con_consulta(db, escenario)
+    remision = (await _remitir(client, headers, escenario)).json()
+    s = await _solicitar(client, headers, escenario)
+    de_su_ficha = await client.get(
+        "/api/v1/aliadas/remisiones",
+        params={"servicio_id": remision["servicio_id"]},
+        headers=headers,
+    )
+    assert [(r["codigo"], r["clinica"]) for r in de_su_ficha.json()] == [
+        (remision["codigo"], "Clinica Norte")
+    ]
+    de_la_solicitud = await client.get(
+        "/api/v1/aliadas/remisiones", params={"servicio_id": s["id"]}, headers=headers
+    )
+    assert de_la_solicitud.json() == []
 
 
 @pytest.mark.obligacion("6.23-07", parte="la solicitud de una aliada")

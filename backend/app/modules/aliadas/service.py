@@ -266,6 +266,50 @@ def quienes(db: Session, remisiones: list[RemisionAliada]) -> dict[UUID, dict[st
     }
 
 
+def para_la_familia(db: Session, servicio_ids: list[UUID]) -> dict[UUID, dict[str, Any]]:
+    """6.5-10 Lo que la familia lee de su cita en una aliada, por servicio (unidad 72b, parte 4b): a
+    que clinica va y hasta cuando sirve. El codigo, solo mientras la clinica lo acepta: con el plan
+    en pausa queda suspendido (6.23-08), como lo ve ella (`vista_aliada`)."""
+    if not servicio_ids:
+        return {}
+    filas = db.execute(
+        select(RemisionAliada, ClinicaAliada, Servicio.estado)
+        .join(ClinicaAliada, ClinicaAliada.id == RemisionAliada.clinica_id)
+        .join(Servicio, Servicio.id == RemisionAliada.servicio_id)
+        .where(RemisionAliada.servicio_id.in_(servicio_ids))
+    ).tuples()
+    salida = {}
+    for r, c, estado in filas:
+        if r.estado != "emitida":
+            situacion = {"utilizada": "usada"}.get(r.estado, str(r.estado))
+        elif estado == EstadoServicio.CANCELADO:
+            # Hasta el 2026-12-21 se cancelaba sin anularla, y la clinica ya no puede reportarla.
+            situacion = "anulada"
+        elif r.vence_en < hoy():
+            situacion = "vencida"
+        elif contratos.periodo_sin_cobertura(db, r.familia_id) is not None:
+            situacion = "suspendida"
+        else:
+            situacion = "vigente"
+        salida[r.servicio_id] = {
+            "situacion": situacion,
+            "clinica": c.nombre,
+            "direccion": c.direccion,
+            "telefono": c.telefono,
+            "codigo": r.codigo if situacion == "vigente" else None,
+            "emitida_en": con_zona(r.created_at).astimezone(ZONA_NEGOCIO).date(),
+            "vence_en": r.vence_en,
+            "fecha_atencion": r.fecha_atencion,
+        }
+    return salida
+
+
+def tiene_portal(db: Session, remision: RemisionAliada) -> bool:
+    """Si la familia vera el codigo en «Tus citas» o hay que darselo."""
+    de_la_familia = select(Familia.usuario_portal_id).where(Familia.id == remision.familia_id)
+    return db.scalar(de_la_familia) is not None
+
+
 def recuentos(db: Session, clinica_id: UUID | None = None) -> dict[str, int]:
     """Cuantas remisiones hay en cada estado (las vistas de la bandeja) y en total."""
 

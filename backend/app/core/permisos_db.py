@@ -252,6 +252,8 @@ PERMISOS: dict[str, dict[str, str]] = {
         "carnets_emitidos": "SI",
         "ciudades": "S",
         "ciudades_plan": "S",
+        # Unidad 72b: la clinica a la que va, con su remision.
+        "clinicas_aliadas": "S",
         "contactos_familia": "S",
         "contratos": "S",
         "cuotas": "S",
@@ -272,6 +274,7 @@ PERMISOS: dict[str, dict[str, str]] = {
         "planes": "S",
         "plantillas_whatsapp": "S",
         "reglas": "S",
+        "remisiones_aliadas": "S",
         "servicios": "SIU",
         "sesiones": "SU",
         "solicitudes_virtuales": "SI",
@@ -492,6 +495,10 @@ CONDICIONES: dict[str, dict[str, str | dict[str, str]]] = {
         "altas_peludo": f"familia_id = {_F}",
         "pagos": f"familia_id = {_F}",
         "servicios": f"familia_id = {_F}",
+        "remisiones_aliadas": f"familia_id = {_F}",
+        "clinicas_aliadas": (
+            f"id IN (SELECT clinica_id FROM remisiones_aliadas WHERE familia_id = {_F})"
+        ),
         "tareas": f"familia_id = {_F}",
         "solicitudes_virtuales": f"familia_id = {_F}",
         # La familia solo ve lo firmado; los borradores son del equipo medico.

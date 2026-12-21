@@ -1090,6 +1090,7 @@ export interface RemisionRead {
   titular?: string | null
   mascota?: string | null
   clinica?: string | null
+  familia_en_portal?: boolean | null
   vencida: boolean
 }
 
@@ -1357,6 +1358,17 @@ export interface ConfiguracionRead {
   id: string
 }
 
+export interface RemisionPortal {
+  situacion: 'vigente' | 'suspendida' | 'vencida' | 'usada' | 'anulada'
+  clinica: string
+  direccion: string | null
+  telefono: string | null
+  codigo: string | null
+  emitida_en: string
+  vence_en: string
+  fecha_atencion: string | null
+}
+
 export interface ServicioPortalRead {
   id: string
   mascota_id: string | null
@@ -1373,6 +1385,7 @@ export interface ServicioPortalRead {
   indicaciones?: string | null
   sin_cambios?: string | null
   falta_autorizacion?: ('profesional' | 'familia')[]
+  remision?: RemisionPortal | null
 }
 
 export interface PreventivoPorAgendar {

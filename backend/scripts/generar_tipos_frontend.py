@@ -165,6 +165,7 @@ ESQUEMAS = [
     "EnPalabras",
     "BajaRead",
     "ConfiguracionRead",
+    "RemisionPortal",
     "ServicioPortalRead",
     "PreventivoPorAgendar",
     "PagoPortalRead",

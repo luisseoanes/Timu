@@ -578,6 +578,10 @@
     "familia_id": {
      "nulo": true,
      "tipo": "string"
+    },
+    "servicio_id": {
+     "nulo": true,
+     "tipo": "string"
     }
    }
   },

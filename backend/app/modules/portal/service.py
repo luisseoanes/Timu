@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -154,6 +154,8 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
     modo = catalogos.modo_atencion(db, familia.ciudad)
     # Y la consulta en la clinica, solo si su municipio va a ella (2026-12-08).
     sin_clinica = servicios.sin_la_clinica(db, familia.ciudad)
+    # O en una aliada, que la gestiona TIMU (respuestas 67 y 68; unidad 72b, parte 4b).
+    en_aliada = servicios.consulta_en_aliada(db, familia.ciudad)
     modalidades = tuple(
         m
         for m in MODALIDADES_AUTOGESTION
@@ -176,13 +178,24 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
             db, familia.ciudad, institucional.ciudad_de_la_clinica(db)
         ),
         "modo_atencion": modo,
+        # Texto decidido con el usuario el 2026-12-20: ni la clinica, que se sabe al emitir, ni el
+        # reembolso, sin construir (AD-01).
+        "consulta_en_aliada": (
+            f"En {familia.ciudad}, la consulta en clínica es en una clínica aliada. Pídela aquí y"
+            " el equipo de TIMU la gestiona."
+            if en_aliada
+            else None
+        ),
         "tipos_agendables": [
             {"codigo": t.codigo, "nombre": t.nombre, "modalidad": t.modalidad}
             for t in db.scalars(
                 select(TipoServicioCatalogo)
                 .where(
                     TipoServicioCatalogo.activo.is_(True),
-                    TipoServicioCatalogo.modalidad.in_(modalidades),
+                    or_(
+                        TipoServicioCatalogo.modalidad.in_(modalidades),
+                        TipoServicioCatalogo.id == (en_aliada.id if en_aliada else None),
+                    ),
                 )
                 .order_by(TipoServicioCatalogo.nombre)
             )
@@ -226,15 +239,19 @@ def adjuntos(db: Session, familia: Familia, historia_id: UUID) -> list[Any]:
 # --- Seccion 14 Autogestion de servicios -------------------------------------------------------
 
 
-def _tipo_autogestionable(db: Session, codigo: str) -> Any:
+def _tipo_autogestionable(db: Session, familia: Familia, codigo: str) -> Any:
+    """Lo que la familia gestiona sola y, donde se ofrece, la consulta en una aliada."""
     tipo = servicios.tipo_servicio(db, codigo)
-    if tipo.modalidad not in MODALIDADES_AUTOGESTION:
+    en_aliada = servicios.consulta_en_aliada(db, familia.ciudad)
+    if tipo.modalidad not in MODALIDADES_AUTOGESTION and tipo is not en_aliada:
         raise ReglaNegocio("Ese tipo de servicio se solicita a traves del equipo de TIMU")
     return tipo
 
 
 def disponibilidad(db: Session, familia: Familia, fecha: date, tipo_codigo: str) -> list[Any]:
-    tipo = _tipo_autogestionable(db, tipo_codigo)
+    tipo = _tipo_autogestionable(db, familia, tipo_codigo)
+    if tipo.modalidad == TipoServicio.ALIADA:
+        return []  # la cita la da la aliada
     return servicios.disponibilidad(db, fecha, familia.ciudad, tipo)
 
 
@@ -250,7 +267,9 @@ def agendar(
     """Mismas reglas que el panel: elegibilidad (plan, cartera, cupo) y cupo real."""
 
     mascota = mascota_propia(db, familia, mascota_id)
-    tipo = _tipo_autogestionable(db, tipo_codigo)
+    tipo = _tipo_autogestionable(db, familia, tipo_codigo)
+    if tipo.modalidad == TipoServicio.ALIADA:
+        raise ReglaNegocio("Esa consulta se pide sin fecha: la gestiona el equipo de TIMU")
     if tipo.modalidad == TipoServicio.PREVENTIVO:
         # DEU-3 Una visita preventiva sin su preventivo no aplicaba nada al completarse.
         raise ReglaNegocio("Elige cuál de sus preventivos vas a agendar")
@@ -279,7 +298,7 @@ def solicitar(
     """6.5-03 «Pedir que TIMU lo revise» (problema de diseno 14): la solicitud sin fecha, por el
     portal y a nombre de quien entro, con los motivos si no es elegible. La revisa Atencion."""
     mascota = mascota_propia(db, familia, mascota_id)
-    tipo = _tipo_autogestionable(db, tipo_codigo)
+    tipo = _tipo_autogestionable(db, familia, tipo_codigo)
     if tipo.modalidad == TipoServicio.PREVENTIVO:
         raise ReglaNegocio("Elige cuál de sus preventivos vas a agendar")
     if _solicitud_abierta(db, familia, mascota.id, tipo.codigo) is not None:
@@ -302,14 +321,15 @@ def elegibilidad(
     """Unidad 8c (problema de diseno 14): al elegir peludo y servicio, si puede agendarlo y, si
     no, por que, con sus palabras. Lo que depende de la fecha (la cobertura que vuelve) se mira al
     agendar. Puede pedir que TIMU lo revise salvo con el plan en pausa o vencido, que tienen su
-    aviso, y salvo un preventivo, que se agenda desde su preventivo."""
+    aviso, y salvo un preventivo, que se agenda desde su preventivo. La consulta en una aliada se
+    pide siempre, tambien si puede: no tiene franjas de TIMU (unidad 72b, parte 4b)."""
     mascota = mascota_propia(db, familia, mascota_id)
-    tipo = _tipo_autogestionable(db, tipo_codigo)
+    tipo = _tipo_autogestionable(db, familia, tipo_codigo)
     resultado = servicios.elegibilidad(db, familia, mascota, tipo).sin_las_de_fecha()
     contrato = contratos.contrato_vigente(db, familia.id)
     ya_pedida = _solicitud_abierta(db, familia, mascota.id, tipo.codigo) is not None
     puede_pedir = (
-        not resultado.elegible
+        (not resultado.elegible or tipo.modalidad == TipoServicio.ALIADA)
         and not ya_pedida
         and contrato is not None
         and _motivo_sin_agendar(contrato) is None
@@ -359,6 +379,15 @@ def que_puede(servicio: Servicio) -> dict[str, Any]:
         # Lo autorizado que no pudo quedar en su fecha tampoco tiene horario: su fecha ya no vale
         # para la antelacion (revisor de diseno de la 8d-3, decidido con el usuario el 2026-12-17).
         return {"puede_cambiar": False, "puede_cancelar": True, "sin_cambios": None}
+    if servicios.lo_sigue_su_remision(servicio):
+        # Hay que anular su codigo, y la cita la da la clinica: ni cambia ni se cancela sola
+        # (decidido con el usuario el 2026-12-21).
+        abierta = servicio.estado in PROGRAMADOS
+        return {
+            "puede_cambiar": False,
+            "puede_cancelar": False,
+            "sin_cambios": "Para cancelarla, escríbenos por WhatsApp." if abierta else None,
+        }
     cambiar = servicio.estado in PROGRAMADOS and servicio.ruta_id is None
     cancelar = servicio.estado in (*PROGRAMADOS, EstadoServicio.PENDIENTE_AUTORIZACION)
     motivo = None

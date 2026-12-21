@@ -10,11 +10,12 @@ from fastapi import APIRouter, File, Response, UploadFile, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from app.api.deps import CurrentUser, DbSession, FamiliaActual
-from app.core.enums import EstadoAltaPeludo, EstadoPago, Periodicidad
+from app.core.enums import EstadoAltaPeludo, EstadoPago, Periodicidad, TipoServicio
 from app.core.errores import NoEncontrado, ReglaNegocio
 from app.core.validaciones import TelefonoCO
 from app.modules.afiliaciones import altas, linea, registro
 from app.modules.afiliaciones.schemas import LineaFamiliaRead
+from app.modules.aliadas import service as aliadas
 from app.modules.archivos import service as archivos
 from app.modules.archivos.models import Archivo
 from app.modules.cartera import contratos
@@ -105,6 +106,21 @@ class VisitaPreventivoIn(BaseModel):
     observaciones: str | None = Field(default=None, max_length=1000)
 
 
+class RemisionPortal(BaseModel):
+    """La cita en una clinica aliada (unidad 72b): adonde va la familia y hasta cuando."""
+
+    # Suspendida: el plan esta sin cobertura y la clinica no la recibe hasta que vuelva.
+    situacion: Literal["vigente", "suspendida", "vencida", "usada", "anulada"]
+    clinica: str
+    direccion: str | None
+    telefono: str | None
+    # Solo mientras la clinica lo acepta.
+    codigo: str | None
+    emitida_en: date
+    vence_en: date
+    fecha_atencion: date | None
+
+
 class ServicioPortalRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -129,13 +145,19 @@ class ServicioPortalRead(BaseModel):
     sin_cambios: str | None = Field(default=None, description="Por que no se puede, en palabras")
     # Las autorizaciones que le faltan (unidad 7c): la de la familia se la pide el portal.
     falta_autorizacion: list[Literal["profesional", "familia"]] = []
+    # Solo en el listado: lo remitido a una clinica aliada, que no tiene fecha de TIMU.
+    remision: RemisionPortal | None = None
 
     @model_validator(mode="before")
     @classmethod
     def _que_puede(cls, servicio: Any) -> Any:
         if isinstance(servicio, Servicio):
+            campos = {c: getattr(servicio, c) for c in _CAMPOS_CITA}
+            if servicio.tipo == TipoServicio.ALIADA:
+                # Guarda cuando se emitio la remision, que no es cuando atienden a la familia.
+                campos["programado_para"] = campos["termina_en"] = None
             return {
-                **{c: getattr(servicio, c) for c in _CAMPOS_CITA},
+                **campos,
                 **service.que_puede(servicio),
                 "puede_confirmar": service.puede_confirmar(servicio),
                 **service.su_visita(servicio),
@@ -320,8 +342,16 @@ async def elegibilidad(
 @router.get("/servicios", response_model=list[ServicioPortalRead])
 async def servicios(
     db: DbSession, familia: FamiliaActual, incluir_pasados: bool = False
-) -> list[Servicio]:
-    return await db.run_sync(service.servicios_de, familia, incluir_pasados)
+) -> list[ServicioPortalRead]:
+    lista = await db.run_sync(service.servicios_de, familia, incluir_pasados)
+    remitidos = [s.id for s in lista if s.tipo == TipoServicio.ALIADA]
+    remisiones = await db.run_sync(aliadas.para_la_familia, remitidos)
+    return [
+        ServicioPortalRead.model_validate(
+            {**ServicioPortalRead.model_validate(s).model_dump(), "remision": remisiones.get(s.id)}
+        )
+        for s in lista
+    ]
 
 
 @router.post("/servicios", response_model=ServicioPortalRead, status_code=status.HTTP_201_CREATED)

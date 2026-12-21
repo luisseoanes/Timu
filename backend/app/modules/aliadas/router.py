@@ -161,6 +161,8 @@ class RemisionRead(BaseModel):
     titular: str | None = None
     mascota: str | None = None
     clinica: str | None = None
+    # Al emitir: si la familia ve el codigo en el portal o se lo tiene que dar quien emite.
+    familia_en_portal: bool | None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -383,8 +385,8 @@ async def crear_convenio(db: DbSession, clinica_id: UUID, data: ConvenioIn) -> C
 
 
 @router.post("/remisiones", response_model=RemisionRead, status_code=status.HTTP_201_CREATED)
-async def emitir(db: DbSession, usuario: Atencion, data: RemisionIn) -> RemisionAliada:
-    return await db.run_sync(
+async def emitir(db: DbSession, usuario: Atencion, data: RemisionIn) -> RemisionRead:
+    remision = await db.run_sync(
         lambda s: service.emitir(
             s,
             clinica_id=data.clinica_id,
@@ -397,6 +399,9 @@ async def emitir(db: DbSession, usuario: Atencion, data: RemisionIn) -> Remision
             indicaciones=data.indicaciones,
         )
     )
+    return RemisionRead.model_validate(remision).model_copy(
+        update={"familia_en_portal": await db.run_sync(service.tiene_portal, remision)}
+    )
 
 
 @router.get("/remisiones", response_model=list[RemisionRead], dependencies=[ATENCION])
@@ -404,6 +409,7 @@ async def remisiones(
     db: DbSession,
     clinica_id: UUID | None = None,
     familia_id: UUID | None = None,
+    servicio_id: UUID | None = None,
     estado: str | None = None,
 ) -> list[RemisionRead]:
     # Las que estan por usar, por la que vence antes; las demas, de la mas reciente a la antigua
@@ -418,6 +424,8 @@ async def remisiones(
         stmt = stmt.where(RemisionAliada.clinica_id == clinica_id)
     if familia_id:
         stmt = stmt.where(RemisionAliada.familia_id == familia_id)
+    if servicio_id:
+        stmt = stmt.where(RemisionAliada.servicio_id == servicio_id)
     if estado:
         stmt = stmt.where(RemisionAliada.estado == estado)
     lista = list(await db.scalars(stmt))

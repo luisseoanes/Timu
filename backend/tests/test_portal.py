@@ -15,6 +15,8 @@ from app.core.database import ContextoDb, fijar_contexto
 from app.core.enums import EstadoEventoPreventivo, MedioAutorizacion, Rol, TipoPreventivo
 from app.core.security import hash_password
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
+from app.modules.aliadas import service as aliadas
+from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada
 from app.modules.auth import service as auth_service
 from app.modules.auth.models import TokenUsoUnico, Usuario
 from app.modules.cartera import pasarela
@@ -1486,3 +1488,277 @@ async def test_la_autorizada_sin_fecha_se_cancela_siempre_y_cierra_su_tarea(clie
     assert resp.json()["estado"] == "cancelado", resp.text
     tarea = await db.scalar(select(Tarea).where(Tarea.servicio_id == servicio_id))
     assert tarea is not None and tarea.estado == "cerrada"
+
+
+# --- Unidad 72b, parte 4b: la consulta en una clinica aliada, desde el portal --------------------
+
+
+@pytest.fixture
+async def en_bogota(db, portal):
+    """La familia vive en Bogota, que no va a la clinica de TIMU, con una aliada con convenio."""
+    await db.execute(update(Familia).values(ciudad="Bogotá"))
+    clinica = ClinicaAliada(
+        nombre="Clinica Norte",
+        ciudad="Bogotá",
+        direccion="Calle 127 # 15-30",
+        telefono="6017654321",
+        nit="900123456",
+    )
+    db.add(clinica)
+    await db.flush()
+    db.add(
+        ConvenioAliada(
+            clinica_id=clinica.id,
+            beneficio="Radiografia",
+            cobertura_pct=80,
+            tarifa=120000,
+            vigente_desde=hoy() - timedelta(days=30),
+        )
+    )
+    p = await db.run_sync(
+        fabricas.plan,
+        "con_consulta",
+        beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": 1}],
+    )
+    await db.execute(
+        text("UPDATE afiliaciones_mascota SET plan_id = :p WHERE mascota_id = :m"),
+        {"p": p.id, "m": portal["mascota_id"]},
+    )
+    datos = {**portal, "clinica_id": clinica.id}
+    await db.commit()
+    return datos
+
+
+async def _pedir(client, familia):
+    return await client.post(
+        "/api/v1/portal/solicitudes",
+        json={
+            "mascota_id": str(familia["mascota_id"]),
+            "tipo_codigo": "consulta_aliada",
+            "observaciones": "Tose por las noches",
+        },
+        headers=familia["headers"],
+    )
+
+
+async def _emitir(db, familia, servicio_id: str):
+    """Atencion la remite desde la ficha de la solicitud (`test_aliadas.py`)."""
+    atencion = await crear_usuario(db, "atiende@timu.co", Rol.ATENCION_CLIENTE)
+    remision = await db.run_sync(
+        lambda s: aliadas.emitir(
+            s,
+            clinica_id=familia["clinica_id"],
+            mascota_id=familia["mascota_id"],
+            tipo_codigo="consulta_aliada",
+            motivo="Tose por las noches",
+            usuario_id=atencion.id,
+            servicio_id=UUID(servicio_id),
+        )
+    )
+    datos = {"id": remision.id, "codigo": remision.codigo, "vence_en": str(remision.vence_en)}
+    await db.commit()
+    return datos
+
+
+@pytest.mark.obligacion("6.5-10", parte="la consulta en una aliada, en la API del portal")
+async def test_la_familia_de_bogota_pide_la_consulta_en_la_aliada(client, db, en_bogota):
+    """Respuestas 67 y 68 de TIMU: se le propone, la pide sin fecha y le llega a Atencion. Antes el
+    portal solo le ofrecia lo que va a su casa."""
+    h = en_bogota["headers"]
+    plan = (await client.get("/api/v1/portal/plan", headers=h)).json()
+    tipos = {t["codigo"]: t["modalidad"] for t in plan["tipos_agendables"]}
+    assert tipos["consulta_aliada"] == "aliada"
+    assert "consulta_clinica" not in tipos and "atencion_aliada" not in tipos
+    assert plan["consulta_en_aliada"] == (
+        "En Bogotá, la consulta en clínica es en una clínica aliada. Pídela aquí y el equipo de "
+        "TIMU la gestiona."
+    )
+    params = {"mascota_id": str(en_bogota["mascota_id"]), "tipo_codigo": "consulta_aliada"}
+    puede = await client.get("/api/v1/portal/elegibilidad", params=params, headers=h)
+    assert puede.json() == {
+        "elegible": True,
+        "motivos": [],
+        "puede_pedir": True,
+        "ya_pedida": False,
+    }
+    # No tiene franjas de TIMU ni se agenda con fecha.
+    cupos = await client.get(
+        "/api/v1/portal/disponibilidad",
+        params={"fecha": str(DIA), "tipo_codigo": "consulta_aliada"},
+        headers=h,
+    )
+    assert cupos.json() == []
+    con_fecha = await client.post(
+        "/api/v1/portal/servicios", json={**params, "inicio": _hora(9)}, headers=h
+    )
+    assert con_fecha.status_code == 422
+    assert "se pide sin fecha" in con_fecha.json()["detail"]
+
+    pedida = await _pedir(client, en_bogota)
+    assert pedida.status_code == 201, pedida.text
+    assert (pedida.json()["estado"], pedida.json()["programado_para"]) == ("solicitado", None)
+    tarea = await db.scalar(select(Tarea).where(Tarea.servicio_id == UUID(pedida.json()["id"])))
+    assert (tarea.area, tarea.estado) == ("servicio_cliente", "abierta")
+    otra = await client.get("/api/v1/portal/elegibilidad", params=params, headers=h)
+    assert (otra.json()["puede_pedir"], otra.json()["ya_pedida"]) == (False, True)
+    assert (await _pedir(client, en_bogota)).status_code == 422
+
+
+@pytest.mark.obligacion("6.5-10", parte="la consulta en una aliada, en la API del portal")
+@pytest.mark.parametrize("por_que", ["sin_aliada", "va_a_la_clinica"])
+async def test_solo_se_ofrece_donde_hay_una_aliada_y_no_la_clinica(client, db, en_bogota, por_que):
+    if por_que == "sin_aliada":
+        await db.execute(update(ClinicaAliada).values(activa=False))
+    else:
+        await db.execute(update(Familia).values(ciudad="Medellín"))
+        await db.execute(update(ClinicaAliada).values(ciudad="Medellín"))
+        await _clinica_en_medellin(db)
+    await db.commit()
+    h = en_bogota["headers"]
+    plan = (await client.get("/api/v1/portal/plan", headers=h)).json()
+    assert "consulta_aliada" not in {t["codigo"] for t in plan["tipos_agendables"]}
+    assert plan["consulta_en_aliada"] is None
+    pedida = await _pedir(client, en_bogota)
+    assert pedida.status_code == 422
+    assert "a traves del equipo de TIMU" in pedida.json()["detail"]
+
+
+@pytest.mark.obligacion("6.5-10", parte="la consulta en una aliada, en la API del portal")
+async def test_la_cita_en_la_aliada_dice_donde_con_que_codigo_y_hasta_cuando(client, db, en_bogota):
+    """La remision guarda la hora de emision como fecha del servicio: en «Tus citas» salia como
+    Programada a esa hora, entre las pasadas, y decia que faltaban menos de 4 horas."""
+    h = en_bogota["headers"]
+    pedida = (await _pedir(client, en_bogota)).json()
+    remision = await _emitir(db, en_bogota, pedida["id"])
+    citas = (await client.get("/api/v1/portal/servicios", headers=h)).json()
+    assert len(citas) == 1
+    cita = citas[0]
+    assert (cita["id"], cita["estado"], cita["programado_para"]) == (pedida["id"], "agendado", None)
+    assert cita["remision"] == {
+        "situacion": "vigente",
+        "clinica": "Clinica Norte",
+        "direccion": "Calle 127 # 15-30",
+        "telefono": "6017654321",
+        "codigo": remision["codigo"],
+        "emitida_en": str(hoy()),
+        "vence_en": remision["vence_en"],
+        "fecha_atencion": None,
+    }
+    # Hay que anular el codigo: la cancela el equipo.
+    assert (cita["puede_cambiar"], cita["puede_cancelar"], cita["puede_confirmar"]) == (
+        False,
+        False,
+        False,
+    )
+    assert cita["sin_cambios"] == "Para cancelarla, escríbenos por WhatsApp."
+    cancelar = await client.post(
+        f"/api/v1/portal/servicios/{cita['id']}/cancelacion",
+        json={"motivo": "Ya no", "estado": "agendado"},
+        headers=h,
+    )
+    assert cancelar.status_code == 422
+
+
+@pytest.mark.obligacion("6.5-10", parte="la consulta en una aliada, en la API del portal")
+async def test_la_cita_en_la_aliada_sigue_a_su_remision(client, db, en_bogota, monkeypatch):
+    """Con el plan en pausa la clinica no la recibe, y vencida o anulada ya no sirve: el codigo solo
+    se ensena mientras vale."""
+    h = en_bogota["headers"]
+    pedida = (await _pedir(client, en_bogota)).json()
+    remision = await _emitir(db, en_bogota, pedida["id"])
+
+    async def leer() -> dict:
+        citas = await client.get(
+            "/api/v1/portal/servicios", params={"incluir_pasados": True}, headers=h
+        )
+        return citas.json()[0]
+
+    pausa = PeriodoSinCobertura(
+        contrato_id=en_bogota["contrato_id"],
+        familia_id=en_bogota["familia_id"],
+        desde=ahora() - timedelta(hours=1),
+    )
+    db.add(pausa)
+    await db.commit()
+    suspendida = (await leer())["remision"]
+    assert (suspendida["situacion"], suspendida["codigo"]) == ("suspendida", None)
+    await db.execute(update(PeriodoSinCobertura).values(hasta=ahora() - timedelta(minutes=1)))
+    await db.commit()
+    assert (await leer())["remision"]["situacion"] == "vigente"
+
+    with monkeypatch.context() as m:
+        m.setattr("app.modules.aliadas.service.hoy", lambda: hoy() + timedelta(days=31))
+        vencida = await leer()
+        assert (vencida["remision"]["situacion"], vencida["remision"]["codigo"]) == (
+            "vencida",
+            None,
+        )
+
+    def reportar(s):
+        aliadas.reportar_atencion(
+            s,
+            remision["codigo"],
+            en_bogota["clinica_id"],
+            fecha=hoy(),
+            valor_atencion=100000,
+            resumen="Tos leve.",
+            usuario_id=en_bogota["usuario_id"],
+        )
+
+    await db.run_sync(reportar)
+    await db.commit()
+    usada = await leer()
+    assert (usada["estado"], usada["remision"]["situacion"]) == ("completado", "usada")
+    assert (usada["remision"]["fecha_atencion"], usada["remision"]["codigo"]) == (str(hoy()), None)
+
+
+async def test_cancelado_su_servicio_la_remision_no_ensena_el_codigo(client, db, en_bogota):
+    """Antes del 2026-12-21 se podia cancelar el servicio sin anular la remision: la clinica ya no
+    la puede reportar, asi que a la familia no se le manda alli."""
+    h = en_bogota["headers"]
+    pedida = (await _pedir(client, en_bogota)).json()
+    await _emitir(db, en_bogota, pedida["id"])
+    await db.execute(
+        update(Servicio)
+        .where(Servicio.id == UUID(pedida["id"]))
+        .values(estado="cancelado", motivo_estado="La familia desistio")
+    )
+    await db.commit()
+    citas = await client.get(
+        "/api/v1/portal/servicios", params={"incluir_pasados": True}, headers=h
+    )
+    remision = citas.json()[0]["remision"]
+    assert (remision["situacion"], remision["codigo"]) == ("anulada", None)
+
+
+async def test_la_familia_solo_lee_sus_remisiones_y_la_clinica_a_la_que_va(db, en_bogota):
+    """Lo decide la base (RLS): ni las remisiones de otra ni las clinicas a las que no va."""
+    await _emitir(db, en_bogota, await _solicitud_de(db, en_bogota))
+    db.add(ClinicaAliada(nombre="Otra clinica", ciudad="Bogotá"))
+    await db.commit()
+
+    async def ve(familia_id) -> tuple[int, int]:
+        await db.run_sync(
+            fijar_contexto,
+            ContextoDb(rol="familia", usuario_id=en_bogota["usuario_id"], familia_id=familia_id),
+        )
+        remisiones = await db.scalar(text("SELECT count(*) FROM remisiones_aliadas"))
+        clinicas = await db.scalar(text("SELECT count(*) FROM clinicas_aliadas"))
+        return remisiones, clinicas
+
+    assert await ve(en_bogota["familia_id"]) == (1, 1)
+    assert await ve(en_bogota["ajena_id"]) == (0, 0)
+
+
+async def _solicitud_de(db, familia) -> str:
+    servicio = Servicio(
+        familia_id=familia["familia_id"],
+        mascota_id=familia["mascota_id"],
+        tipo_codigo="consulta_aliada",
+        tipo="aliada",
+        ciudad="Bogotá",
+        estado="solicitado",
+    )
+    db.add(servicio)
+    await db.flush()
+    return str(servicio.id)

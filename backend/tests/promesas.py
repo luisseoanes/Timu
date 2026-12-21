@@ -138,6 +138,13 @@ PROMESAS: list[Promesa] = [
         "verdad",
         prueba="backend/tests/test_aliadas.py::test_donde_hay_una_aliada_el_panel_propone_la_consulta_en_ella",
     ),
+    # Unidad 72b, parte 4b: la consulta en una aliada, dicha a la familia.
+    Promesa(
+        "backend/app/modules/portal/service.py",
+        "la consulta en clínica es en una clínica aliada. Pídela aquí y",
+        "verdad",
+        prueba="backend/tests/test_portal.py::test_la_familia_de_bogota_pide_la_consulta_en_la_aliada",
+    ),
     # Unidad 72b: lo dice la pagina del plan, en el detalle que edita el administrador.
     Promesa(
         "backend/scripts/datos_demo.py",
