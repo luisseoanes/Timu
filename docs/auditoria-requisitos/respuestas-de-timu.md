@@ -473,7 +473,7 @@ recibido y lo entregado, lo hecho y lo planeado.
 | Qué | Qué dice | Qué cambia |
 | --- | --- | --- |
 | Cómo se pide la consulta en la aliada de Bogotá | **Se pide directamente a TIMU, y TIMU la gestiona en la IPS aliada** | **Confirma lo provisional** de la 67: la familia la pide a Atención, que la autoriza con una remisión. Pasa a oficial. Nada construido (unidad 72b) |
-| Qué gasta | «Independientemente si es con TIMU o con una aliada, o por medio de reembolso, **aplica como consulta médica dentro del plan**» | Confirma que no gasta el beneficio de la aliada (`TIPO_SERVICIO_ALIADA`, `backend/app/modules/aliadas/service.py:29`, el de la hospitalización). Y va más allá: **la consulta es una sola cosa del plan, sea cual sea el canal**. Hoy son dos beneficios con cupos separados: la consulta a domicilio (la del plegable, una o dos al mes) y la consulta en la clínica (cuatro al año, un cupo de prueba nuestro, `DEU-14`), contados por tipo de servicio (`_usos`, `backend/app/modules/servicios/service.py:387`), y el portal, la web de cada plan y el contrato los dicen por separado (`texto_beneficio`, `backend/app/modules/planes/service.py:292`): le prometen a la familia más consultas de las que da el plan. Una consulta por reembolso también gasta la consulta del plan (AD-01) |
+| Qué gasta | «Independientemente si es con TIMU o con una aliada, o por medio de reembolso, **aplica como consulta médica dentro del plan**» | Confirma que no gasta el beneficio de la aliada (`TIPO_SERVICIO_ALIADA`, `backend/app/modules/aliadas/service.py:31`, el de la hospitalización). Y va más allá: **la consulta es una sola cosa del plan, sea cual sea el canal**. Hoy son dos beneficios con cupos separados: la consulta a domicilio (la del plegable, una o dos al mes) y la consulta en la clínica (cuatro al año, un cupo de prueba nuestro, `DEU-14`), contados por tipo de servicio (`_usos`, `backend/app/modules/servicios/service.py:387`), y el portal, la web de cada plan y el contrato los dicen por separado (`texto_beneficio`, `backend/app/modules/planes/service.py:292`): le prometen a la familia más consultas de las que da el plan. Una consulta por reembolso también gasta la consulta del plan (AD-01) |
 
 **Ninguna fila que cumple deja de cumplir**, y no cambia ningún recuento: 6.5-06 y 6.22-08 ya eran
 Parcial, 6.5-07 Contradice, y 6.5-10 sigue Parcial hasta la 72b.
@@ -631,7 +631,7 @@ C-09 siguen esperando el traspaso.
   US$ 0 por GitHub Actions.
 - **El correo en staging.** Con la contraseña, staging podría enviar como `notificaciones@timu.com.co` a
   los correos de la demostración, que no existen. El equipo de `datos_demo` usa `@timu.co`
-  (`backend/scripts/datos_demo.py:283`), un dominio de terceros sin MX y con dirección propia, y las
+  (`backend/scripts/datos_demo.py:297`), un dominio de terceros sin MX y con dirección propia, y las
   familias `@example.com`. Los rebotes llegan a ese buzón y le restan reputación al dominio. Hay que
   decidir si staging lo usa y a quién envía.
 
@@ -684,7 +684,7 @@ lo hecho y lo planeado. **Nada de esto toca la unidad 9.**
 | Qué | Qué dice | Qué cambia |
 | --- | --- | --- |
 | Los aliados | A las once clínicas del 2026-12-16 suman cuatro, Berny (farmacia veterinaria), Amascotas (tienda veterinaria), Safari y The Dog's Club (guarderías) | La lista queda en **veintidós** (corregido el 2026-12-20). Siete de las 17 de la web no aparecen en ninguno de los dos mensajes (Cabañitas, el Centro Veterinario Buenos Aires, el Consultorio Macarena, Cosmo Pets, el Dr. Henry González, AnesVet y Trafunpet), y **también salen**. El 2026-12-19 se había entendido que no, y la lista en quince. Berny no tiene datos (en la web solo está su logo), y puede ser la farmacia domiciliaria que la web da sin nombre. Amascotas figura hoy como peluquería. Trafunpet es la funeraria, y los planes incluyen servicio fúnebre |
-| Los logos | Mandan los de todos sus aliados | Van al almacenamiento, no al repositorio, que es público y son marcas de terceros. Los sube Administración en Aliadas (`backend/app/modules/aliadas/service.py:53`) |
+| Los logos | Mandan los de todos sus aliados | Van al almacenamiento, no al repositorio, que es público y son marcas de terceros. Los sube Administración en Aliadas (`backend/app/modules/aliadas/service.py:55`) |
 | La misión, la visión y el ADN | Los tres completos. La visión cambia entera, y el ADN son cinco valores con su frase | Cierra lo pedido el 2026-11-30 y el 2026-12-14. El ADN sustituye a los siete valores de la web |
 | Meta | Una captura de la **verificación del negocio**, «Verificado, 2 dic 2026», con el aviso «WhatsApp needs more information» | La verificación de la empresa deja de estar en revisión. Se había preguntado por la **del dominio**, que es otra y sigue sin respuesta. El aviso no dice qué pide, y no se encontró una explicación oficial |
 | Notarius | Envía las facturas desde su propio dominio | No entra en el SPF. Se cierra |
