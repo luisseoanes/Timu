@@ -153,7 +153,10 @@ jobs:
       # runner, no el de la app, y una dependencia sin ruedas para el (ortools) no se instala.
       - name: API y worker
         working-directory: backend
-        run: pipx run --python "$(command -v python)" pip-audit==2.10.1 -r requirements-worker.txt --progress-spinner off
+        # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940, Pillow 13.0.0, sin version corregida el 2026-12-22):
+        # ImageMath divide por -1 un TIFF manipulado. Pillow llega por fpdf2, que no usa ImageMath, y
+        # los PDF solo llevan el logo propio. Se quita al salir la version que lo corrige.
+        run: pipx run --python "$(command -v python)" pip-audit==2.10.1 -r requirements-worker.txt --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
       - name: Panel en produccion
         working-directory: frontend
@@ -161,7 +164,10 @@ jobs:
 
       - name: Herramientas de Python
         working-directory: backend
-        run: pipx run --python "$(command -v python)" pip-audit==2.10.1 -r requirements-dev.txt --progress-spinner off
+        # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940, Pillow 13.0.0, sin version corregida el 2026-12-22):
+        # ImageMath divide por -1 un TIFF manipulado. Pillow llega por fpdf2, que no usa ImageMath, y
+        # los PDF solo llevan el logo propio. Se quita al salir la version que lo corrige.
+        run: pipx run --python "$(command -v python)" pip-audit==2.10.1 -r requirements-dev.txt --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
       - name: Herramientas del panel (bloquean altas y criticas)
         working-directory: frontend
