@@ -55,6 +55,10 @@ const EXCEPCIONES_POR_PAQUETE = {
     // ultimo publicado ese dia, sigue llevando tar ^7.5.22.
     'GHSA-5qxq-cgm8-6j7r': MOTIVO_TAR,
     'GHSA-343g-5v7x-x325': MOTIVO_TAR,
+    // 2026-12-22. promzard (inyeccion de codigo por los nombres de las propiedades de su contexto),
+    // en el mismo npm empaquetado, que lo trae por init-package-json: overrides no lo alcanza, no
+    // hay version corregida (la 4.0.0, la ultima, tambien esta afectada) y el plugin no se carga.
+    'GHSA-fc4x-77cm-c82f': 'promzard en el npm de @semantic-release/npm: sin versión corregida',
   },
 }
 
