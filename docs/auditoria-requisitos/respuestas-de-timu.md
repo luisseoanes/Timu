@@ -785,4 +785,11 @@ contra todo lo recibido y lo entregado, lo hecho y lo planeado. **Nada toca el e
 - **Se le recuerda la respuesta 44**, si los datos pueden ir a Estados Unidos, que no se le pedía desde el
   2026-12-05 y decide la región de producción.
 
-**La respuesta está preparada** en `entregas-timu/mensajes/` y sin enviar.
+**La respuesta se envió el 2026-12-23** (literal en `entregas-timu/mensajes/`). Propone la cuenta en
+`timu.com.co` y, si no están conformes, deja abierto desactivar la restricción, revisándolo antes con
+nosotros. Les pide la captura del aviso de Meta, el DMARC desde el 24, la cuenta de GitHub y la respuesta
+44.
+
+**La prueba del correo** se hizo ese día desde esta máquina, con el mismo código que envía los correos de
+la plataforma y solo a dos direcciones nuestras (Gmail y Outlook). El servidor de Google aceptó los dos.
+Falta confirmar que llegaron a la bandeja de entrada, y que salgan desde un servidor.
