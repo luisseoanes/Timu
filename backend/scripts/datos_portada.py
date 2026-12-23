@@ -56,6 +56,32 @@ DATOS_TIMU: dict[str, Any] = {
     ],
 }
 
+_24_HORAS = {"siempre": True}
+
+
+def _tel(numero: str, *, whatsapp: bool = False) -> dict[str, Any]:
+    return {"numero": numero, "whatsapp": whatsapp}
+
+
+def _semana(
+    *, lv: str | None = None, ls: str | None = None, s: str | None = None, d: str | None = None
+) -> dict[str, Any]:
+    """El horario por dias: de lunes a viernes, de lunes a sabado, los sabados y los domingos."""
+    laborables = ("lunes", "martes", "miercoles", "jueves", "viernes")
+    dias: dict[str, Any] = {}
+    for cuales, horas in (
+        (laborables, lv),
+        ((*laborables, "sabado"), ls),
+        (("sabado",), s),
+        (("domingo",), d),
+    ):
+        if horas:
+            desde, hasta = horas.split("-")
+            franja = {"desde": desde, "hasta": hasta}
+            dias |= {dia: {"como": "franjas", "franjas": [franja]} for dia in cuales}
+    return {"dias": dias}
+
+
 # Administracion -> Aliadas: los 18 aliados vigentes que confirmo TIMU (mensajes del 2026-12-16 al
 # 2026-12-21), con lo que no dijeron tomado de su web, en el orden de la red del valle (de norte a
 # sur) y despues los que no tienen sede. Sin logos: son marcas de terceros que la administracion
@@ -63,164 +89,161 @@ DATOS_TIMU: dict[str, Any] = {
 ALIADAS: list[dict[str, Any]] = [
     {
         "nombre": "The Dog's Club",
-        "tipo": "hospedaje",
+        "tipos": ["hospedaje"],
         "ciudad": "Girardota",
-        "telefono": "3013365229",
+        "telefonos": [_tel("3013365229")],
         "presentacion": "Hotel canino, con ruta de transporte.",
     },
     {
         "nombre": "Clínica veterinaria Catper",
-        "tipo": "clinica",
+        "tipos": ["clinica"],
         "ciudad": "Bello",
         "barrio": "Ciudad Niquía",
         "direccion": "Diagonal 53 # 43-54",
-        "telefono": "3232813374",
-        "horario": "Lunes a sábado de 10:00 a. m. a 8:00 p. m.",
+        "telefonos": [_tel("3232813374")],
+        "horario_semanal": _semana(ls="10:00-20:00"),
     },
     {
         "nombre": "Hospital Veterinario Universidad de Antioquia",
-        "tipo": "clinica",
+        "tipos": ["clinica"],
         "ciudad": "Medellín",
         "barrio": "Robledo",
-        "direccion": "Carrera 75 # 65-87, bloque 41",
-        "telefono": "3015531096",
-        "horario": "Lunes a viernes de 8:00 a. m. a 5:00 p. m.; sábados de 8:00 a. m. a 4:00 p. m.",
+        "direccion": "Carrera 75 # 65-87",
+        "como_llegar": "Bloque 41, sede Robledo",
+        "telefonos": [_tel("3015531096")],
+        "horario_semanal": _semana(lv="08:00-17:00", s="08:00-16:00"),
     },
     {
         "nombre": "CVA Centro Veterinario La América",
-        "tipo": "clinica",
+        "tipos": ["clinica"],
         "ciudad": "Medellín",
         "barrio": "La América",
         "direccion": "Carrera 84 # 44c-40",
-        "telefono": "3134672337",
-        "horario": (
-            "Lunes a viernes de 9:00 a. m. a 8:00 p. m.; sábados de 9:00 a. m. a 6:00 p. m.; "
-            "domingos de 9:00 a. m. a 3:00 p. m."
-        ),
+        "telefonos": [_tel("3134672337")],
+        "horario_semanal": _semana(lv="09:00-20:00", s="09:00-18:00", d="09:00-15:00"),
     },
     {
         "nombre": "Clínica Veterinaria Mira Bosques",
-        "tipo": "clinica",
-        "atiende_24h": True,
+        "tipos": ["clinica"],
         "ciudad": "Medellín",
         "barrio": "Laureles",
         "direccion": "Carrera 86 # 34-4",
-        "telefono": "6042536999",
-        "horario": "24 horas",
+        "como_llegar": "Detrás de la Universidad Adventista",
+        "telefonos": [_tel("6042536999"), _tel("3004305499")],
+        "horario_semanal": _24_HORAS,
         "presentacion": "Con el Dr. Juan David Patiño, especialista en dermatología veterinaria.",
     },
     {
         "nombre": "Clínica veterinaria Integral Vet",
-        "tipo": "clinica",
-        "atiende_24h": True,
+        "tipos": ["clinica"],
         "ciudad": "Medellín",
         "barrio": "Aguacatala",
         "direccion": "Calle 15 sur # 48-144",
-        "telefono": "3052276909",
-        "horario": "24 horas",
+        "como_llegar": "Cerca de la estación del metro",
+        "telefonos": [_tel("6045060790"), _tel("3052276909")],
+        "horario_semanal": _24_HORAS,
     },
     {
         "nombre": "Clínica veterinaria La Vete",
-        "tipo": "clinica",
-        "atiende_24h": True,
+        "tipos": ["clinica"],
         "ciudad": "Itagüí",
         "barrio": "Samaria",
         "direccion": "Carrera 56 # 34-47",
-        "telefono": "6042812058",
-        "horario": "24 horas",
+        "telefonos": [_tel("6042812058")],
+        "horario_semanal": _24_HORAS,
     },
     {
         "nombre": "Centro Veterinario Agrosanti",
-        "tipo": "clinica",
+        "tipos": ["clinica"],
         "ciudad": "Itagüí",
         "barrio": "Santa María",
         "direccion": "Calle 77 # 50-30",
-        "telefono": "6044334974",
-        "horario": "Lunes a sábado de 10:00 a. m. a 7:00 p. m.",
+        "como_llegar": "Cerca de la entrada peatonal de la Mayorista",
+        "telefonos": [_tel("6044334974")],
+        "horario_semanal": _semana(ls="10:00-19:00"),
     },
     {
         "nombre": "Clínica Veterinaria Vida Animal",
-        "tipo": "clinica",
-        "atiende_24h": True,
+        "tipos": ["clinica"],
         "ciudad": "Envigado",
         "barrio": "Alcalá",
         "direccion": "Calle 39 sur # 43a 26",
-        "telefono": "3147234881",
-        "horario": "24 horas",
+        "telefonos": [_tel("3147234881")],
+        "horario_semanal": _24_HORAS,
     },
     {
         "nombre": "Amascotas",
-        "tipo": "peluqueria",
+        "tipos": ["peluqueria", "tienda"],
         "ciudad": "Envigado",
         "barrio": "Alcalá",
         "direccion": "Calle 39a sur # 46-24",
-        "telefono": "3506276400",
-        "horario": "Lunes a sábado de 10:00 a. m. a 7:00 p. m.",
-        "presentacion": "Peluquería y tienda veterinaria.",
+        "telefonos": [_tel("3506276400")],
+        "horario_semanal": _semana(ls="10:00-19:00"),
     },
     {
         "nombre": "Clínica Veterinaria Elemental",
-        "tipo": "clinica",
-        "atiende_24h": True,
+        "tipos": ["clinica"],
         "ciudad": "Envigado",
         "barrio": "La Sebastiana",
         "direccion": "Transversal 36 sur # 29-92",
-        "telefono": "3137981817",
-        "horario": "24 horas",
+        "telefonos": [_tel("3137981817")],
+        "horario_semanal": _24_HORAS,
     },
     {
         "nombre": "Clínica veterinaria LIVET",
-        "tipo": "clinica",
+        "tipos": ["clinica"],
         "ciudad": "Sabaneta",
-        "direccion": "Calle 75 sur # 38a-17, primer piso del edificio Jordania Real",
-        "telefono": "6044949277",
-        "horario": "Lunes a sábado de 9:00 a. m. a 6:00 p. m.",
+        "direccion": "Calle 75 sur # 38a-17",
+        "como_llegar": "Vía a la doctora, primer piso del edificio Jordania Real",
+        "telefonos": [_tel("6044949277"), _tel("3004074393", whatsapp=True)],
+        "horario_semanal": _semana(ls="09:00-18:00"),
     },
     {
         "nombre": "Clínica veterinaria Kahuana",
-        "tipo": "clinica",
+        "tipos": ["clinica"],
         "ciudad": "La Estrella",
         "direccion": "Carrera 57 # 76b sur 12",
-        "telefono": "3003889231",
-        "horario": (
-            "Lunes a viernes de 10:00 a. m. a 7:00 p. m.; sábados de 10:00 a. m. a 5:00 p. m."
-        ),
+        "telefonos": [_tel("3003889231")],
+        "horario_semanal": _semana(lv="10:00-19:00", s="10:00-17:00"),
     },
     {
         "nombre": "Safari campamento de mascotas",
-        "tipo": "hospedaje",
+        "tipos": ["hospedaje"],
         "ciudad": "Medellín",
         "barrio": "Santa Elena",
-        "telefono": "3022611480",
+        "telefonos": [_tel("3022611480")],
         "presentacion": "Guardería canina, con ruta de transporte.",
     },
     {
         "nombre": "Dr. Henry González",
-        "tipo": "especialista",
+        "tipos": ["especialista"],
+        "tiene_sede": False,
         "ciudad": "Medellín",
-        "horario": "Lunes a viernes de 8:00 a. m. a 6:00 p. m.",
+        "horario_semanal": _semana(lv="08:00-18:00"),
         "presentacion": "Oftalmología de perros y gatos.",
     },
     {
         "nombre": "AnesVet",
-        "tipo": "especialista",
+        "tipos": ["especialista"],
+        "tiene_sede": False,
         "ciudad": "Medellín",
-        "horario": "Lunes a sábado de 9:00 a. m. a 7:00 p. m.",
+        "horario_semanal": _semana(ls="09:00-19:00"),
         "presentacion": "Especialistas en anestesia segura.",
     },
     {
         "nombre": "Berny",
-        "tipo": "farmacia",
+        "tipos": ["farmacia"],
+        "tiene_sede": False,
         "ciudad": "Medellín",
-        "telefono": "3044605955",
+        "telefonos": [_tel("3044605955")],
     },
     {
         "nombre": "Trafunpet",
-        "tipo": "funeraria",
-        "atiende_24h": True,
+        "tipos": ["funeraria"],
+        "tiene_sede": False,
         "ciudad": "Medellín",
-        "telefono": "3053564555",
-        "horario": "24 horas",
+        "telefonos": [_tel("3053564555")],
+        "horario_semanal": _24_HORAS,
         "presentacion": "Transporte y funeraria para mascotas.",
     },
 ]

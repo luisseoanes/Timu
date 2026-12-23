@@ -112,7 +112,7 @@ function EditarEnPortada({ clinica: c, onCerrar }: { clinica: ClinicaRead; onCer
         </label>
         <div className="campo">
           <label htmlFor={`${id}-tipo`}>Qué es</label>
-          <select id={`${id}-tipo`} className="input" name="tipo" defaultValue={c.tipo}>
+          <select id={`${id}-tipo`} className="input" name="tipo" defaultValue={c.tipos[0]}>
             {TIPOS_ALIADA.map((t) => (
               <option key={t.valor} value={t.valor}>
                 {t.nombre}

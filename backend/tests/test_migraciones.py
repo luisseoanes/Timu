@@ -18,6 +18,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from app.core.database import Base
+from app.modules.aliadas.horario import en_palabras
 from app.modules.comercial.conversacion import ARBOL_POR_DEFECTO
 from tests.conftest import URL_ASYNC, URL_SYNC, config_alembic
 
@@ -1919,3 +1920,122 @@ def test_0103_dice_la_aliada_en_la_consulta_y_aclara_la_otra_fila(base_en_0102):
     assert detalles() == {(p, b, cambiados.get((p, b, d, v), d), v) for p, b, d, v in filas}
     command.downgrade(cfg, "0102")
     assert detalles() == set(filas)
+
+
+@pytest.fixture
+def base_en_0105():
+    yield from _base_en("0105")
+
+
+def test_0106_convierte_los_aliados_sin_perder_nada(base_en_0105):
+    """El editor de aliados: los que hay (local y staging) pasan a varios telefonos y tipos, al
+    horario por dias y a donde atienden. Lo que no se entiende queda entero, como estaba."""
+    cfg, engine = base_en_0105
+    semana = ["lunes", "martes", "miercoles", "jueves", "viernes"]
+    h = {
+        "ls": "Lunes a sábado de 10:00 a. m. a 8:00 p. m.",
+        "partido": (
+            "Lunes a viernes de 9:00 a. m. a 8:00 p. m.; sábados de 9:00 a. m. a 6:00 p. m.; "
+            "domingos de 9:00 a. m. a 3:00 p. m."
+        ),
+        "raro": "Lunes a viernes de 8:00 a. m. a 5:00 p. m.; sábados con cita",
+    }
+
+    def franja(desde: str, hasta: str) -> dict:
+        return {"como": "franjas", "franjas": [{"desde": desde, "hasta": hasta}]}
+
+    # nombre -> (tipo, telefono, horario, 24h) y lo que queda: (telefonos, horario, sede).
+    casos: dict[str, tuple[tuple, tuple]] = {
+        "Catper": (
+            ("clinica", "3232813374", h["ls"], False),
+            (
+                ["+573232813374"],
+                {"dias": {d: franja("10:00", "20:00") for d in [*semana, "sabado"]}},
+                True,
+            ),
+        ),
+        "La America": (
+            ("clinica", "(604) 253 6999 y 300 430 5499", h["partido"], False),
+            (
+                ["+576042536999", "+573004305499"],
+                {
+                    "dias": {
+                        **{d: franja("09:00", "20:00") for d in semana},
+                        "sabado": franja("09:00", "18:00"),
+                        "domingo": franja("09:00", "15:00"),
+                    }
+                },
+                True,
+            ),
+        ),
+        "Vida Animal": (
+            ("clinica", "+573147234881", "24 horas", True),
+            (["+573147234881"], {"siempre": True}, True),
+        ),
+        "Trafunpet": (("funeraria", None, None, True), ([], {"siempre": True}, False)),
+        "Berny": (("farmacia", None, None, False), ([], None, False)),
+        "AnesVet": (
+            ("especialista", None, h["raro"], False),
+            ([], {"nota": h["raro"]}, False),
+        ),
+        # Un numero que no es de Colombia se queda como estaba, y se corrige al editarlo.
+        "Raro": (
+            ("hospedaje", "123 ext. 4", "Urgencias de noche", True),
+            (["123 ext. 4"], {"siempre": True, "nota": "Urgencias de noche"}, True),
+        ),
+    }
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO ciudades (codigo, nombre, departamento, activa, modo_atencion,"
+                " a_la_clinica) VALUES ('BEL', 'Bello', 'Antioquia', true, 'a_domicilio', true)"
+            )
+        )
+        for nombre, ((tipo, telefono, horario, h24), _) in casos.items():
+            conn.execute(
+                text(
+                    "INSERT INTO clinicas_aliadas (nombre, ciudad, activa, tipo, telefono, horario,"
+                    " atiende_24h, en_portada, orden_portada) VALUES (:n, 'Bello', true,"
+                    " CAST(:t AS tipo_aliada), :tel, :h, :h24, true, 1)"
+                ),
+                {"n": nombre, "t": tipo, "tel": telefono, "h": horario, "h24": h24},
+            )
+
+    def de_antes() -> set[tuple]:
+        with engine.connect() as conn:
+            return set(
+                conn.execute(
+                    text(
+                        "SELECT nombre, tipo, telefono, horario, atiende_24h FROM clinicas_aliadas"
+                    )
+                )
+                .tuples()
+                .all()
+            )
+
+    antes = de_antes()
+    command.upgrade(cfg, "0106")
+    with engine.connect() as conn:
+        filas = conn.execute(
+            text(
+                "SELECT nombre, tipos::text[], telefonos, horario_semanal, tiene_sede, a_domicilio"
+                " FROM clinicas_aliadas"
+            )
+        ).all()
+        # Ya no lee la columna vieja: con el tipo nuevo, la consulta en la aliada sigue saliendo.
+        funcion = conn.scalar(text("SELECT prosrc FROM pg_proc WHERE proname='hay_clinica_aliada'"))
+    assert "c.tipos" in funcion
+    vacio = {"siempre": False, "dias": {}, "nota": None}
+    for nombre, tipos, telefonos, horario, sede, domicilio in filas:
+        (tipo, _, texto, _), (numeros, semanal, con_sede) = casos[nombre]
+        assert (tipos, sede, domicilio) == ([tipo], con_sede, False), nombre
+        assert telefonos == [{"numero": n, "whatsapp": False, "nota": None} for n in numeros]
+        assert horario == (semanal and {**vacio, **semanal}), nombre
+        # Lo que lee la gente no cambia, salvo el punto y coma.
+        if texto and texto != "Urgencias de noche":
+            igual = texto if nombre == "AnesVet" else texto.replace(";", ",")
+            assert en_palabras(horario) == igual, nombre
+    assert de_antes() == antes
+    command.downgrade(cfg, "0105")
+    assert de_antes() == antes
+    command.upgrade(cfg, "0106")

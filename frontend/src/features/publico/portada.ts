@@ -67,9 +67,6 @@ export interface Estacion {
   clinicaTimu: boolean
 }
 
-/** Lo que no tiene sede abierta al público: va a la familia o atiende por remisión. */
-const SIN_SEDE = new Set(['especialista', 'farmacia', 'funeraria'])
-
 const normal = (s: string) =>
   s
     .normalize('NFD')
@@ -78,7 +75,7 @@ const normal = (s: string) =>
     .trim()
 
 /**
- * La red TIMU como una línea (R3-PUB-04): las aliadas con sede son estaciones, en el orden que
+ * La red TIMU como una línea (R3-PUB-04): las aliadas con sede (lo dice cada una, no su tipo) son estaciones, en el orden que
  * fija Administración, y las seguidas del mismo barrio comparten estación. Un municipio sin barrios
  * en la red es una estación; en uno que ya los tiene, una aliada sin barrio no inventa la estación
  * del municipio entre los barrios y va con los servicios. La clínica de TIMU es la estación de
@@ -87,9 +84,9 @@ const normal = (s: string) =>
 export function redTimu(aliadas: AliadaPublica[], datos?: Pick<DatosTimuRead, 'clinica_barrio' | 'clinica_ciudad'> | null) {
   const estaciones: Estacion[] = []
   const servicios: AliadaPublica[] = []
-  const conBarrios = new Set(aliadas.filter((a) => a.barrio && !SIN_SEDE.has(a.tipo)).map((a) => normal(a.ciudad)))
+  const conBarrios = new Set(aliadas.filter((a) => a.barrio && a.tiene_sede).map((a) => normal(a.ciudad)))
   for (const a of aliadas) {
-    if (SIN_SEDE.has(a.tipo) || (!a.barrio && conBarrios.has(normal(a.ciudad)))) {
+    if (!a.tiene_sede || (!a.barrio && conBarrios.has(normal(a.ciudad)))) {
       servicios.push(a)
       continue
     }

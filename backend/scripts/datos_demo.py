@@ -859,9 +859,10 @@ def portada(c: Cliente) -> None:
     actuales = c.get("/institucional")
     if any(actuales.get(campo) != valor for campo, valor in DATOS_TIMU.items()):
         c.put("/institucional", DATOS_TIMU)
-    existentes = {a["nombre"] for a in c.get("/aliadas", incluir_inactivas=True)}
-    for orden, aliada in enumerate(ALIADAS, start=1):
-        if aliada["nombre"] not in existentes:
+    # Solo si no hay ninguna: desde que se editan y se eliminan en el panel, buscarlas por su nombre
+    # duplicaria la que se renombro y devolveria la que se elimino.
+    if not any(a["en_portada"] for a in c.get("/aliadas", incluir_inactivas=True)):
+        for orden, aliada in enumerate(ALIADAS, start=1):
             c.post("/aliadas", {**aliada, "en_portada": True, "orden_portada": orden})
     for plan in c.get("/planes"):
         deseados = ADICIONALES.get(plan["codigo"])
@@ -1185,7 +1186,7 @@ def main() -> None:
                 "nit": "900123456",
                 "ciudad": "Bogotá",
                 "direccion": "Calle 127 # 15-30",
-                "telefono": "6017654321",
+                "telefonos": [{"numero": "6017654321"}],
                 "servicios": "Rayos X, ecografía, hospitalización y cirugía",
             },
         )

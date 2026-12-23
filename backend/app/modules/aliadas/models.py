@@ -1,13 +1,26 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import (
+    ARRAY,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    event,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.auditoria import Auditable
-from app.core.database import Base, EnumDb, TimestampMixin, UUIDMixin
+from app.core.database import Base, EnumDb, JSONTipo, TimestampMixin, UUIDMixin
 from app.core.enums import EstadoRemision, TipoAliada
+from app.modules.aliadas import horario as horarios
 
 
 class ClinicaAliada(Base, UUIDMixin, TimestampMixin, Auditable):
@@ -15,7 +28,13 @@ class ClinicaAliada(Base, UUIDMixin, TimestampMixin, Auditable):
     `en_portada` las muestra la portada publica en la red de TIMU (R3-PUB-04), en su `orden`."""
 
     __tablename__ = "clinicas_aliadas"
-    __checks__ = {"orden_no_negativo": "orden_portada >= 0"}
+    __checks__ = {
+        "orden_no_negativo": "orden_portada >= 0",
+        "tipos_al_menos_uno": "cardinality(tipos) > 0",
+        "tipos_sin_repetidos": "sin_repetidos(tipos)",
+        # «Aliada», lo que no es ninguno de los demas, no acompana a otro.
+        "tipos_otro_solo": "cardinality(tipos) = 1 OR NOT ('otro' = ANY (tipos::text[]))",
+    }
 
     nombre: Mapped[str] = mapped_column(String(160))
     nit: Mapped[str | None] = mapped_column(String(20), unique=True)
@@ -23,16 +42,26 @@ class ClinicaAliada(Base, UUIDMixin, TimestampMixin, Auditable):
         String(80), ForeignKey("ciudades.nombre", onupdate="CASCADE"), index=True
     )
     direccion: Mapped[str | None] = mapped_column(String(255))
-    telefono: Mapped[str | None] = mapped_column(String(32))
+    # «Frente al parque»: aparte de la direccion, que es la que se busca en un mapa.
+    como_llegar: Mapped[str | None] = mapped_column(String(255))
+    # [{"numero": "+57…", "whatsapp": bool, "nota": str | None}], el principal primero.
+    telefonos: Mapped[list[dict[str, Any]]] = mapped_column(JSONTipo, default=list)
     email: Mapped[str | None] = mapped_column(String(255))
-    servicios: Mapped[str | None] = mapped_column(Text)  # especialidades, horario
+    servicios: Mapped[str | None] = mapped_column(Text)  # especialidades
     activa: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Todo lo que es, lo principal primero (peluqueria y tienda, por ejemplo).
+    tipos: Mapped[list[TipoAliada]] = mapped_column(
+        ARRAY(EnumDb(TipoAliada)), default=lambda: [TipoAliada.CLINICA]
+    )
+    # Donde atiende: en su sede, a domicilio, en los dos o en ninguno (un especialista que va a
+    # donde lo llaman).
+    tiene_sede: Mapped[bool] = mapped_column(Boolean, default=True)
+    a_domicilio: Mapped[bool] = mapped_column(Boolean, default=False)
+    # `HorarioAliada` (aliadas/horario.py), o nada si no se sabe.
+    horario_semanal: Mapped[dict[str, Any] | None] = mapped_column(JSONTipo)
     # R3-PUB-04 Lo que dice de ella la portada.
-    tipo: Mapped[str] = mapped_column(EnumDb(TipoAliada), default=TipoAliada.CLINICA)
     en_portada: Mapped[bool] = mapped_column(Boolean, default=False)
-    atiende_24h: Mapped[bool] = mapped_column(Boolean, default=False)
     barrio: Mapped[str | None] = mapped_column(String(120))
-    horario: Mapped[str | None] = mapped_column(String(255))
     presentacion: Mapped[str | None] = mapped_column(Text)
     orden_portada: Mapped[int] = mapped_column(Integer, default=0)
     # use_alter: cierra el ciclo usuarios -> clinicas_aliadas -> archivos -> usuarios (quien lo
@@ -40,6 +69,22 @@ class ClinicaAliada(Base, UUIDMixin, TimestampMixin, Auditable):
     logo_archivo_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("archivos.id", use_alter=True), index=True
     )
+    # Las de antes de la 0106, que nadie lee ya: `_de_antes` las deja al dia para la version
+    # anterior mientras se despliega. Se borran en un despliegue posterior.
+    tipo: Mapped[str] = mapped_column(EnumDb(TipoAliada), default=TipoAliada.CLINICA)
+    telefono: Mapped[str | None] = mapped_column(String(32))
+    horario: Mapped[str | None] = mapped_column(String(255))
+    atiende_24h: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+@event.listens_for(ClinicaAliada, "before_insert")
+@event.listens_for(ClinicaAliada, "before_update")
+def _de_antes(_mapper: Any, _conexion: Any, clinica: ClinicaAliada) -> None:
+    # Antes del INSERT aun no estan los valores por defecto de lo que no se escribio.
+    clinica.tipo = (clinica.tipos or [TipoAliada.CLINICA])[0]
+    clinica.telefono = clinica.telefonos[0]["numero"][:32] if clinica.telefonos else None
+    clinica.horario = (horarios.en_palabras(clinica.horario_semanal) or "")[:255] or None
+    clinica.atiende_24h = horarios.es_24_horas(clinica.horario_semanal)
 
 
 class ConvenioAliada(Base, UUIDMixin, TimestampMixin, Auditable):

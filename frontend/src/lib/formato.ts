@@ -114,6 +114,11 @@ export function telefono(valor: string | null | undefined): string {
   return local ? `${local[1]} ${local[2]} ${local[3]}` : valor
 }
 
+/** Sin el +57, para quien lo lee en Colombia: la portada. */
+export function telefonoNacional(valor: string | null | undefined): string {
+  return telefono(valor).replace(/^\+57 /, '')
+}
+
 /** Edad a partir de la fecha de nacimiento: en meses hasta el año, después en años. */
 export function edad(nacimiento: string | null | undefined, hoy = new Date()): string | null {
   if (!nacimiento) return null

@@ -774,7 +774,7 @@ async def test_donde_hay_una_aliada_el_panel_propone_la_consulta_en_ella(
     clinica.ciudad = "Cali" if falta == "ciudad" else "Bogotá"
     clinica.activa = falta != "activa"
     if falta == "clinica":
-        clinica.tipo = "farmacia"
+        clinica.tipos = ["farmacia"]
     if falta == "convenio":
         await db.execute(update(ConvenioAliada).values(vigente_hasta=HOY - timedelta(days=1)))
     if falta == "tipo":

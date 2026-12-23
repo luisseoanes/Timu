@@ -55,13 +55,17 @@ const PLANES = [
 const aliada = (nombre: string, cambios: Partial<AliadaPublica> = {}): AliadaPublica => ({
   id: nombre,
   nombre,
-  tipo: 'clinica',
+  tipos: ['clinica'],
   tipo_nombre: 'Clínica veterinaria',
+  tiene_sede: true,
+  a_domicilio: false,
   atiende_24h: false,
   ciudad: 'Medellín',
   barrio: null,
   direccion: null,
-  telefono: null,
+  como_llegar: null,
+  telefonos: [],
+  horario_semanal: null,
   horario: null,
   presentacion: null,
   logo_url: null,
@@ -72,8 +76,8 @@ const ALIADAS = [
   aliada('Catper', { ciudad: 'Bello' }),
   aliada('Mira Bosques', { barrio: 'Laureles' }),
   aliada('Consultorio Laureles', { barrio: 'Laureles', horario: 'Lunes a sábado' }),
-  aliada('Integral Vet', { barrio: 'Aguacatala', atiende_24h: true, telefono: '+573001112233' }),
-  aliada('AnesVet', { tipo: 'especialista', tipo_nombre: 'Especialista' }),
+  aliada('Integral Vet', { barrio: 'Aguacatala', atiende_24h: true, horario: '24 horas', direccion: 'Calle 15 sur # 48-144', como_llegar: 'Cerca del metro', telefonos: [{ numero: '+573001112233' }, { numero: '+576045060790' }] }),
+  aliada('AnesVet', { tipos: ['especialista'], tipo_nombre: 'Especialista', tiene_sede: false }),
 ]
 
 const DATOS: DatosTimuRead = {
@@ -140,9 +144,21 @@ describe('La red y los precios de la portada (portada.ts)', () => {
   })
 
   it('una aliada sin barrio en un municipio con barrios no inventa su estación: va con los servicios', () => {
-    const { estaciones, servicios } = redTimu([...ALIADAS, aliada('Amascotas', { tipo: 'peluqueria' })], DATOS)
+    const { estaciones, servicios } = redTimu([...ALIADAS, aliada('Amascotas', { tipos: ['peluqueria'] })], DATOS)
     expect(estaciones.map((e) => e.nombre)).not.toContain('Medellín')
     expect(servicios.map((a) => a.nombre)).toEqual(['AnesVet', 'Amascotas'])
+  })
+
+  it('la sede la dice cada aliada, no su tipo: una farmacia con local es una estación y una clínica sin sede no', () => {
+    const { estaciones, servicios } = redTimu(
+      [
+        aliada('Farmacia del Parque', { tipos: ['farmacia'], barrio: 'Laureles' }),
+        aliada('Clínica a domicilio', { barrio: 'Robledo', tiene_sede: false, a_domicilio: true }),
+      ],
+      null,
+    )
+    expect(estaciones.map((e) => e.nombre)).toEqual(['Laureles'])
+    expect(servicios.map((a) => a.nombre)).toEqual(['Clínica a domicilio'])
   })
 
   it('sin datos de la clínica, ninguna estación es de intercambio', () => {
@@ -215,6 +231,9 @@ describe('Portada (R3-PUB-04)', () => {
     expect(within(laureles).getByText('TIMU clínica veterinaria')).toBeInTheDocument()
     expect(within(laureles).getByText('Consultorio Laureles')).toBeInTheDocument()
     expect(within(linea).getByText('24 horas')).toBeInTheDocument()
+    // Cómo llegar va con la dirección, y el teléfono, sin el +57. Las 24 horas salen una sola vez, en la pastilla.
+    expect(within(linea).getByText('Calle 15 sur # 48-144, Cerca del metro')).toBeInTheDocument()
+    expect(within(linea).getByText('300 111 2233')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Especialistas y servicios de la red' }).parentElement).toHaveTextContent('AnesVet')
     // Sin consulta domiciliaria en ningún plan, no hay ramal a casa.
     expect(within(linea).queryByText('Tu casa')).not.toBeInTheDocument()

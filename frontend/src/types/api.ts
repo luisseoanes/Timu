@@ -1003,42 +1003,66 @@ export interface PendienteVerificado {
   vencido: boolean
 }
 
-export type TipoAliada = 'clinica' | 'especialista' | 'peluqueria' | 'farmacia' | 'hospedaje' | 'funeraria' | 'otro'
+export type TipoAliada = 'clinica' | 'especialista' | 'peluqueria' | 'farmacia' | 'hospedaje' | 'funeraria' | 'otro' | 'tienda'
+
+export interface TelefonoAliada {
+  numero: string
+  whatsapp?: boolean
+  nota?: string | null
+}
+
+export interface FranjaHorario {
+  desde: string
+  hasta: string
+}
+
+export interface DiaHorario {
+  como: 'franjas' | 'cerrado' | 'todo_el_dia'
+  franjas?: FranjaHorario[]
+}
 
 export interface ClinicaRead {
-  nombre: string
-  nit?: string | null
-  ciudad: string
-  direccion?: string | null
-  telefono?: string | null
-  email?: string | null
-  servicios?: string | null
-  tipo?: TipoAliada
-  en_portada?: boolean
-  atiende_24h?: boolean
-  barrio?: string | null
-  horario?: string | null
-  presentacion?: string | null
-  orden_portada?: number
   id: string
+  nombre: string
+  nit: string | null
+  ciudad: string
   activa: boolean
+  tipos: TipoAliada[]
   tipo_nombre?: string
+  tiene_sede: boolean
+  a_domicilio: boolean
+  direccion: string | null
+  como_llegar: string | null
+  telefonos: TelefonoAliada[]
+  email: string | null
+  servicios: string | null
+  horario_semanal: HorarioAliada | null
+  horario?: string | null
+  atiende_24h?: boolean
+  en_portada: boolean
+  barrio: string | null
+  presentacion: string | null
+  orden_portada: number
   logo_url?: string | null
 }
 
 export interface AliadaPublica {
   id: string
   nombre: string
-  tipo: TipoAliada
-  tipo_nombre: string
-  atiende_24h: boolean
+  tipos: TipoAliada[]
+  tipo_nombre?: string
+  tiene_sede: boolean
+  a_domicilio: boolean
   ciudad: string
   barrio: string | null
   direccion: string | null
-  telefono: string | null
-  horario: string | null
+  como_llegar: string | null
+  telefonos: TelefonoAliada[]
+  horario_semanal: HorarioAliada | null
+  horario?: string | null
+  atiende_24h?: boolean
   presentacion: string | null
-  logo_url: string | null
+  logo_url?: string | null
 }
 
 export interface ContactoWeb {
@@ -1592,6 +1616,12 @@ export interface LineaConexion {
   conectado: boolean
   sin_saldo_desde: string | null
   sin_enviar: number
+}
+
+export interface HorarioAliada {
+  siempre?: boolean
+  dias?: Record<string, DiaHorario>
+  nota?: string | null
 }
 
 export interface SolicitudVirtualRead {

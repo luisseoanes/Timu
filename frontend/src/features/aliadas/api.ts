@@ -116,7 +116,7 @@ function useMutacion<T, R>(fn: (datos: T) => Promise<R>, clave: string) {
 
 export function useCrearClinica() {
   return useMutacion(
-    async (datos: Omit<ClinicaRead, 'id' | 'activa'>) => (await api.post<ClinicaRead>('/aliadas', datos)).data,
+    async (datos: Pick<ClinicaRead, 'nombre' | 'nit' | 'ciudad' | 'direccion' | 'telefonos' | 'email' | 'servicios'>) => (await api.post<ClinicaRead>('/aliadas', datos)).data,
     'aliadas',
   )
 }
@@ -134,7 +134,7 @@ export interface EnPortada {
 
 export function useActualizarClinica() {
   return useMutacion(
-    async ({ id, ...datos }: { id: string; activa?: boolean; telefono?: string; email?: string; servicios?: string } & EnPortada) =>
+    async ({ id, ...datos }: { id: string; activa?: boolean } & EnPortada) =>
       (await api.patch<ClinicaRead>(`/aliadas/${id}`, datos)).data,
     'aliadas',
   )

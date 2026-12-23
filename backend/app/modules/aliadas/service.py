@@ -20,6 +20,7 @@ from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import Contrato, PeriodoSinCobertura
 from app.modules.cartera.periodos import dinero
+from app.modules.catalogos import service as catalogos
 from app.modules.catalogos.models import Especie
 from app.modules.familias.models import Familia, Mascota
 from app.modules.planes.models import Plan
@@ -29,6 +30,25 @@ from app.modules.servicios.models import Servicio
 # Lo que se atiende en una aliada y no es la consulta (hospitalizacion, imagenes): se cubre segun el
 # convenio con la clinica, hasta la unidad 15. En lo demas que se remite manda el plan.
 TIPO_SERVICIO_ALIADA = "atencion_aliada"
+
+
+def guardar(db: Session, clinica: ClinicaAliada, datos: dict[str, Any]) -> ClinicaAliada:
+    """Crea o corrige un aliado con lo que se manda; lo demas no se toca."""
+    # Solo si cambia: la de un aliado puede haberse desactivado despues en el catalogo.
+    if "ciudad" in datos and datos["ciudad"] != clinica.ciudad:
+        datos["ciudad"] = catalogos.ciudad_valida(db, datos["ciudad"])
+    if datos.get("nit"):
+        con_ese_nit = select(ClinicaAliada.nombre).where(ClinicaAliada.nit == datos["nit"])
+        if clinica.id is not None:
+            con_ese_nit = con_ese_nit.where(ClinicaAliada.id != clinica.id)
+        de_otro = db.scalar(con_ese_nit)
+        if de_otro:
+            raise Conflicto(f"Ese NIT ya es el de {de_otro}")
+    for campo, valor in datos.items():
+        setattr(clinica, campo, valor)
+    db.add(clinica)
+    db.flush()
+    return clinica
 
 
 def obtener_clinica(db: Session, clinica_id: UUID) -> ClinicaAliada:
@@ -49,7 +69,19 @@ NOMBRES_TIPO = {
     TipoAliada.HOSPEDAJE: "Hotel y guardería",
     TipoAliada.FUNERARIA: "Transporte y funeraria",
     TipoAliada.OTRO: "Aliada",
+    TipoAliada.TIENDA: "Tienda veterinaria",
 }
+
+
+def tipo_nombre(clinica: ClinicaAliada) -> str:
+    """«Peluquería y spa, tienda veterinaria»: todo lo que es, en una linea."""
+    texto = ", ".join(NOMBRES_TIPO[TipoAliada(t)].lower() for t in clinica.tipos)
+    return texto[:1].upper() + texto[1:]
+
+
+def direccion_completa(clinica: ClinicaAliada) -> str | None:
+    """La direccion con como llegar, para quien va: las dos se escriben aparte."""
+    return ", ".join(p for p in (clinica.direccion, clinica.como_llegar) if p) or None
 
 
 def subir_logo(
@@ -294,8 +326,8 @@ def para_la_familia(db: Session, servicio_ids: list[UUID]) -> dict[UUID, dict[st
         salida[r.servicio_id] = {
             "situacion": situacion,
             "clinica": c.nombre,
-            "direccion": c.direccion,
-            "telefono": c.telefono,
+            "direccion": direccion_completa(c),
+            "telefono": c.telefonos[0]["numero"] if c.telefonos else None,
             "codigo": r.codigo if situacion == "vigente" else None,
             "emitida_en": con_zona(r.created_at).astimezone(ZONA_NEGOCIO).date(),
             "vence_en": r.vence_en,

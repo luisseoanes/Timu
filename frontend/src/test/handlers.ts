@@ -1,6 +1,32 @@
 import { http, HttpResponse } from 'msw'
 
-import type { CiudadRead, EspecieRead, FamiliaRead, PlanRead, Rol, TipoBeneficioRead, TipoServicioRead, Usuario } from '@/types'
+import type { ClinicaRead, CiudadRead, EspecieRead, FamiliaRead, PlanRead, Rol, TipoBeneficioRead, TipoServicioRead, Usuario } from '@/types'
+
+/** Un aliado recién creado: una clínica con sede y nada más escrito. */
+export const ALIADO: ClinicaRead = {
+  id: 'cl1',
+  nombre: 'Clínica Norte',
+  nit: null,
+  ciudad: 'Bogotá',
+  activa: true,
+  tipos: ['clinica'],
+  tipo_nombre: 'Clínica veterinaria',
+  tiene_sede: true,
+  a_domicilio: false,
+  direccion: null,
+  como_llegar: null,
+  telefonos: [],
+  email: null,
+  servicios: null,
+  horario_semanal: null,
+  horario: null,
+  atiende_24h: false,
+  en_portada: false,
+  barrio: null,
+  presentacion: null,
+  orden_portada: 0,
+  logo_url: null,
+}
 
 export const USUARIO_ADMIN: Usuario = {
   id: '11111111-1111-1111-1111-111111111111',

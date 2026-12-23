@@ -423,7 +423,11 @@
    "cuerpo": {
     "abierto": false,
     "campos": {
+     "a_domicilio": {
+      "tipo": "boolean"
+     },
      "atiende_24h": {
+      "nulo": true,
       "tipo": "boolean"
      },
      "barrio": {
@@ -431,6 +435,10 @@
       "tipo": "string"
      },
      "ciudad": {
+      "tipo": "string"
+     },
+     "como_llegar": {
+      "nulo": true,
       "tipo": "string"
      },
      "direccion": {
@@ -447,6 +455,10 @@
      "horario": {
       "nulo": true,
       "tipo": "string"
+     },
+     "horario_semanal": {
+      "nulo": true,
+      "tipo": "object"
      },
      "nit": {
       "nulo": true,
@@ -466,11 +478,15 @@
       "nulo": true,
       "tipo": "string"
      },
-     "telefono": {
-      "nulo": true,
-      "tipo": "string"
+     "telefonos": {
+      "lista": true,
+      "tipo": "object"
+     },
+     "tiene_sede": {
+      "tipo": "boolean"
      },
      "tipo": {
+      "nulo": true,
       "valores": [
        "clinica",
        "especialista",
@@ -478,7 +494,21 @@
        "farmacia",
        "hospedaje",
        "funeraria",
-       "otro"
+       "otro",
+       "tienda"
+      ]
+     },
+     "tipos": {
+      "lista": true,
+      "valores": [
+       "clinica",
+       "especialista",
+       "peluqueria",
+       "farmacia",
+       "hospedaje",
+       "funeraria",
+       "otro",
+       "tienda"
       ]
      }
     },
@@ -656,6 +686,10 @@
    "cuerpo": {
     "abierto": false,
     "campos": {
+     "a_domicilio": {
+      "nulo": true,
+      "tipo": "boolean"
+     },
      "activa": {
       "nulo": true,
       "tipo": "boolean"
@@ -665,6 +699,14 @@
       "tipo": "boolean"
      },
      "barrio": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "ciudad": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "como_llegar": {
       "nulo": true,
       "tipo": "string"
      },
@@ -684,6 +726,14 @@
       "nulo": true,
       "tipo": "string"
      },
+     "horario_semanal": {
+      "nulo": true,
+      "tipo": "object"
+     },
+     "nit": {
+      "nulo": true,
+      "tipo": "string"
+     },
      "nombre": {
       "nulo": true,
       "tipo": "string"
@@ -700,9 +750,14 @@
       "nulo": true,
       "tipo": "string"
      },
-     "telefono": {
+     "telefonos": {
+      "lista": true,
       "nulo": true,
-      "tipo": "string"
+      "tipo": "object"
+     },
+     "tiene_sede": {
+      "nulo": true,
+      "tipo": "boolean"
      },
      "tipo": {
       "nulo": true,
@@ -713,7 +768,22 @@
        "farmacia",
        "hospedaje",
        "funeraria",
-       "otro"
+       "otro",
+       "tienda"
+      ]
+     },
+     "tipos": {
+      "lista": true,
+      "nulo": true,
+      "valores": [
+       "clinica",
+       "especialista",
+       "peluqueria",
+       "farmacia",
+       "hospedaje",
+       "funeraria",
+       "otro",
+       "tienda"
       ]
      }
     },

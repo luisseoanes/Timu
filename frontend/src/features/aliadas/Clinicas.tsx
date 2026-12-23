@@ -9,7 +9,7 @@ import { Modal } from '@/components/Modal'
 import { useAuth } from '@/features/auth'
 import { useCiudades, usePlanes } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
-import { fechaCompacta, hoyISO, moneda, telefono } from '@/lib/formato'
+import { fechaCompacta, hoyISO, moneda, telefonoNacional } from '@/lib/formato'
 import { puede } from '@/lib/permisos'
 import type { ClinicaRead } from '@/types'
 
@@ -82,7 +82,7 @@ function ClinicasLista({ seleccionada }: { seleccionada: string | null }) {
                 </span>
                 <span className="servicio-fila-datos">
                   <span>{c.ciudad}</span>
-                  {c.telefono && <span className="numero">{telefono(c.telefono)}</span>}
+                  {c.telefonos[0] && <span className="numero">{telefonoNacional(c.telefonos[0].numero)}</span>}
                 </span>
               </li>
             ))}
@@ -129,7 +129,7 @@ function Ficha({ clinica: c }: { clinica: ClinicaRead }) {
         <div className="ficha-datos aliada-quien">
           {!c.activa && <Insignia tono="neutro">Inactiva</Insignia>}
           <span>{c.ciudad}</span>
-          {c.telefono && <span className="numero">{telefono(c.telefono)}</span>}
+          {c.telefonos[0] && <span className="numero">{telefonoNacional(c.telefonos[0].numero)}</span>}
           {c.email && <span>{c.email}</span>}
         </div>
         {esAdmin && (
@@ -338,7 +338,7 @@ function NuevaClinica({ abierto, onCerrar }: { abierto: boolean; onCerrar: () =>
           const d = new FormData(e.currentTarget)
           const t = (c: string) => String(d.get(c) ?? '').trim() || null
           crear.mutate(
-            { nombre: t('nombre') ?? '', nit: t('nit'), ciudad: t('ciudad') ?? '', direccion: t('direccion'), telefono: t('telefono'), email: t('email'), servicios: t('servicios') },
+            { nombre: t('nombre') ?? '', nit: t('nit'), ciudad: t('ciudad') ?? '', direccion: t('direccion'), telefonos: t('telefono') ? [{ numero: t('telefono') ?? '' }] : [], email: t('email'), servicios: t('servicios') },
             {
               // Se abre su ficha: lo siguiente es registrar sus convenios.
               onSuccess: (creada) => {

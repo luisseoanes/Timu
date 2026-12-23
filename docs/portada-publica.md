@@ -30,7 +30,7 @@ la portada no hay red, y en una ciudad sin planes se dice «Aún no vendemos pla
 - **Las reglas de la red** (`redTimu`, `frontend/src/features/publico/portada.ts`): las aliadas salen
   en el orden de Administración, y las seguidas del mismo barrio comparten estación. Un municipio
   sin barrios en la red es una estación; en uno que ya los tiene, una aliada sin barrio va con los
-  servicios. Los especialistas, la farmacia y la funeraria no tienen sede abierta y van aparte. La
+  servicios. La que no tiene sede va aparte, y lo dice cada una (`tiene_sede`), no su tipo. La
   clínica de TIMU es la estación cuyo barrio aparece en el suyo («Los Conquistadores, Laureles» está
   en «Laureles»), o una propia al principio. El ramal a casa sale si algún plan trae
   `consulta_domiciliaria`.
@@ -90,14 +90,14 @@ a sur, y al final los que no tienen sede abierta. La columna «Siembra» dice c�
 | Clínica veterinaria Catper | Clínica | Diagonal 53 # 43-54, Ciudad Niquía, Bello | 323 281 3374 | Lunes a sábado de 10:00 a. m. a 8:00 p. m. | Sembrada |
 | Hospital Veterinario Universidad de Antioquia | Clínica | Carrera 75 # 65-87, bloque 41, sede Robledo, Medellín | 301 553 1096 | Lunes a viernes de 8:00 a. m. a 5:00 p. m., sábados de 8:00 a. m. a 4:00 p. m. | Sembrada |
 | CVA Centro Veterinario La América | Clínica | Carrera 84 # 44c-40, La América, Medellín | 313 467 2337 | Lunes a viernes de 9:00 a. m. a 8:00 p. m., sábados de 9:00 a. m. a 6:00 p. m., domingos de 9:00 a. m. a 3:00 p. m. | Sembrada |
-| Clínica Veterinaria Mira Bosques | Clínica | Carrera 86 # 34-4, Laureles, detrás de la Universidad Adventista, Medellín | (604) 253 6999 y 300 430 5499 | 24 horas | Sembrada, sin el celular. Tiene especialista en dermatología |
-| Clínica Veterinaria Integral Vet | Clínica | Calle 15 sur # 48-144, Aguacatala, cerca de la estación del metro, Medellín | (604) 506 0790 y 305 227 6909 | 24 horas | Sembrada, sin el fijo |
+| Clínica Veterinaria Mira Bosques | Clínica | Carrera 86 # 34-4, Laureles, detrás de la Universidad Adventista, Medellín | (604) 253 6999 y 300 430 5499 | 24 horas | Sembrada. Tiene especialista en dermatología |
+| Clínica Veterinaria Integral Vet | Clínica | Calle 15 sur # 48-144, Aguacatala, cerca de la estación del metro, Medellín | (604) 506 0790 y 305 227 6909 | 24 horas | Sembrada |
 | Clínica veterinaria La Vete | Clínica | Carrera 56 # 34-47, Samaria, Itagüí | (604) 281 2058 | 24 horas | Sembrada. TIMU confirmó esta dirección y no la de la web |
 | Centro Veterinario Agrosanti | Clínica | Calle 77 # 50-30, Santa María, Itagüí, cerca de la entrada peatonal de la Mayorista | (604) 433 4974 | Lunes a sábado de 10:00 a. m. a 7:00 p. m. | Sembrada |
 | Clínica Veterinaria Vida Animal | Clínica | Calle 39 sur # 43a-26, Alcalá, Envigado | 314 723 4881 | 24 horas | Sembrada |
-| Amascotas | Peluquería y tienda veterinaria | Calle 39a sur # 46-24, Alcalá, Envigado | 350 627 6400 | Lunes a sábado de 10:00 a. m. a 7:00 p. m. | Sembrada como peluquería, y su presentación dice las dos cosas |
+| Amascotas | Peluquería y tienda veterinaria | Calle 39a sur # 46-24, Alcalá, Envigado | 350 627 6400 | Lunes a sábado de 10:00 a. m. a 7:00 p. m. | Sembrada, con los dos tipos |
 | Clínica Veterinaria Elemental | Clínica | Transversal 36 sur # 29-92, La Sebastiana, Envigado | 313 798 1817 | 24 horas | Sembrada |
-| Clínica veterinaria LIVET | Clínica | Calle 75 sur # 38a-17, vía a la doctora, primer piso del edificio Jordania Real, Sabaneta | (604) 494 9277 y WhatsApp 300 407 4393 | Lunes a sábado de 9:00 a. m. a 6:00 p. m. | Sembrada, sin el celular |
+| Clínica veterinaria LIVET | Clínica | Calle 75 sur # 38a-17, vía a la doctora, primer piso del edificio Jordania Real, Sabaneta | (604) 494 9277 y WhatsApp 300 407 4393 | Lunes a sábado de 9:00 a. m. a 6:00 p. m. | Sembrada |
 | Clínica veterinaria Kahuana | Clínica | Carrera 57 # 76b sur-12, La Estrella | 300 388 9231 | Lunes a viernes de 10:00 a. m. a 7:00 p. m., sábados de 10:00 a. m. a 5:00 p. m. | Sembrada |
 | Safari campamento de mascotas | Guardería | Santa Elena, Medellín, con ruta de transporte. Sin dirección | 302 261 1480 | Falta | Sembrada |
 | Dr. Henry González | Especialista | Oftalmología de perros y gatos. La web dice medicina interna y cirugía de pequeñas especies, con diplomado en oftalmología | Falta | Lunes a viernes de 8:00 a. m. a 6:00 p. m. | Sembrado |
@@ -110,11 +110,11 @@ a sur, y al final los que no tienen sede abierta. La columna «Siembra» dice c�
   administre los aliados en el editor. Mientras, salen sin ellos.
 - **El fijo lleva el 604**, que el mensaje omite en La Vete y LIVET. La Vete lo trae en la web, y el de
   LIVET se completa por estar en Sabaneta.
-- **Lo que hoy no cabe en la aliada.** Guarda un solo teléfono (tres traen dos) y un solo
-  tipo, sin «tienda» (Amascotas es peluquería y tienda). Lo resuelve el [editor de aliados](#el-editor-de-aliados-lo-decidido).
-- **`datos_demo` solo crea las que faltan, por su nombre.** Donde ya están sembradas, un cambio se hace en
-  Administración, Aliadas, o volviendo a sembrar. «Peluquería Amascotas» y «Farmacia veterinaria
-  domiciliaria» cambiaron de nombre, así que se renombran antes (Amascotas y Berny) o salen duplicadas.
+- **Lo que antes no cabía** (el segundo teléfono de tres, la tienda de Amascotas y cómo llegar) lo trae la
+  siembra desde la parte 1 del [editor de aliados](#el-editor-de-aliados-lo-decidido). En las bases ya
+  sembradas, local y staging, se escribe en el editor.
+- **`datos_demo` siembra la red solo si no hay ninguna aliada en la portada** (2026-12-23). Hasta entonces
+  creaba las que faltaban por su nombre, y habría duplicado la que se renombra y devuelto la que se elimina.
 - **Los logos** son marcas de terceros y no van al repositorio. Se guardan en
   `entregas-timu/recibidos/2026-12-19-logos-aliados/` y los sube Administración.
 - **Las cuatro que TIMU dio de baja** están desactivadas en local y en staging desde el 2026-12-21.
@@ -133,7 +133,7 @@ aliados. El que no tenga logo sale con su nombre.
 
 ## El editor de aliados, lo decidido
 
-Aprobado por el usuario el 2026-12-21 y sin construir. Es lo siguiente, antes de la unidad 13. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
+Aprobado por el usuario el 2026-12-21, y el plan por partes el 2026-12-23. **Construida la parte 1.** Va antes de la unidad 13. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
 todos los casos de cada campo. Cuando esté, el usuario lo prueba y se ajusta lo que haga falta.
 
 | Qué | Lo decidido |
@@ -141,16 +141,46 @@ todos los casos de cada campo. Cuando esté, el usuario lo prueba y se ajusta lo
 | Quién | El perfil Administración, que ya lleva los convenios (`redAliadas`), y no el Administrador de la plataforma |
 | Dónde | Una sola ventana «Editar aliado» con apartados. Sustituye a «Editar cómo sale en la portada» |
 | Todos los campos | También los que hoy no se corrigen en el panel (nombre, dirección, teléfono, correo y servicios) ni en la API (ciudad y NIT) |
-| Teléfonos | Varios, cada uno fijo o celular, con la marca de WhatsApp |
+| Teléfonos | Varios, con la marca de WhatsApp y una nota («Urgencias»). Si es fijo o celular lo dice el número (2026-12-23) |
 | Horario | Por días, con varias franjas, cerrado, 24 horas, festivos y una nota. El texto se arma solo |
 | Qué es | Varios tipos a la vez, con «tienda» incluida |
-| Dónde atiende | En su sede, a domicilio o sin sede. Hoy se deduce del tipo (`SIN_SEDE`, `portada.ts`) |
+| Dónde atiende | Dos casillas, «Tiene sede» y «Va a domicilio», porque una clínica puede hacer las dos (2026-12-23) |
 | Dirección | El barrio y cómo llegar, aparte |
 | Logo | Subir, cambiar y quitar, como hoy, y un aviso si la imagen es pequeña |
 | Eliminar | Sale de todas las listas, se cierra el acceso de su usuario y se conserva el historial (la base no borra datos de negocio). Con remisiones por usar no deja, y dice cuántas. **Antes, una ventana advierte de lo que va a pasar** y pide confirmarlo |
 | Partes | Primero los datos y la API, después la pantalla |
 
 La portada sigue como está hasta el rediseño, y la API entrega los datos separados.
+
+**Lo que se precisó el 2026-12-23**, con el plan.
+
+- **En el panel se llaman «Aliados»** (el menú, la pestaña y los botones), porque hay peluquerías y farmacias.
+  A la familia se le sigue diciendo «clínica aliada».
+- **La ventana es una sola para crear y editar**, se recorre hacia abajo y pregunta antes de cerrarse con
+  cambios sin guardar. Apartados, Qué es, Dónde atiende, Contacto, Horario y En la portada.
+- **El horario** lleva una fila por día y otra de festivos, con «Copiar a otros días». Un día sin horario no se
+  nombra, y uno cerrado sí. El texto une con comas, no con punto y coma.
+- **Cómo llegar** sale junto a la dirección, en la portada de hoy y en la cita de la familia.
+- **El logo avisa** si su lado mayor mide menos de 400 px, y deja guardar.
+- **Eliminar es definitivo**, y el Administrador no puede reactivar a su usuario. Las remisiones por usar que lo
+  impiden incluyen las vencidas que la clínica aún puede reportar. Desactivar no cierra el acceso, por lo mismo.
+- **Al remitir** (6.22-08) solo se ofrecen aliados con convenio vigente, la consulta a clínicas y la atención a
+  clínicas o especialistas, y la API también lo exige.
+- **Los convenios** se podrán corregir y terminar. Lo ya remitido conserva su cobertura.
+
+| Parte | Qué | Estado |
+| --- | --- | --- |
+| 1 | Los datos y la API, con la conversión de lo que hay (migración 0106) | Construida el 2026-12-23 |
+| 2 | La API de eliminar, los accesos y a quién se remite. El Administrador vuelve a ver los aliados al crear un usuario | Pendiente |
+| 3 | La ventana de crear y editar | Pendiente |
+| 4 | Eliminar y el selector, en pantalla | Pendiente |
+| 5 | Corregir y terminar un convenio | Pendiente |
+
+**Cómo se guarda.** En la aliada, `tipos` (lo principal primero), `telefonos` y `horario_semanal` (JSON, en
+`aliadas/horario.py`, que también arma el texto), `tiene_sede`, `a_domicilio` y `como_llegar`. Las columnas
+`tipo`, `telefono`, `horario` y `atiende_24h` siguen al día solo para la versión anterior mientras se
+despliega, y se borran en un despliegue posterior. Hasta la parte 3, la API acepta además lo que manda la
+ventana de hoy (`_como_antes`, `aliadas/router.py`).
 
 ### Para el rediseño, los aliados cambian solos
 
@@ -170,7 +200,8 @@ aguantarlo sin romperse.
   `src/routes/WebVieja.test.tsx` y `src/api/client.test.ts` (`/` y `/planes` públicas). En
   Administración, `planes-adicionales.test.tsx`, `datos-timu.test.tsx` y
   `aliadas-en-portada.test.tsx`.
-- **Backend**: `test_institucional.py`, `test_aliadas.py` (las públicas y el logo) y
+- **Backend**: `test_institucional.py`, `test_aliadas.py` (las públicas y el logo),
+  `test_aliadas_editor.py` (los datos de cada aliado, su horario y la siembra), la 0106 en `test_migraciones.py` y
   `test_comercial.py` (el contacto de la web).
 - **Contra el stack**: el barrido responsive mide `/` y `/planes/:plan`, y un recorrido va de la
   portada al registro con la manada armada y de la dirección vieja de un plan a su página

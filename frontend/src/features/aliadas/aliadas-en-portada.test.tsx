@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AliadasPage } from './AliadasPage'
-import { sesionDe } from '@/test/handlers'
+import { ALIADO, sesionDe } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { ClinicaRead } from '@/types'
@@ -15,15 +15,8 @@ beforeEach(() => server.use(sesionDe('administracion')))
 const API = '*/api/v1'
 
 const CLINICA: ClinicaRead = {
-  id: 'cl1',
-  nombre: 'Clínica Norte',
+  ...ALIADO,
   ciudad: 'Medellín',
-  activa: true,
-  tipo: 'clinica',
-  tipo_nombre: 'Clínica veterinaria',
-  en_portada: false,
-  atiende_24h: false,
-  orden_portada: 0,
 }
 
 const EN_PORTADA: ClinicaRead = {

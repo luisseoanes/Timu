@@ -133,6 +133,9 @@ ESQUEMAS = [
     "AplicacionVerificada",
     "PendienteVerificado",
     "TipoAliada",
+    "TelefonoAliada",
+    "FranjaHorario",
+    "DiaHorario",
     "ClinicaRead",
     "AliadaPublica",
     "ContactoWeb",
@@ -194,6 +197,8 @@ ESQUEMAS = [
 ]
 # Nombres de schema repetidos entre modulos: se exponen con un nombre propio.
 ALIAS = {
+    # Lo que devuelve la API: al leerlo vienen todos sus campos.
+    "HorarioAliada-Output": "HorarioAliada",
     "app__modules__clinica__router__SolicitudRead": "SolicitudVirtualRead",
     "app__modules__clinica__router__PlantillaRead": "PlantillaConsultaRead",
     "app__modules__afiliaciones__router__SolicitudRead": "SolicitudAfiliacionRead",

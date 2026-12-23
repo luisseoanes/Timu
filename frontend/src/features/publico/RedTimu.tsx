@@ -1,5 +1,5 @@
 import { Insignia } from '@/components/Distintivo'
-import { telefono } from '@/lib/formato'
+import { telefonoNacional } from '@/lib/formato'
 import type { AliadaPublica, DatosTimuRead } from '@/types'
 
 import { redTimu } from './portada'
@@ -24,12 +24,14 @@ function Datos({ className, datos }: { className: string; datos: (string | null 
 /** Una aliada: su nombre y lo que es, cómo llegar y su horario; a la derecha, la pastilla de su horario corto. */
 function Aliada({ aliada: a }: { aliada: AliadaPublica }) {
   const corto = a.atiende_24h ? '24 horas' : a.horario && a.horario.length <= HORARIO_CORTO ? a.horario : null
+  // La composición de hoy muestra uno; los demás los enseña el rediseño (docs/portada-publica.md).
+  const principal = a.telefonos[0]
   return (
     <li className="red-aliada">
       {a.logo_url && <img className="red-aliada-logo" src={a.logo_url} alt="" loading="lazy" />}
       <div className="red-aliada-texto">
         <Datos className="red-aliada-nombre" datos={[a.nombre, a.tipo_nombre]} />
-        <Datos className="red-aliada-dato" datos={[corto ? null : a.horario, a.direccion, a.telefono ? telefono(a.telefono).replace(/ /g, '\u00a0') : null]} />
+        <Datos className="red-aliada-dato" datos={[a.horario === corto ? null : a.horario, [a.direccion, a.como_llegar].filter(Boolean).join(', '), principal ? telefonoNacional(principal.numero).replace(/ /g, '\u00a0') : null]} />
         {a.presentacion && (
           <details className="red-aliada-mas">
             <summary>Más de {a.nombre}</summary>

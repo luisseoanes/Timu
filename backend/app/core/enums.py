@@ -407,6 +407,7 @@ class TipoAliada(StrEnum):
     HOSPEDAJE = "hospedaje"
     FUNERARIA = "funeraria"
     OTRO = "otro"
+    TIENDA = "tienda"
 
 
 class EstadoRemision(StrEnum):

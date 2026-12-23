@@ -5,22 +5,33 @@ import csv
 import io
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
-from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, computed_field
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    EmailStr,
+    Field,
+    computed_field,
+    model_validator,
+)
 from sqlalchemy import select
 
 from app.api.deps import DbSession, publico, requiere
 from app.core.enums import Rol, TipoAliada
 from app.core.errores import Prohibido
 from app.core.tiempo import hoy
+from app.core.validaciones import TelefonoCO
+from app.modules.aliadas import horario as horarios
 from app.modules.aliadas import service
+from app.modules.aliadas.horario import HorarioAliada
 from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada, RemisionAliada
 from app.modules.archivos import service as archivos
 from app.modules.auth.models import Usuario
-from app.modules.catalogos import service as catalogos
 
 router = APIRouter(prefix="/aliadas", tags=["aliadas"])
 
@@ -42,66 +53,160 @@ Linea = Annotated[Annotated[str, Field(max_length=255)] | None, BeforeValidator(
 Texto = Annotated[Annotated[str, Field(max_length=2000)] | None, BeforeValidator(_vacio_es_nada)]
 
 
+Nit = Annotated[Annotated[str, Field(max_length=20)] | None, BeforeValidator(_vacio_es_nada)]
+Correo = Annotated[EmailStr | None, BeforeValidator(_vacio_es_nada)]
+
+
+class TelefonoAliada(BaseModel):
+    """Si es fijo o celular lo dice el numero; el WhatsApp, no."""
+
+    numero: str
+    whatsapp: bool = False
+    nota: Annotated[
+        Annotated[str, Field(max_length=60)] | None, BeforeValidator(_vacio_es_nada)
+    ] = None
+
+
+class TelefonoAliadaIn(TelefonoAliada):
+    numero: TelefonoCO
+
+
+def _tipos(tipos: list[TipoAliada]) -> list[TipoAliada]:
+    if len(set(tipos)) != len(tipos):
+        raise ValueError("Un tipo esta repetido")
+    if TipoAliada.OTRO in tipos and len(tipos) > 1:
+        raise ValueError("«Aliada» va solo: es para lo que no es ninguno de los demas")
+    return tipos
+
+
+def _telefonos(telefonos: list[TelefonoAliadaIn]) -> list[TelefonoAliadaIn]:
+    if len({t.numero for t in telefonos}) != len(telefonos):
+        raise ValueError("Un telefono esta repetido")
+    return telefonos
+
+
+Tipos = Annotated[list[TipoAliada], Field(min_length=1), AfterValidator(_tipos)]
+Telefonos = Annotated[list[TelefonoAliadaIn], Field(max_length=8), AfterValidator(_telefonos)]
+
+
 class ClinicaIn(BaseModel):
     nombre: str = Field(min_length=3, max_length=160)
-    nit: str | None = Field(default=None, max_length=20)
+    nit: Nit = None
     ciudad: str
-    direccion: str | None = Field(default=None, max_length=255)
-    telefono: str | None = Field(default=None, max_length=32)
-    email: EmailStr | None = None
-    servicios: str | None = None
+    tipos: Tipos = [TipoAliada.CLINICA]
+    tiene_sede: bool = True
+    a_domicilio: bool = False
+    direccion: Linea = None
+    como_llegar: Linea = None
+    telefonos: Telefonos = []
+    email: Correo = None
+    servicios: Texto = None
+    horario_semanal: HorarioAliada | None = None
     # R3-PUB-04 Lo que dice de ella la portada.
-    tipo: TipoAliada = TipoAliada.CLINICA
     en_portada: bool = False
-    atiende_24h: bool = False
-    barrio: Linea = None
-    horario: Linea = None
+    barrio: Annotated[
+        Annotated[str, Field(max_length=120)] | None, BeforeValidator(_vacio_es_nada)
+    ] = None
     presentacion: Texto = None
     orden_portada: int = Field(default=0, ge=0, le=1000)
+    # Lo que manda la ventana de antes (`_como_antes`): se va con ella.
+    tipo: TipoAliada | None = None
+    horario: Linea = None
+    atiende_24h: bool | None = None
+
+
+# Lo que un aliado siempre tiene: se corrige, pero no se borra.
+_OBLIGATORIOS = (
+    *("nombre", "ciudad", "tipos", "tiene_sede", "a_domicilio", "telefonos"),
+    *("activa", "en_portada", "orden_portada"),
+)
 
 
 class ClinicaUpdate(BaseModel):
     nombre: str | None = Field(default=None, min_length=3, max_length=160)
-    direccion: str | None = None
-    telefono: str | None = None
-    email: EmailStr | None = None
-    servicios: str | None = None
+    nit: Nit = None
+    ciudad: str | None = None
+    tipos: Tipos | None = None
+    tiene_sede: bool | None = None
+    a_domicilio: bool | None = None
+    direccion: Linea = None
+    como_llegar: Linea = None
+    telefonos: Telefonos | None = None
+    email: Correo = None
+    servicios: Texto = None
+    horario_semanal: HorarioAliada | None = None
     activa: bool | None = None
-    tipo: TipoAliada | None = None
     en_portada: bool | None = None
-    atiende_24h: bool | None = None
-    barrio: Linea = None
-    horario: Linea = None
+    barrio: Annotated[
+        Annotated[str, Field(max_length=120)] | None, BeforeValidator(_vacio_es_nada)
+    ] = None
     presentacion: Texto = None
     orden_portada: int | None = Field(default=None, ge=0, le=1000)
+    # Lo que manda la ventana de antes (`_como_antes`): se va con ella.
+    tipo: TipoAliada | None = None
+    horario: Linea = None
+    atiende_24h: bool | None = None
+
+    @model_validator(mode="after")
+    def _sin_borrar_lo_obligatorio(self) -> Self:
+        vacios = [
+            c for c in _OBLIGATORIOS if c in self.model_fields_set and getattr(self, c) is None
+        ]
+        if vacios:
+            raise ValueError(f"No puede quedar vacio: {', '.join(vacios)}")
+        return self
 
 
-class ClinicaRead(ClinicaIn):
+class ClinicaRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    email: str | None = None  # type: ignore[assignment]
+    nombre: str
+    nit: str | None
+    ciudad: str
     activa: bool
+    tipos: list[TipoAliada]
     tipo_nombre: str = ""
+    tiene_sede: bool
+    a_domicilio: bool
+    direccion: str | None
+    como_llegar: str | None
+    telefonos: list[TelefonoAliada]
+    email: str | None
+    servicios: str | None
+    horario_semanal: HorarioAliada | None
+    # El texto que se arma con `horario_semanal`, y si son las 24 horas todos los dias.
+    horario: str | None = None
+    atiende_24h: bool = False
+    en_portada: bool
+    barrio: str | None
+    presentacion: str | None
+    orden_portada: int
     logo_url: str | None = None
 
 
 class AliadaPublica(BaseModel):
-    """Lo que la portada dice de una aliada de la red: nada interno (ni NIT, ni correo, ni
-    convenios)."""
+    """Lo que la portada dice de una aliada de la red, cada dato por separado: nada interno (ni
+    NIT, ni correo, ni convenios)."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     nombre: str
-    tipo: TipoAliada
-    tipo_nombre: str
-    atiende_24h: bool
+    tipos: list[TipoAliada]
+    tipo_nombre: str = ""
+    tiene_sede: bool
+    a_domicilio: bool
     ciudad: str
     barrio: str | None
     direccion: str | None
-    telefono: str | None
-    horario: str | None
+    como_llegar: str | None
+    telefonos: list[TelefonoAliada]
+    horario_semanal: HorarioAliada | None
+    horario: str | None = None
+    atiende_24h: bool = False
     presentacion: str | None
-    logo_url: str | None
+    logo_url: str | None = None
 
 
 class ConvenioIn(BaseModel):
@@ -269,13 +374,45 @@ class AtendidasAliada(BaseModel):
 # --- 6.22 Directorio y convenios ---------------------------------------------------------
 
 
+def _derivado(clinica: ClinicaAliada, logo_url: str | None) -> dict[str, Any]:
+    """Lo que se arma con lo guardado."""
+    return {
+        "tipo_nombre": service.tipo_nombre(clinica),
+        "horario": horarios.en_palabras(clinica.horario_semanal),
+        "atiende_24h": horarios.es_24_horas(clinica.horario_semanal),
+        "logo_url": logo_url,
+    }
+
+
 async def _leida(db: DbSession, clinica: ClinicaAliada) -> ClinicaRead:
-    return ClinicaRead.model_validate(clinica).model_copy(
-        update={
-            "tipo_nombre": service.NOMBRES_TIPO[TipoAliada(clinica.tipo)],
-            "logo_url": await db.run_sync(service.logo_url, clinica),
-        }
-    )
+    url = await db.run_sync(service.logo_url, clinica)
+    return ClinicaRead.model_validate(clinica).model_copy(update=_derivado(clinica, url))
+
+
+def _como_antes(clinica: ClinicaAliada, datos: dict[str, Any]) -> dict[str, Any]:
+    """La ventana de antes manda un solo tipo y el horario como texto. Solo se aplica lo que
+    cambio, para no perder lo que ella no conoce. Se va cuando llegue la nueva."""
+    viejos = {c: datos.pop(c) for c in ("tipo", "horario", "atiende_24h") if c in datos}
+    if viejos.get("tipo") and [viejos["tipo"]] != (clinica.tipos or [])[:1]:
+        datos["tipos"] = [viejos["tipo"]]
+    hoy_dice = horarios.en_palabras(clinica.horario_semanal)
+    siempre = horarios.es_24_horas(clinica.horario_semanal)
+    texto, todas = viejos.get("horario", hoy_dice), viejos.get("atiende_24h")
+    todas = siempre if todas is None else todas
+    if (texto, todas) != (hoy_dice, siempre):
+        solo_24 = texto == "24 horas"
+        datos["horario_semanal"] = {"siempre": todas or solo_24, "nota": None if solo_24 else texto}
+    return datos
+
+
+def _datos(clinica: ClinicaAliada, data: ClinicaIn | ClinicaUpdate) -> dict[str, Any]:
+    datos = _como_antes(clinica, data.model_dump(mode="json", exclude_unset=True))
+    if "horario_semanal" in datos:
+        semanal = datos["horario_semanal"]
+        datos["horario_semanal"] = horarios.para_guardar(
+            HorarioAliada.model_validate(semanal) if semanal else None
+        )
+    return datos
 
 
 @router.get("", response_model=list[ClinicaRead], dependencies=[ATENCION_Y_ADMINISTRACION])
@@ -294,20 +431,7 @@ async def listar(
 async def publicas(db: DbSession) -> list[AliadaPublica]:
     """R3-PUB-04 La red de aliadas que muestra la portada, en su orden: la lee cualquiera."""
     return [
-        AliadaPublica(
-            id=c.id,
-            nombre=c.nombre,
-            tipo=TipoAliada(c.tipo),
-            tipo_nombre=service.NOMBRES_TIPO[TipoAliada(c.tipo)],
-            atiende_24h=c.atiende_24h,
-            ciudad=c.ciudad,
-            barrio=c.barrio,
-            direccion=c.direccion,
-            telefono=c.telefono,
-            horario=c.horario,
-            presentacion=c.presentacion,
-            logo_url=url,
-        )
+        AliadaPublica.model_validate(c).model_copy(update=_derivado(c, url))
         for c, url in await db.run_sync(service.de_la_portada)
     ]
 
@@ -319,21 +443,14 @@ async def publicas(db: DbSession) -> list[AliadaPublica]:
     dependencies=[ADMINISTRACION],
 )
 async def crear(db: DbSession, data: ClinicaIn) -> ClinicaRead:
-    datos = data.model_dump()
-    datos["ciudad"] = await db.run_sync(catalogos.ciudad_valida, data.ciudad)
-    clinica = ClinicaAliada(**datos)
-    db.add(clinica)
-    await db.flush()
-    return await _leida(db, clinica)
+    nueva = ClinicaAliada()
+    return await _leida(db, await db.run_sync(service.guardar, nueva, _datos(nueva, data)))
 
 
 @router.patch("/{clinica_id}", response_model=ClinicaRead, dependencies=[ADMINISTRACION])
 async def actualizar(db: DbSession, clinica_id: UUID, data: ClinicaUpdate) -> ClinicaRead:
     clinica = await db.run_sync(service.obtener_clinica, clinica_id)
-    for campo, valor in data.model_dump(exclude_unset=True).items():
-        setattr(clinica, campo, valor)
-    await db.flush()
-    return await _leida(db, clinica)
+    return await _leida(db, await db.run_sync(service.guardar, clinica, _datos(clinica, data)))
 
 
 @router.put("/{clinica_id}/logo", response_model=ClinicaRead)

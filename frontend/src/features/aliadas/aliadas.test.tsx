@@ -4,14 +4,14 @@ import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AliadasPage } from './AliadasPage'
-import { sesionDe } from '@/test/handlers'
+import { ALIADO, sesionDe } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { ClinicaRead, RemisionRead } from '@/types'
 
 const API = '*/api/v1'
 
-const CLINICA: ClinicaRead = { id: 'cl1', nombre: 'Clínica Norte', ciudad: 'Bogotá', activa: true, nit: '900123', telefono: '6011234' }
+const CLINICA: ClinicaRead = { ...ALIADO, nit: '900123', telefonos: [{ numero: '+576017654321' }] }
 
 const REMISION: RemisionRead = {
   id: 'r1',

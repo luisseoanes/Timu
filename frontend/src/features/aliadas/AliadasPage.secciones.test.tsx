@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AliadasPage } from './AliadasPage'
-import { FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
+import { ALIADO, FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
 import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
@@ -15,12 +15,9 @@ const LUNA = FAMILIA.mascotas![0]!
 const como = (rol: string) => http.get(`${API}/auth/me`, () => HttpResponse.json({ ...USUARIO_ADMIN, rol, perfiles: [rol] }))
 
 const CLINICA: ClinicaRead = {
-  id: 'cl1',
-  nombre: 'Clínica Norte',
-  ciudad: 'Bogotá',
-  activa: true,
+  ...ALIADO,
   nit: '900123',
-  telefono: '6011234',
+  telefonos: [{ numero: '+576017654321' }],
   servicios: 'Rayos X y hospitalización',
 }
 
@@ -449,7 +446,7 @@ describe('clínicas y convenios', () => {
     const modal = await screen.findByRole('dialog')
     await user.type(within(modal).getByLabelText('Nombre'), ' Clínica Sur ')
     await user.selectOptions(within(modal).getByLabelText('Ciudad'), 'Bogotá')
-    await user.type(within(modal).getByLabelText('Teléfono'), '6017654')
+    await user.type(within(modal).getByLabelText('Teléfono'), '601 765 4321')
     await user.click(within(modal).getByRole('button', { name: 'Guardar' }))
     await waitFor(() =>
       expect(enviado).toEqual({
@@ -457,7 +454,7 @@ describe('clínicas y convenios', () => {
         nit: null,
         ciudad: 'Bogotá',
         direccion: null,
-        telefono: '6017654',
+        telefonos: [{ numero: '601 765 4321' }],
         email: null,
         servicios: null,
       }),
@@ -491,7 +488,7 @@ describe('clínicas y convenios', () => {
     server.use(
       http.get(`${API}/aliadas`, ({ request }) => {
         pedidas.push(new URL(request.url).searchParams.get('incluir_inactivas'))
-        return HttpResponse.json([{ ...CLINICA, activa: false, telefono: null }])
+        return HttpResponse.json([{ ...CLINICA, activa: false, telefonos: [] }])
       }),
     )
     await abrirPestana('Clínicas y convenios')

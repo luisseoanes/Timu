@@ -1501,7 +1501,8 @@ async def en_bogota(db, portal):
         nombre="Clinica Norte",
         ciudad="Bogotá",
         direccion="Calle 127 # 15-30",
-        telefono="6017654321",
+        como_llegar="Frente al parque",
+        telefonos=[{"numero": "+576017654321", "whatsapp": False, "nota": None}],
         nit="900123456",
     )
     db.add(clinica)
@@ -1637,8 +1638,9 @@ async def test_la_cita_en_la_aliada_dice_donde_con_que_codigo_y_hasta_cuando(cli
     assert cita["remision"] == {
         "situacion": "vigente",
         "clinica": "Clinica Norte",
-        "direccion": "Calle 127 # 15-30",
-        "telefono": "6017654321",
+        # Con como llegar: es lo que lee la familia para ir.
+        "direccion": "Calle 127 # 15-30, Frente al parque",
+        "telefono": "+576017654321",
         "codigo": remision["codigo"],
         "emitida_en": str(hoy()),
         "vence_en": remision["vence_en"],
