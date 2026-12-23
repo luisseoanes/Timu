@@ -83,8 +83,9 @@ solicitud; las anteriores quedan en `referencias_anteriores`. Si se aprueba una 
 anterior (el reintento propio de Wompi, que usa la misma), ese pago cuenta. Si se pagan las
 dos, queda la tarea «Pago doble de un registro en línea».
 
-**Cobro recurrente.** `ClienteWompi` tokeniza la tarjeta (token de aceptación y fuente de
-pago) y `cartera.pasarela.cobrar_recurrentes` cobra cada cuota fuera de la transacción del
+**Cobro recurrente.** `ClienteWompi` guarda la tarjeta como fuente de pago, con los dos [tokens de
+aceptación](https://docs.wompi.co/docs/colombia/tokens-de-aceptacion/) que exige Wompi (la política de
+privacidad y el tratamiento de datos personales, de `GET /merchants/info`), y `cartera.pasarela.cobrar_recurrentes` cobra cada cuota fuera de la transacción del
 lote, con reintentos según `COBRO_RECURRENTE_REINTENTOS_DIAS`. Depende de la habilitación
 comercial de Wompi (`6.2`).
 

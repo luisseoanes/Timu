@@ -11,11 +11,14 @@ implementacion la ajustaria a Wompi.
   enlace la lleva (`expiration-time`, ISO 8601 en UTC).
   https://docs.wompi.co/docs/colombia/widget-checkout-web/
 - Cobro recurrente: la tarjeta se tokeniza en el navegador (widget de Wompi); aqui solo
-  llega el token, con el que se crea una fuente de pago reutilizable.
+  llega el token, con el que se crea una fuente de pago reutilizable. Exige dos tokens de
+  aceptacion, el de la politica de privacidad y el del tratamiento de datos personales.
+  https://docs.wompi.co/docs/colombia/tokens-de-aceptacion/
 """
 
 import hashlib
 import hmac
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
@@ -32,6 +35,12 @@ class ErrorPasarela(Exception):
     def __init__(self, mensaje: str, *, temporal: bool) -> None:
         super().__init__(mensaje)
         self.temporal = temporal
+
+
+@dataclass(frozen=True)
+class TokensAceptacion:
+    politica: str
+    datos_personales: str
 
 
 def _valor(datos: dict[str, Any], ruta: str) -> str:
@@ -99,14 +108,22 @@ class ClienteWompi:
         self.base = settings.WOMPI_API_URL.rstrip("/")
         self.timeout = timeout
 
-    def _pedir(self, metodo: str, ruta: str, *, privada: bool, **kwargs: Any) -> dict:
+    def _pedir(
+        self,
+        metodo: str,
+        ruta: str,
+        *,
+        privada: bool,
+        cabeceras: dict[str, str] | None = None,
+        **kwargs: Any,
+    ) -> dict:
         llave = settings.WOMPI_PRIVATE_KEY if privada else settings.WOMPI_PUBLIC_KEY
         try:
             with httpx.Client(timeout=self.timeout) as client:
                 resp = client.request(
                     metodo,
                     f"{self.base}{ruta}",
-                    headers={"Authorization": f"Bearer {llave}"},
+                    headers={"Authorization": f"Bearer {llave}", **(cabeceras or {})},
                     **kwargs,
                 )
         except httpx.TransportError as e:
@@ -117,11 +134,20 @@ class ClienteWompi:
             raise ErrorPasarela(f"Wompi rechazo la operacion: {resp.text[:500]}", temporal=False)
         return dict(resp.json()["data"])
 
-    def token_aceptacion(self) -> str:
-        datos = self._pedir("GET", f"/merchants/{settings.WOMPI_PUBLIC_KEY}", privada=False)
-        return str(datos["presigned_acceptance"]["acceptance_token"])
+    def tokens_aceptacion(self) -> TokensAceptacion:
+        # La llave en la URL (`/merchants/{llave}`) la retira Wompi el 2026-10-31.
+        datos = self._pedir(
+            "GET",
+            "/merchants/info",
+            privada=False,
+            cabeceras={"x-merchant-public-key": settings.WOMPI_PUBLIC_KEY},
+        )
+        return TokensAceptacion(
+            politica=str(datos["presigned_acceptance"]["acceptance_token"]),
+            datos_personales=str(datos["presigned_personal_data_auth"]["acceptance_token"]),
+        )
 
-    def crear_fuente_pago(self, token_tarjeta: str, email: str, acceptance_token: str) -> str:
+    def crear_fuente_pago(self, token_tarjeta: str, email: str, tokens: TokensAceptacion) -> str:
         datos = self._pedir(
             "POST",
             "/payment_sources",
@@ -130,7 +156,8 @@ class ClienteWompi:
                 "type": "CARD",
                 "token": token_tarjeta,
                 "customer_email": email,
-                "acceptance_token": acceptance_token,
+                "acceptance_token": tokens.politica,
+                "accept_personal_auth": tokens.datos_personales,
             },
         )
         return str(datos["id"])

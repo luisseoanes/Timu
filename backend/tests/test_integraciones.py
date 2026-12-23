@@ -144,21 +144,33 @@ def test_link_de_pago_con_vencimiento_firma_tambien_la_fecha(wompi):
     assert params["signature:integrity"] == hashlib.sha256(cadena).hexdigest()
 
 
-def test_token_de_aceptacion_con_la_llave_publica(wompi, red):
+@pytest.mark.obligacion("9-05", parte="los dos tokens de aceptacion que exige Wompi")
+def test_tokens_de_aceptacion_con_la_llave_publica_en_la_cabecera(wompi, red):
+    # `/merchants/{llave}` se retira el 2026-10-31 segun Wompi: la llave va en la cabecera.
     red.responde(
         httpx.Response(
-            200, json={"data": {"presigned_acceptance": {"acceptance_token": "acept-1"}}}
+            200,
+            json={
+                "data": {
+                    "presigned_acceptance": {"acceptance_token": "acept-1"},
+                    "presigned_personal_data_auth": {"acceptance_token": "datos-1"},
+                }
+            },
         )
     )
-    assert wompi.token_aceptacion() == "acept-1"
+    assert wompi.tokens_aceptacion() == payments.TokensAceptacion(
+        politica="acept-1", datos_personales="datos-1"
+    )
     assert red.ultima.method == "GET"
-    assert str(red.ultima.url) == "https://sandbox.wompi.test/v1/merchants/pub_test"
-    assert red.ultima.headers["Authorization"] == "Bearer pub_test"
+    assert str(red.ultima.url) == "https://sandbox.wompi.test/v1/merchants/info"
+    assert red.ultima.headers["x-merchant-public-key"] == "pub_test"
 
 
+@pytest.mark.obligacion("9-05", parte="los dos tokens de aceptacion que exige Wompi")
 def test_crear_fuente_de_pago_con_la_llave_privada(wompi, red):
     red.responde(httpx.Response(201, json={"data": {"id": 7788}}))
-    assert wompi.crear_fuente_pago("tok_tarjeta", "ana@correo.co", "acept-1") == "7788"
+    tokens = payments.TokensAceptacion(politica="acept-1", datos_personales="datos-1")
+    assert wompi.crear_fuente_pago("tok_tarjeta", "ana@correo.co", tokens) == "7788"
     assert str(red.ultima.url).endswith("/payment_sources")
     assert red.ultima.headers["Authorization"] == "Bearer prv_test"
     assert _cuerpo(red.ultima) == {
@@ -166,6 +178,7 @@ def test_crear_fuente_de_pago_con_la_llave_privada(wompi, red):
         "token": "tok_tarjeta",
         "customer_email": "ana@correo.co",
         "acceptance_token": "acept-1",
+        "accept_personal_auth": "datos-1",
     }
 
 

@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from app.core.config import settings
 from app.core.outbox import EventoSaliente
 from app.core.tiempo import ZONA_NEGOCIO, hoy
-from app.integrations.payments import ErrorPasarela
+from app.integrations.payments import ErrorPasarela, TokensAceptacion
 from app.modules.cartera import contratos, pasarela, service
 from app.modules.cartera.models import (
     AvisoCartera,
@@ -730,10 +730,11 @@ class WompiFalso:
             "amount_in_cents": 4_500_000,
         }
 
-    def token_aceptacion(self):
-        return "acc"
+    def tokens_aceptacion(self):
+        return TokensAceptacion(politica="acc", datos_personales="datos")
 
-    def crear_fuente_pago(self, token, email, aceptacion):
+    def crear_fuente_pago(self, token, email, tokens):
+        assert tokens == self.tokens_aceptacion()
         return "3891"
 
 

@@ -182,8 +182,8 @@ def registrar_medio(
     """La familia autoriza una vez: la pasarela guarda la tarjeta y aqui queda la fuente."""
     cliente = cliente or ClienteWompi()
     try:
-        aceptacion = cliente.token_aceptacion()
-        fuente = cliente.crear_fuente_pago(token_tarjeta, email, aceptacion)
+        tokens = cliente.tokens_aceptacion()
+        fuente = cliente.crear_fuente_pago(token_tarjeta, email, tokens)
     except ErrorPasarela as e:
         raise ReglaNegocio(f"La pasarela no autorizo la tarjeta: {e}") from e
     anteriores = db.scalars(
