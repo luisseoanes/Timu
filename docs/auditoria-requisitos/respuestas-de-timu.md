@@ -609,7 +609,7 @@ ese día contra todo lo recibido y lo entregado, lo hecho, la 8d-3 y lo planeado
 | Las aliadas | Once clínicas, con dirección, teléfono y horario. Seis estaban en la web actual (Mira Bosques, Vida Animal, La Vete, Agrosanti, Integral Vet y Kahuana) y cinco son nuevas (La América, el Hospital Veterinario de la Universidad de Antioquia, Elemental, LIVET y Catper). La Vete cambia de dirección | **Faltan once de las 17 de la web** (las que sembraba `backend/scripts/datos_portada.py` hasta el 2026-12-21), tres clínicas o consultorios y los ocho aliados que no son clínicas (hospedaje, peluquerías, especialistas, la farmacia y la funeraria). No dicen si dejaron de ser aliados o solo no salen. Tampoco dicen si aceptan aparecer ni mandan logos. No viene la aliada de Bogotá (respuesta 67). Una aliada guarda un solo teléfono (`aliadas/models.py:26`), y tres traen dos |
 | El horario de la clínica | El mismo mensaje da dos. Arriba, de lunes a viernes de 9:00 a. m. a 6:00 p. m. y sábados hasta las 5:00 p. m. (el de la página «Aliados» de la web, el que se sembró). Al final, de lunes a viernes de 8:00 a. m. a 5:00 p. m. y sábados de 9:00 a. m. a 4:00 p. m. | **Sigue sin resolverse**, y ahora también entre semana. Solo lo dice la portada (`clinica_horario`, `institucional/models.py:40`). Las franjas de la agenda son datos aparte que escribe Administración (`servicios/models.py:26`), así que no cambia código |
 | La misión y la visión | «Queda pendiente la visión». La misión no viene, aunque el 2026-12-14 dijeron que la tenían completa | La misión sigue pendiente. La visión de la web está completa (`datos_portada.py:27`), así que se entiende que la quieren cambiar |
-| El rol «Desarrollo» de Wompi | Mandan la lista de permisos del panel y preguntan cuáles marcar para las llaves, los secretos, la URL de eventos y las transacciones | Wompi no publica qué incluye cada permiso (su documentación de roles, revisada el 2026-12-16, solo dice cómo crear el rol, y la de eventos aún llama «Mi cuenta» a donde están los secretos). La integración usa la API con las llaves (`integrations/payments.py:97`) y no necesita el panel para nada más |
+| El rol «Desarrollo» de Wompi | Mandan la lista de permisos del panel y preguntan cuáles marcar para las llaves, los secretos, la URL de eventos y las transacciones | Wompi no publica qué incluye cada permiso (su documentación de roles, revisada el 2026-12-16, solo dice cómo crear el rol, y la de eventos aún llama «Mi cuenta» a donde están los secretos). La integración usa la API con las llaves (`integrations/payments.py:106`) y no necesita el panel para nada más |
 | El DNS del correo | Confirman el SPF, el DKIM, los MX y el DMARC tal como se les dio. El formulario de la web actual envía por Hostinger (MailChannels) | Comprobado en el DNS público el 2026-12-16, `_spf.mail.hostinger.com` incluye `relay.mailchannels.net`, así que el formulario sigue pasando con el SPF nuevo. El SPF propuesto hace 4 consultas DNS de las 10 que permite. En `timu.com.co` el único TXT es el SPF, y la página de inicio no lleva la etiqueta de verificación de Meta |
 | La cuenta del correo | `notificaciones@timu.com.co` existe en su Workspace, con verificación en dos pasos y la contraseña de aplicación creada. Falta coordinar el envío por Bitwarden Send | La fila de la Sección 9 de [lo que falta en el código](../pendiente-en-el-codigo.md) deja de esperar la cuenta y pasa a esperar la contraseña. Falta el nombre del remitente, que no contestaron |
 | Notarius y Facebook | Notarius envía las facturas a los afiliados y no saben si lo hace como `@timu.com.co`. Hacen campañas en Facebook «utilizando nuestro dominio». Preguntan si hay que esperar a Notarius antes del SPF | No hace falta esperar. El SPF nuevo solo agrega a Google, así que lo que hoy pasa sigue pasando, y si Notarius envía como `timu.com.co` desde sus servidores ya hoy no pasa. Las campañas de Facebook no envían correo |
@@ -749,3 +749,40 @@ decisión, porque ninguno trata los datos de los aliados.
 recibido y que la lista queda en dieciocho, y recuerda lo pendiente del 2026-12-19 (las dos capturas de
 Meta, el SPF, la contraseña del correo, Google Cloud y GitHub). Se le dijo que el SPF seguía siendo el
 anterior, comprobado ese día en el DNS público.
+
+
+## El asesor de Wompi, Meta, el correo y la política de Google Cloud (recibidos el 2026-12-23)
+
+Tres mensajes y cuatro capturas del 2026-12-22, literales en `entregas-timu/recibidos/` (fuera de git).
+Responden a lo pendiente del mensaje del 2026-12-21 y a la pregunta al asesor de Wompi. Revisados ese día
+contra todo lo recibido y lo entregado, lo hecho y lo planeado. **Nada toca el editor de aliados.**
+
+| Qué | Qué dice | Qué cambia |
+| --- | --- | --- |
+| El asesor de Wompi | Las fuentes de pago se crean con un POST a `/v1/payment_sources`, y ahora son obligatorios los tokens de aceptación | No dice si la cuenta está habilitada ni con qué medios, que era la pregunta. La [documentación](https://docs.wompi.co/docs/colombia/fuentes-de-pago/) solo pide activar DaviPlata. **Se deja de esperar al asesor** y se comprueba en el sandbox. Al contrastarlo salieron dos fallos nuestros, corregidos ese día (9-05). Faltaba el segundo token, el del tratamiento de datos personales, y la ruta de los tokens es una que Wompi anuncia retirada desde el 31 de octubre de 2026 |
+| El usuario de Wompi | Creado | El usuario lo activó el 2026-12-23. Falta sacar las llaves de pruebas |
+| Meta, el aviso | Una captura del Centro de seguridad, con dos recomendaciones (una cuenta publicitaria sin aprobación de pares y un usuario sin llave de acceso) | No es el aviso «WhatsApp needs more information», que sale junto al estado de la verificación del negocio. Sigue sin saberse qué pide, y se buscó otra vez una explicación oficial sin encontrarla. La recomendación de Meta para lo segundo es quitar a los usuarios sin llave de acceso, y seguirla podría sacar a alguien del equipo |
+| Meta, el dominio | No hay ninguno agregado | Se cierra. No hay una verificación que se pierda al retirar la web actual, y ningún requisito la pide |
+| El SPF | Cambiado, con Google y Hostinger | Comprobado en el DNS público el 2026-12-23. No hay DMARC, que toca desde el 2026-12-24, a los dos días del cambio |
+| La contraseña del correo | Enviada por Bitwarden Send | El usuario la abrió y la guarda fuera del repositorio. Sigue lo decidido el 2026-12-16, una prueba controlada solo a correos nuestros, y staging no la usa |
+| Google Cloud | No pudieron dar los dos roles, porque su organización tiene el uso compartido restringido al dominio. Preguntan si hay un correo de un dominio autorizado | Es la política que Google trae puesta en las organizaciones creadas desde el 3 de mayo de 2024 ([documentación](https://docs.cloud.google.com/organization-policy/domain-restricted-sharing)). Decidido abajo |
+| GitHub | Sale en el título del último mensaje, y no dicen nada | Sigue pendiente |
+
+**Ninguna fila cambia de estado** y no cambia ningún recuento.
+
+**Decidido con el usuario el 2026-12-23.**
+
+- **Google Cloud, una cuenta para nosotros en `timu.com.co`**, con los dos roles y verificación en dos
+  pasos. La política se queda como está, y TIMU puede suspender la cuenta. Con Cloud Identity gratuito no
+  gasta licencia de Workspace (al activarlo admite [hasta 50 usuarios
+  más](https://docs.cloud.google.com/identity/docs/how-to/how-licensing-works-for-cloud-identity)). Se
+  descartó quitar la política un momento y volver a ponerla, que funciona porque no es retroactiva pero
+  deja un correo personal administrando producción, y un grupo con miembros externos, que Google describe
+  como una forma de saltársela.
+- **La misma política afecta a producción** (unidad 57). Un servicio público de Cloud Run no se abre dando
+  permiso a todo el mundo, sino quitando su comprobación de acceso
+  ([documentación](https://docs.cloud.google.com/organization-policy/restrict-domains)).
+- **Se le recuerda la respuesta 44**, si los datos pueden ir a Estados Unidos, que no se le pedía desde el
+  2026-12-05 y decide la región de producción.
+
+**La respuesta está preparada** en `entregas-timu/mensajes/` y sin enviar.

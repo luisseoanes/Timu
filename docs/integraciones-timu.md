@@ -140,7 +140,7 @@ Cada plantilla suele aprobarse en horas, si Meta rechaza una, se ajusta el texto
 
 ### 3.2 Pagos con Wompi
 
-> **Al 14 de diciembre de 2026** la cuenta de TIMU está activada. Faltan el usuario para nosotros en «Roles y Usuarios», con un rol a medida solo para la integración técnica y las transacciones (pedido el 15), y la pregunta al asesor sobre las fuentes de pago para el cobro automático.
+> **Al 23 de diciembre de 2026** la cuenta de TIMU y nuestro usuario están activados. Con él sacamos las llaves de pruebas y comprobamos el cobro automático en el ambiente de pruebas, sin esperar más al asesor.
 
 > **Corrección del 1 de diciembre de 2026** (dicha a TIMU ese día): la documentación de Wompi no pide habilitar tarjetas ni Nequi para el cobro automático, solo DaviPlata. TIMU lo confirma con su asesor; puede no ser lo que más tarda.
 
@@ -173,7 +173,7 @@ Cada plantilla suele aprobarse en horas, si Meta rechaza una, se ajusta el texto
 
 ### 3.3 Correo con Google Workspace
 
-> **El 14 de diciembre de 2026** TIMU preguntó si el correo sale por Google Workspace con la cuenta de notificaciones. Sí, y el 15 se le repitieron los pasos de abajo, con los registros concretos. El DKIM de Google ya está publicado, el SPF no incluye a Google y se le dio el corregido, y el DMARC se crea dos días después con `p=none`. La contraseña de aplicación llega por Bitwarden Send. No dependen del servidor de la plataforma. La cuenta todavía no existe.
+> **El 14 de diciembre de 2026** TIMU preguntó si el correo sale por Google Workspace con la cuenta de notificaciones. Sí, y el 15 se le repitieron los pasos de abajo, con los registros concretos. El DKIM de Google ya está publicado, el SPF no incluye a Google y se le dio el corregido, y el DMARC se crea dos días después con `p=none`. La contraseña de aplicación llega por Bitwarden Send. No dependen del servidor de la plataforma. Al 23 de diciembre la cuenta existe, tenemos su contraseña de aplicación y el SPF está corregido. Falta el DMARC, desde el 24.
 
 > **Precisión del 1 de diciembre de 2026** (dicha a TIMU ese día): se empieza con la contraseña de aplicación. Google recomienda la retransmisión, que puede necesitar una dirección fija del servidor: se pasa a ella si el definitivo la tiene. Revisar si ya existe un SPF antes de crear otro, y publicar DMARC al menos 48 horas después de SPF y DKIM.
 
@@ -571,16 +571,14 @@ Lo que la plataforma ya hace (por ejemplo, las tareas de cobro del 6.2) se deja 
 
 **Empezar ya (son los trámites más lentos)**
 
-- La empresa ya está verificada en Meta (2 de diciembre de 2026). Falta ver qué pide el aviso «WhatsApp needs more information» y si el dominio timu.com.co está verificado allí.
+- La empresa ya está verificada en Meta (2 de diciembre de 2026). Falta ver qué pide el aviso «WhatsApp needs more information».
 - Confirmar con qué número se conecta WhatsApp (3.1).
-- Abrir o confirmar la cuenta de Wompi y pedir la habilitación del cobro recurrente.
 
 **Esta semana**
 
 - Darnos acceso al portafolio de Meta.
-- Darnos un usuario en Wompi, o compartir las llaves de pruebas por un canal seguro.
-- Crear el proyecto de Google Cloud con facturación y darnos acceso; activar Geocoding API, Routes API y Maps JavaScript API, y Gemini en la capa de pago.
-- Crear la cuenta de envío en Workspace con su contraseña de aplicación, y publicar SPF, DKIM y DMARC en el dominio.
+- Crear una cuenta para nosotros en timu.com.co y darle los dos roles en el proyecto de Google Cloud (Escritor y Administrador de IAM de proyecto), porque su organización no admite correos de otro dominio. Activar Geocoding API, Routes API y Maps JavaScript API, y Gemini en la capa de pago.
+- Publicar el DMARC en el dominio, desde el 24 de diciembre. La cuenta de envío, su contraseña, el SPF y el DKIM ya están.
 - El dominio timu.com.co se administra en Hostinger (respondido el 14 de diciembre de 2026). El día del cambio, quien administra la cuenta apunta timu.com.co y www.timu.com.co a la plataforma sin tocar los registros del correo. El alojamiento de la web actual se cancela cuando les avisemos, después del cambio.
 
 **Para decidir**

@@ -238,6 +238,11 @@ suyos o amplía los que ya están.
    - **Mensaje de TIMU del 2026-12-16**. Está creando el rol «Desarrollo» y mandó la lista de permisos
      de su panel. Se le piden solo ver las transacciones y el módulo de desarrolladores. El asesor de las
      fuentes de pago sigue sin respuesta, y se le recordó ese día.
+   - **Mensaje de TIMU del 2026-12-23**. El asesor explicó cómo se crea una fuente de pago, sin decir si
+     la cuenta la tiene habilitada. **Decidido con el usuario ese día**, la tarjeta guardada ya no lo
+     espera y se comprueba en el sandbox. El usuario de Wompi está activado, y faltan las llaves de
+     pruebas. La pantalla muestra los dos contratos de Wompi, y la familia los acepta antes de guardar la
+     tarjeta.
    - **Respuestas de TIMU del 2026-12-02** (47, 50 y 51): la mora va del día 1 al 5 (con acceso), se
      congela el día 6 y se cancela el 30. Las tareas de mora y congelamiento van a **Administración**,
      que lleva la cartera y el cobro; el reparto lo hace la unidad 59 antes que la 22 y la 23.
@@ -730,6 +735,11 @@ suyos o amplía los que ya están.
     - **Mensajes de TIMU del 2026-12-19**. Aceptan los dos roles de Google Cloud, con el de IAM hasta
       terminar de montar producción, y la organización de GitHub creada desde la cuenta institucional.
       No cambia lo decidido. Faltan las dos cosas hechas.
+    - **Mensajes de TIMU del 2026-12-23**. La política de su organización no deja dar roles a un correo de
+      fuera de `timu.com.co`. **Decidido con el usuario ese día**, se pide una cuenta para nosotros en ese
+      dominio, con los mismos dos roles, y la política no se toca. En producción, un servicio público de
+      Cloud Run se abre quitando su comprobación de acceso, porque la política tampoco admite dar permiso
+      a todo el mundo.
     - **Anonimizar una familia quita también el nombre de sus mascotas de los textos libres** (4-02,
       decidido con el usuario el 2026-12-19). Hoy solo quita los datos de las personas, y la pantalla de
       supresión promete lo contrario (IP-74 del [inventario de promesas](../inventario-de-promesas.md)).
