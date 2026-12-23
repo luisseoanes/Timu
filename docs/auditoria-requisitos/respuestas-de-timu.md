@@ -792,4 +792,5 @@ nosotros. Les pide la captura del aviso de Meta, el DMARC desde el 24, la cuenta
 
 **La prueba del correo** se hizo ese día desde esta máquina, con el mismo código que envía los correos de
 la plataforma y solo a dos direcciones nuestras (Gmail y Outlook). El servidor de Google aceptó los dos.
-Falta confirmar que llegaron a la bandeja de entrada, y que salgan desde un servidor.
+El de Gmail llegó a la bandeja de entrada y el de Outlook, a no deseados. Se repite con el DMARC puesto. Falta
+además que salgan desde un servidor.
