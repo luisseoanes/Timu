@@ -1,8 +1,6 @@
 """El editor de los aliados, los datos y la API (docs/portada-publica.md, «El editor de aliados, lo
 decidido»): varios telefonos y tipos, el horario por dias y donde atiende."""
 
-from uuid import UUID
-
 import pytest
 from httpx import AsyncClient
 from pydantic import ValidationError
@@ -11,7 +9,6 @@ from sqlalchemy import text
 from app.core.enums import Rol
 from app.core.tiempo import hoy
 from app.modules.aliadas import horario
-from app.modules.aliadas.models import ClinicaAliada
 from app.modules.aliadas.router import ClinicaIn
 from scripts.datos_demo import portada
 from scripts.datos_portada import ALIADAS
@@ -286,9 +283,9 @@ async def test_la_base_tampoco_deja_un_aliado_sin_tipo_ni_con_otro_y_uno_mas(db)
                 await db.execute(
                     text(
                         "INSERT INTO clinicas_aliadas (nombre, ciudad, activa, tipos, tiene_sede,"
-                        " a_domicilio, telefonos, en_portada, orden_portada, tipo, atiende_24h)"
+                        " a_domicilio, telefonos, en_portada, orden_portada)"
                         " VALUES ('X', 'Cali', true, CAST(CAST(:t AS text[]) AS tipo_aliada[]),"
-                        " true, false, '[]', false, 0, 'clinica', false)"
+                        " true, false, '[]', false, 0)"
                     ),
                     {"t": tipos},
                 )
@@ -307,19 +304,6 @@ async def test_la_consulta_en_la_aliada_mira_todos_sus_tipos(client, db, headers
         headers=headers,
     )
     assert (await db.scalar(text("SELECT hay_clinica_aliada('Envigado', :d)"), {"d": hoy()})) is hay
-
-
-@pytest.mark.integration
-async def test_las_columnas_de_antes_siguen_al_dia_hasta_que_se_borren(client, db, headers):
-    """Durante el despliegue la version anterior aun las lee (migracion 0106)."""
-    aliado = await _crear(client, headers, **COMPLETO)
-    fila = await db.get(ClinicaAliada, UUID(aliado["id"]))
-    assert (fila.tipo, fila.telefono, fila.horario, fila.atiende_24h) == (
-        "peluqueria",
-        "+576044949277",
-        "Lunes de 10:00 a. m. a 7:00 p. m.",
-        False,
-    )
 
 
 @pytest.mark.integration

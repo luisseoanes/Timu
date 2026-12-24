@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import (
     ARRAY,
     Boolean,
+    Column,
     Date,
     DateTime,
     ForeignKey,
@@ -13,14 +14,12 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
-    event,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.auditoria import Auditable
 from app.core.database import Base, EnumDb, JSONTipo, TimestampMixin, UUIDMixin
 from app.core.enums import EstadoRemision, TipoAliada
-from app.modules.aliadas import horario as horarios
 
 
 class ClinicaAliada(Base, UUIDMixin, TimestampMixin, Auditable):
@@ -75,22 +74,18 @@ class ClinicaAliada(Base, UUIDMixin, TimestampMixin, Auditable):
     logo_archivo_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("archivos.id", use_alter=True), index=True
     )
-    # Las de antes de la 0106, que nadie lee ya: `_de_antes` las deja al dia para la version
-    # anterior mientras se despliega. Se borran en un despliegue posterior.
-    tipo: Mapped[str] = mapped_column(EnumDb(TipoAliada), default=TipoAliada.CLINICA)
-    telefono: Mapped[str | None] = mapped_column(String(32))
-    horario: Mapped[str | None] = mapped_column(String(255))
-    atiende_24h: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
-@event.listens_for(ClinicaAliada, "before_insert")
-@event.listens_for(ClinicaAliada, "before_update")
-def _de_antes(_mapper: Any, _conexion: Any, clinica: ClinicaAliada) -> None:
-    # Antes del INSERT aun no estan los valores por defecto de lo que no se escribio.
-    clinica.tipo = (clinica.tipos or [TipoAliada.CLINICA])[0]
-    clinica.telefono = clinica.telefonos[0]["numero"][:32] if clinica.telefonos else None
-    clinica.horario = (horarios.en_palabras(clinica.horario_semanal) or "")[:255] or None
-    clinica.atiende_24h = horarios.es_24_horas(clinica.horario_semanal)
+# Las de antes de la 0106. Estan en la base hasta el despliegue siguiente al de la 0108 y aqui solo
+# para que la guarda de las migraciones las conozca: fuera de la clase, el modelo ni las lee ni las
+# escribe, y se pueden borrar con esta version sirviendo.
+for _de_antes in (
+    Column("tipo", EnumDb(TipoAliada), nullable=False, server_default="clinica"),
+    Column("telefono", String(32)),
+    Column("horario", String(255)),
+    Column("atiende_24h", Boolean, nullable=False, server_default="false"),
+):
+    Base.metadata.tables[ClinicaAliada.__tablename__].append_column(_de_antes)
 
 
 class ConvenioAliada(Base, UUIDMixin, TimestampMixin, Auditable):
