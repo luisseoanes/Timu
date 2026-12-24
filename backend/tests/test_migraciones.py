@@ -11,16 +11,14 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import create_engine, make_url, select, text
+from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.exc import DBAPIError, IntegrityError, SAWarning
-from sqlalchemy.orm import Session
 
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from app.core.database import Base
 from app.modules.aliadas.horario import en_palabras
-from app.modules.aliadas.models import ClinicaAliada
 from app.modules.comercial.conversacion import ARBOL_POR_DEFECTO
 from tests.conftest import URL_ASYNC, URL_SYNC, config_alembic
 
@@ -2082,40 +2080,65 @@ def base_en_0107():
     yield from _base_en("0107")
 
 
-def test_0108_los_aliados_funcionan_sin_las_columnas_de_antes(base_en_0107):
-    """Se borran en el despliegue siguiente, con esta version aun sirviendo: no puede ni leerlas ni
-    escribirlas. Hasta entonces, la anterior las lee, y un aliado nuevo tiene que caberle."""
+_ALIADO = text(
+    "INSERT INTO clinicas_aliadas (nombre, ciudad, activa, tipos, telefonos, horario_semanal,"
+    " tiene_sede, a_domicilio, en_portada, orden_portada) VALUES (:n, 'Bello', true,"
+    " '{farmacia,tienda}', '[{\"numero\": \"+573232813374\"}]', CAST(:h AS jsonb), true, false,"
+    " false, 0)"
+)
+_BELLO = text(
+    "INSERT INTO ciudades (codigo, nombre, departamento, activa, modo_atencion, a_la_clinica)"
+    " VALUES ('BEL', 'Bello', 'Antioquia', true, 'a_domicilio', true)"
+)
+
+
+def test_0108_se_crea_un_aliado_sin_nombrar_las_columnas_de_antes(base_en_0107):
+    """El paso previo a borrarlas: el codigo de esa version ya no las escribe. Al bajar, la anterior
+    las encuentra al dia, como las dejaba ella."""
     cfg, engine = base_en_0107
     command.upgrade(cfg, "0108")
-
-    def crear_y_corregir(nombre: str) -> None:
-        with Session(engine) as db:
-            db.add(ClinicaAliada(nombre=nombre, ciudad="Bello", tipos=["farmacia", "tienda"]))
-            db.commit()
-            aliado = db.scalars(select(ClinicaAliada).where(ClinicaAliada.nombre == nombre)).one()
-            aliado.telefonos = [{"numero": "+573232813374", "whatsapp": False, "nota": None}]
-            db.commit()
-
     with engine.begin() as conn:
-        conn.execute(
-            text(
-                "INSERT INTO ciudades (codigo, nombre, departamento, activa, modo_atencion,"
-                " a_la_clinica) VALUES ('BEL', 'Bello', 'Antioquia', true, 'a_domicilio', true)"
-            )
-        )
-    crear_y_corregir("Con ellas")
-    with engine.connect() as conn:
-        assert conn.execute(text("SELECT tipo::text, atiende_24h FROM clinicas_aliadas")).all() == [
-            ("clinica", False)
-        ]
-    # Al bajar, la version anterior las encuentra al dia, como las dejaba ella.
+        conn.execute(_BELLO)
+        conn.execute(_ALIADO, {"n": "Uno", "h": '{"siempre": true, "dias": {}, "nota": null}'})
     command.downgrade(cfg, "0107")
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT tipo::text, telefono FROM clinicas_aliadas")).all() == [
-            ("farmacia", "+573232813374")
-        ]
+        assert conn.execute(
+            text("SELECT tipo::text, telefono, horario, atiende_24h FROM clinicas_aliadas")
+        ).all() == [("farmacia", "+573232813374", "24 horas", True)]
     command.upgrade(cfg, "0108")
+
+
+@pytest.fixture
+def base_en_0108():
+    yield from _base_en("0108")
+
+
+def test_0109_borra_las_columnas_de_antes_y_se_deshace(base_en_0108):
+    cfg, engine = base_en_0108
+    viejas = {"tipo", "telefono", "horario", "atiende_24h"}
+
+    def columnas() -> set[str]:
+        with engine.connect() as conn:
+            return set(
+                conn.scalars(
+                    text(
+                        "SELECT column_name FROM information_schema.columns"
+                        " WHERE table_name = 'clinicas_aliadas'"
+                    )
+                )
+            )
+
     with engine.begin() as conn:
-        for columna in ("tipo", "telefono", "horario", "atiende_24h"):
-            conn.execute(text(f"ALTER TABLE clinicas_aliadas DROP COLUMN {columna}"))
-    crear_y_corregir("Sin ellas")
+        conn.execute(_BELLO)
+        conn.execute(_ALIADO, {"n": "Uno", "h": None})
+    command.upgrade(cfg, "0109")
+    assert not viejas & columnas()
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT telefonos->0->>'numero' FROM clinicas_aliadas"))
+    command.downgrade(cfg, "0108")
+    assert viejas <= columnas()
+    with engine.connect() as conn:
+        assert conn.execute(
+            text("SELECT tipo::text, telefono, atiende_24h FROM clinicas_aliadas")
+        ).all() == [("farmacia", "+573232813374", False)]
+    command.upgrade(cfg, "0109")

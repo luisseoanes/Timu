@@ -179,7 +179,7 @@ La portada sigue como está hasta el rediseño, y la API entrega los datos separ
 | 2 | La API de eliminar, los accesos y a quién se remite. El Administrador vuelve a ver los aliados al crear un usuario (migración 0107) | Construida el 2026-12-24 |
 | 3 | La ventana de crear y editar, y la ficha con todos los datos | Construida el 2026-12-24 |
 | 4 | Eliminar y el selector, en pantalla | Construida el 2026-12-24 |
-| 5 | Corregir y terminar un convenio. **Con ella se borran las columnas viejas**, porque la 0108 ya está desplegada (2026-12-24) | Pendiente |
+| 5 | Corregir y terminar un convenio. Con ella se borran las columnas viejas (migración 0109) | Pendiente |
 
 **Cómo se elimina.** `POST /aliadas/{id}/eliminacion` pone `eliminada_en` y la desactiva. `GET` de la misma
 ruta dice antes cuántas remisiones lo impiden (`por_usar` y `por_reportar`) y a cuántas personas se les cierra
@@ -189,8 +189,8 @@ que otra persona elimina no deja una remisión suelta, porque una de las dos esp
 
 **Cómo se guarda.** En la aliada, `tipos` (lo principal primero), `telefonos` y `horario_semanal` (JSON, en
 `aliadas/horario.py`, que también arma el texto), `tiene_sede`, `a_domicilio` y `como_llegar`. Las columnas
-`tipo`, `telefono`, `horario` y `atiende_24h` ya no las lee ni las escribe el código desde la 0108
-(2026-12-24), y **se borran en el empuje siguiente al que la lleve**. El texto del horario que se lee mientras se
+`tipo`, `telefono`, `horario` y `atiende_24h` se dejaron de usar en la 0108 y se borran en la 0109, en dos
+despliegues, porque la migración corre con la versión anterior aún sirviendo. El texto del horario que se lee mientras se
 escribe lo da la API (`POST /aliadas/horario/describir`), para no copiarlo en el panel.
 
 ### Para el rediseño, los aliados cambian solos

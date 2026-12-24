@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import CheckConstraint, create_engine, make_url, text
+from sqlalchemy import ARRAY, CheckConstraint, create_engine, make_url, text
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -305,16 +305,18 @@ async def test_cada_enum_del_modelo_coincide_con_el_de_la_base(db: AsyncSession)
     usados: set[str] = set()
     for tabla in Base.metadata.tables.values():
         for columna in tabla.columns:
-            if not isinstance(columna.type, SAEnum):
+            # Una lista de valores (los tipos de un aliado) tambien es un conjunto cerrado.
+            tipo = columna.type.item_type if isinstance(columna.type, ARRAY) else columna.type
+            if not isinstance(tipo, SAEnum):
                 continue
-            clase = columna.type.enum_class
+            clase = tipo.enum_class
             assert clase is not None and issubclass(clase, StrEnum), f"{tabla.name}.{columna.name}"
-            assert columna.type.name == nombre_enum_db(clase), f"{tabla.name}.{columna.name}"
-            assert en_base.get(columna.type.name) == [m.value for m in clase], (
-                f"El enum {columna.type.name} de la base no coincide con {clase.__name__}:"
+            assert tipo.name == nombre_enum_db(clase), f"{tabla.name}.{columna.name}"
+            assert en_base.get(tipo.name) == [m.value for m in clase], (
+                f"El enum {tipo.name} de la base no coincide con {clase.__name__}:"
                 f" falta la migracion que lo actualice"
             )
-            usados.add(columna.type.name)
+            usados.add(tipo.name)
     assert set(en_base) == usados, f"Enums de la base sin columna: {set(en_base) - usados}"
 
 
