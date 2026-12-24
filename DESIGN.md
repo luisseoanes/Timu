@@ -578,7 +578,7 @@ px; dentro de un panel 20–24 px; entre filas de un listado 12 px de relleno co
 **Zonas táctiles.** Botones, campos, buscadores, botones de icono y cupos (`.cupo`, también los
 filtros de una campaña) miden 40 px y suben a 44 px
 por debajo de 900 px o con puntero grueso. Con la misma condición suben a 44 px las pestañas, cada
-opción de un selector segmentado, el círculo de la cuenta y el botón del tramo plegado de una línea
+opción de un selector segmentado, las de un menú, el círculo de la cuenta y el botón del tramo plegado de una línea
 («N hechas», «Ver cada una»). Los enlaces seguidos de una línea de detalle de bandeja miden al menos
 24 px de alto, y los teléfonos de la lista de contacto 32 px (44 en táctil), para no tocar el de al
 lado (WCAG 2.5.8). Todo corte «por debajo de 900 px» se escribe

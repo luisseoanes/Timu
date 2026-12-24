@@ -71,6 +71,7 @@
   color: var(--texto); font-weight: 500;
   cursor: pointer; outline: none;
 }
+@media (max-width: 899px), (pointer: coarse) { .menu-item { min-height: 44px; } }
 .menu-item[data-highlighted] { background: var(--superficie-seleccion); color: var(--texto-titulo); }
 .menu-item.active { color: var(--texto-titulo); font-weight: 700; }
 .menu-item-peligro, .menu-item-peligro[data-highlighted] { color: var(--texto-error); }
