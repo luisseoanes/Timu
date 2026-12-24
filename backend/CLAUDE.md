@@ -39,6 +39,9 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   al leer); se valida al escribir. Referencia: `FamiliaRead` y `UsuarioRead`.
 - **Un tope de Pydantic (`max_length`, `pattern`) va sobre el `str` de un opcional**: sobre
   `str | None` falla con `None` y da 500 (`planes/router.py`, `Texto2000`).
+- **El mensaje de un validador de Pydantic lo lee quien llena el formulario** (`_mensaje`,
+  `app/core/errores.py`): en español, con tildes y diciendo qué dato es. La 422 trae la ruta de cada
+  campo (`errores[].campo`), con la que el panel lo marca.
 - **Un PATCH con `exclude_unset` recibe también los `null` que se mandan**: un campo obligatorio no
   admite `None` en su schema o el servicio lo ignora; si no, Python da 500 o la base un 409 que dice
   «ya existe» (`editar_plantilla`).

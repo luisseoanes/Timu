@@ -46,6 +46,9 @@ la clínica aliada (`/aliada`); y la web pública sin sesión: la portada (`/`) 
   con `contrato-api.json`, que sale del mismo script): un parámetro, un campo o un valor que la API
   rechaza o ignora hace fallar la prueba aunque la simulación de MSW responda. Se corrige la
   petición; si cambió la API, se regenera, nunca se edita el contrato.
+- **Ese contrato no mira el perfil**: una ruta que le responde 403 a quien usa la pantalla pasa en verde
+  con MSW (el Administrador no podía dar acceso a ninguna clínica, 2026-12-24). Al usar una ruta desde
+  otra pantalla, se comprueba su perfil en `MATRIZ` (`backend/tests/test_permisos.py`).
 - **Una página nueva en `App.tsx` va con `perezosa(<módulo>, '<Página>')`**, nunca con un import
   estático: el paquete principal (públicas e ingreso) ronda los 500 kB y cada módulo es su trozo.
 - **Cascada de orden fijo** `tokens → base → componentes → vistas`, impuesta por

@@ -106,6 +106,13 @@ El formulario de una ventana lleva un `id` y el botón de guardar, en el `pie`, 
 dice «Guardando…» y queda deshabilitado; el error del servidor aparece con `role="alert"`
 dentro del formulario, y al cerrar se limpia (`mutation.reset()`).
 
+**Un formulario de varias pantallas** (`EditorAliado`) cambia dos cosas. El error del servidor va en el `pie`,
+junto a «Guardar» (`.aliado-error`), porque al final del cuerpo no se vería, y el campo que la API no aceptó se
+marca con `aria-invalid`, se enlaza con ese error y recibe el foco. Y cerrarla con cambios pregunta antes, en
+una segunda ventana («Seguir editando» y «Salir sin guardar» en rojo). El velo de una ventana abierta sobre
+otra tapa también la de debajo (`.modal ~ .velo`). Al editar manda solo lo que cambió, y ahí un campo vacío
+viaja como `null`, que es como se borra.
+
 Una confirmación no lleva cuerpo: título, descripción con lo que pasa y, en el pie, las dos salidas
 («Mantenerla», «Dejarlo activo» y la acción). Sin `children`, la ventana no pinta el cuerpo. Lo que no
 se deshace confirma con `btn-peligro`; lo que se deshace (activar, desactivar un plan) va en el menú de
@@ -382,7 +389,13 @@ profesional lo revisa y nunca se envía solo.
 - **`formato.ts`**: moneda, fechas (`fecha`, `fechaCorta`, `fechaLarga`, `fechaHora`), horas y
   franjas (`hora`, `rangoHoras`: «10:00 – 11:00 a. m.»), `edad` de una mascota, `peso` («8,4 kg»),
   porcentajes, `telefono` (el celular «+57 300 444 5588» y el fijo «601 765 4321») y `dolares` («US$
-  50,00», el gasto de la IA), como en Colombia.
+  50,00», el gasto de la IA), como en Colombia. `telefonoNacional` quita el +57 donde se lee en
+  Colombia (la portada, los aliados), y `horasSinPartir` evita que «6:00 p. m.» se corte entre renglones.
+- **`errores.ts`**: `mensajeError` para mostrar un fallo, `camposConError` y `codigoError` para marcar el
+  campo que la API no aceptó, y `esErrorPasajero` y `esConflicto` para decidir qué hacer.
+- **`useRetrasado.ts`**: el valor tras una pausa, para lo que se consulta mientras se escribe.
+- **`useTraerALaVista.ts`**: trae a la vista la ficha que se abre desde el final de un listado. La ficha
+  necesita su `scroll-margin-top`, o la tapa la barra fija.
 - **`estados.ts`**: el mapeo único de estados a etiqueta y tono, y los estados derivados
   (`estadoCuota`).
 - **`permisos.ts`**: `puede(usuario, accion)` decide qué se muestra e `inicioDeRol(rol)` a

@@ -107,10 +107,13 @@ envío y «Cómo le fue». Enviar ahora confirma con la audiencia («Enviar ahor
 programar no, porque se cancela antes de salir. Segmentos, Encuestas, Mensajes y Plantillas de
 WhatsApp siguen en sus pestañas, cada una en su fichero (`CampanasPage.tsx` solo arma las pestañas).
 
-En Aliadas la pestaña Clínicas y convenios es un listado con ficha (`/aliadas?clinica=`):
-la ficha dice sus datos, sus convenios en tabla apilable (beneficio y plan, lo que cubre, la tarifa y
-la vigencia) y las remisiones que tiene por usar. «Nuevo convenio» es la verde, para administración;
-activar o desactivar la clínica va en el menú. Una clínica recién registrada abre su ficha.
+En Aliados (`/panel/aliadas?clinica=`) la pestaña Aliados y convenios es un listado con ficha. Cada fila dice
+la ciudad y qué es el aliado, porque no todos son clínicas. La ficha dice todos sus datos, cómo sale en la
+portada y sus convenios en tabla apilable (beneficio y plan, lo que cubre, la tarifa y la vigencia). «Nuevo
+convenio» es la verde, «Editar» va al lado en secundario, y activar o desactivar, en el menú. «Editar» y
+«Nuevo aliado» abren la misma ventana (`EditorAliado.tsx`), de cinco apartados en un solo recorrido, y uno
+recién creado abre su ficha. Abrir uno del final de la lista trae su ficha a la vista (`useTraerALaVista`,
+como en Servicios).
 Administración no lleva pestañas sino un índice (`.admin`, `AdminPage.tsx`): cuatro apartados a la
 izquierda desde 1180 px y, por debajo, un selector encima de la sección; cada sección se abre por
 `?pestana=`. En ella, Planes (`?plan=`) y Reglas (`?regla=`) siguen el mismo patrón. El plan dice lo que paga
