@@ -794,3 +794,31 @@ nosotros. Les pide la captura del aviso de Meta, el DMARC desde el 24, la cuenta
 la plataforma y solo a dos direcciones nuestras (Gmail y Outlook). El servidor de Google aceptó los dos.
 El de Gmail llegó a la bandeja de entrada y el de Outlook, a no deseados. Se repite con el DMARC puesto. Falta
 además que salgan desde un servidor.
+
+
+## La cuenta de Google Cloud aceptada, y el acceso a Wompi (recibidos el 2026-12-24)
+
+Un mensaje de TIMU del 2026-12-23, literal en `entregas-timu/recibidos/` (fuera de git), que contesta punto
+por punto lo enviado ese día. Y la respuesta del soporte de Wompi a nuestro caso. Revisados el 2026-12-24
+contra todo lo recibido y lo entregado, lo hecho y lo planeado. **Nada toca el editor de aliados.**
+
+| Qué | Qué dice | Qué cambia |
+| --- | --- | --- |
+| Google Cloud | De acuerdo con la cuenta para nosotros con Cloud Identity gratuito. Avisan cuando estén la cuenta y los dos roles | Se descarta desactivar la restricción, que había quedado abierta. Falta hecho |
+| El correo | Crean el DMARC el 2026-12-24 y avisan | Comprobado ese día a las 13:57 en el servidor del dominio, todavía no está. Con él se repite la prueba |
+| Meta | Buscan el aviso donde se les indicó y mandan la captura antes de hacer nada. No quitan a ningún usuario | Sigue pendiente |
+| GitHub | La cuenta y la organización, por crear | Sigue pendiente |
+| La respuesta 44 | Esperan a su asesor jurídico | Sigue pendiente, y con ella la región de producción |
+| Wompi | Esperan nuestras pruebas, porque se les dijo que el usuario estaba activado | No se pueden hacer todavía. Con ese usuario Wompi abre el registro de un comercio nuevo y no el de TIMU. Su soporte cerró el caso el 2026-12-24 sin resolverlo, y dice que no ve a los usuarios creados desde «Roles y Usuarios» |
+
+**Ninguna fila cambia de estado** y no cambia ningún recuento.
+
+**Decidido con el usuario el 2026-12-24.**
+
+- **A TIMU se le cuenta que no podemos entrar** y se le pide una captura de cómo sale nuestro usuario en
+  «Roles y Usuarios», con su estado, su correo y su rol. Corrige lo que se le dijo el 2026-12-23.
+- **Las llaves de pruebas no se le piden todavía.** Es la otra salida, dicha a TIMU en noviembre (por un
+  canal seguro, [integraciones para TIMU](../integraciones-timu.md), 3.2), si el usuario no se arregla.
+
+**El mensaje se envió el 2026-12-24** (literal en `entregas-timu/mensajes/`). Trata solo de Wompi, porque
+lo demás lo acaban de confirmar. Les pide también que no borren el usuario ni creen otro.

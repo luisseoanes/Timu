@@ -243,6 +243,10 @@ suyos o amplía los que ya están.
      espera y se comprueba en el sandbox. El usuario de Wompi está activado, y faltan las llaves de
      pruebas. La pantalla muestra los dos contratos de Wompi, y la familia los acepta antes de guardar la
      tarjeta.
+   - **El acceso a Wompi, el 2026-12-24**. Con nuestro usuario se abre el registro de un comercio nuevo y
+     no el de TIMU, y el soporte de Wompi no lo resolvió. **Decidido con el usuario ese día**, se le pide a
+     TIMU una captura de cómo sale en «Roles y Usuarios», y las llaves de pruebas no se le piden todavía.
+     La prueba en el sandbox espera a eso.
    - **Respuestas de TIMU del 2026-12-02** (47, 50 y 51): la mora va del día 1 al 5 (con acceso), se
      congela el día 6 y se cancela el 30. Las tareas de mora y congelamiento van a **Administración**,
      que lleva la cartera y el cobro; el reparto lo hace la unidad 59 antes que la 22 y la 23.
@@ -740,6 +744,9 @@ suyos o amplía los que ya están.
       dominio, con los mismos dos roles, y la política no se toca. En producción, un servicio público de
       Cloud Run se abre quitando su comprobación de acceso, porque la política tampoco admite dar permiso
       a todo el mundo.
+    - **Mensaje de TIMU recibido el 2026-12-24**. Acepta la cuenta con Cloud Identity gratuito, así que la
+      política se queda. Faltan la cuenta con sus dos roles, la organización de GitHub y la respuesta 44,
+      que decide la región.
     - **Anonimizar una familia quita también el nombre de sus mascotas de los textos libres** (4-02,
       decidido con el usuario el 2026-12-19). Hoy solo quita los datos de las personas, y la pantalla de
       supresión promete lo contrario (IP-74 del [inventario de promesas](../inventario-de-promesas.md)).

@@ -140,7 +140,7 @@ Cada plantilla suele aprobarse en horas, si Meta rechaza una, se ajusta el texto
 
 ### 3.2 Pagos con Wompi
 
-> **Al 23 de diciembre de 2026** la cuenta de TIMU y nuestro usuario están activados. Con él sacamos las llaves de pruebas y comprobamos el cobro automático en el ambiente de pruebas, sin esperar más al asesor.
+> **Al 24 de diciembre de 2026** la cuenta de TIMU está activada. Nuestro usuario también, pero al entrar no aparece el comercio de TIMU, y lo estamos revisando. Cuando aparezca, sacamos las llaves de pruebas y comprobamos el cobro automático en el ambiente de pruebas, sin esperar más al asesor.
 
 > **Corrección del 1 de diciembre de 2026** (dicha a TIMU ese día): la documentación de Wompi no pide habilitar tarjetas ni Nequi para el cobro automático, solo DaviPlata. TIMU lo confirma con su asesor; puede no ser lo que más tarda.
 
