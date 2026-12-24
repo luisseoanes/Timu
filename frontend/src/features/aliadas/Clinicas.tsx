@@ -1,5 +1,5 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { Consulta } from '@/components/Consulta'
@@ -18,18 +18,31 @@ import { dondeAtiende } from './aliado'
 import { useActualizarClinica, useClinicas, useConvenios, useCrearConvenio } from './api'
 import { EnLaPortada } from './ClinicaEnPortada'
 import { EditorAliado } from './EditorAliado'
+import { EliminarAliado } from './EliminarAliado'
 import { cobertura } from './remision'
 
 /** Aliados y convenios en listado con ficha (R2-PAN-10), como Familias: el aliado abierto vive en la
  * URL (`?clinica=`), con sus datos y sus convenios. No todos son clínicas. */
 export function Clinicas() {
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const abierta = params.get('clinica')
+  const [eliminado, setEliminado] = useState<ClinicaRead | null>(null)
+  // Al abrir otro aliado, el aviso ya pasó.
+  if (eliminado && abierta && abierta !== eliminado.id) setEliminado(null)
+
+  function alEliminar(aliado: ClinicaRead) {
+    setEliminado(aliado)
+    const siguiente = new URLSearchParams(params)
+    siguiente.delete('clinica')
+    // Sin dejar atrás una ficha que ya no existe.
+    setParams(siguiente, { replace: true })
+  }
+
   return (
     <div className="con-ficha" data-abierta={abierta ? 'true' : undefined}>
-      <ClinicasLista seleccionada={abierta} />
+      <ClinicasLista seleccionada={abierta} eliminado={abierta ? undefined : eliminado?.nombre} />
       {abierta ? (
-        <FichaClinica key={abierta} id={abierta} />
+        <FichaClinica key={abierta} id={abierta} onEliminado={alEliminar} />
       ) : (
         <section className="ficha-abierta ficha-vacia" aria-label="Aliado abierto">
           <p>Abre un aliado para ver sus datos y sus convenios.</p>
@@ -39,7 +52,18 @@ export function Clinicas() {
   )
 }
 
-function ClinicasLista({ seleccionada }: { seleccionada: string | null }) {
+/** Recibe el foco: lo tenía la ventana de una ficha que ya no está, y sin él vuelve al principio de la página. */
+function AvisoEliminado({ nombre }: { nombre: string }) {
+  const aviso = useRef<HTMLParagraphElement>(null)
+  useEffect(() => aviso.current?.focus(), [])
+  return (
+    <p className="aviso-ok aliado-eliminado" role="status" tabIndex={-1} ref={aviso}>
+      <span>Se eliminó {nombre}.</span>
+    </p>
+  )
+}
+
+function ClinicasLista({ seleccionada, eliminado }: { seleccionada: string | null; eliminado?: string }) {
   const { usuario } = useAuth()
   const [params, setParams] = useSearchParams()
   const esAdmin = puede(usuario, 'redAliadas')
@@ -65,6 +89,7 @@ function ClinicasLista({ seleccionada }: { seleccionada: string | null }) {
           </button>
         )}
       </div>
+      {eliminado && <AvisoEliminado nombre={eliminado} />}
       <Consulta
         consulta={clinicas}
         cargando="Cargando los aliados…"
@@ -107,7 +132,7 @@ function ClinicasLista({ seleccionada }: { seleccionada: string | null }) {
   )
 }
 
-function FichaClinica({ id }: { id: string }) {
+function FichaClinica({ id, onEliminado }: { id: string; onEliminado: (aliado: ClinicaRead) => void }) {
   const { usuario } = useAuth()
   const clinicas = useClinicas(undefined, puede(usuario, 'redAliadas'))
   const c = clinicas.data?.find((x) => x.id === id)
@@ -115,13 +140,13 @@ function FichaClinica({ id }: { id: string }) {
   return (
     <section className="ficha-abierta aliado-ficha" aria-label="Aliado abierto" ref={seccion}>
       <Consulta consulta={clinicas} cargando="Cargando el aliado…" error="No fue posible cargar el aliado.">
-        {() => (c ? <Ficha clinica={c} /> : <p className="apagado">Este aliado ya no existe o no lo puedes ver.</p>)}
+        {() => (c ? <Ficha clinica={c} onEliminado={() => onEliminado(c)} /> : <p className="apagado">Este aliado ya no existe o no lo puedes ver.</p>)}
       </Consulta>
     </section>
   )
 }
 
-function Ficha({ clinica: c }: { clinica: ClinicaRead }) {
+function Ficha({ clinica: c, onEliminado }: { clinica: ClinicaRead; onEliminado: () => void }) {
   const { usuario } = useAuth()
   const [params] = useSearchParams()
   const esAdmin = puede(usuario, 'redAliadas')
@@ -130,6 +155,7 @@ function Ficha({ clinica: c }: { clinica: ClinicaRead }) {
   const planes = usePlanes()
   const [nuevo, setNuevo] = useState(false)
   const [editando, setEditando] = useState(false)
+  const [eliminando, setEliminando] = useState(false)
   const volver = new URLSearchParams(params)
   volver.delete('clinica')
   const nombrePlan = (planId: string | null | undefined) => (planId ? (planes.data?.find((p) => p.id === planId)?.nombre ?? '…') : 'Todos los planes')
@@ -163,6 +189,10 @@ function Ficha({ clinica: c }: { clinica: ClinicaRead }) {
                   {/* Desactivar es reversible: el aliado deja de recibir remisiones, sus convenios se conservan. */}
                   <Menu.Item className="menu-item" onSelect={() => actualizar.mutate({ id: c.id, activa: !c.activa })}>
                     {c.activa ? 'Desactivar' : 'Activar'}
+                  </Menu.Item>
+                  <Menu.Separator className="menu-separador" />
+                  <Menu.Item className="menu-item menu-item-peligro" onSelect={() => setEliminando(true)}>
+                    Eliminar
                   </Menu.Item>
                 </Menu.Content>
               </Menu.Portal>
@@ -222,7 +252,13 @@ function Ficha({ clinica: c }: { clinica: ClinicaRead }) {
           consulta={convenios}
           cargando="Cargando los convenios…"
           error="No fue posible cargar los convenios."
-          vacio={esAdmin ? 'Sin convenios: no se le puede remitir hasta registrar uno.' : 'Sin convenios: no se le puede remitir.'}
+          vacio={
+            !c.recibe_remisiones
+              ? 'Sin convenios. Solo se le remite a una clínica o a un especialista.'
+              : esAdmin
+                ? 'Sin convenios: no se le puede remitir hasta registrar uno.'
+                : 'Sin convenios: no se le puede remitir.'
+          }
           estaVacio={(d) => d.length === 0}
         >
           {(d) => (
@@ -268,6 +304,7 @@ function Ficha({ clinica: c }: { clinica: ClinicaRead }) {
 
       <NuevoConvenio clinica={c} abierto={nuevo} onCerrar={() => setNuevo(false)} />
       {editando && <EditorAliado aliado={c} onCerrar={() => setEditando(false)} />}
+      {eliminando && <EliminarAliado aliado={c} onCerrar={() => setEliminando(false)} onEliminado={onEliminado} />}
     </>
   )
 }

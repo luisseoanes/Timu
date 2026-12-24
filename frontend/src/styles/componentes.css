@@ -34,9 +34,9 @@
 .btn-plano { background: transparent; color: var(--texto-suave); }
 .btn-plano:hover:not(:disabled) { color: var(--texto-titulo); background: var(--superficie-hundida); }
 .btn-peligro { background: var(--peligro-accion-fondo); color: var(--peligro-accion-texto); }
-.btn-peligro:hover:not(:disabled) { background: var(--peligro-accion-fondo-hover); }
+.btn-peligro:hover:not(:disabled, [aria-disabled="true"]) { background: var(--peligro-accion-fondo-hover); }
 /* Deshabilitado: el mismo gris para todos, para que no parezca otra variante. */
-.btn-primario:disabled, .btn-secundario:disabled, .btn-suave:disabled, .btn-peligro:disabled {
+.btn-primario:disabled, .btn-secundario:disabled, .btn-suave:disabled, .btn-peligro:disabled, .btn-peligro[aria-disabled="true"] {
   background: var(--estado-neutro-fondo); color: var(--texto-suave); border-color: transparent;
 }
 .btn-plano:disabled { color: var(--texto-deshabilitado); }

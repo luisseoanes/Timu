@@ -142,6 +142,7 @@ ESQUEMAS = [
     "ConvenioVigente",
     "AliadoParaRemitir",
     "AntesDeEliminar",
+    "Eliminado",
     "AliadaPublica",
     "ContactoWeb",
     "ContactoRecibido",

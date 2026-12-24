@@ -1079,6 +1079,10 @@ export interface AntesDeEliminar {
   dias_para_reportar: number
 }
 
+export interface Eliminado {
+  usuarios_cerrados: number
+}
+
 export interface AliadaPublica {
   id: string
   nombre: string

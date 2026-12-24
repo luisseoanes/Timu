@@ -1670,6 +1670,9 @@ fieldset.segmento { margin: 0; min-inline-size: 0; }
 /* Más de un teléfono en la ficha: cada uno en su línea, con su nota al lado sin negrita. */
 .aliado-telefono-nota { margin-left: var(--e2); font-weight: 400; color: var(--texto-suave); }
 .aliado-correo { overflow-wrap: anywhere; }
+.aliado-eliminado { margin: 0 var(--e4) var(--e3); }
+.aliado-eliminar { gap: var(--e3); }
+.aliado-eliminar > p { margin: 0; max-width: 60ch; }
 /* La ventana de un aliado (EditorAliado): cinco apartados que se recorren hacia abajo, con el aire
    entre ellos que ya no pone una pestaña. */
 .aliado-editor { display: grid; gap: var(--e6); }

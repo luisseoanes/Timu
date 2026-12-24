@@ -517,6 +517,43 @@ PROMESAS: list[Promesa] = [
         "verdad",
         prueba="frontend/src/features/admin/admin.test.tsx::al crear un usuario dice si «¿Olvidaste tu contraseña?» le enviaría el enlace",
     ),
+    # El editor de aliados, parte 4: lo que dice la ventana de eliminar.
+    Promesa(
+        "frontend/src/features/aliadas/EliminarAliado.tsx",
+        "'Sale de todas las listas y de la portada.'",
+        "verdad",
+        prueba="backend/tests/test_aliadas_eliminar.py::test_un_aliado_eliminado_sale_de_todas_las_listas",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/EliminarAliado.tsx",
+        "Sus remisiones y su liquidación se conservan.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_eliminar.py::test_lo_ya_atendido_se_conserva_y_se_liquida",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/EliminarAliado.tsx",
+        "'1 persona deja de poder entrar.'",
+        "verdad",
+        prueba="backend/tests/test_aliadas_eliminar.py::test_eliminar_cierra_el_acceso_de_su_usuario_y_no_se_puede_devolver",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/EliminarAliado.tsx",
+        "Si es por un tiempo, desactívalo, y lo puedes volver a activar.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_eliminar.py::test_un_inactivo_ni_recibe_remisiones_ni_sale_en_la_portada",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/EliminarAliado.tsx",
+        "Si lo desactivas, mientras tanto no recibe remisiones nuevas.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_eliminar.py::test_un_inactivo_ni_recibe_remisiones_ni_sale_en_la_portada",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/EliminarAliado.tsx",
+        "`Atención al Afiliado puede anularlas. Si no, se cierran cuando la clínica reporta la atención, o solas ${d.dias_para_reportar} días después de vencer.`",
+        "verdad",
+        prueba="backend/tests/test_aliadas.py::test_la_remision_sin_usar_vence_pasado_el_plazo_y_libera_el_cupo",
+    ),
     # El editor de aliados, parte 3: lo que dice la ventana de crear y editar.
     Promesa(
         "frontend/src/features/aliadas/EditorAliado.tsx",

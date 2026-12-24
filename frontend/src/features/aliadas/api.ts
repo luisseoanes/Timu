@@ -3,11 +3,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '@/api/client'
 import type {
   AliadoNombre,
+  AntesDeEliminar,
   HorarioEnPalabras,
   AtendidasAliada,
   ClinicaRead,
   CoberturaAliada,
   ConvenioRead,
+  Eliminado,
   MiClinica,
   RecuentosRemisiones,
   RemisionRead,
@@ -158,6 +160,31 @@ export function useSubirLogo() {
 
 export function useQuitarLogo() {
   return useMutacion(async (id: string) => (await api.delete<ClinicaRead>(`/aliadas/${id}/logo`)).data, 'aliadas')
+}
+
+/** Lo que pasaría al eliminarlo. Sin guardar en caché: decide si se ofrece, y otra persona puede remitirle. */
+export function useAntesDeEliminar(id: string) {
+  return useQuery({
+    queryKey: ['aliadas', 'eliminacion', id],
+    gcTime: 0,
+    staleTime: 0,
+    queryFn: async () => (await api.get<AntesDeEliminar>(`/aliadas/${id}/eliminacion`)).data,
+  })
+}
+
+/** `alEliminar` corre antes de recargar la red: con la ficha aún abierta, diría que el aliado ya no existe. */
+export function useEliminarAliado(id: string, alEliminar: () => void) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => (await api.post<Eliminado>(`/aliadas/${id}/eliminacion`)).data,
+    onSuccess: () => {
+      alEliminar()
+      // Lo suyo ya no se pide: respondería 404.
+      return qc.invalidateQueries({ queryKey: ['aliadas'], predicate: (q) => q.queryKey[2] !== id })
+    },
+    // Puede ser que alguien le acabe de remitir: la ventana dice cuántas.
+    onError: () => qc.invalidateQueries({ queryKey: ['aliadas', 'eliminacion', id] }),
+  })
 }
 
 export function useCrearConvenio() {
