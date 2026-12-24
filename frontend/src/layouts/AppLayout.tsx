@@ -39,7 +39,7 @@ const NAV: ItemNav[] = [
   { to: '/panel/campanas', label: 'Campañas', icono: 'campanas', titulo: 'Campañas', sub: 'Segmentos y envíos', permiso: 'mercadeo' },
   { to: '/panel/mensajes', label: 'Mensajes', icono: 'mensaje', titulo: 'Mensajes', sub: 'WhatsApp y bajas', permiso: 'mensajes' },
   { to: '/panel/encuestas', label: 'Encuestas', icono: 'campanas', titulo: 'Encuestas', sub: 'Satisfacción y seguimiento', permiso: 'encuestas' },
-  { to: '/panel/aliadas', label: 'Aliadas', icono: 'aliadas', titulo: 'Clínicas aliadas', sub: 'Convenios, remisiones y liquidación', permiso: 'aliadas' },
+  { to: '/panel/aliadas', label: 'Aliados', icono: 'aliadas', titulo: 'Aliados', sub: 'Convenios, remisiones y liquidación', permiso: 'aliadas' },
   { to: '/panel/admin', label: 'Configuración', icono: 'ajustes', titulo: 'Configuración', sub: 'Usuarios, planes, reglas e IA', permiso: 'administrar' },
 ]
 

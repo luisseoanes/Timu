@@ -1052,6 +1052,10 @@ export interface AliadoNombre {
   ciudad: string
 }
 
+export interface HorarioEnPalabras {
+  texto: string | null
+}
+
 export interface AliadoParaRemitir {
   id: string
   nombre: string

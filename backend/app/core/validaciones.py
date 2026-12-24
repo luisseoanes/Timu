@@ -29,14 +29,16 @@ def normalizar_telefono(valor: str) -> str:
     if limpio.startswith("+"):
         limpio = limpio[1:]
     if not limpio.isdigit():
-        raise ValueError("El telefono solo puede contener digitos")
+        raise ValueError("El teléfono solo puede llevar números")
     if len(limpio) == 10:
         limpio = "57" + limpio
     if not (len(limpio) == 12 and limpio.startswith("57")):
-        raise ValueError("Telefono colombiano invalido: se esperan 10 digitos (celular o fijo)")
+        raise ValueError(
+            "Teléfono no válido, debe tener 10 dígitos (celular o fijo con indicativo)"
+        )
     nacional = limpio[2:]
     if not (nacional.startswith("3") or nacional.startswith("60")):
-        raise ValueError("El telefono debe ser un celular (3XX) o un fijo (60X)")
+        raise ValueError("El teléfono debe ser un celular (3XX) o un fijo (60X)")
     return "+" + limpio
 
 

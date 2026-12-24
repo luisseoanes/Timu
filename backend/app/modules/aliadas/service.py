@@ -47,7 +47,7 @@ def guardar(db: Session, clinica: ClinicaAliada, datos: dict[str, Any]) -> Clini
             con_ese_nit = con_ese_nit.where(ClinicaAliada.id != clinica.id)
         de_otro = db.scalar(con_ese_nit)
         if de_otro:
-            raise Conflicto(f"Ese NIT ya es el de {de_otro}")
+            raise Conflicto(f"Ese NIT ya es el de {de_otro}", codigo="nit_repetido")
     for campo, valor in datos.items():
         setattr(clinica, campo, valor)
     db.add(clinica)

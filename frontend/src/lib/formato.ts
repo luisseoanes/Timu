@@ -119,6 +119,11 @@ export function telefonoNacional(valor: string | null | undefined): string {
   return telefono(valor).replace(/^\+57 /, '')
 }
 
+/** Un horario con cada hora entera: «6:00 p. m.» y «12:00 m.» no se parten al cambiar de renglón. */
+export function horasSinPartir(texto: string): string {
+  return texto.replace(/(\d) ([ap])\. m\./g, '$1\u00a0$2.\u00a0m.').replace(/(\d) m\./g, '$1\u00a0m.')
+}
+
 /** Edad a partir de la fecha de nacimiento: en meses hasta el año, después en años. */
 export function edad(nacimiento: string | null | undefined, hoy = new Date()): string | null {
   if (!nacimiento) return null

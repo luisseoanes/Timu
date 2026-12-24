@@ -550,7 +550,7 @@ test.describe('una familia que se afilia', () => {
     await arma.getByLabel('¿Dónde vives?').selectOption('Medellín')
     await arma.getByRole('button', { name: 'Un gato más' }).click()
     await expect(arma.getByText(/^2 peludos, desde/)).toBeVisible()
-    // La red sale de Configuración → Aliadas, con la clínica de TIMU en su estación.
+    // La red sale de Aliados, en el panel, con la clínica de TIMU en su estación.
     await expect(page.getByRole('list', { name: 'Estaciones de la red TIMU' }).getByText("The Dog's Club", { exact: true })).toBeAttached()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
 

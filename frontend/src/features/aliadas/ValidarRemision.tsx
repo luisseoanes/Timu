@@ -1,26 +1,17 @@
 import { isAxiosError } from 'axios'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Insignia } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
 import { esErrorPasajero, mensajeError } from '@/lib/errores'
 import { fechaCompacta, fechaLarga, moneda } from '@/lib/formato'
+import { useRetrasado } from '@/lib/useRetrasado'
 import type { RemisionVistaAliada } from '@/types'
 
 import { useCoberturaAliada, useRemisionAliada, useReportarAtencion } from './api'
 import { cobertura } from './remision'
 
 const MILES = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 })
-
-/** El valor tras una pausa al escribir: la vista previa de la cobertura no pide una cifra por tecla. */
-function useRetrasado(valor: string, ms: number): string {
-  const [retrasado, setRetrasado] = useState(valor)
-  useEffect(() => {
-    const t = setTimeout(() => setRetrasado(valor), ms)
-    return () => clearTimeout(t)
-  }, [valor, ms])
-  return retrasado
-}
 
 /** El mostrador: el código que trae la familia y, debajo, la remisión que abre. */
 export function ValidarRemision() {
@@ -266,7 +257,7 @@ function ReportarAtencion({
   principal: boolean
 }) {
   const [valor, setValor] = useState('')
-  const consultado = useRetrasado(valor, 300)
+  const consultado = useRetrasado(valor)
   const cubre = useCoberturaAliada(r.codigo, Number(consultado) > 0 ? consultado : null)
   const reportar = useReportarAtencion(r.codigo, alReportar)
   const vista = valor && cubre.data && cubre.data.valor_atencion.split('.')[0] === valor ? cubre.data : null

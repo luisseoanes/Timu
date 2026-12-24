@@ -138,6 +138,7 @@ ESQUEMAS = [
     "DiaHorario",
     "ClinicaRead",
     "AliadoNombre",
+    "HorarioEnPalabras",
     "AliadoParaRemitir",
     "AntesDeEliminar",
     "AliadaPublica",

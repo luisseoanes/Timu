@@ -1,6 +1,6 @@
 import type { TipoAliada } from '@/types'
 
-/** Lo que es cada aliada, como lo nombra la portada (`aliadas/service.py: NOMBRES_TIPO`). */
+/** Lo que es cada aliado, como lo nombra la portada (`aliadas/service.py: NOMBRES_TIPO`). */
 export const TIPOS_ALIADA: { valor: TipoAliada; nombre: string }[] = [
   { valor: 'clinica', nombre: 'Clínica veterinaria' },
   { valor: 'especialista', nombre: 'Especialista' },

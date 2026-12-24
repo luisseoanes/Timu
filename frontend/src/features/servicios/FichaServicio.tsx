@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { Consulta } from '@/components/Consulta'
@@ -13,6 +13,7 @@ import { mensajeError } from '@/lib/errores'
 import { estado as etiquetaEstado } from '@/lib/estados'
 import { diaISO, fechaCorta, fechaCortaConDia, hora, hoyISO } from '@/lib/formato'
 import { puede } from '@/lib/permisos'
+import { useTraerALaVista } from '@/lib/useTraerALaVista'
 import type { AvisoAlCancelarRead, EstadoServicio, PasoRead, PasoTipoRead, ServicioRead } from '@/types'
 
 import {
@@ -53,12 +54,7 @@ const ACCION: Partial<Record<EstadoServicio, string>> = {
 /** La ficha de un servicio, a la derecha del listado (o sola en el celular). */
 export function FichaServicio({ id }: { id: string }) {
   const servicio = useServicio(id)
-  const ref = useRef<HTMLElement>(null)
-  // Abrir una fila del final del listado deja la ficha arriba, fuera de la vista: se trae.
-  useEffect(() => {
-    const ficha = ref.current
-    if (ficha && ficha.getBoundingClientRect().top < 0) ficha.scrollIntoView?.({ block: 'start' })
-  }, [])
+  const ref = useTraerALaVista<HTMLElement>()
   return (
     <section ref={ref} className="ficha-abierta servicio-ficha" aria-label="Servicio abierto">
       <Consulta consulta={servicio} cargando="Cargando el servicio…" error="No fue posible cargar el servicio.">

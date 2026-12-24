@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
 import type {
   AliadoNombre,
+  HorarioEnPalabras,
   AtendidasAliada,
   ClinicaRead,
   CoberturaAliada,
@@ -11,8 +12,9 @@ import type {
   RecuentosRemisiones,
   RemisionRead,
   RemisionVistaAliada,
-  TipoAliada,
 } from '@/types'
+
+import type { DatosAliado } from './aliado'
 
 export interface FilaLiquidacion {
   clinica_id: string
@@ -125,29 +127,25 @@ function useMutacion<T, R>(fn: (datos: T) => Promise<R>, clave: string) {
 }
 
 export function useCrearClinica() {
-  return useMutacion(
-    async (datos: Pick<ClinicaRead, 'nombre' | 'nit' | 'ciudad' | 'direccion' | 'telefonos' | 'email' | 'servicios'>) => (await api.post<ClinicaRead>('/aliadas', datos)).data,
-    'aliadas',
-  )
-}
-
-/** Lo que dice de una aliada la portada pública (R3-PUB-04). */
-export interface EnPortada {
-  en_portada?: boolean
-  tipo?: TipoAliada
-  atiende_24h?: boolean
-  barrio?: string | null
-  horario?: string | null
-  presentacion?: string | null
-  orden_portada?: number
+  return useMutacion(async (datos: DatosAliado) => (await api.post<ClinicaRead>('/aliadas', datos)).data, 'aliadas')
 }
 
 export function useActualizarClinica() {
   return useMutacion(
-    async ({ id, ...datos }: { id: string; activa?: boolean } & EnPortada) =>
-      (await api.patch<ClinicaRead>(`/aliadas/${id}`, datos)).data,
+    async ({ id, ...datos }: { id: string; activa?: boolean } & Partial<DatosAliado>) => (await api.patch<ClinicaRead>(`/aliadas/${id}`, datos)).data,
     'aliadas',
   )
+}
+
+/** Cómo se leerá el horario que se está escribiendo (aliadas/horario.py), sin guardarlo. */
+export function useHorarioEnPalabras(horario: DatosAliado['horario_semanal']) {
+  return useQuery({
+    queryKey: ['horario-aliado', horario],
+    queryFn: async () => (await api.post<HorarioEnPalabras>('/aliadas/horario/describir', horario)).data,
+    enabled: horario !== null,
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
 }
 
 export function useSubirLogo() {

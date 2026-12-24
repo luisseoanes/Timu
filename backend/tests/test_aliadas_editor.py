@@ -240,6 +240,7 @@ async def test_dos_aliados_no_comparten_nit_y_se_dice_de_quien_es(client, header
         headers=headers,
     )
     assert (resp.status_code, resp.json()["detail"]) == (409, "Ese NIT ya es el de Catper")
+    assert resp.json()["codigo"] == "nit_repetido"  # con el, la ventana marca el campo
     # Sin NIT, los que haga falta: vacio no es un valor que se repita.
     await _crear(client, headers, nit="")
     otro = await _crear(client, headers, nit=" ")
@@ -322,23 +323,38 @@ async def test_las_columnas_de_antes_siguen_al_dia_hasta_que_se_borren(client, d
 
 
 @pytest.mark.integration
-async def test_la_ventana_de_antes_no_pierde_lo_que_no_conoce(client, headers):
-    """Hasta que llegue la ventana nueva: manda un solo tipo y el horario como texto."""
-    aliado = await _crear(client, headers, **COMPLETO)
-    igual = await _editar(
-        client,
-        headers,
-        aliado,
-        tipo="peluqueria",
-        horario=aliado["horario"],
-        atiende_24h=False,
-        presentacion="Baño y tienda",
+async def test_la_ventana_lee_el_horario_mientras_se_escribe(client, db, headers):
+    """El texto lo arma la API, el mismo que sale en la portada: el panel no lo copia."""
+    url = "/api/v1/aliadas/horario/describir"
+    dato = {"dias": {d: _h("08:00-17:00") for d in SEMANA}, "nota": "Con cita"}
+    resp = await client.post(url, json=dato, headers=headers)
+    assert (resp.status_code, resp.json()) == (
+        200,
+        {"texto": "Lunes a viernes de 8:00 a. m. a 5:00 p. m. Con cita"},
     )
-    for campo in ("tipos", "horario_semanal", "telefonos"):
-        assert igual.json()[campo] == aliado[campo], campo
-    cambia = (
-        await _editar(client, headers, aliado, tipo="clinica", horario="Con cita", atiende_24h=True)
-    ).json()
-    assert (cambia["tipos"], cambia["horario"]) == (["clinica"], "24 horas. Con cita")
-    nuevo = await _crear(client, headers, horario="24 horas")
-    assert nuevo["horario_semanal"] == {"siempre": True, "dias": {}, "nota": None}
+    assert (await client.post(url, json={}, headers=headers)).json() == {"texto": None}
+    cruzado = {"dias": {"sabado": _h("08:00-12:00", "11:00-15:00")}}
+    malo = await client.post(url, json=cruzado, headers=headers)
+    assert malo.status_code == 422
+    # Dice que dia y que pasa, como se lee en la ventana.
+    assert [e["mensaje"] for e in malo.json()["errores"]] == ["Dos horarios se cruzan el sábado"]
+    await crear_usuario(db, "atencion@editor.co", Rol.ATENCION_CLIENTE)
+    ajena = await login(client, "atencion@editor.co")
+    assert (await client.post(url, json=dato, headers=ajena)).status_code == 403
+
+
+@pytest.mark.integration
+async def test_un_dato_que_no_vale_se_dice_en_espanol(client, headers):
+    """El panel muestra el mensaje tal cual: salia «Value error, …» y el del correo, en ingles."""
+    for malo, dice in (
+        ({"telefonos": [{"numero": "123"}]}, "Teléfono no válido, debe tener 10 dígitos"),
+        ({"email": "hola@"}, "El correo no es válido"),
+        (
+            {"tipos": ["clinica", "otro"]},
+            "«Otro» va solo, es para lo que no es ninguno de los demás",
+        ),
+    ):
+        datos = {"nombre": "Catper", "ciudad": "Bello", **malo}
+        resp = await client.post("/api/v1/aliadas", json=datos, headers=headers)
+        assert resp.status_code == 422
+        assert resp.json()["errores"][0]["mensaje"].startswith(dice)

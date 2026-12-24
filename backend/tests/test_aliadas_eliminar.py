@@ -197,6 +197,18 @@ async def test_desactivar_no_cierra_el_acceso(client, db, headers):
     assert (await client.get("/api/v1/aliadas/mi-clinica", headers=sesion)).status_code == 200
 
 
+async def test_un_inactivo_ni_recibe_remisiones_ni_sale_en_la_portada(client, headers, peludo):
+    aliado = await _aliado(client, headers, en_portada=True)
+    assert len((await client.get("/api/v1/aliadas/publicas")).json()) == 1
+    url = f"/api/v1/aliadas/{aliado['id']}"
+    await client.patch(url, json={"activa": False}, headers=headers)
+    assert (await client.get("/api/v1/aliadas/publicas")).json() == []
+    assert (await _remitir(client, headers, aliado, peludo)).status_code == 422
+    # Lo que se eligio para la portada se conserva: vuelve al activarlo.
+    assert (await client.patch(url, json={"activa": True}, headers=headers)).json()["en_portada"]
+    assert len((await client.get("/api/v1/aliadas/publicas")).json()) == 1
+
+
 async def test_solo_administracion_elimina(client, db, headers):
     aliado = await _aliado(client, headers)
     for rol in (Rol.ATENCION_CLIENTE, Rol.ADMIN, Rol.GERENCIA):

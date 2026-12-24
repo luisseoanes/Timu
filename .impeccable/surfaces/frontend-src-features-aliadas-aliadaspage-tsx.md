@@ -2,7 +2,7 @@
 version: 1
 slug: "frontend-src-features-aliadas-aliadaspage-tsx"
 primary_target: "frontend/src/features/aliadas/AliadasPage.tsx"
-related_targets: ["frontend/src/features/aliadas/Remisiones.tsx","frontend/src/features/aliadas/Clinicas.tsx","frontend/src/features/aliadas/Liquidacion.tsx"]
+related_targets: ["frontend/src/features/aliadas/Remisiones.tsx","frontend/src/features/aliadas/Clinicas.tsx","frontend/src/features/aliadas/Liquidacion.tsx","frontend/src/features/aliadas/EditorAliado.tsx","frontend/src/features/aliadas/HorarioAliado.tsx"]
 ---
 
 # Panel del equipo · Aliadas (R2-PAN-10, primera parte)
@@ -103,3 +103,26 @@ indicaciones al emitir, que la familia lee en su cita».
 - **En «Agendar servicio»**, un tipo de clínica aliada no pregunta si tiene fecha ni dice su duración. Donde
   la consulta en la clínica es en una aliada, el aviso trae «Pasar a Consulta en clínica aliada» en lugar de
   «Registrarla como solicitud», que dejaba una que nadie podía programar.
+
+## Decisiones tomadas (2026-12-24, el editor de aliados, parte 3)
+
+Aprobadas por el usuario el 2026-12-21 y el 2026-12-23 (seed: none, pinned): «Una sola ventana "Editar
+aliado" con apartados, que sustituye a "Editar cómo sale en la portada"», «Una sola, que se recorre hacia
+abajo, y la misma para crear. Con pestañas se esconden los errores. Apartados: Qué es, Dónde atiende,
+Contacto, Horario, En la portada», «Preguntar antes de perderlos», «Una fila por día y otra de festivos, con
+"Copiar a otros días"» y «"Aliados" en el menú, la pestaña y los botones, porque hay peluquerías y
+farmacias. A la familia se le sigue diciendo "clínica aliada"».
+
+- **Hereda** la ventana de «Datos de TIMU» (apartados en un solo recorrido, con su título) y, para leer lo
+  que se escribe, la caja en palabras del editor de reglas. El texto del horario lo arma la API.
+- **«Editar» es secundario** junto al verde de «Nuevo convenio», y la ficha dice arriba qué es y en qué ciudad.
+  El bloque «En la portada» ya solo se lee.
+- **El horario** lleva por fila el día, cómo abre (Sin decir, Abierto, 24 horas, Cerrado), sus horas y sus tres
+  puntos, con «Agregar otro horario ese día» y «Copiar a otros días». «Sin decir» no es «Cerrado». Por
+  debajo de 900 px las horas bajan a su línea.
+- **El error al guardar va en el pie**, que siempre se ve, porque el formulario mide varias pantallas.
+- **Una ventana sobre otra** (salir sin guardar) oscurece también la de debajo.
+- **El logo** se sube y se quita al guardar, no al pulsar. Si mide menos de 400 px avisa y deja guardarlo.
+- **Tras el revisor (2026-12-24)**: un hilo entre los apartados, la descripción dice qué es obligatorio y ningún
+  campo lleva «(opcional)», el error dice qué campo es y lo lleva allí, cada hora se lee entera, y si los datos
+  se guardan pero el logo no, la ventana lo dice y no asusta al salir.

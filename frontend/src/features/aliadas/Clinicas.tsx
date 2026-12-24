@@ -7,18 +7,21 @@ import { Insignia } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
 import { useAuth } from '@/features/auth'
-import { useCiudades, usePlanes } from '@/features/catalogos'
+import { usePlanes } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
-import { fechaCompacta, hoyISO, moneda, telefonoNacional } from '@/lib/formato'
+import { fechaCompacta, horasSinPartir, hoyISO, moneda, telefonoNacional } from '@/lib/formato'
 import { puede } from '@/lib/permisos'
+import { useTraerALaVista } from '@/lib/useTraerALaVista'
 import type { ClinicaRead } from '@/types'
 
-import { useActualizarClinica, useClinicas, useConvenios, useCrearClinica, useCrearConvenio } from './api'
+import { dondeAtiende } from './aliado'
+import { useActualizarClinica, useClinicas, useConvenios, useCrearConvenio } from './api'
 import { EnLaPortada } from './ClinicaEnPortada'
+import { EditorAliado } from './EditorAliado'
 import { cobertura } from './remision'
 
-/** Clínicas y convenios en listado con ficha (R2-PAN-10), como Familias: la clínica abierta vive en
- * la URL (`?clinica=`), con sus datos y sus convenios. */
+/** Aliados y convenios en listado con ficha (R2-PAN-10), como Familias: el aliado abierto vive en la
+ * URL (`?clinica=`), con sus datos y sus convenios. No todos son clínicas. */
 export function Clinicas() {
   const [params] = useSearchParams()
   const abierta = params.get('clinica')
@@ -28,8 +31,8 @@ export function Clinicas() {
       {abierta ? (
         <FichaClinica key={abierta} id={abierta} />
       ) : (
-        <section className="ficha-abierta ficha-vacia" aria-label="Clínica abierta">
-          <p>Abre una clínica para ver sus datos y sus convenios.</p>
+        <section className="ficha-abierta ficha-vacia" aria-label="Aliado abierto">
+          <p>Abre un aliado para ver sus datos y sus convenios.</p>
         </section>
       )}
     </div>
@@ -38,9 +41,9 @@ export function Clinicas() {
 
 function ClinicasLista({ seleccionada }: { seleccionada: string | null }) {
   const { usuario } = useAuth()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const esAdmin = puede(usuario, 'redAliadas')
-  // Administración ve también las inactivas, para volver a activarlas.
+  // Administración ve también los inactivos, para volver a activarlos.
   const clinicas = useClinicas(undefined, esAdmin)
   const [nueva, setNueva] = useState(false)
   const enlace = (id: string) => {
@@ -53,24 +56,24 @@ function ClinicasLista({ seleccionada }: { seleccionada: string | null }) {
     <section className="listado" aria-labelledby="clinicas-titulo">
       <div className="listado-cabeza">
         <h2 id="clinicas-titulo">
-          Clínicas {clinicas.data && <span className="apagado numero">{clinicas.data.length}</span>}
+          Aliados {clinicas.data && <span className="apagado numero">{clinicas.data.length}</span>}
         </h2>
         {esAdmin && (
-          // Verde solo sin una clínica abierta: con la ficha a la vista, el verde es de ella.
+          // Verde solo sin un aliado abierto: con la ficha a la vista, el verde es de ella.
           <button className={`btn ${seleccionada ? 'btn-suave' : 'btn-primario'}`} type="button" onClick={() => setNueva(true)}>
-            <Icono nombre="mas" size={16} /> Nueva clínica
+            <Icono nombre="mas" size={16} /> Nuevo aliado
           </button>
         )}
       </div>
       <Consulta
         consulta={clinicas}
-        cargando="Cargando las clínicas…"
-        error="No fue posible cargar las clínicas."
-        vacio={esAdmin ? 'Aún no hay clínicas aliadas. Registra la primera con «Nueva clínica».' : 'No hay clínicas aliadas activas.'}
+        cargando="Cargando los aliados…"
+        error="No fue posible cargar los aliados."
+        vacio={esAdmin ? 'Aún no hay aliados. Registra el primero con «Nuevo aliado».' : 'No hay aliados activos.'}
         estaVacio={(d) => d.length === 0}
       >
         {(d) => (
-          <ul className="listado-filas" aria-label="Clínicas aliadas">
+          <ul className="listado-filas" aria-label="Aliados">
             {d.map((c) => (
               <li key={c.id} className="listado-fila" data-seleccionada={c.id === seleccionada}>
                 <span className="listado-fila-cabeza">
@@ -78,18 +81,28 @@ function ClinicasLista({ seleccionada }: { seleccionada: string | null }) {
                   <Link className="listado-fila-enlace" to={enlace(c.id)} aria-current={c.id === seleccionada ? 'page' : undefined}>
                     {c.nombre}
                   </Link>
-                  {!c.activa && <Insignia tono="neutro">Inactiva</Insignia>}
+                  {!c.activa && <Insignia tono="neutro">Inactivo</Insignia>}
                 </span>
                 <span className="servicio-fila-datos">
                   <span>{c.ciudad}</span>
-                  {c.telefonos[0] && <span className="numero">{telefonoNacional(c.telefonos[0].numero)}</span>}
+                  <span>{c.tipo_nombre}</span>
                 </span>
               </li>
             ))}
           </ul>
         )}
       </Consulta>
-      <NuevaClinica abierto={nueva} onCerrar={() => setNueva(false)} />
+      {nueva && (
+        <EditorAliado
+          onCerrar={() => setNueva(false)}
+          // Se abre su ficha: lo siguiente es registrar sus convenios.
+          onCreado={(id) => {
+            const siguiente = new URLSearchParams(params)
+            siguiente.set('clinica', id)
+            setParams(siguiente)
+          }}
+        />
+      )}
     </section>
   )
 }
@@ -98,10 +111,11 @@ function FichaClinica({ id }: { id: string }) {
   const { usuario } = useAuth()
   const clinicas = useClinicas(undefined, puede(usuario, 'redAliadas'))
   const c = clinicas.data?.find((x) => x.id === id)
+  const seccion = useTraerALaVista<HTMLElement>()
   return (
-    <section className="ficha-abierta" aria-label="Clínica abierta">
-      <Consulta consulta={clinicas} cargando="Cargando la clínica…" error="No fue posible cargar la clínica.">
-        {() => (c ? <Ficha clinica={c} /> : <p className="apagado">Esta clínica ya no existe o no la puedes ver.</p>)}
+    <section className="ficha-abierta aliado-ficha" aria-label="Aliado abierto" ref={seccion}>
+      <Consulta consulta={clinicas} cargando="Cargando el aliado…" error="No fue posible cargar el aliado.">
+        {() => (c ? <Ficha clinica={c} /> : <p className="apagado">Este aliado ya no existe o no lo puedes ver.</p>)}
       </Consulta>
     </section>
   )
@@ -115,6 +129,7 @@ function Ficha({ clinica: c }: { clinica: ClinicaRead }) {
   const convenios = useConvenios(c.id)
   const planes = usePlanes()
   const [nuevo, setNuevo] = useState(false)
+  const [editando, setEditando] = useState(false)
   const volver = new URLSearchParams(params)
   volver.delete('clinica')
   const nombrePlan = (planId: string | null | undefined) => (planId ? (planes.data?.find((p) => p.id === planId)?.nombre ?? '…') : 'Todos los planes')
@@ -122,20 +137,22 @@ function Ficha({ clinica: c }: { clinica: ClinicaRead }) {
   return (
     <>
       <header className="ficha-cabeza">
-        <Link to={`?${volver}`} className="btn btn-plano ficha-volver" aria-label="Volver a las clínicas">
+        <Link to={`?${volver}`} className="btn btn-plano ficha-volver" aria-label="Volver a los aliados">
           <Icono nombre="volver" size={16} />
         </Link>
         <h2 className="aliada-titulo">{c.nombre}</h2>
         <div className="ficha-datos aliada-quien">
-          {!c.activa && <Insignia tono="neutro">Inactiva</Insignia>}
+          {!c.activa && <Insignia tono="neutro">Inactivo</Insignia>}
+          <span>{c.tipo_nombre}</span>
           <span>{c.ciudad}</span>
-          {c.telefonos[0] && <span className="numero">{telefonoNacional(c.telefonos[0].numero)}</span>}
-          {c.email && <span>{c.email}</span>}
         </div>
         {esAdmin && (
-          <div className="ficha-acciones">
+          <div className="ficha-acciones aliado-acciones">
             <button className="btn btn-primario" type="button" onClick={() => setNuevo(true)} disabled={!c.activa}>
               <Icono nombre="mas" size={16} /> Nuevo convenio
+            </button>
+            <button className="btn btn-secundario" type="button" onClick={() => setEditando(true)}>
+              <Icono nombre="editar" size={16} /> Editar
             </button>
             <Menu.Root modal={false}>
               <Menu.Trigger className="btn btn-secundario btn-icono" aria-label={`Más acciones con ${c.nombre}`}>
@@ -143,31 +160,53 @@ function Ficha({ clinica: c }: { clinica: ClinicaRead }) {
               </Menu.Trigger>
               <Menu.Portal>
                 <Menu.Content className="menu" align="end" sideOffset={6}>
-                  {/* Desactivar es reversible: la clínica deja de recibir remisiones, sus convenios se conservan. */}
+                  {/* Desactivar es reversible: el aliado deja de recibir remisiones, sus convenios se conservan. */}
                   <Menu.Item className="menu-item" onSelect={() => actualizar.mutate({ id: c.id, activa: !c.activa })}>
-                    {c.activa ? 'Desactivar clínica' : 'Activar clínica'}
+                    {c.activa ? 'Desactivar' : 'Activar'}
                   </Menu.Item>
                 </Menu.Content>
               </Menu.Portal>
             </Menu.Root>
           </div>
         )}
-        {!c.activa && <p className="aliada-nota">Inactiva: no recibe remisiones nuevas.</p>}
+        {!c.activa && <p className="aliada-nota">Inactivo, no recibe remisiones nuevas ni sale en la portada.</p>}
         {actualizar.isError && (
           <p className="error" role="alert">
-            {mensajeError(actualizar.error, 'No fue posible actualizar la clínica.')}
+            {mensajeError(actualizar.error, 'No fue posible actualizar el aliado.')}
           </p>
         )}
       </header>
 
       <dl className="ficha">
         <div>
+          <dt>Atiende</dt>
+          <dd>{dondeAtiende(c)}</dd>
+        </div>
+        <div>
           <dt>NIT</dt>
           <dd className="numero">{c.nit ?? '—'}</dd>
         </div>
-        <div>
+        <div className="ancho">
           <dt>Dirección</dt>
-          <dd>{c.direccion ?? '—'}</dd>
+          <dd>{[c.direccion, c.barrio, c.como_llegar].filter(Boolean).join(', ') || '—'}</dd>
+        </div>
+        <div className="ancho">
+          <dt>{c.telefonos.length > 1 ? 'Teléfonos' : 'Teléfono'}</dt>
+          {c.telefonos.length === 0 && <dd>—</dd>}
+          {c.telefonos.map((t) => (
+            <dd key={t.numero}>
+              <span className="numero sin-cortes">{telefonoNacional(t.numero)}</span>
+              {(t.whatsapp || t.nota) && <span className="aliado-telefono-nota">{[t.whatsapp && 'WhatsApp', t.nota].filter(Boolean).join(', ')}</span>}
+            </dd>
+          ))}
+        </div>
+        <div className="ancho">
+          <dt>Correo</dt>
+          <dd className="aliado-correo">{c.email ?? '—'}</dd>
+        </div>
+        <div className="ancho">
+          <dt>Horario</dt>
+          <dd>{c.horario ? horasSinPartir(c.horario) : '—'}</dd>
         </div>
         <div className="ancho">
           <dt>Servicios que presta</dt>
@@ -175,7 +214,7 @@ function Ficha({ clinica: c }: { clinica: ClinicaRead }) {
         </div>
       </dl>
 
-      <EnLaPortada clinica={c} editable={esAdmin} />
+      <EnLaPortada clinica={c} />
 
       <section className="bloque" aria-labelledby="clinica-convenios">
         <h3 id="clinica-convenios">Convenios</h3>
@@ -228,6 +267,7 @@ function Ficha({ clinica: c }: { clinica: ClinicaRead }) {
       </section>
 
       <NuevoConvenio clinica={c} abierto={nuevo} onCerrar={() => setNuevo(false)} />
+      {editando && <EditorAliado aliado={c} onCerrar={() => setEditando(false)} />}
     </>
   )
 }
@@ -303,90 +343,6 @@ function NuevoConvenio({ clinica, abierto, onCerrar }: { clinica: ClinicaRead; a
         {crear.isError && (
           <p className="error ancho" role="alert">
             {mensajeError(crear.error, 'No fue posible guardar el convenio.')}
-          </p>
-        )}
-      </form>
-    </Modal>
-  )
-}
-
-function NuevaClinica({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
-  const crear = useCrearClinica()
-  const ciudades = useCiudades()
-  const [params, setParams] = useSearchParams()
-  return (
-    <Modal
-      abierto={abierto}
-      onCambio={(v) => {
-        if (!v) {
-          crear.reset()
-          onCerrar()
-        }
-      }}
-      titulo="Nueva clínica aliada"
-      pie={
-        <button className="btn btn-primario" type="submit" form="nueva-clinica" disabled={crear.isPending}>
-          Guardar
-        </button>
-      }
-    >
-      <form
-        id="nueva-clinica"
-        className="formulario"
-        onSubmit={(e) => {
-          e.preventDefault()
-          const d = new FormData(e.currentTarget)
-          const t = (c: string) => String(d.get(c) ?? '').trim() || null
-          crear.mutate(
-            { nombre: t('nombre') ?? '', nit: t('nit'), ciudad: t('ciudad') ?? '', direccion: t('direccion'), telefonos: t('telefono') ? [{ numero: t('telefono') ?? '' }] : [], email: t('email'), servicios: t('servicios') },
-            {
-              // Se abre su ficha: lo siguiente es registrar sus convenios.
-              onSuccess: (creada) => {
-                const siguiente = new URLSearchParams(params)
-                siguiente.set('clinica', creada.id)
-                setParams(siguiente)
-                onCerrar()
-              },
-            },
-          )
-        }}
-      >
-        <label className="campo">
-          <span>Nombre</span>
-          <input className="input" name="nombre" required />
-        </label>
-        <label className="campo">
-          <span>NIT</span>
-          <input className="input" name="nit" />
-        </label>
-        <label className="campo">
-          <span>Ciudad</span>
-          <select className="input" name="ciudad" required defaultValue="">
-            <option value="" disabled>Selecciona</option>
-            {ciudades.data?.map((c) => (
-              <option key={c.codigo} value={c.nombre}>{c.nombre}</option>
-            ))}
-          </select>
-        </label>
-        <label className="campo">
-          <span>Dirección</span>
-          <input className="input" name="direccion" />
-        </label>
-        <label className="campo">
-          <span>Teléfono</span>
-          <input className="input" name="telefono" />
-        </label>
-        <label className="campo">
-          <span>Correo</span>
-          <input className="input" name="email" type="email" />
-        </label>
-        <label className="campo ancho">
-          <span>Servicios que presta</span>
-          <textarea className="input" name="servicios" rows={2} />
-        </label>
-        {crear.isError && (
-          <p className="error ancho" role="alert">
-            {mensajeError(crear.error, 'No fue posible guardar la clínica.')}
           </p>
         )}
       </form>

@@ -59,7 +59,7 @@ describe('AppLayout en escritorio', () => {
       'Inicio', 'Familias', 'Cartera', 'Servicios', 'Preventivos', 'Tareas', 'Mensajes', 'Encuestas',
     ])
     const mas = await abrirMenu('Más')
-    expect(textos(within(mas).getAllByRole('menuitem'))).toEqual(['Aliadas'])
+    expect(textos(within(mas).getAllByRole('menuitem'))).toEqual(['Aliados'])
   })
 
   it('un médico ve solo lo suyo: ni familias, ni cartera, ni comercial, ni administración', obligacion('12-07'), async () => {

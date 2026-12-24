@@ -14,7 +14,7 @@ export function AliadasPage() {
   // su liquidación, y Gerencia ve la liquidación como informe.
   const pestanas = [
     puede(usuario, 'remisiones') && { valor: 'remisiones', titulo: 'Remisiones', contenido: <Remisiones /> },
-    puede(usuario, 'redAliadas') && { valor: 'clinicas', titulo: 'Clínicas y convenios', contenido: <Clinicas /> },
+    puede(usuario, 'redAliadas') && { valor: 'clinicas', titulo: 'Aliados y convenios', contenido: <Clinicas /> },
     puede(usuario, 'liquidacion') && { valor: 'liquidacion', titulo: 'Liquidación', contenido: <Liquidacion /> },
   ].filter((p) => p !== false)
   // La pestaña vive en la URL: la ficha de una clínica lleva a sus remisiones (`?pestana=remisiones`).
@@ -25,5 +25,5 @@ export function AliadasPage() {
     siguiente.set('pestana', valor)
     setParams(siguiente, { replace: true })
   }
-  return <Pestanas etiqueta="Secciones de aliadas" pestanas={pestanas} valor={pestana} onCambio={cambiar} />
+  return <Pestanas etiqueta="Secciones de aliados" pestanas={pestanas} valor={pestana} onCambio={cambiar} />
 }

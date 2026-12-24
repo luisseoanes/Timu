@@ -118,10 +118,21 @@ async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
     return _respuesta(request, exc.status_code, mensaje, codigo, headers=exc.headers)
 
 
+def _mensaje(error: dict[str, Any]) -> str:
+    """Lo que escribe un validador nuestro va tal cual: Pydantic le antepone «Value error, », y el
+    panel se lo ensena a quien llena el formulario."""
+    contexto = error.get("ctx") or {}
+    if error["type"] == "value_error" and "error" in contexto:
+        return str(contexto["error"])
+    if error["type"] == "value_error" and "reason" in contexto:  # EmailStr, en ingles
+        return "El correo no es válido"
+    return str(error["msg"])
+
+
 async def _validacion(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     errores = [
-        {"campo": ".".join(str(p) for p in e["loc"]), "mensaje": e["msg"]} for e in exc.errors()
+        {"campo": ".".join(str(p) for p in e["loc"]), "mensaje": _mensaje(e)} for e in exc.errors()
     ]
     return _respuesta(
         request, 422, "Los datos enviados no son validos", "validacion", errores=errores

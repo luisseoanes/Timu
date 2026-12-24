@@ -1,5 +1,5 @@
 import { Insignia } from '@/components/Distintivo'
-import { telefonoNacional } from '@/lib/formato'
+import { horasSinPartir, telefonoNacional } from '@/lib/formato'
 import type { AliadaPublica, DatosTimuRead } from '@/types'
 
 import { redTimu } from './portada'
@@ -10,7 +10,7 @@ const HORARIO_CORTO = 14
 /** Datos que se leen seguidos, con el «·» pegado al que va delante (el teléfono, con espacios duros, no se parte). */
 function Datos({ className, datos }: { className: string; datos: (string | null | undefined)[] }) {
   // «6:00 p. m.» no se parte; el «·» lo pega el CSS con un espacio duro.
-  const presentes = datos.filter((d): d is string => Boolean(d)).map((d) => d.replace(/(\d) ([ap])\. m\./g, '$1\u00a0$2.\u00a0m.'))
+  const presentes = datos.filter((d): d is string => Boolean(d)).map(horasSinPartir)
   if (presentes.length === 0) return null
   return (
     <span className={`red-datos ${className}`}>

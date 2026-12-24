@@ -258,6 +258,9 @@ textarea.input { min-height: 0; padding-block: var(--e2); }
   background: var(--velo);
 }
 
+/* Una ventana sobre otra (salir sin guardar): su velo tapa también la de debajo. */
+.modal ~ .velo { z-index: var(--capa-ventana); }
+
 .modal {
   position: fixed;
   z-index: var(--capa-ventana);

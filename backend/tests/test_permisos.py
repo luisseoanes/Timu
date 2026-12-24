@@ -133,6 +133,7 @@ MATRIZ = {
     "GET /aliadas": "TD",
     "POST /aliadas": "D",
     "GET /aliadas/liquidacion": "GD",
+    "POST /aliadas/horario/describir": "D",
     "GET /aliadas/nombres": "A",
     "GET /aliadas/para-remitir": "T",
     "GET /aliadas/remisiones": "T",

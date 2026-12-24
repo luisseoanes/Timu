@@ -154,7 +154,7 @@
 .servicio-fila-alerta { display: inline-flex; align-items: center; gap: var(--e1); font-size: var(--t-menor); font-weight: 600; color: var(--estado-alerta-texto); }
 
 /* Al traer la ficha a la vista, que no quede bajo la barra marina fija. */
-.servicio-ficha { scroll-margin-top: calc(var(--alto-barra) + var(--e4)); }
+.servicio-ficha, .aliado-ficha { scroll-margin-top: calc(var(--alto-barra) + var(--e4)); }
 /* En escritorio la ficha se queda a la vista mientras se desplaza el listado, y la fila pulsada
    no se pierde; si es más alta que la ventana, se desplaza por dentro. */
 @media (min-width: 900px) {
@@ -1667,6 +1667,61 @@ fieldset.segmento { margin: 0; min-inline-size: 0; }
 .aliada-portada:not(:has(.aliada-logo)) { grid-template-columns: minmax(0, 1fr); }
 .aliada-logo { width: 72px; height: 72px; object-fit: contain; border: 1px solid var(--borde); border-radius: var(--r-campo); background: var(--superficie); padding: var(--e2); }
 @media (max-width: 480px) { .aliada-portada { grid-template-columns: minmax(0, 1fr); } }
+/* Más de un teléfono en la ficha: cada uno en su línea, con su nota al lado sin negrita. */
+.aliado-telefono-nota { margin-left: var(--e2); font-weight: 400; color: var(--texto-suave); }
+.aliado-correo { overflow-wrap: anywhere; }
+/* La ventana de un aliado (EditorAliado): cinco apartados que se recorren hacia abajo, con el aire
+   entre ellos que ya no pone una pestaña. */
+.aliado-editor { display: grid; gap: var(--e6); }
+.aliado-editor > fieldset:not(:last-child)::after { content: ''; grid-column: 1 / -1; margin-top: var(--e2); border-bottom: 1px solid var(--borde); }
+.aliado-tipos.aliado-tipos { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--e2) var(--e3); }
+.aliado-tipos > legend { font-size: var(--t-menor); margin-bottom: var(--e2); }
+.aliado-tipos > .error { grid-column: 1 / -1; margin: 0; font-size: var(--t-menor); }
+/* Cada teléfono: número y nota en fila con su «quitar»; debajo, si tiene WhatsApp. */
+.aliado-telefonos { list-style: none; margin: 0; padding: 0; display: grid; }
+.aliado-telefono {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: var(--e2) var(--e3);
+  align-items: end; padding-block: var(--e3); border-top: 1px solid var(--borde);
+}
+.aliado-telefono:first-child { border-top: 0; padding-top: 0; }
+.aliado-telefono-opciones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2) var(--e4); min-height: 40px; }
+.aliado-primero { flex: 1 1 200px; font-size: var(--t-etiqueta); color: var(--texto-suave); }
+/* El horario por días: el día, cómo abre, sus horas y sus tres puntos en una fila; por debajo de
+   900 px, las horas bajan a la suya. */
+.aliado-dias-ayuda { margin: 0 0 var(--e2); font-size: var(--t-etiqueta); color: var(--texto-suave); }
+.aliado-dias { list-style: none; margin: 0; padding: 0; display: grid; }
+.aliado-dia {
+  display: grid; grid-template-columns: 76px 116px minmax(0, 1fr) 40px; gap: var(--e2);
+  align-items: start; padding-block: var(--e2); border-top: 1px solid var(--borde);
+}
+.aliado-dia:last-child { border-bottom: 1px solid var(--borde); }
+.aliado-dia > label { font-size: var(--t-menor); font-weight: 600; color: var(--texto-titulo); line-height: 40px; }
+.aliado-dia > .aliado-dia-menu { grid-column: 4; grid-row: 1; }
+.aliado-franjas { display: grid; gap: var(--e2); }
+.aliado-franja { display: grid; grid-template-columns: minmax(0, 104px) auto minmax(0, 104px) 32px; align-items: center; gap: var(--e1) 6px; }
+/* Sin el reloj del navegador, las dos horas caben en la fila; se escriben con el teclado, y en el
+   celular tocarlas abre el selector del sistema. */
+.aliado-franja .input { min-width: 0; padding-inline: var(--e2); }
+.aliado-franja .input::-webkit-calendar-picker-indicator { display: none; }
+.aliado-franja-nota { grid-column: 1 / -1; font-size: var(--t-etiqueta); color: var(--texto-suave); }
+.aliado-horario-texto { padding: var(--e3) var(--e4); border-radius: var(--r-tarjeta); background: var(--superficie-hundida); color: var(--texto-titulo); }
+.aliado-horario-texto p { margin: 0; font-size: var(--t-menor); }
+/* El error al guardar va en el pie, que siempre se ve: el formulario mide varias pantallas. */
+.aliado-error { flex: 1 1 auto; margin: 0 var(--e3) 0 0; align-self: center; font-size: var(--t-menor); }
+.aliado-error + .btn { flex-shrink: 0; align-self: center; }
+.aliado-logo-editar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e4); }
+/* Con el dedo los botones de icono miden 44 px y la letra crece: las horas bajan a su línea, y las
+   casillas van en filas de ese alto. */
+@media (max-width: 899px), (pointer: coarse) {
+  .aliado-dia { grid-template-columns: minmax(0, 1fr) 140px 44px; }
+  .aliado-dia > .aliado-dia-menu { grid-column: 3; }
+  .aliado-franjas { grid-column: 1 / -1; padding-bottom: var(--e1); }
+  .aliado-franja { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 44px; }
+  .aliado-tipos.aliado-tipos { row-gap: 0; }
+  .aliado-tipos > .acciones { min-height: 44px; }
+}
+/* «Nuevo convenio», «Editar» y los tres puntos, en una fila también en el celular. */
+@media (max-width: 480px) { .aliado-acciones > .btn:not(.btn-icono) { padding-inline: var(--e3); } }
 /* Las remisiones por usar de la clínica: a quién y cuándo vence, sin tabla. */
 .aliada-remisiones { list-style: none; margin: 0; padding: 0; }
 .aliada-remisiones > li { display: grid; gap: 2px; padding: var(--e3) 0; border-top: 1px solid var(--borde); }

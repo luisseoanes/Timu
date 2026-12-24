@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Consulta } from '@/components/Consulta'
 import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
 import { mensajeError } from '@/lib/errores'
+import { useRetrasado } from '@/lib/useRetrasado'
 import type { BorradorRegla, CampoEvento, EventoDeReglas, ReglaRead } from '@/types'
 
 import { useActualizarRegla, useCrearRegla, useEventosReglas, useReglaEnPalabras } from './api'
@@ -213,17 +214,6 @@ function Formulario({ eventos, regla, onCerrar }: { eventos: EventoDeReglas[]; r
       )}
     </form>
   )
-}
-
-/** El valor después de 300 ms sin cambios: la regla en palabras no se pide a cada tecla. */
-function useRetrasado<T>(valor: T): T {
-  const clave = JSON.stringify(valor)
-  const [retrasado, setRetrasado] = useState(valor)
-  useEffect(() => {
-    const t = setTimeout(() => setRetrasado(JSON.parse(clave) as T), 300)
-    return () => clearTimeout(t)
-  }, [clave])
-  return retrasado
 }
 
 /** La regla como la va a leer el equipo, o lo que la API le objeta. */

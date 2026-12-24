@@ -41,18 +41,21 @@ class DiaHorario(BaseModel):
     como: Literal["franjas", "cerrado", "todo_el_dia"]
     franjas: list[FranjaHorario] = Field(default_factory=list, max_length=6)
 
-    @model_validator(mode="after")
-    def _coherente(self) -> Self:
-        if (self.como == "franjas") != bool(self.franjas):
-            raise ValueError("Un dia abierto lleva sus horas, y uno cerrado o de 24 horas, ninguna")
-        self.franjas.sort(key=lambda f: f.desde)
-        for i, f in enumerate(self.franjas):
-            if f.desde == f.hasta:
-                raise ValueError("La hora de cierre es la misma que la de apertura")
-            siguiente = self.franjas[i + 1] if i + 1 < len(self.franjas) else None
-            if siguiente and (f.hasta < f.desde or siguiente.desde < f.hasta):
-                raise ValueError("Dos horarios del mismo dia se cruzan")
-        return self
+
+def _revisar(dia: Dia, dato: DiaHorario) -> None:
+    """Las franjas quedan en orden. Lo que no cuadra se dice con su dia: lo lee quien lo escribe."""
+    cuando = "los festivos" if dia == "festivos" else f"el {_EN_TRAMO[dia]}"
+    if dato.como == "franjas" and not dato.franjas:
+        raise ValueError(f"Falta a qué hora abre y cierra {cuando}")
+    if dato.como != "franjas" and dato.franjas:
+        raise ValueError(f"Sobran las horas {cuando}: está cerrado o abierto todo el día")
+    dato.franjas.sort(key=lambda f: f.desde)
+    for i, f in enumerate(dato.franjas):
+        if f.desde == f.hasta:
+            raise ValueError(f"Abre y cierra a la misma hora {cuando}")
+        siguiente = dato.franjas[i + 1] if i + 1 < len(dato.franjas) else None
+        if siguiente and (f.hasta < f.desde or siguiente.desde < f.hasta):
+            raise ValueError(f"Dos horarios se cruzan {cuando}")
 
 
 class HorarioAliada(BaseModel):
@@ -67,7 +70,9 @@ class HorarioAliada(BaseModel):
     @model_validator(mode="after")
     def _coherente(self) -> Self:
         if self.siempre and self.dias:
-            raise ValueError("Con las 24 horas todos los dias no hay horario por dia")
+            raise ValueError("Con las 24 horas todos los días no hay horario por día")
+        for dia, dato in self.dias.items():
+            _revisar(dia, dato)
         self.nota = (self.nota or "").strip() or None
         return self
 

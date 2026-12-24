@@ -74,15 +74,15 @@ class TelefonoAliadaIn(TelefonoAliada):
 
 def _tipos(tipos: list[TipoAliada]) -> list[TipoAliada]:
     if len(set(tipos)) != len(tipos):
-        raise ValueError("Un tipo esta repetido")
+        raise ValueError("Un tipo está repetido")
     if TipoAliada.OTRO in tipos and len(tipos) > 1:
-        raise ValueError("«Aliada» va solo: es para lo que no es ninguno de los demas")
+        raise ValueError("«Otro» va solo, es para lo que no es ninguno de los demás")
     return tipos
 
 
 def _telefonos(telefonos: list[TelefonoAliadaIn]) -> list[TelefonoAliadaIn]:
     if len({t.numero for t in telefonos}) != len(telefonos):
-        raise ValueError("Un telefono esta repetido")
+        raise ValueError("Un teléfono está repetido")
     return telefonos
 
 
@@ -110,10 +110,6 @@ class ClinicaIn(BaseModel):
     ] = None
     presentacion: Texto = None
     orden_portada: int = Field(default=0, ge=0, le=1000)
-    # Lo que manda la ventana de antes (`_como_antes`): se va con ella.
-    tipo: TipoAliada | None = None
-    horario: Linea = None
-    atiende_24h: bool | None = None
 
 
 # Lo que un aliado siempre tiene: se corrige, pero no se borra.
@@ -143,10 +139,6 @@ class ClinicaUpdate(BaseModel):
     ] = None
     presentacion: Texto = None
     orden_portada: int | None = Field(default=None, ge=0, le=1000)
-    # Lo que manda la ventana de antes (`_como_antes`): se va con ella.
-    tipo: TipoAliada | None = None
-    horario: Linea = None
-    atiende_24h: bool | None = None
 
     @model_validator(mode="after")
     def _sin_borrar_lo_obligatorio(self) -> Self:
@@ -154,7 +146,7 @@ class ClinicaUpdate(BaseModel):
             c for c in _OBLIGATORIOS if c in self.model_fields_set and getattr(self, c) is None
         ]
         if vacios:
-            raise ValueError(f"No puede quedar vacio: {', '.join(vacios)}")
+            raise ValueError(f"No puede quedar vacío ({', '.join(vacios)})")
         return self
 
 
@@ -208,6 +200,10 @@ class AliadaPublica(BaseModel):
     atiende_24h: bool = False
     presentacion: str | None
     logo_url: str | None = None
+
+
+class HorarioEnPalabras(BaseModel):
+    texto: str | None
 
 
 class AliadoNombre(BaseModel):
@@ -417,24 +413,8 @@ async def _leida(db: DbSession, clinica: ClinicaAliada) -> ClinicaRead:
     return ClinicaRead.model_validate(clinica).model_copy(update=_derivado(clinica, url))
 
 
-def _como_antes(clinica: ClinicaAliada, datos: dict[str, Any]) -> dict[str, Any]:
-    """La ventana de antes manda un solo tipo y el horario como texto. Solo se aplica lo que
-    cambio, para no perder lo que ella no conoce. Se va cuando llegue la nueva."""
-    viejos = {c: datos.pop(c) for c in ("tipo", "horario", "atiende_24h") if c in datos}
-    if viejos.get("tipo") and [viejos["tipo"]] != (clinica.tipos or [])[:1]:
-        datos["tipos"] = [viejos["tipo"]]
-    hoy_dice = horarios.en_palabras(clinica.horario_semanal)
-    siempre = horarios.es_24_horas(clinica.horario_semanal)
-    texto, todas = viejos.get("horario", hoy_dice), viejos.get("atiende_24h")
-    todas = siempre if todas is None else todas
-    if (texto, todas) != (hoy_dice, siempre):
-        solo_24 = texto == "24 horas"
-        datos["horario_semanal"] = {"siempre": todas or solo_24, "nota": None if solo_24 else texto}
-    return datos
-
-
-def _datos(clinica: ClinicaAliada, data: ClinicaIn | ClinicaUpdate) -> dict[str, Any]:
-    datos = _como_antes(clinica, data.model_dump(mode="json", exclude_unset=True))
+def _datos(data: ClinicaIn | ClinicaUpdate) -> dict[str, Any]:
+    datos = data.model_dump(mode="json", exclude_unset=True)
     if "horario_semanal" in datos:
         semanal = datos["horario_semanal"]
         datos["horario_semanal"] = horarios.para_guardar(
@@ -457,6 +437,12 @@ async def listar(
     if not incluir_inactivas:
         stmt = stmt.where(ClinicaAliada.activa.is_(True))
     return [await _leida(db, c) for c in await db.scalars(stmt)]
+
+
+@router.post("/horario/describir", response_model=HorarioEnPalabras, dependencies=[ADMINISTRACION])
+async def describir_horario(data: HorarioAliada) -> HorarioEnPalabras:
+    """Como se leera el horario que se esta escribiendo, sin guardarlo."""
+    return HorarioEnPalabras(texto=horarios.en_palabras(horarios.para_guardar(data)))
 
 
 @router.get("/nombres", response_model=list[AliadoNombre], dependencies=[ADMIN])
@@ -494,14 +480,13 @@ async def publicas(db: DbSession) -> list[AliadaPublica]:
     dependencies=[ADMINISTRACION],
 )
 async def crear(db: DbSession, data: ClinicaIn) -> ClinicaRead:
-    nueva = ClinicaAliada()
-    return await _leida(db, await db.run_sync(service.guardar, nueva, _datos(nueva, data)))
+    return await _leida(db, await db.run_sync(service.guardar, ClinicaAliada(), _datos(data)))
 
 
 @router.patch("/{clinica_id}", response_model=ClinicaRead, dependencies=[ADMINISTRACION])
 async def actualizar(db: DbSession, clinica_id: UUID, data: ClinicaUpdate) -> ClinicaRead:
     clinica = await db.run_sync(service.obtener_clinica, clinica_id)
-    return await _leida(db, await db.run_sync(service.guardar, clinica, _datos(clinica, data)))
+    return await _leida(db, await db.run_sync(service.guardar, clinica, _datos(data)))
 
 
 @router.get(

@@ -339,24 +339,24 @@ describe('remisiones', () => {
   })
 })
 
-describe('clínicas y convenios', () => {
+describe('aliados y convenios', () => {
   // La red de aliadas la lleva Administración.
   beforeEach(() => server.use(como('administracion')))
 
   async function abrirClinica() {
     const user = userEvent.setup()
     renderizar(<AliadasPage />, { ruta: '/panel/aliadas?clinica=cl1' })
-    await user.click(await screen.findByRole('tab', { name: 'Clínicas y convenios' }))
-    const ficha = await screen.findByRole('region', { name: 'Clínica abierta' })
+    await user.click(await screen.findByRole('tab', { name: 'Aliados y convenios' }))
+    const ficha = await screen.findByRole('region', { name: 'Aliado abierto' })
     await within(ficha).findByRole('heading', { level: 2, name: 'Clínica Norte' })
     return { user, ficha }
   }
 
   it('sin clínica abierta lo indica, y al abrir una muestra sus datos y convenios', async () => {
-    const user = await abrirPestana('Clínicas y convenios')
-    expect(await screen.findByText(/Abre una clínica para ver sus datos y sus convenios/)).toBeInTheDocument()
+    const user = await abrirPestana('Aliados y convenios')
+    expect(await screen.findByText(/Abre un aliado para ver sus datos y sus convenios/)).toBeInTheDocument()
     await user.click(await screen.findByRole('link', { name: 'Clínica Norte' }))
-    const ficha = screen.getByRole('region', { name: 'Clínica abierta' })
+    const ficha = screen.getByRole('region', { name: 'Aliado abierto' })
     expect(await within(ficha).findByText('Rayos X y hospitalización')).toBeInTheDocument()
     const convenio = (await within(ficha).findByText('Radiografía')).closest('tr')!
     expect(within(convenio).getByText(/^80 %\shasta\s\$\s200\.000$/)).toBeInTheDocument()
@@ -379,9 +379,9 @@ describe('clínicas y convenios', () => {
     )
     const { user, ficha } = await abrirClinica()
     await user.click(within(ficha).getByRole('button', { name: 'Más acciones con Clínica Norte' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Desactivar clínica' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Desactivar' }))
     await waitFor(() => expect(cambio).toEqual({ activa: false }))
-    expect(await within(ficha).findByText('Inactiva: no recibe remisiones nuevas.')).toBeInTheDocument()
+    expect(await within(ficha).findByText('Inactivo, no recibe remisiones nuevas ni sale en la portada.')).toBeInTheDocument()
     expect(within(ficha).getByRole('button', { name: /nuevo convenio/i })).toBeDisabled()
   })
 
@@ -397,8 +397,8 @@ describe('clínicas y convenios', () => {
     )
     const { user, ficha } = await abrirClinica()
     expect(await within(ficha).findByText('Sin convenios: no se le puede remitir hasta registrar uno.')).toBeInTheDocument()
-    // Con la ficha abierta, el verde es de ella: «Nueva clínica» pasa a suave.
-    expect(screen.getByRole('button', { name: /nueva clínica/i })).toHaveClass('btn-suave')
+    // Con la ficha abierta, el verde es de ella: «Nuevo aliado» pasa a suave.
+    expect(screen.getByRole('button', { name: /nuevo aliado/i })).toHaveClass('btn-suave')
     await user.click(within(ficha).getByRole('button', { name: /nuevo convenio/i }))
     const modal = await screen.findByRole('dialog')
     await user.type(within(modal).getByLabelText('Beneficio'), ' Ecografía ')
@@ -431,55 +431,11 @@ describe('clínicas y convenios', () => {
     expect(await within(modal).findByRole('alert')).toHaveTextContent('Ya hay un convenio vigente')
   })
 
-  it('registra una clínica nueva sin enviar los campos vacíos como texto, y abre su ficha', async () => {
-    let enviado: unknown = null
-    server.use(
-      http.get(`${API}/aliadas`, () => HttpResponse.json(enviado ? [CLINICA] : [])),
-      http.post(`${API}/aliadas`, async ({ request }) => {
-        enviado = await request.json()
-        return HttpResponse.json(CLINICA, { status: 201 })
-      }),
-    )
-    const user = await abrirPestana('Clínicas y convenios')
-    expect(await screen.findByText('Aún no hay clínicas aliadas. Registra la primera con «Nueva clínica».')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /nueva clínica/i }))
-    const modal = await screen.findByRole('dialog')
-    await user.type(within(modal).getByLabelText('Nombre'), ' Clínica Sur ')
-    await user.selectOptions(within(modal).getByLabelText('Ciudad'), 'Bogotá')
-    await user.type(within(modal).getByLabelText('Teléfono'), '601 765 4321')
-    await user.click(within(modal).getByRole('button', { name: 'Guardar' }))
-    await waitFor(() =>
-      expect(enviado).toEqual({
-        nombre: 'Clínica Sur',
-        nit: null,
-        ciudad: 'Bogotá',
-        direccion: null,
-        telefonos: [{ numero: '601 765 4321' }],
-        email: null,
-        servicios: null,
-      }),
-    )
-    // Lo siguiente es registrar sus convenios: se abre su ficha.
-    const titulo = await screen.findByRole('heading', { level: 2, name: 'Clínica Norte' }, { timeout: 5000 })
-    expect(titulo.closest('section')).toHaveAccessibleName('Clínica abierta')
-  })
-
-  it('explica por qué no se pudo registrar la clínica', async () => {
-    server.use(http.post(`${API}/aliadas`, () => HttpResponse.json({ detail: 'NIT repetido' }, { status: 409 })))
-    const user = await abrirPestana('Clínicas y convenios')
-    await user.click(await screen.findByRole('button', { name: /nueva clínica/i }))
-    const modal = await screen.findByRole('dialog')
-    await user.type(within(modal).getByLabelText('Nombre'), 'Clínica Sur')
-    await user.selectOptions(within(modal).getByLabelText('Ciudad'), 'Bogotá')
-    await user.click(within(modal).getByRole('button', { name: 'Guardar' }))
-    expect(await within(modal).findByRole('alert')).toHaveTextContent('NIT repetido')
-  })
-
   it('quien no lleva la red no ve las clínicas ni la liquidación', async () => {
     server.use(como('atencion_cliente'))
     renderizar(<AliadasPage />)
     expect(await screen.findByRole('tab', { name: 'Remisiones' })).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Clínicas y convenios' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Aliados y convenios' })).not.toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'Liquidación' })).not.toBeInTheDocument()
   })
 
@@ -491,16 +447,16 @@ describe('clínicas y convenios', () => {
         return HttpResponse.json([{ ...CLINICA, activa: false, telefonos: [] }])
       }),
     )
-    await abrirPestana('Clínicas y convenios')
-    expect(await screen.findByText('Inactiva')).toBeInTheDocument()
+    await abrirPestana('Aliados y convenios')
+    expect(await screen.findByText('Inactivo')).toBeInTheDocument()
     expect(pedidas.at(-1)).toBe('true')
   })
 
   it('una clínica que no está en el listado lo dice', async () => {
     const user = userEvent.setup()
     renderizar(<AliadasPage />, { ruta: '/panel/aliadas?clinica=otra' })
-    await user.click(await screen.findByRole('tab', { name: 'Clínicas y convenios' }))
-    expect(await screen.findByText('Esta clínica ya no existe o no la puedes ver.')).toBeInTheDocument()
+    await user.click(await screen.findByRole('tab', { name: 'Aliados y convenios' }))
+    expect(await screen.findByText('Este aliado ya no existe o no lo puedes ver.')).toBeInTheDocument()
   })
 })
 
@@ -576,7 +532,7 @@ describe('liquidación', () => {
       ),
     )
     const user = await abrirPestana('Liquidación')
-    expect(await screen.findByText('Ninguna aliada reportó atenciones en el período.')).toBeInTheDocument()
+    expect(await screen.findByText('Ningún aliado reportó atenciones en el período.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Descargar CSV' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('No fue posible descargar la liquidación.')
   })

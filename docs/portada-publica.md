@@ -17,7 +17,7 @@ API pública, sin sesión.
 | --- | --- | --- | --- |
 | Primera pantalla | Las fotos del equipo, los planes en su color con lo menos que paga un peludo y «Arma tu plan» (ciudad, perros y gatos) | Administración → Planes (tarifas y color) | `GET /afiliaciones/registro/ciudades` y `/planes?ciudad=` |
 | Planes | El comparador: precio, cada servicio, los adicionales y las condiciones | Administración → Planes: cada beneficio con su tope por episodio, carencia y detalle, y el bloque «Beneficios adicionales» | `GET /afiliaciones/registro/planes?ciudad=` |
-| La red TIMU | Una estación por barrio, la clínica de TIMU como intercambio, el ramal a casa y los servicios sin sede | Administración → Aliadas, bloque «En la portada» de cada una (si sale, tipo, 24 horas, barrio, horario, presentación, orden y logo) | `GET /aliadas/publicas` |
+| La red TIMU | Una estación por barrio, la clínica de TIMU como intercambio, el ramal a casa y los servicios sin sede | Administración → Aliados, «Editar» de cada uno (si sale, tipos, sede, barrio, dirección, teléfonos, horario, presentación, orden y logo) | `GET /aliadas/publicas` |
 | Quiénes somos y el pie | Presentación, misión, visión, valores, razón social y NIT | Administración → Datos de TIMU | `GET /institucional` |
 | Contacto | WhatsApp, teléfonos, correo, la clínica, horarios, redes y el formulario | Administración → Datos de TIMU | `GET /institucional` y `POST /comercial/contacto` |
 | Cada plan | Su línea con un servicio por estación, lo que cubre, los adicionales, lo que paga por peludos y por adelantado en cada ciudad y sus condiciones | Administración → Planes | `GET /afiliaciones/registro/planes?ciudad=` |
@@ -133,7 +133,7 @@ aliados. El que no tenga logo sale con su nombre.
 
 ## El editor de aliados, lo decidido
 
-Aprobado por el usuario el 2026-12-21, y el plan por partes el 2026-12-23. **Construidas las partes 1 y 2.** Va antes de la unidad 13. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
+Aprobado por el usuario el 2026-12-21, y el plan por partes el 2026-12-23. **Construidas las partes 1, 2 y 3.** Va antes de la unidad 13. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
 todos los casos de cada campo. Cuando esté, el usuario lo prueba y se ajusta lo que haga falta.
 
 | Qué | Lo decidido |
@@ -172,7 +172,7 @@ La portada sigue como está hasta el rediseño, y la API entrega los datos separ
 | --- | --- | --- |
 | 1 | Los datos y la API, con la conversión de lo que hay (migración 0106) | Construida el 2026-12-23 |
 | 2 | La API de eliminar, los accesos y a quién se remite. El Administrador vuelve a ver los aliados al crear un usuario (migración 0107) | Construida el 2026-12-24 |
-| 3 | La ventana de crear y editar | Pendiente |
+| 3 | La ventana de crear y editar, y la ficha con todos los datos | Construida el 2026-12-24 |
 | 4 | Eliminar y el selector, en pantalla | Pendiente |
 | 5 | Corregir y terminar un convenio | Pendiente |
 
@@ -185,8 +185,8 @@ que otra persona elimina no deja una remisión suelta, porque una de las dos esp
 **Cómo se guarda.** En la aliada, `tipos` (lo principal primero), `telefonos` y `horario_semanal` (JSON, en
 `aliadas/horario.py`, que también arma el texto), `tiene_sede`, `a_domicilio` y `como_llegar`. Las columnas
 `tipo`, `telefono`, `horario` y `atiende_24h` siguen al día solo para la versión anterior mientras se
-despliega, y se borran en un despliegue posterior. Hasta la parte 3, la API acepta además lo que manda la
-ventana de hoy (`_como_antes`, `aliadas/router.py`).
+despliega, y se borran en un despliegue posterior. El texto del horario que se lee mientras se
+escribe lo da la API (`POST /aliadas/horario/describir`), para no copiarlo en el panel.
 
 ### Para el rediseño, los aliados cambian solos
 
@@ -205,7 +205,7 @@ aguantarlo sin romperse.
   el contacto y la página del plan), `registro.test.tsx` (el registro con la manada de la portada),
   `src/routes/WebVieja.test.tsx` y `src/api/client.test.ts` (`/` y `/planes` públicas). En
   Administración, `planes-adicionales.test.tsx`, `datos-timu.test.tsx` y
-  `aliadas-en-portada.test.tsx`.
+  `aliadas-en-portada.test.tsx` (la ficha del aliado) y `editor-aliado.test.tsx` (la ventana).
 - **Backend**: `test_institucional.py`, `test_aliadas.py` (las públicas y el logo),
   `test_aliadas_editor.py` (los datos de cada aliado, su horario y la siembra), `test_aliadas_eliminar.py`
   (eliminar, los accesos y a quién se remite), la 0106 y la 0107 en `test_migraciones.py` y

@@ -75,7 +75,7 @@ describe('AliadasPage', () => {
     )
     const user = userEvent.setup()
     renderizar(<AliadasPage />)
-    await user.click(await screen.findByRole('tab', { name: 'Clínicas y convenios' }))
+    await user.click(await screen.findByRole('tab', { name: 'Aliados y convenios' }))
     await user.click(await screen.findByRole('link', { name: 'Clínica Norte' }))
     expect(await screen.findByText('Hospitalización')).toBeInTheDocument()
   })

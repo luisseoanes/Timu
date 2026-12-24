@@ -828,6 +828,13 @@ Firmes y planos; el color dice la jerarquía, no la forma.
   layout (`AppLayout`, `PortalLayout`): la barra de marca y la navegación no desaparecen al cambiar
   de módulo.
 
+- **Una ventana sobre otra** (salir sin guardar, en el editor de aliados): su velo tapa también la de
+  debajo (`.modal ~ .velo`), así se lee como una sola pregunta.
+- **Un formulario de varias pantallas** (el editor de aliados) dice el error al guardar en el pie, a la
+  izquierda de «Guardar» (`.aliado-error`): al final del cuerpo quedaba fuera de la vista. Con cambios sin
+  guardar, cerrarlo pregunta antes, con «Seguir editando» y «Salir sin guardar» en rojo. El campo que la API no aceptó se marca, se enlaza con ese error y recibe el
+  foco.
+
 #### Menú de acciones (tres puntos)
 Lo que una fila o una ficha hace de vez en cuando, fuera de la vista y junto a la única acción que
 le toca.
@@ -1171,7 +1178,7 @@ pasar a la etapa siguiente que dice la API (`siguiente_etapa`; el panel no copia
 #### Aliadas y Administración
 Lo que se toca poco, con los dos patrones ya construidos: lo que hay por resolver en bandeja y cada
 registro en listado con ficha, abierto en la URL (`?clinica=`, `?plan=`, `?regla=`). Como en
-Comercial, «Nueva clínica», «Nuevo plan» y «Nueva regla» son verdes solo sin ficha abierta (con
+Comercial, «Nuevo aliado», «Nuevo plan» y «Nueva regla» son verdes solo sin ficha abierta (con
 ella, suaves).
 - **El índice de Administración:** sus diez secciones en cuatro apartados (Equipo; Planes y
   catálogos; Automatizaciones; TIMU y privacidad), como los ajustes de una aplicación: una columna
@@ -1191,15 +1198,29 @@ ella, suaves).
   remisión por usar es «Anular», plana en rojo; abre una ventana con el motivo, «Mantenerla» y
   `btn-peligro` «Anular remisión», y la descripción dice qué pasa («la clínica ya no la acepta y el
   cupo del beneficio vuelve a la familia. No se deshace»).
-- **Ficha de la clínica:** el nombre a 34 px, la ciudad y el teléfono (`telefono()`, también el
-  fijo: «601 765 4321»); «Nuevo convenio» como verde y activar o desactivar en el menú de tres
-  puntos (inactiva, una nota: «no recibe remisiones nuevas», y el verde deshabilitado). NIT,
-  dirección y servicios como ficha de datos; los convenios (beneficio y plan, cubre, tarifa,
-  vigencia) en tabla apilable; y las remisiones por usar como lista con hilo, sin tabla: el titular
-  y la mascota en 700, el código y «Vence el 4 dic» (o vencida, con icono) debajo, con una línea de
-  recuentos encima («1 por usar · 3 atendidas · 0 anuladas»).
+- **Aliados** (no todos son clínicas; a la familia se le sigue diciendo «clínica aliada»): cada fila de la
+  lista dice su ciudad y qué es. **La ficha** lleva el nombre a 34 px, qué es y en qué ciudad; «Nuevo
+  convenio» como verde, «Editar» como secundario y activar o desactivar en el menú de tres puntos (inactivo,
+  una nota, «no recibe remisiones nuevas ni sale en la portada», y el verde deshabilitado). Los tres caben en
+  una fila también a 390 px. Debajo, como ficha de datos, dónde atiende, NIT, dirección con su barrio y cómo
+  llegar, cada teléfono en su línea con su nota sin negrita, correo, horario y servicios; el bloque «En la
+  portada» (lugar en la red, presentación y logo), que solo se lee; y los convenios (beneficio y plan, cubre,
+  tarifa, vigencia) en tabla apilable.
+- **La ventana de un aliado** es la misma para crear y editar (`EditorAliado`): cinco apartados en un solo
+  recorrido (Qué es, Dónde atiende, Contacto, Horario, En la portada), con un hilo entre ellos porque sus
+  títulos son la única orientación. La descripción dice qué es obligatorio, así ningún campo lleva
+  «(opcional)».
+  - **Horario por días** (`HorarioAliado`): una fila por día y otra de festivos, con hilo entre ellas. El
+    día (76 px), cómo abre (116 px: Sin decir, Abierto, 24 horas, Cerrado), sus horas y sus tres puntos, con
+    «Agregar otro horario ese día» y «Copiar a otros días». «Sin decir» no es «Cerrado». Las horas van sin el
+    reloj del navegador. Por debajo de 900 px bajan a su línea. Debajo, en la caja `superficie-hundida` del editor
+    de reglas, cómo se va a leer o qué no cuadra, dicho por la API.
+  - **Teléfonos:** número y nota en dos columnas con su «quitar»; debajo, «Tiene WhatsApp» y «Poner de
+    primero».
+  - **Logo:** 72 px, con «Cambiar logo» y «Quitar logo», que se hacen al guardar. Si mide menos de 400 px, un
+    `aviso-alerta` que deja guardarlo.
 - **Liquidación:** el período (Desde y Hasta) en una fila de dos campos de hasta 180 px, que en el
-  celular reparten el ancho; la tabla apilable con una fila por clínica (NIT debajo del nombre) y
+  celular reparten el ancho; la tabla apilable con una fila por aliado (NIT debajo del nombre) y
   un `tfoot` de total en 700 marino sobre un hilo de 2 px, que apilada es un bloque más. Las
   columnas de cifras van a la derecha. «Descargar CSV» es suave: la vista no tiene verde. Cada
   clínica abre debajo el detalle de sus atenciones, el mismo del CSV: su nombre es un botón de 44 px
@@ -1531,7 +1552,7 @@ por su nombre cuando la API lo sabe.
 #### La portada pública y la página de cada plan
 «Álbum de la manada»: la portada abre con la gente y los peludos reales de TIMU y deja la oferta a
 un toque; cada plan tiene su página con todo lo que cubre (ver Layout). Lo que dice de un plan sale
-del catálogo, de las aliadas lo que decide Administración → Aliadas y de TIMU lo que se escribe en
+del catálogo, de las aliadas lo que decide Administración → Aliados y de TIMU lo que se escribe en
 Administración → «Datos de TIMU»: la portada no escribe ninguno.
 - **La barra:** marino plano, sin borde ni sombra. Las secciones en blanco y 600, subrayadas al
   pasar; «Ingresar» igual (con la sesión abierta dice «Ir a mi espacio» y lleva al de su perfil).
@@ -1630,10 +1651,8 @@ Administración → «Datos de TIMU»: la portada no escribe ninguno.
   de TIMU» con los mismos bloques. En la ficha de un plan, cada beneficio dice su tope por episodio
   y desde qué día aplica, y el bloque «Beneficios adicionales» lista nombre y lo que cubre (con su
   carencia y si lo presta un tercero, apagado) y abre con «Editar adicionales» (secundario) una
-  ventana de filas ordenables (subir y bajar con botones de icono, «Quitar» plano). En la ficha de
-  una aliada, el bloque «En la portada» (qué es, con «24 horas» si atiende siempre; lugar en la red;
-  barrio; horario; presentación; logo), o la nota «No sale en la portada…», y «Editar cómo sale en
-  la portada», separado de sus datos internos. Un `fieldset` que es él mismo la rejilla del
+  ventana de filas ordenables (subir y bajar con botones de icono, «Quitar» plano). Cómo sale
+  un aliado se escribe con lo demás, en su ventana («Aliadas y Administración»). Un `fieldset` que es él mismo la rejilla del
   formulario (`fieldset.formulario`, los bloques de una ventana) no lleva la caja del navegador:
   sin borde, relleno ni margen, con su `legend` como subtítulo.
 

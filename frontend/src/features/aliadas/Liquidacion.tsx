@@ -30,7 +30,7 @@ export function Liquidacion() {
   return (
     <section className="tarjeta">
       <div className="tarjeta-cabeza">
-        <h2>Liquidación a aliadas</h2>
+        <h2>Liquidación a aliados</h2>
         <button
           className="btn btn-suave"
           type="button"
@@ -63,7 +63,7 @@ export function Liquidacion() {
         consulta={liquidacion}
         cargando="Calculando la liquidación…"
         error="No fue posible calcular la liquidación."
-        vacio="Ninguna aliada reportó atenciones en el período."
+        vacio="Ningún aliado reportó atenciones en el período."
         estaVacio={(d) => d.length === 0}
       >
         {(d) => (
@@ -71,7 +71,7 @@ export function Liquidacion() {
             <table className="tabla tabla-apilable bandeja-tabla liquidacion-tabla">
               <thead>
                 <tr>
-                  <th>Clínica</th>
+                  <th>Aliado</th>
                   <th>Atenciones</th>
                   <th>Valor de las atenciones</th>
                   <th>Cubre TIMU</th>
@@ -84,7 +84,7 @@ export function Liquidacion() {
                   return (
                     <Fragment key={f.clinica_id}>
                       <tr className="liquidacion-fila" data-abierta={abierta || undefined}>
-                        <td className="principal" data-etiqueta="Clínica">
+                        <td className="principal" data-etiqueta="Aliado">
                           {/* El detalle de cada atención, el mismo del CSV, sin descargarlo. */}
                           <button
                             className="liquidacion-abrir"

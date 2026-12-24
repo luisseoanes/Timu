@@ -9,11 +9,24 @@ export function mensajeError(error: unknown, porDefecto = 'No fue posible comple
   if (isAxiosError(error)) {
     if (!error.response) return 'No hay conexión con el servidor. Revisa tu red e intenta de nuevo.'
     const cuerpo = error.response.data as { detail?: unknown; errores?: { mensaje: string }[] } | undefined
-    if (cuerpo?.errores?.length) return cuerpo.errores.map((e) => e.mensaje).join(' ')
+    // Varios van como frases: los mensajes no llevan punto.
+    if (cuerpo?.errores?.length) return cuerpo.errores.map((e) => e.mensaje.replace(/\.$/, '')).join('. ')
     if (typeof cuerpo?.detail === 'string') return cuerpo.detail
     if (error.response.status === 403) return 'Tu perfil no tiene permiso para esta acción.'
   }
   return porDefecto
+}
+
+/** Los campos que la API no aceptó (422), con su ruta sin el `body.` (`telefonos.1.numero`), para marcarlos. */
+export function camposConError(error: unknown): { campo: string; mensaje: string }[] {
+  if (!isAxiosError(error)) return []
+  const cuerpo = error.response?.data as { errores?: { campo: string; mensaje: string }[] } | undefined
+  return (cuerpo?.errores ?? []).map((e) => ({ campo: e.campo.replace(/^body\./, ''), mensaje: e.mensaje }))
+}
+
+/** El `codigo` de la respuesta (`nit_repetido`): qué pasó, para el programa y no para quien lee. */
+export function codigoError(error: unknown): string | null {
+  return isAxiosError(error) ? ((error.response?.data as { codigo?: string } | undefined)?.codigo ?? null) : null
 }
 
 /**
