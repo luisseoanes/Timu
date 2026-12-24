@@ -79,6 +79,11 @@ El plan completo y su avance están en [`docs/registros/plan-persistencia.md`](.
   dos pasos. `test_cada_check_y_cada_unico_del_modelo_estan_en_la_base` compara modelo y
   base en los dos sentidos. Teléfonos: E.164 con `+` en todas las tablas
   (`normalizar_telefono`); `telefono_whatsapp` quita el `+` solo al enviar a Meta.
+- **Fechas que no se pueden cruzar**: un `EXCLUDE USING gist` con `daterange` (y `btree_gist` para las
+  igualdades). Un aliado no tiene dos convenios activos del mismo beneficio y el mismo plan a la vez
+  (`ex_convenios_aliadas_sin_repetir`, migración 0110). Python lo comprueba antes para dar el mensaje. Ni el
+  autogenerate ni las guardas de `CHECK` y únicos lo ven, así que lo vigila su propia prueba
+  (`test_la_base_tampoco_deja_dos_iguales_a_la_vez`).
 - **Los cambios de estado los valida la base.** `app/transiciones.py` tiene el grafo de
   cada entidad con estado (servicios y pendientes los importa de su módulo); la tabla
   `transiciones_estado` guarda las mismas aristas y el trigger `validar_transicion`

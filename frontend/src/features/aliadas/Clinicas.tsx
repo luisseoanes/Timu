@@ -279,14 +279,14 @@ function Ficha({ clinica: c, onEliminado }: { clinica: ClinicaRead; onEliminado:
                         {cv.beneficio}
                         <div className="bandeja-detalle">
                           <span>{nombrePlan(cv.plan_id)}</span>
-                          {!cv.activo && <span>Inactivo</span>}
+                          {cv.estado === 'terminado' && <span>Terminado</span>}
                         </div>
                       </td>
                       <td data-etiqueta="Cubre">
                         <span className="numero sin-cortes">{cobertura(cv)}</span>
                       </td>
                       <td data-etiqueta="Tarifa">
-                        <span className="numero sin-cortes">{moneda(cv.tarifa)}</span>
+                        <span className="numero sin-cortes">{cv.tarifa ? moneda(cv.tarifa) : '—'}</span>
                       </td>
                       <td data-etiqueta="Vigencia">
                         <span className="numero sin-cortes">

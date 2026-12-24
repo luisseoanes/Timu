@@ -2142,3 +2142,49 @@ def test_0109_borra_las_columnas_de_antes_y_se_deshace(base_en_0108):
             text("SELECT tipo::text, telefono, atiende_24h FROM clinicas_aliadas")
         ).all() == [("farmacia", "+573232813374", False)]
     command.upgrade(cfg, "0109")
+
+
+@pytest.fixture
+def base_en_0109():
+    yield from _base_en("0109")
+
+
+def test_0110_no_deja_dos_convenios_iguales_y_conserva_el_ultimo(base_en_0109):
+    """Los que ya estaban repetidos: cual se aplicaba era cuestion de suerte. Queda el ultimo que se
+    registro, y los demas, terminados."""
+    cfg, engine = base_en_0109
+    convenio = text(
+        "INSERT INTO convenios_aliadas (clinica_id, beneficio, cobertura_pct, tarifa,"
+        " vigente_desde, vigente_hasta, activo) SELECT id, :b, :c, 10, CAST(:d AS date),"
+        " CAST(:h AS date), true FROM clinicas_aliadas"
+    )
+    filas = [
+        {"b": "Radiografía", "c": 10, "d": "2026-01-01", "h": None},
+        {"b": " radiografía", "c": 20, "d": "2026-06-01", "h": None},
+        {"b": "Radiografía", "c": 30, "d": "2025-01-01", "h": "2025-12-31"},
+        {"b": "Ecografía", "c": 40, "d": "2026-01-01", "h": None},
+        {"b": "Cirugía", "c": 50, "d": "2099-01-01", "h": "2099-12-31"},
+        {"b": "Cirugía", "c": 60, "d": "2099-06-01", "h": None},
+    ]
+    with engine.begin() as conn:
+        conn.execute(_BELLO)
+        conn.execute(_ALIADO, {"n": "Uno", "h": None})
+        for fila in filas:
+            conn.execute(convenio, fila)
+    command.upgrade(cfg, "0110")
+    with engine.connect() as conn:
+        activos = conn.scalars(text("SELECT cobertura_pct FROM convenios_aliadas WHERE activo"))
+        assert set(activos) == {20, 30, 40, 60}
+        # Con su ultimo dia, el de hoy, y sin ninguno el que no llego a empezar: la ficha lo dice.
+        terminados = conn.execute(
+            text(
+                "SELECT cobertura_pct, vigente_hasta = (now() AT TIME ZONE 'America/Bogota')::date"
+                " FROM convenios_aliadas WHERE NOT activo"
+            )
+        )
+        assert dict(terminados.tuples().all()) == {10: True, 50: None}
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(convenio, filas[1])
+    command.downgrade(cfg, "0109")
+    with engine.begin() as conn:
+        conn.execute(convenio, filas[1])

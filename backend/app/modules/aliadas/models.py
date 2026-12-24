@@ -77,7 +77,8 @@ class ClinicaAliada(Base, UUIDMixin, TimestampMixin, Auditable):
 
 class ConvenioAliada(Base, UUIDMixin, TimestampMixin, Auditable):
     """6.22 Lo que la aliada cubre para un plan (o para todos, sin plan), con su
-    tarifa y vigencia. La remision solo se emite contra un convenio vigente."""
+    tarifa y vigencia. La remision solo se emite contra un convenio vigente, y copia su cobertura.
+    La base no deja dos iguales a la vez (`ex_convenios_aliadas_sin_repetir`, migracion 0110)."""
 
     __tablename__ = "convenios_aliadas"
     __checks__ = {
@@ -91,10 +92,12 @@ class ConvenioAliada(Base, UUIDMixin, TimestampMixin, Auditable):
     plan_id: Mapped[UUID | None] = mapped_column(ForeignKey("planes.id"), index=True)
     beneficio: Mapped[str] = mapped_column(String(160))  # "Consulta especializada"
     cobertura_pct: Mapped[int] = mapped_column(Integer, default=100)
-    tarifa: Mapped[Decimal] = mapped_column(Numeric(12, 2))  # valor convenido por atencion
+    # Lo convenido por atencion, solo informativo: no limita lo que la clinica reporta (6.22-10).
+    tarifa: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     tope_cubierto: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     vigente_desde: Mapped[date] = mapped_column(Date)
     vigente_hasta: Mapped[date | None] = mapped_column(Date)
+    # Se apaga al terminarlo (`service.terminar_convenio`), y no se vuelve a encender.
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
 
 

@@ -143,6 +143,8 @@ MATRIZ = {
     "PATCH /aliadas/{clinica_id}": "D",
     "GET /aliadas/{clinica_id}/convenios": "TD",
     "POST /aliadas/{clinica_id}/convenios": "D",
+    "PATCH /aliadas/{clinica_id}/convenios/{convenio_id}": "D",
+    "POST /aliadas/{clinica_id}/convenios/{convenio_id}/terminacion": "D",
     "GET /aliadas/{clinica_id}/eliminacion": "D",
     "POST /aliadas/{clinica_id}/eliminacion": "D",
     "DELETE /aliadas/{clinica_id}/logo": "D",

@@ -172,6 +172,11 @@ La portada sigue como está hasta el rediseño, y la API entrega los datos separ
   zona (respuesta 67). Bogotá es otra red. La consulta que el portal ofrece en una aliada
   (`hay_clinica_aliada`) sigue mirando solo la ciudad de la familia.
 - **Los convenios** se podrán corregir y terminar. Lo ya remitido conserva su cobertura.
+- **Lo que se precisó el 2026-12-24**, aprobado por el usuario. Se corrige todo. Terminar es inmediato y no se
+  deshace, y para un fin futuro está «Vigente hasta», opcional. No puede haber dos iguales a la vez. La tarifa es
+  opcional e informativa, hasta que TIMU diga si hay una máxima (6.22-10). Con varios que valgan para el plan hay
+  que elegir al remitir, y el del plan sustituye al general del mismo beneficio. A quien no recibe remisiones no
+  se le ofrece «Nuevo convenio».
 
 | Parte | Qué | Estado |
 | --- | --- | --- |

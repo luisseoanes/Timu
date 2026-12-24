@@ -383,7 +383,7 @@ PERMISOS: dict[str, dict[str, str]] = {
         "clinicas_aliadas": "SIU",
         "contactos_familia": "S",
         "contratos": "SU",
-        "convenios_aliadas": "SI",
+        "convenios_aliadas": "SIU",
         "conversaciones_whatsapp": "S",
         "cuotas": "SIU",
         "datos_timu": "S",

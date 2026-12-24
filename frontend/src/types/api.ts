@@ -1119,16 +1119,17 @@ export interface ContactoRecibido {
 }
 
 export interface ConvenioRead {
-  plan_id?: string | null
-  beneficio: string
-  cobertura_pct?: number
-  tarifa: string
-  tope_cubierto?: string | null
-  vigente_desde: string
-  vigente_hasta?: string | null
   id: string
   clinica_id: string
-  activo: boolean
+  plan_id: string | null
+  beneficio: string
+  cobertura_pct: number
+  tarifa: string | null
+  tope_cubierto: string | null
+  vigente_desde: string
+  vigente_hasta: string | null
+  estado: 'vigente' | 'futuro' | 'vencido' | 'terminado'
+  con_remisiones: boolean
 }
 
 export interface RemisionRead {

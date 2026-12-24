@@ -822,10 +822,47 @@
     },
     "obligatorios": [
      "beneficio",
-     "tarifa",
      "vigente_desde"
     ]
    }
+  }
+ },
+ "/api/v1/aliadas/{clinica_id}/convenios/{convenio_id}": {
+  "PATCH": {
+   "consulta": {},
+   "cuerpo": {
+    "abierto": false,
+    "campos": {
+     "beneficio": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "cobertura_pct": {
+      "nulo": true,
+      "tipo": "integer"
+     },
+     "plan_id": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "tarifa": {},
+     "tope_cubierto": {},
+     "vigente_desde": {
+      "nulo": true,
+      "tipo": "string"
+     },
+     "vigente_hasta": {
+      "nulo": true,
+      "tipo": "string"
+     }
+    },
+    "obligatorios": []
+   }
+  }
+ },
+ "/api/v1/aliadas/{clinica_id}/convenios/{convenio_id}/terminacion": {
+  "POST": {
+   "consulta": {}
   }
  },
  "/api/v1/aliadas/{clinica_id}/eliminacion": {

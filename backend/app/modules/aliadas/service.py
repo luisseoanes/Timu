@@ -3,10 +3,10 @@
 import secrets
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -190,17 +190,83 @@ def de_la_portada(db: Session) -> list[tuple[ClinicaAliada, str | None]]:
 
 # --- 6.22 Convenios ----------------------------------------------------------------------
 
+# Con «vigente» se remite. No se guarda: lo dice el dia de hoy.
+EstadoConvenio = Literal["vigente", "futuro", "vencido", "terminado"]
 
-def crear_convenio(db: Session, clinica: ClinicaAliada, datos: dict[str, Any]) -> ConvenioAliada:
+
+def guardar_convenio(
+    db: Session, convenio: ConvenioAliada, datos: dict[str, Any]
+) -> ConvenioAliada:
+    """Crea o corrige un convenio con lo que se manda. Lo ya remitido conserva su cobertura: la
+    remision la copia al emitirse."""
+    if convenio.id is not None and not convenio.activo:
+        raise ReglaNegocio("Ese convenio ya terminó")
     if datos.get("plan_id") and db.get(Plan, datos["plan_id"]) is None:
         raise NoEncontrado("Plan no encontrado")
-    hasta = datos.get("vigente_hasta")
-    if hasta and hasta < datos["vigente_desde"]:
-        raise ReglaNegocio("La vigencia termina antes de empezar")
-    convenio = ConvenioAliada(clinica_id=clinica.id, **datos)
+    with db.no_autoflush:
+        for campo, valor in datos.items():
+            setattr(convenio, campo, valor)
+        desde, hasta = convenio.vigente_desde, convenio.vigente_hasta
+        if hasta and hasta < desde:
+            raise ReglaNegocio("La vigencia termina antes de empezar")
+        for otro in db.scalars(
+            select(ConvenioAliada).where(
+                ConvenioAliada.clinica_id == convenio.clinica_id,
+                ConvenioAliada.activo.is_(True),
+                ConvenioAliada.plan_id.is_not_distinct_from(convenio.plan_id),
+                or_(ConvenioAliada.vigente_hasta.is_(None), ConvenioAliada.vigente_hasta >= desde),
+                true() if hasta is None else ConvenioAliada.vigente_desde <= hasta,
+            )
+        ):
+            if otro is not convenio and _mismo_beneficio(otro, convenio):
+                plan = "ese plan" if convenio.plan_id else "todos los planes"
+                raise Conflicto(
+                    f"Ya hay un convenio de {otro.beneficio} para {plan} en esas fechas",
+                    codigo="convenio_repetido",
+                )
     db.add(convenio)
     db.flush()
     return convenio
+
+
+def _mismo_beneficio(uno: ConvenioAliada, otro: ConvenioAliada) -> bool:
+    return uno.beneficio.strip().lower() == otro.beneficio.strip().lower()
+
+
+def obtener_convenio(db: Session, clinica_id: UUID, convenio_id: UUID) -> ConvenioAliada:
+    obtener_clinica(db, clinica_id)
+    convenio = db.get(ConvenioAliada, convenio_id)
+    if convenio is None or convenio.clinica_id != clinica_id:
+        raise NoEncontrado("Convenio no encontrado")
+    return convenio
+
+
+def terminar_convenio(db: Session, convenio: ConvenioAliada) -> ConvenioAliada:
+    """Deja de servir en este momento, tambien hoy, y no se deshace: si vuelve, se registra otro."""
+    if not convenio.activo:
+        raise ReglaNegocio("Ese convenio ya terminó")
+    convenio.activo = False
+    # El ultimo dia en que sirvio. Uno que no llego a empezar no tiene ninguno.
+    empezo = convenio.vigente_desde <= hoy()
+    convenio.vigente_hasta = min(convenio.vigente_hasta or hoy(), hoy()) if empezo else None
+    db.flush()
+    return convenio
+
+
+def estado_del_convenio(convenio: ConvenioAliada) -> EstadoConvenio:
+    if not convenio.activo:
+        return "terminado"
+    if convenio.vigente_desde > hoy():
+        return "futuro"
+    if convenio.vigente_hasta and convenio.vigente_hasta < hoy():
+        return "vencido"
+    return "vigente"
+
+
+def ya_remitidos(db: Session, clinica_id: UUID) -> set[UUID]:
+    """Los convenios de un aliado con los que ya se emitio alguna remision."""
+    con_ellos = select(RemisionAliada.convenio_id).where(RemisionAliada.clinica_id == clinica_id)
+    return set(db.scalars(con_ellos.distinct()))
 
 
 def _vigente(dia: date) -> tuple[ColumnElement[bool], ...]:
@@ -211,16 +277,27 @@ def _vigente(dia: date) -> tuple[ColumnElement[bool], ...]:
     )
 
 
+def _los_que_valen(convenios: list[ConvenioAliada]) -> list[ConvenioAliada]:
+    """Primero los del plan de la familia, despues los generales. El del plan sustituye al general
+    del mismo beneficio."""
+    del_plan = [c for c in convenios if c.plan_id is not None]
+    generales = [
+        c
+        for c in convenios
+        if c.plan_id is None and not any(_mismo_beneficio(c, p) for p in del_plan)
+    ]
+    return del_plan + generales
+
+
 def convenios_vigentes(
     db: Session, clinica_id: UUID, plan_id: UUID | None, dia: date
 ) -> list[ConvenioAliada]:
-    """Primero los del plan de la familia, despues los generales de la clinica."""
     stmt = select(ConvenioAliada).where(
         ConvenioAliada.clinica_id == clinica_id,
         *_vigente(dia),
         or_(ConvenioAliada.plan_id.is_(None), ConvenioAliada.plan_id == plan_id),
     )
-    return sorted(db.scalars(stmt), key=lambda c: c.plan_id is None)
+    return _los_que_valen(list(db.scalars(stmt)))
 
 
 # --- 6.22 Remision -----------------------------------------------------------------------
@@ -242,14 +319,14 @@ def para_remitir(
     convenio vigente, y cuales. Con el peludo elegido, solo los que valen para su plan, y primero el
     que se aplica si no se elige. Se ofrece todo el departamento, primero su municipio: el Valle de
     Aburra es una sola red (decidido con el usuario el 2026-12-24)."""
-    vigentes = select(ConvenioAliada).where(*_vigente(hoy()))
+    vigentes = select(ConvenioAliada).where(*_vigente(hoy())).order_by(ConvenioAliada.beneficio)
     if mascota_id is not None:
         plan = contratos.plan_de_mascota(db, mascota_id)
         vigentes = vigentes.where(
             or_(ConvenioAliada.plan_id.is_(None), ConvenioAliada.plan_id == (plan and plan.id))
         )
     de_cada_uno: dict[UUID, list[ConvenioAliada]] = {}
-    for convenio in sorted(db.scalars(vigentes), key=lambda c: c.plan_id is None):
+    for convenio in db.scalars(vigentes):
         de_cada_uno.setdefault(convenio.clinica_id, []).append(convenio)
     departamento = select(Ciudad.departamento).where(Ciudad.nombre == ciudad).scalar_subquery()
     aliados = db.scalars(
@@ -263,7 +340,9 @@ def para_remitir(
         )
         .order_by(ClinicaAliada.ciudad != ciudad, ClinicaAliada.ciudad, ClinicaAliada.nombre)
     )
-    return [(a, de_cada_uno[a.id]) for a in aliados if atiende(a, tipo_codigo)]
+    # Sin el peludo aun no se sabe su plan: se dan todos.
+    valen = _los_que_valen if mascota_id is not None else list
+    return [(a, valen(de_cada_uno[a.id])) for a in aliados if atiende(a, tipo_codigo)]
 
 
 def _codigo(db: Session) -> str:
@@ -334,6 +413,12 @@ def emitir(
         vigentes = [c for c in vigentes if c.id == convenio_id]
     if not vigentes:
         raise ReglaNegocio(f"{clinica.nombre} no tiene convenio vigente para el plan {plan.nombre}")
+    # Tomar el primero le daba a una hospitalizacion la cobertura de la radiografia (6.22-08).
+    if len(vigentes) > 1 and tipo.codigo == TIPO_SERVICIO_ALIADA:
+        raise ReglaNegocio(
+            f"{clinica.nombre} tiene {len(vigentes)} convenios que valen para ese plan: elige con "
+            "cuál se remite"
+        )
     convenio = vigentes[0]
     # Quien cubre: el convenio, lo que no es la consulta; el plan, la consulta. Un plan sin ningun
     # beneficio cargado pasa la elegibilidad (hasta la unidad 13), y no la cubre el convenio por el.

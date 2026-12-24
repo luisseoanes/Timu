@@ -16,6 +16,7 @@ from pydantic import (
     ConfigDict,
     EmailStr,
     Field,
+    StringConstraints,
     computed_field,
     model_validator,
 )
@@ -119,6 +120,13 @@ _OBLIGATORIOS = (
 )
 
 
+def _sin_vacios[M: BaseModel](datos: M, obligatorios: tuple[str, ...]) -> M:
+    vacios = [c for c in obligatorios if c in datos.model_fields_set and getattr(datos, c) is None]
+    if vacios:
+        raise ValueError(f"No puede quedar vacío ({', '.join(vacios)})")
+    return datos
+
+
 class ClinicaUpdate(BaseModel):
     nombre: str | None = Field(default=None, min_length=3, max_length=160)
     nit: Nit = None
@@ -142,12 +150,7 @@ class ClinicaUpdate(BaseModel):
 
     @model_validator(mode="after")
     def _sin_borrar_lo_obligatorio(self) -> Self:
-        vacios = [
-            c for c in _OBLIGATORIOS if c in self.model_fields_set and getattr(self, c) is None
-        ]
-        if vacios:
-            raise ValueError(f"No puede quedar vacío ({', '.join(vacios)})")
-        return self
+        return _sin_vacios(self, _OBLIGATORIOS)
 
 
 class ClinicaRead(BaseModel):
@@ -248,22 +251,50 @@ class Eliminado(BaseModel):
     usuarios_cerrados: int
 
 
+Beneficio = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=160)]
+
+
 class ConvenioIn(BaseModel):
     plan_id: UUID | None = None
-    beneficio: str = Field(min_length=3, max_length=160)
+    beneficio: Beneficio
     cobertura_pct: int = Field(default=100, ge=0, le=100)
-    tarifa: Decimal = Field(gt=0)
+    tarifa: Decimal | None = Field(default=None, gt=0)
     tope_cubierto: Decimal | None = Field(default=None, gt=0)
     vigente_desde: date
     vigente_hasta: date | None = None
 
 
-class ConvenioRead(ConvenioIn):
+class ConvenioUpdate(BaseModel):
+    plan_id: UUID | None = None
+    beneficio: Beneficio | None = None
+    cobertura_pct: int | None = Field(default=None, ge=0, le=100)
+    tarifa: Decimal | None = Field(default=None, gt=0)
+    tope_cubierto: Decimal | None = Field(default=None, gt=0)
+    vigente_desde: date | None = None
+    vigente_hasta: date | None = None
+
+    @model_validator(mode="after")
+    def _sin_borrar_lo_obligatorio(self) -> Self:
+        obligatorios = ("beneficio", "cobertura_pct", "vigente_desde")
+        return _sin_vacios(self, obligatorios)
+
+
+class ConvenioRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     clinica_id: UUID
-    activo: bool
+    plan_id: UUID | None
+    beneficio: str
+    cobertura_pct: int
+    tarifa: Decimal | None
+    tope_cubierto: Decimal | None
+    vigente_desde: date
+    vigente_hasta: date | None
+    # Con «vigente» se remite. Los demas dicen por que no.
+    estado: service.EstadoConvenio
+    # Corregirlo no cambia lo que ya se remitio con el, y la ventana lo dice.
+    con_remisiones: bool
 
 
 class RemisionIn(BaseModel):
@@ -431,6 +462,21 @@ async def _leida(db: DbSession, clinica: ClinicaAliada) -> ClinicaRead:
     )
 
 
+async def _convenios_leidos(
+    db: DbSession, clinica_id: UUID, convenios: list[ConvenioAliada]
+) -> list[ConvenioRead]:
+    remitidos = await db.run_sync(service.ya_remitidos, clinica_id)
+    campos = [c for c in ConvenioRead.model_fields if c not in ("estado", "con_remisiones")]
+    return [
+        ConvenioRead(
+            **{campo: getattr(c, campo) for campo in campos},
+            estado=service.estado_del_convenio(c),
+            con_remisiones=c.id in remitidos,
+        )
+        for c in convenios
+    ]
+
+
 def _datos(data: ClinicaIn | ClinicaUpdate) -> dict[str, Any]:
     datos = data.model_dump(mode="json", exclude_unset=True)
     if "horario_semanal" in datos:
@@ -552,14 +598,13 @@ async def quitar_logo(db: DbSession, clinica_id: UUID) -> ClinicaRead:
     response_model=list[ConvenioRead],
     dependencies=[ATENCION_Y_ADMINISTRACION],
 )
-async def convenios(db: DbSession, clinica_id: UUID) -> list[ConvenioAliada]:
-    return list(
-        await db.scalars(
-            select(ConvenioAliada)
-            .where(ConvenioAliada.clinica_id == clinica_id)
-            .order_by(ConvenioAliada.vigente_desde.desc())
-        )
+async def convenios(db: DbSession, clinica_id: UUID) -> list[ConvenioRead]:
+    filas = await db.scalars(
+        select(ConvenioAliada)
+        .where(ConvenioAliada.clinica_id == clinica_id)
+        .order_by(ConvenioAliada.vigente_desde.desc(), ConvenioAliada.beneficio)
     )
+    return await _convenios_leidos(db, clinica_id, list(filas))
 
 
 @router.post(
@@ -568,9 +613,36 @@ async def convenios(db: DbSession, clinica_id: UUID) -> list[ConvenioAliada]:
     status_code=status.HTTP_201_CREATED,
     dependencies=[ADMINISTRACION],
 )
-async def crear_convenio(db: DbSession, clinica_id: UUID, data: ConvenioIn) -> ConvenioAliada:
+async def crear_convenio(db: DbSession, clinica_id: UUID, data: ConvenioIn) -> ConvenioRead:
     clinica = await db.run_sync(service.obtener_clinica, clinica_id)
-    return await db.run_sync(service.crear_convenio, clinica, data.model_dump())
+    nuevo = ConvenioAliada(clinica_id=clinica.id)
+    convenio = await db.run_sync(service.guardar_convenio, nuevo, data.model_dump())
+    return (await _convenios_leidos(db, clinica_id, [convenio]))[0]
+
+
+@router.patch(
+    "/{clinica_id}/convenios/{convenio_id}",
+    response_model=ConvenioRead,
+    dependencies=[ADMINISTRACION],
+)
+async def corregir_convenio(
+    db: DbSession, clinica_id: UUID, convenio_id: UUID, data: ConvenioUpdate
+) -> ConvenioRead:
+    convenio = await db.run_sync(service.obtener_convenio, clinica_id, convenio_id)
+    datos = data.model_dump(exclude_unset=True)
+    await db.run_sync(service.guardar_convenio, convenio, datos)
+    return (await _convenios_leidos(db, clinica_id, [convenio]))[0]
+
+
+@router.post(
+    "/{clinica_id}/convenios/{convenio_id}/terminacion",
+    response_model=ConvenioRead,
+    dependencies=[ADMINISTRACION],
+)
+async def terminar_convenio(db: DbSession, clinica_id: UUID, convenio_id: UUID) -> ConvenioRead:
+    convenio = await db.run_sync(service.obtener_convenio, clinica_id, convenio_id)
+    await db.run_sync(service.terminar_convenio, convenio)
+    return (await _convenios_leidos(db, clinica_id, [convenio]))[0]
 
 
 # --- 6.22 Remisiones ---------------------------------------------------------------------

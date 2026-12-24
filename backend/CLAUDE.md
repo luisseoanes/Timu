@@ -143,6 +143,8 @@ para dar el mensaje. Una regla nueva entra aquí en una línea y con su detalle 
 - **Las invariantes de fila son `__checks__` y las de «solo uno», `__unicos__`** en el modelo; su
   migración se escribe a mano, comprobando antes los datos. Guarda:
   `test_cada_check_y_cada_unico_del_modelo_estan_en_la_base`. Teléfonos en E.164 (`normalizar_telefono`).
+- **Dos filas iguales cuyas fechas se cruzan las impide un `EXCLUDE`** (`ex_convenios_aliadas_sin_repetir`,
+  0110). El autogenerate no lo ve y su guarda es la prueba que intenta insertar la segunda.
 - **Los cambios de estado los valida la base** (`app/transiciones.py`, tabla `transiciones_estado`,
   trigger `validar_transicion`): una transición nueva lleva su migración. Guarda:
   `test_los_grafos_de_la_base_son_los_del_codigo`.
