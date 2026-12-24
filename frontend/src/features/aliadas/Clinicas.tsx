@@ -68,7 +68,7 @@ function ClinicasLista({ seleccionada, eliminado }: { seleccionada: string | nul
   const [params, setParams] = useSearchParams()
   const esAdmin = puede(usuario, 'redAliadas')
   // Administración ve también los inactivos, para volver a activarlos.
-  const clinicas = useClinicas(undefined, esAdmin)
+  const clinicas = useClinicas(esAdmin)
   const [nueva, setNueva] = useState(false)
   const enlace = (id: string) => {
     const siguiente = new URLSearchParams(params)
@@ -134,7 +134,7 @@ function ClinicasLista({ seleccionada, eliminado }: { seleccionada: string | nul
 
 function FichaClinica({ id, onEliminado }: { id: string; onEliminado: (aliado: ClinicaRead) => void }) {
   const { usuario } = useAuth()
-  const clinicas = useClinicas(undefined, puede(usuario, 'redAliadas'))
+  const clinicas = useClinicas(puede(usuario, 'redAliadas'))
   const c = clinicas.data?.find((x) => x.id === id)
   const seccion = useTraerALaVista<HTMLElement>()
   return (

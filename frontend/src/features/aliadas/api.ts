@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '@/api/client'
 import type {
   AliadoNombre,
+  AliadoParaRemitir,
   AntesDeEliminar,
   HorarioEnPalabras,
   AtendidasAliada,
@@ -29,11 +30,19 @@ export interface FilaLiquidacion {
   detalle: { codigo: string; fecha_atencion: string; beneficio: string | null; valor_atencion: string; valor_cubierto: string }[]
 }
 
-export function useClinicas(ciudad?: string, incluirInactivas = false) {
+export function useClinicas(incluirInactivas = false) {
   return useQuery({
-    queryKey: ['aliadas', 'clinicas', ciudad ?? null, incluirInactivas],
-    queryFn: async () =>
-      (await api.get<ClinicaRead[]>('/aliadas', { params: { ciudad, incluir_inactivas: incluirInactivas || undefined } })).data,
+    queryKey: ['aliadas', 'clinicas', incluirInactivas],
+    queryFn: async () => (await api.get<ClinicaRead[]>('/aliadas', { params: { incluir_inactivas: incluirInactivas || undefined } })).data,
+  })
+}
+
+/** 6.22-08 A quién se le puede remitir eso para esa mascota, con los convenios que valen para su plan. */
+export function useParaRemitir(que: { ciudad?: string; tipo_codigo: string; mascota_id: string }) {
+  return useQuery({
+    queryKey: ['aliadas', 'para-remitir', que],
+    enabled: Boolean(que.ciudad && que.tipo_codigo && que.mascota_id),
+    queryFn: async () => (await api.get<AliadoParaRemitir[]>('/aliadas/para-remitir', { params: que })).data,
   })
 }
 

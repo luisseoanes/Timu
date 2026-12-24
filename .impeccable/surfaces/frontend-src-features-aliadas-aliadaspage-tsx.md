@@ -2,7 +2,7 @@
 version: 1
 slug: "frontend-src-features-aliadas-aliadaspage-tsx"
 primary_target: "frontend/src/features/aliadas/AliadasPage.tsx"
-related_targets: ["frontend/src/features/aliadas/Remisiones.tsx","frontend/src/features/aliadas/Clinicas.tsx","frontend/src/features/aliadas/Liquidacion.tsx","frontend/src/features/aliadas/EditorAliado.tsx","frontend/src/features/aliadas/HorarioAliado.tsx"]
+related_targets: ["frontend/src/features/aliadas/Remisiones.tsx","frontend/src/features/aliadas/Clinicas.tsx","frontend/src/features/aliadas/Liquidacion.tsx","frontend/src/features/aliadas/EditorAliado.tsx","frontend/src/features/aliadas/HorarioAliado.tsx","frontend/src/features/aliadas/EliminarAliado.tsx","frontend/src/features/aliadas/EmitirRemision.tsx"]
 ---
 
 # Panel del equipo · Aliadas (R2-PAN-10, primera parte)
@@ -126,3 +126,24 @@ farmacias. A la familia se le sigue diciendo "clínica aliada"».
 - **Tras el revisor (2026-12-24)**: un hilo entre los apartados, la descripción dice qué es obligatorio y ningún
   campo lleva «(opcional)», el error dice qué campo es y lo lleva allí, cada hora se lee entera, y si los datos
   se guardan pero el logo no, la ventana lo dice y no asusta al salir.
+
+## Decisiones tomadas (2026-12-24, el editor de aliados, parte 4)
+
+Aprobadas por el usuario ese día (seed: none, pinned): «La misma ventana, sin botón rojo, con "Desactivar" si
+está activo», «Un botón rojo, "Eliminar aliado", junto a "Conservarlo". Sin escribir el nombre ni un
+motivo», «Vuelve a la lista con "Se eliminó Berny"», «El campo se llama "A quién se remite", porque AnesVet
+no es clínica. Se activa al elegir mascota y qué se remite», «Mostrar solo los convenios que valen para ese
+plan» y «todo el Valle de Aburrá debería ver todos los convenios con cosas del Valle de Aburrá».
+
+- **Eliminar va en el menú de tres puntos**, en rojo y tras un separador. Hereda la confirmación destructiva de
+  «Anular remisión».
+- **La ventana pregunta a la API antes de ofrecer nada**. Mientras no responde, o si falla, no hay botón rojo.
+- **Con remisiones abiertas dice quién las cierra**, porque Administración elimina y no ve las remisiones. «Desactivar»
+  va en secundario, porque lo que desactiva no se confirma en verde (`DESIGN.md`).
+- **Al terminar se cierra la ficha** y el aviso de la lista recibe el foco. Se va al abrir otro aliado.
+- **En «Emitir remisión»**, «A quién se remite» va a lo ancho, con el municipio de cada uno y qué es si no es una
+  clínica. «Convenio» sale debajo al elegirlo, solo cuando lo decide el convenio, y también a lo ancho.
+- **Sin nadie a quien remitir**, el campo lo dice y debajo va el porqué y quién lo arregla.
+- **Tras el revisor (2026-12-24)**: lo que va a pasar se anuncia y describe al botón rojo, que no pierde el foco si
+  falla. Mientras elimina, la ventana no se cierra. Si no se pudo cargar a quién se remite, lo dice con
+  «Reintentar». Las opciones de los menús miden 44 px en táctil.

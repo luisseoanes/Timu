@@ -508,8 +508,9 @@ describe('la solicitud de una clínica aliada (unidad 72b, parte 4)', () => {
       sesionDe('atencion_cliente'),
       http.get(`${API}/catalogos/tipos-servicio`, () => HttpResponse.json([...TIPOS_SERVICIO, CONSULTA_ALIADA])),
       http.get(`${API}/catalogos/beneficios`, () => HttpResponse.json([{ codigo: 'consulta_medica', nombre: 'Consulta médica' }])),
-      http.get(`${API}/aliadas`, () => HttpResponse.json([{ id: 'cl1', nombre: 'Clínica Norte', ciudad: 'Bogotá', activa: true }])),
-      http.get(`${API}/aliadas/cl1/convenios`, () => HttpResponse.json([])),
+      http.get(`${API}/aliadas/para-remitir`, () =>
+        HttpResponse.json([{ id: 'cl1', nombre: 'Clínica Norte', tipo_nombre: 'Clínica veterinaria', ciudad: 'Bogotá', convenios: [] }]),
+      ),
       http.get(`${API}/aliadas/remisiones`, () => HttpResponse.json([])),
     ),
   )
@@ -545,7 +546,8 @@ describe('la solicitud de una clínica aliada (unidad 72b, parte 4)', () => {
     expect(within(modal).getByText('Consulta en clínica aliada')).toBeInTheDocument()
     expect(await within(modal).findByText('Gasta «Consulta médica» del plan y se cubre con el porcentaje y el tope del plan.')).toBeInTheDocument()
     expect(within(modal).getByLabelText('Motivo de la remisión')).toHaveValue('Tose por las noches')
-    await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
+    await within(modal).findByRole('option', { name: 'Elige a quién' })
+    await user.selectOptions(within(modal).getByLabelText('A quién se remite'), 'cl1')
     await user.type(within(modal).getByLabelText('Indicaciones para la familia (opcional)'), ' El jueves a las 3 ')
     await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
     await waitFor(() =>
@@ -572,7 +574,8 @@ describe('la solicitud de una clínica aliada (unidad 72b, parte 4)', () => {
     server.use(http.get(`${API}/servicios/s1`, () => HttpResponse.json({ ...SERVICIO, ...DE_ALIADA, ...(cancelada && { estado: 'cancelado' }) })))
     await user.click(await screen.findByRole('button', { name: 'Emitir remisión' }))
     const modal = await screen.findByRole('dialog', { name: 'Emitir remisión' })
-    await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
+    await within(modal).findByRole('option', { name: 'Elige a quién' })
+    await user.selectOptions(within(modal).getByLabelText('A quién se remite'), 'cl1')
     await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
     expect(await within(modal).findByRole('alert')).toHaveTextContent('La solicitud cambió mientras la mirabas. Revisa cómo quedó.')
     await user.keyboard('{Escape}')

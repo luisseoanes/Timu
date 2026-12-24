@@ -8,7 +8,7 @@ import { ALIADO, FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
 import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
-import type { ClinicaRead, FamiliaRead, RemisionRead } from '@/types'
+import type { AliadoParaRemitir, ClinicaRead, FamiliaRead, RemisionRead } from '@/types'
 
 const API = '*/api/v1'
 const LUNA = FAMILIA.mascotas![0]!
@@ -30,6 +30,14 @@ const CONVENIO = {
   tope_cubierto: '200000.00',
   vigente_desde: '2026-01-01',
   activo: true,
+}
+
+const NORTE: AliadoParaRemitir = {
+  id: 'cl1',
+  nombre: 'Clínica Norte',
+  tipo_nombre: 'Clínica veterinaria',
+  ciudad: 'Bogotá',
+  convenios: [{ id: 'cv1', beneficio: 'Radiografía', cobertura_pct: 80, tope_cubierto: '200000.00' }],
 }
 
 const REMISION: RemisionRead = {
@@ -73,8 +81,15 @@ beforeEach(() =>
     http.get(`${API}/aliadas`, () => HttpResponse.json([CLINICA])),
     http.get(`${API}/aliadas/remisiones`, () => HttpResponse.json([])),
     http.get(`${API}/aliadas/:id/convenios`, () => HttpResponse.json([CONVENIO])),
+    http.get(`${API}/aliadas/para-remitir`, () => HttpResponse.json([NORTE])),
   ),
 )
+
+/** Espera a la lista de a quién se remite, que llega al elegir la mascota y qué se remite. */
+async function elegirA(user: ReturnType<typeof userEvent.setup>, modal: HTMLElement, id: string) {
+  await within(modal).findByRole('option', { name: 'Elige a quién' })
+  await user.selectOptions(within(modal).getByLabelText('A quién se remite'), id)
+}
 
 async function abrirPestana(nombre: string) {
   const user = userEvent.setup()
@@ -172,17 +187,14 @@ describe('remisiones', () => {
 
   it('emite una remisión a una aliada de la ciudad con su convenio y da el código', obligacion('6.22-11', 'no dice que el código le llega a la familia'), async () => {
     let enviado: unknown = null
-    const ciudades: (string | null)[] = []
+    const pedidas: Record<string, string>[] = []
     const familia: FamiliaRead = { ...FAMILIA, mascotas: [LUNA, { ...LUNA, id: 'm2', nombre: 'Tom', activa: false }] }
     server.use(
       http.get(`${API}/familias`, () => HttpResponse.json({ items: [familia], total: 1, limit: 6, offset: 0 })),
-      http.get(`${API}/aliadas`, ({ request }) => {
-        ciudades.push(new URL(request.url).searchParams.get('ciudad'))
-        return HttpResponse.json([CLINICA])
+      http.get(`${API}/aliadas/para-remitir`, ({ request }) => {
+        pedidas.push(Object.fromEntries(new URL(request.url).searchParams))
+        return HttpResponse.json([NORTE])
       }),
-      http.get(`${API}/aliadas/cl1/convenios`, () =>
-        HttpResponse.json([CONVENIO, { ...CONVENIO, id: 'cv2', beneficio: 'Vencido', activo: false }]),
-      ),
       http.post(`${API}/aliadas/remisiones`, async ({ request }) => {
         enviado = await request.json()
         return HttpResponse.json({ ...REMISION, codigo: 'REM9X', estado: 'emitida' }, { status: 201 })
@@ -203,13 +215,16 @@ describe('remisiones', () => {
     // Unidad 72b, parte 3: qué se remite decide qué gasta, así que tampoco lo elige por nadie.
     const que = within(modal).getByLabelText('Qué se remite')
     expect(que).toHaveDisplayValue('Elige qué se remite')
-    await waitFor(() => expect(ciudades).toContain('Bogotá'))
-    await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
-    expect(within(modal).getByRole('button', { name: 'Emitir' })).toBeDisabled()
+    // A quién depende de las dos cosas: hasta entonces no se ofrece a nadie.
+    const aQuien = within(modal).getByLabelText('A quién se remite')
+    expect(aQuien).toBeDisabled()
+    expect(aQuien).toHaveDisplayValue('Elige antes la mascota y qué se remite')
+    expect(pedidas).toEqual([])
     await user.selectOptions(que, 'Atención en clínica aliada')
+    await elegirA(user, modal, 'cl1')
+    expect(pedidas).toEqual([{ ciudad: 'Bogotá', tipo_codigo: 'atencion_aliada', mascota_id: LUNA.id }])
     expect(modal).toHaveTextContent('Gasta «Atención en clínica aliada» del plan y se cubre según el convenio con la clínica.')
-    await waitFor(() => expect(within(modal).getByRole('option', { name: 'Radiografía · 80%' })).toBeInTheDocument())
-    expect(within(modal).queryByRole('option', { name: /Vencido/ })).not.toBeInTheDocument()
+    expect(within(modal).getByRole('option', { name: /^Radiografía · 80 %\shasta\s\$\s200\.000$/ })).toBeInTheDocument()
     await user.selectOptions(within(modal).getByLabelText('Convenio'), 'cv1')
     await user.type(within(modal).getByLabelText('Motivo de la remisión'), ' Radiografía de cadera ')
     await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
@@ -237,7 +252,7 @@ describe('remisiones', () => {
     await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
     await user.selectOptions(within(modal).getByLabelText('Mascota'), LUNA.id)
     await user.selectOptions(within(modal).getByLabelText('Qué se remite'), 'Consulta en clínica aliada')
-    await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
+    await elegirA(user, modal, 'cl1')
     await user.type(within(modal).getByLabelText('Motivo de la remisión'), 'Consulta por tos')
     await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
     expect(await within(modal).findByRole('status')).toHaveTextContent(
@@ -263,7 +278,7 @@ describe('remisiones', () => {
     await user.selectOptions(within(modal).getByLabelText('Mascota'), LUNA.id)
     await user.selectOptions(within(modal).getByLabelText('Qué se remite'), 'Consulta en clínica aliada')
     expect(modal).toHaveTextContent('Gasta «Consulta médica» del plan y se cubre con el porcentaje y el tope del plan. Si es con especialista, elige «Atención en clínica aliada».')
-    await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
+    await elegirA(user, modal, 'cl1')
     // El convenio no decide nada en una consulta: no se pregunta.
     expect(within(modal).queryByLabelText('Convenio')).not.toBeInTheDocument()
     await user.type(within(modal).getByLabelText('Motivo de la remisión'), 'Consulta por tos')
@@ -307,17 +322,73 @@ describe('remisiones', () => {
     expect(within(modal).getByLabelText('Mascota')).toHaveDisplayValue('La familia no tiene mascotas activas')
   })
 
-  it('avisa si no hay aliadas en la ciudad de la familia', async () => {
-    server.use(http.get(`${API}/aliadas`, ({ request }) =>
-      HttpResponse.json(new URL(request.url).searchParams.get('ciudad') ? [] : [CLINICA]),
-    ))
+  it('ofrece los de su municipio y los cercanos, dice dónde está cada uno y qué es el que no es clínica', obligacion('6.22-08', 'a quién se remite'), async () => {
+    const VETE = { ...NORTE, id: 'cl2', nombre: 'La Vete', ciudad: 'Itagüí', convenios: [{ ...NORTE.convenios[0]!, id: 'cv9', beneficio: 'Hospitalización' }] }
+    const ANESVET = { ...NORTE, id: 'cl3', nombre: 'AnesVet', tipo_nombre: 'Especialista', ciudad: 'Medellín' }
+    server.use(
+      http.get(`${API}/familias`, () => HttpResponse.json({ items: [{ ...FAMILIA, ciudad: 'Itagüí', mascotas: [LUNA] }], total: 1, limit: 6, offset: 0 })),
+      http.get(`${API}/aliadas/para-remitir`, ({ request }) =>
+        HttpResponse.json(new URL(request.url).searchParams.get('tipo_codigo') === 'consulta_aliada' ? [VETE] : [VETE, ANESVET]),
+      ),
+    )
     const user = userEvent.setup()
     renderizar(<AliadasPage />)
     await user.click(await screen.findByRole('button', { name: /emitir remisión/i }))
     const modal = await screen.findByRole('dialog')
     await user.type(within(modal).getByRole('searchbox'), 'Ana')
     await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
-    expect(await within(modal).findByRole('option', { name: 'No hay aliadas en la ciudad' })).toBeInTheDocument()
+    await user.selectOptions(within(modal).getByLabelText('Mascota'), LUNA.id)
+    const que = within(modal).getByLabelText('Qué se remite')
+    await user.selectOptions(que, 'Atención en clínica aliada')
+    await elegirA(user, modal, 'cl3')
+    const aQuien = within(modal).getByLabelText('A quién se remite')
+    expect(within(aQuien).getAllByRole('option').map((o) => o.textContent)).toEqual(['Elige a quién', 'La Vete · Itagüí', 'AnesVet (especialista) · Medellín'])
+    // Al cambiar lo que se remite, el que ya no lo atiende deja de estar elegido.
+    await user.selectOptions(que, 'Consulta en clínica aliada')
+    await waitFor(() => expect(aQuien).toHaveDisplayValue('Elige a quién'))
+    expect(within(modal).getByRole('button', { name: 'Emitir' })).toBeDisabled()
+    // Los convenios son los del elegido.
+    await user.selectOptions(que, 'Atención en clínica aliada')
+    await elegirA(user, modal, 'cl2')
+    expect(within(modal).getByRole('option', { name: /^Hospitalización/ })).toBeInTheDocument()
+    expect(within(modal).queryByRole('option', { name: /^Radiografía/ })).not.toBeInTheDocument()
+  })
+
+  it('sin nadie a quien remitir, dice por qué y quién lo arregla', async () => {
+    server.use(http.get(`${API}/aliadas/para-remitir`, () => HttpResponse.json([])))
+    const user = userEvent.setup()
+    renderizar(<AliadasPage />)
+    await user.click(await screen.findByRole('button', { name: /emitir remisión/i }))
+    const modal = await screen.findByRole('dialog')
+    await user.type(within(modal).getByRole('searchbox'), 'Ana')
+    await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
+    await user.selectOptions(within(modal).getByLabelText('Mascota'), LUNA.id)
+    await user.selectOptions(within(modal).getByLabelText('Qué se remite'), 'Atención en clínica aliada')
+    expect(await within(modal).findByRole('option', { name: 'No hay a quién remitirla' })).toBeInTheDocument()
+    // El campo, apagado, no recibe el foco: el porqué se anuncia solo.
+    expect(within(modal).getByRole('status')).toHaveTextContent(/^Ningún aliado cercano/)
+    expect(within(modal).getByLabelText('A quién se remite')).toHaveAccessibleDescription(
+      'Ningún aliado cercano atiende esto con un convenio vigente para el plan de Luna. Los convenios los registra Administración.',
+    )
+  })
+
+  it('si no se pudo cargar a quién se remite, lo dice y deja reintentar', async () => {
+    let falla = true
+    server.use(http.get(`${API}/aliadas/para-remitir`, () => (falla ? HttpResponse.json({ detail: 'x' }, { status: 503 }) : HttpResponse.json([NORTE]))))
+    const user = userEvent.setup()
+    renderizar(<AliadasPage />)
+    await user.click(await screen.findByRole('button', { name: /emitir remisión/i }))
+    const modal = await screen.findByRole('dialog')
+    await user.type(within(modal).getByRole('searchbox'), 'Ana')
+    await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
+    await user.selectOptions(within(modal).getByLabelText('Mascota'), LUNA.id)
+    await user.selectOptions(within(modal).getByLabelText('Qué se remite'), 'Atención en clínica aliada')
+    expect(await within(modal).findByRole('option', { name: 'No se pudo cargar' })).toBeInTheDocument()
+    expect(within(modal).getByRole('alert')).toHaveTextContent('No fue posible cargar a quién se remite.')
+    falla = false
+    await user.click(within(modal).getByRole('button', { name: 'Reintentar' }))
+    await elegirA(user, modal, 'cl1')
+    expect(within(modal).queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('explica por qué no se pudo emitir', async () => {
@@ -332,7 +403,7 @@ describe('remisiones', () => {
     await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
     await user.selectOptions(within(modal).getByLabelText('Mascota'), LUNA.id)
     await user.selectOptions(within(modal).getByLabelText('Qué se remite'), 'Atención en clínica aliada')
-    await user.selectOptions(await within(modal).findByLabelText('Clínica en Bogotá'), 'cl1')
+    await elegirA(user, modal, 'cl1')
     await user.type(within(modal).getByLabelText('Motivo de la remisión'), 'Radiografía')
     await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
     expect(await within(modal).findByRole('alert')).toHaveTextContent('La familia está en mora')

@@ -552,7 +552,31 @@ PROMESAS: list[Promesa] = [
         "frontend/src/features/aliadas/EliminarAliado.tsx",
         "`Atención al Afiliado puede anularlas. Si no, se cierran cuando la clínica reporta la atención, o solas ${d.dias_para_reportar} días después de vencer.`",
         "verdad",
+        prueba="backend/tests/test_aliadas_eliminar.py::test_atencion_anula_las_abiertas_y_ya_se_puede_eliminar",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/EmitirRemision.tsx",
+        "Ningún aliado cercano atiende esto con un convenio vigente para el plan de {mascota}. Los convenios los registra Administración.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_eliminar.py::test_solo_se_ofrece_quien_tiene_convenio_vigente_para_el_plan",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/EliminarAliado.tsx",
+        "`Atención al Afiliado puede anularla. Si no, se cierra cuando la clínica reporta la atención, o sola ${d.dias_para_reportar} días después de vencer.`",
+        "verdad",
         prueba="backend/tests/test_aliadas.py::test_la_remision_sin_usar_vence_pasado_el_plazo_y_libera_el_cupo",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/EliminarAliado.tsx",
+        "<strong>No se puede deshacer.</strong>",
+        "verdad",
+        prueba="backend/tests/test_aliadas_eliminar.py::test_un_aliado_eliminado_sale_de_todas_las_listas",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/Clinicas.tsx",
+        "Sin convenios. Solo se le remite a una clínica o a un especialista.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_eliminar.py::test_solo_se_remite_a_quien_lo_atiende",
     ),
     # El editor de aliados, parte 3: lo que dice la ventana de crear y editar.
     Promesa(

@@ -510,6 +510,59 @@ test.describe('clínica aliada', () => {
   })
 })
 
+test.describe('la red de aliados', () => {
+  test.describe('atención al afiliado', () => {
+    test.use({ storageState: sesion('atencion') })
+
+    test('al remitir solo se le ofrece quien lo atiende, con un convenio que vale para el peludo', async ({ page }) => {
+      await page.goto('/panel/aliadas?pestana=remisiones')
+      await page.getByRole('button', { name: 'Emitir remisión' }).click()
+      const ventana = page.getByRole('dialog', { name: 'Emitir remisión' })
+      const aQuien = ventana.getByLabel('A quién se remite', { exact: true })
+      await expect(aQuien).toBeDisabled()
+      await ventana.getByRole('searchbox').fill('Jorge Ram')
+      await ventana.getByRole('button', { name: /Jorge Ramírez/ }).click()
+      await ventana.getByRole('combobox', { name: 'Mascota' }).selectOption({ label: 'Rocky' })
+      await ventana.getByLabel('Qué se remite', { exact: true }).selectOption({ label: 'Atención en clínica aliada' })
+      // La red de la portada tiene peluquerías y clínicas sin convenio, y ninguna sale. No se emite.
+      await expect(aQuien.locator('option')).toHaveText(['Elige a quién', 'Clínica Veterinaria del Norte · Bogotá'])
+      await aQuien.selectOption({ label: 'Clínica Veterinaria del Norte · Bogotá' })
+      await expect(ventana.getByRole('combobox', { name: 'Convenio' }).locator('option')).toHaveText(['El que aplique por plan', /^Radiografía · 80 % hasta/])
+      await expect(ventana.getByRole('button', { name: 'Emitir' })).toBeEnabled()
+    })
+  })
+
+  test.describe('Administración', () => {
+    test.use({ storageState: sesion('administracion') })
+
+    test('elimina el aliado que acaba de crear, y uno con remisiones por usar no lo deja', async ({ page }) => {
+      const nombre = `Aliado de paso ${Date.now()}`
+      await page.goto('/panel/aliadas?pestana=clinicas')
+      await page.getByRole('button', { name: 'Nuevo aliado' }).click()
+      const editor = page.getByRole('dialog', { name: 'Nuevo aliado' })
+      await editor.getByLabel('Nombre', { exact: true }).fill(nombre)
+      await editor.getByLabel('Ciudad', { exact: true }).selectOption('Bogotá')
+      await editor.getByLabel('Clínica veterinaria', { exact: true }).check()
+      await editor.getByRole('button', { name: 'Guardar' }).click()
+      await page.getByRole('button', { name: `Más acciones con ${nombre}` }).click()
+      await page.getByRole('menuitem', { name: 'Eliminar' }).click()
+      const ventana = page.getByRole('dialog', { name: `Eliminar ${nombre}` })
+      await expect(ventana.getByText('No se puede deshacer.')).toBeVisible()
+      await ventana.getByRole('button', { name: 'Eliminar aliado' }).click()
+      await expect(page.getByRole('status').filter({ hasText: `Se eliminó ${nombre}.` })).toBeFocused()
+      await expect(page.getByRole('link', { name: nombre })).toHaveCount(0)
+
+      // La de datos_demo tiene una remisión por usar.
+      await page.getByRole('link', { name: 'Clínica Veterinaria del Norte' }).click()
+      await page.getByRole('button', { name: 'Más acciones con Clínica Veterinaria del Norte' }).click()
+      await page.getByRole('menuitem', { name: 'Eliminar' }).click()
+      const conRemisiones = page.getByRole('dialog', { name: 'Eliminar Clínica Veterinaria del Norte' })
+      await expect(conRemisiones.getByText('No se puede eliminar todavía.')).toBeVisible()
+      await expect(conRemisiones.getByRole('button', { name: 'Eliminar aliado' })).toHaveCount(0)
+    })
+  })
+})
+
 test.describe('una familia que se afilia', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 

@@ -133,7 +133,7 @@ aliados. El que no tenga logo sale con su nombre.
 
 ## El editor de aliados, lo decidido
 
-Aprobado por el usuario el 2026-12-21, y el plan por partes el 2026-12-23. **Construidas las partes 1, 2 y 3.** Va antes de la unidad 13. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
+Aprobado por el usuario el 2026-12-21, y el plan por partes el 2026-12-23. **Construidas las partes 1 a 4.** Va antes de la unidad 13. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
 todos los casos de cada campo. Cuando esté, el usuario lo prueba y se ajusta lo que haga falta.
 
 | Qué | Lo decidido |
@@ -178,12 +178,12 @@ La portada sigue como está hasta el rediseño, y la API entrega los datos separ
 | 1 | Los datos y la API, con la conversión de lo que hay (migración 0106) | Construida el 2026-12-23 |
 | 2 | La API de eliminar, los accesos y a quién se remite. El Administrador vuelve a ver los aliados al crear un usuario (migración 0107) | Construida el 2026-12-24 |
 | 3 | La ventana de crear y editar, y la ficha con todos los datos | Construida el 2026-12-24 |
-| 4 | Eliminar y el selector, en pantalla | Pendiente |
+| 4 | Eliminar y el selector, en pantalla | Construida el 2026-12-24 |
 | 5 | Corregir y terminar un convenio. **Con ella se borran las columnas viejas**, si la 0108 ya está desplegada | Pendiente |
 
 **Cómo se elimina.** `POST /aliadas/{id}/eliminacion` pone `eliminada_en` y la desactiva. `GET` de la misma
 ruta dice antes cuántas remisiones lo impiden (`por_usar` y `por_reportar`) y a cuántas personas se les cierra
-el acceso. Como Administración no escribe usuarios, los cierra una función de la base
+el acceso. Administración no ve las remisiones, así que la ventana dice que las anula Atención al Afiliado. Como Administración no escribe usuarios, los cierra una función de la base
 (`cerrar_acceso_aliada`), que solo actúa sobre un aliado ya eliminado. Su NIT queda libre. Quien remite a la vez
 que otra persona elimina no deja una remisión suelta, porque una de las dos espera a la otra.
 
@@ -213,7 +213,7 @@ aguantarlo sin romperse.
   `aliadas-en-portada.test.tsx` (la ficha del aliado) y `editor-aliado.test.tsx` (la ventana).
 - **Backend**: `test_institucional.py`, `test_aliadas.py` (las públicas y el logo),
   `test_aliadas_editor.py` (los datos de cada aliado, su horario y la siembra), `test_aliadas_eliminar.py`
-  (eliminar, los accesos y a quién se remite), la 0106 y la 0107 en `test_migraciones.py` y
+  (eliminar, los accesos y a quién se remite, con `eliminar-aliado.test.tsx` y `AliadasPage.secciones.test.tsx` en el panel), la 0106 y la 0107 en `test_migraciones.py` y
   `test_comercial.py` (el contacto de la web).
 - **Contra el stack**: el barrido responsive mide `/` y `/planes/:plan`, y un recorrido va de la
   portada al registro con la manada armada y de la dirección vieja de un plan a su página

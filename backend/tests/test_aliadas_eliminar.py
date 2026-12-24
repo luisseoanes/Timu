@@ -128,6 +128,29 @@ async def test_con_remisiones_abiertas_no_se_elimina_y_dice_cuantas(client, db, 
     assert (await db.get(ClinicaAliada, UUID(aliado["id"]))).activa is True
 
 
+async def test_atencion_anula_las_abiertas_y_ya_se_puede_eliminar(client, db, headers, peludo):
+    """Lo que dice la ventana a quien no las ve: Atencion las anula, tambien la vencida que la
+    clinica aun podia reportar."""
+    aliado = await _aliado(client, headers)
+    remisiones = [(await _remitir(client, headers, aliado, peludo)).json() for _ in range(2)]
+    await db.execute(
+        update(RemisionAliada)
+        .where(RemisionAliada.id == UUID(remisiones[0]["id"]))
+        .values(vence_en=HOY - timedelta(days=1))
+    )
+    await db.commit()
+    assert (await _eliminar(client, headers, aliado)).status_code == 409
+    await crear_usuario(db, "atencion@anula.co", Rol.ATENCION_CLIENTE)
+    atencion = await login(client, "atencion@anula.co")
+    for remision in remisiones:
+        url = f"/api/v1/aliadas/remisiones/{remision['id']}/anulacion"
+        resp = await client.post(url, json={"motivo": "Se elimina"}, headers=atencion)
+        assert resp.status_code == 200, resp.text
+    await crear_usuario(db, "administracion@anula.co", Rol.ADMINISTRACION)
+    administracion = await login(client, "administracion@anula.co")
+    assert (await _eliminar(client, administracion, aliado)).status_code == 200
+
+
 async def test_lo_ya_atendido_se_conserva_y_se_liquida(client, db, headers, peludo):
     aliado = await _aliado(client, headers)
     remision = (await _remitir(client, headers, aliado, peludo)).json()
@@ -318,6 +341,7 @@ async def test_solo_se_ofrece_quien_tiene_convenio_vigente_para_el_plan(
         .values(plan_id=otro_plan.id)
     )
     await _aliado(client, headers, "Vigente", barrio="Alcalá")
+    await _aliado(client, headers, "Lejano", ciudad="Bogotá")
     await db.commit()
 
     async def ofrece(**extra) -> list[str]:
