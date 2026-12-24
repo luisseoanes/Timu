@@ -176,6 +176,8 @@ class ClinicaRead(BaseModel):
     presentacion: str | None
     orden_portada: int
     logo_url: str | None = None
+    # Si se le puede remitir algo, con un convenio: a una peluqueria, nunca (`atiende`).
+    recibe_remisiones: bool = False
 
 
 class AliadaPublica(BaseModel):
@@ -238,6 +240,8 @@ class AntesDeEliminar(BaseModel):
     por_reportar: int
     # Las personas que dejan de poder entrar.
     usuarios: int
+    # Despues de vencer, lo que tarda en cerrarse sola la que nadie reporta (`vencer_sin_uso`).
+    dias_para_reportar: int
 
 
 class Eliminado(BaseModel):
@@ -421,7 +425,10 @@ def _derivado(clinica: ClinicaAliada, logo_url: str | None) -> dict[str, Any]:
 
 async def _leida(db: DbSession, clinica: ClinicaAliada) -> ClinicaRead:
     url = await db.run_sync(service.logo_url, clinica)
-    return ClinicaRead.model_validate(clinica).model_copy(update=_derivado(clinica, url))
+    remisiones = service.atiende(clinica, service.TIPO_SERVICIO_ALIADA)
+    return ClinicaRead.model_validate(clinica).model_copy(
+        update={**_derivado(clinica, url), "recibe_remisiones": remisiones}
+    )
 
 
 def _datos(data: ClinicaIn | ClinicaUpdate) -> dict[str, Any]:

@@ -8,6 +8,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select, text, update
 
+from app.core.config import settings
 from app.core.database import CLAVE_CONTEXTO, SISTEMA, fijar_contexto
 from app.core.enums import Rol
 from app.core.tiempo import ahora, hoy
@@ -113,7 +114,11 @@ async def test_con_remisiones_abiertas_no_se_elimina_y_dice_cuantas(client, db, 
     await db.commit()
     url = f"/api/v1/aliadas/{aliado['id']}/eliminacion"
     antes = await client.get(url, headers=headers)
-    assert antes.json() == {"por_usar": 2, "por_reportar": 1, "usuarios": 0}
+    assert antes.json() == {
+        **{"por_usar": 2, "por_reportar": 1, "usuarios": 0},
+        # Lo que tarda en cerrarse sola una vencida, para decirlo.
+        "dias_para_reportar": settings.REMISION_GRACIA_REPORTE_DIAS,
+    }
     resp = await client.post(url, headers=headers)
     assert (resp.status_code, resp.json()["detail"]) == (
         409,
@@ -272,6 +277,8 @@ async def test_solo_se_remite_a_quien_lo_atiende(
     client, headers, peludo, tipos, consulta, atencion
 ):
     aliado = await _aliado(client, headers, tipos=tipos)
+    # La ficha no le pide un convenio a quien no se le remite nunca.
+    assert aliado["recibe_remisiones"] is atencion
     for tipo, vale in (("consulta_aliada", consulta), ("atencion_aliada", atencion)):
         lista = await client.get(
             "/api/v1/aliadas/para-remitir",

@@ -1044,6 +1044,7 @@ export interface ClinicaRead {
   presentacion: string | null
   orden_portada: number
   logo_url?: string | null
+  recibe_remisiones?: boolean
 }
 
 export interface AliadoNombre {
@@ -1075,6 +1076,7 @@ export interface AntesDeEliminar {
   por_usar: number
   por_reportar: number
   usuarios: number
+  dias_para_reportar: number
 }
 
 export interface AliadaPublica {

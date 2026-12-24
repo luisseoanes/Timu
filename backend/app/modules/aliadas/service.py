@@ -84,6 +84,7 @@ def al_eliminar(db: Session, clinica: ClinicaAliada) -> dict[str, int]:
         "por_usar": por_usar,
         "por_reportar": len(abiertas) - por_usar,
         "usuarios": usuarios or 0,
+        "dias_para_reportar": settings.REMISION_GRACIA_REPORTE_DIAS,
     }
 
 

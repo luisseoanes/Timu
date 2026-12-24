@@ -26,6 +26,7 @@ export const ALIADO: ClinicaRead = {
   presentacion: null,
   orden_portada: 0,
   logo_url: null,
+  recibe_remisiones: true,
 }
 
 export const USUARIO_ADMIN: Usuario = {
