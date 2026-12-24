@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
 import type {
+  AliadoNombre,
   AtendidasAliada,
   ClinicaRead,
   CoberturaAliada,
@@ -29,6 +30,15 @@ export function useClinicas(ciudad?: string, incluirInactivas = false) {
     queryKey: ['aliadas', 'clinicas', ciudad ?? null, incluirInactivas],
     queryFn: async () =>
       (await api.get<ClinicaRead[]>('/aliadas', { params: { ciudad, incluir_inactivas: incluirInactivas || undefined } })).data,
+  })
+}
+
+/** Cómo se llama cada una, para darle acceso a su persona: el Administrador de la plataforma no lleva la red. */
+export function useNombresDeAliadas(habilitado = true) {
+  return useQuery({
+    queryKey: ['aliadas', 'nombres'],
+    enabled: habilitado,
+    queryFn: async () => (await api.get<AliadoNombre[]>('/aliadas/nombres')).data,
   })
 }
 

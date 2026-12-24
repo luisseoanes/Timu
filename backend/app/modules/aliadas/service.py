@@ -16,6 +16,8 @@ from app.core.tiempo import ZONA_NEGOCIO, ahora, con_zona, hoy, momento_en_palab
 from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada, RemisionAliada
 from app.modules.archivos import service as archivos
 from app.modules.archivos.models import Archivo
+from app.modules.auth import service as auth
+from app.modules.auth.models import Usuario
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import Contrato, PeriodoSinCobertura
@@ -38,7 +40,9 @@ def guardar(db: Session, clinica: ClinicaAliada, datos: dict[str, Any]) -> Clini
     if "ciudad" in datos and datos["ciudad"] != clinica.ciudad:
         datos["ciudad"] = catalogos.ciudad_valida(db, datos["ciudad"])
     if datos.get("nit"):
-        con_ese_nit = select(ClinicaAliada.nombre).where(ClinicaAliada.nit == datos["nit"])
+        con_ese_nit = select(ClinicaAliada.nombre).where(
+            ClinicaAliada.nit == datos["nit"], ClinicaAliada.eliminada_en.is_(None)
+        )
         if clinica.id is not None:
             con_ese_nit = con_ese_nit.where(ClinicaAliada.id != clinica.id)
         de_otro = db.scalar(con_ese_nit)
@@ -53,9 +57,73 @@ def guardar(db: Session, clinica: ClinicaAliada, datos: dict[str, Any]) -> Clini
 
 def obtener_clinica(db: Session, clinica_id: UUID) -> ClinicaAliada:
     clinica = db.get(ClinicaAliada, clinica_id)
-    if clinica is None:
+    if clinica is None or clinica.eliminada_en is not None:
         raise NoEncontrado("Clinica aliada no encontrada")
     return clinica
+
+
+# --- Eliminar un aliado --------------------------------------------------------------------------
+
+
+def al_eliminar(db: Session, clinica: ClinicaAliada) -> dict[str, int]:
+    """Lo que hay que saber antes: las remisiones que lo impiden y a cuantas personas se les
+    cierra el acceso. Una vencida que la clinica aun puede reportar tambien lo impide: eliminarla
+    le quitaria ese cobro."""
+    abiertas = db.scalars(
+        select(RemisionAliada.vence_en).where(
+            RemisionAliada.clinica_id == clinica.id, RemisionAliada.estado == "emitida"
+        )
+    ).all()
+    por_usar = sum(1 for vence_en in abiertas if vence_en >= hoy())
+    usuarios = db.scalar(
+        select(func.count())
+        .select_from(Usuario)
+        .where(Usuario.clinica_aliada_id == clinica.id, Usuario.activo.is_(True))
+    )
+    return {
+        "por_usar": por_usar,
+        "por_reportar": len(abiertas) - por_usar,
+        "usuarios": usuarios or 0,
+    }
+
+
+def eliminar(db: Session, clinica_id: UUID) -> int:
+    """Sale de todas las listas y su usuario deja de entrar. Se conserva con sus remisiones y su
+    liquidacion. Devuelve cuantos accesos cerro."""
+    # Bloqueada: la remision que se este emitiendo a la vez espera a que termine, o la cuenta.
+    clinica = db.get(ClinicaAliada, clinica_id, with_for_update=True, populate_existing=True)
+    if clinica is None or clinica.eliminada_en is not None:
+        raise NoEncontrado("Clinica aliada no encontrada")
+    antes = al_eliminar(db, clinica)
+    usar, reportar = antes["por_usar"], antes["por_reportar"]
+    if usar or reportar:
+        abiertas = [
+            f"{n} {que}" for n, que in ((usar, "por usar"), (reportar, "por reportar")) if n
+        ]
+        numero, que = abiertas[0].split(" ", 1)
+        abiertas[0] = f"{numero} {'remisión' if numero == '1' else 'remisiones'} {que}"
+        raise Conflicto(
+            f"{clinica.nombre} tiene {' y '.join(abiertas)}. Se puede eliminar cuando no le quede "
+            "ninguna abierta."
+        )
+    clinica.activa = False
+    clinica.eliminada_en = ahora()
+    db.flush()
+    # Administracion no escribe usuarios (12-09): la base cierra solo los de una eliminada.
+    return db.scalar(select(func.cerrar_acceso_aliada(clinica.id))) or 0
+
+
+def exigir_para_su_usuario(db: Session, clinica_id: UUID) -> None:
+    """Un usuario de una aliada eliminada no se crea ni se reactiva. Se le conecta a `auth`, que no
+    puede importar este dominio."""
+    eliminada = select(ClinicaAliada.id).where(
+        ClinicaAliada.id == clinica_id, ClinicaAliada.eliminada_en.is_not(None)
+    )
+    if db.scalar(eliminada) is not None:
+        raise ReglaNegocio("Su aliado se eliminó: ese usuario no puede volver a entrar")
+
+
+auth.conectar_aliada(exigir_para_su_usuario)
 
 
 # --- R3-PUB-04 La red de aliadas de la portada -------------------------------------------------
@@ -134,21 +202,59 @@ def crear_convenio(db: Session, clinica: ClinicaAliada, datos: dict[str, Any]) -
     return convenio
 
 
+def _vigente(dia: date) -> tuple[ColumnElement[bool], ...]:
+    return (
+        ConvenioAliada.activo.is_(True),
+        ConvenioAliada.vigente_desde <= dia,
+        or_(ConvenioAliada.vigente_hasta.is_(None), ConvenioAliada.vigente_hasta >= dia),
+    )
+
+
 def convenios_vigentes(
     db: Session, clinica_id: UUID, plan_id: UUID | None, dia: date
 ) -> list[ConvenioAliada]:
     """Primero los del plan de la familia, despues los generales de la clinica."""
     stmt = select(ConvenioAliada).where(
         ConvenioAliada.clinica_id == clinica_id,
-        ConvenioAliada.activo.is_(True),
-        ConvenioAliada.vigente_desde <= dia,
-        or_(ConvenioAliada.vigente_hasta.is_(None), ConvenioAliada.vigente_hasta >= dia),
+        *_vigente(dia),
         or_(ConvenioAliada.plan_id.is_(None), ConvenioAliada.plan_id == plan_id),
     )
     return sorted(db.scalars(stmt), key=lambda c: c.plan_id is None)
 
 
 # --- 6.22 Remision -----------------------------------------------------------------------
+
+
+def atiende(clinica: ClinicaAliada, tipo_codigo: str) -> bool:
+    """6.22-08 La consulta, una clinica (como `hay_clinica_aliada`); lo demas que se remite
+    (hospitalizacion, imagenes, un especialista), tambien un especialista. Nunca una peluqueria."""
+    quienes_lo_hacen = {TipoAliada.CLINICA}
+    if tipo_codigo == TIPO_SERVICIO_ALIADA:
+        quienes_lo_hacen.add(TipoAliada.ESPECIALISTA)
+    return not quienes_lo_hacen.isdisjoint(clinica.tipos)
+
+
+def para_remitir(
+    db: Session, ciudad: str, tipo_codigo: str, mascota_id: UUID | None = None
+) -> list[ClinicaAliada]:
+    """A quien se le puede remitir algo en una ciudad: activo, que lo atienda y con un convenio
+    vigente. Con el peludo elegido, un convenio que valga para su plan."""
+    convenio = select(ConvenioAliada.clinica_id).where(*_vigente(hoy()))
+    if mascota_id is not None:
+        plan = contratos.plan_de_mascota(db, mascota_id)
+        convenio = convenio.where(
+            or_(ConvenioAliada.plan_id.is_(None), ConvenioAliada.plan_id == (plan and plan.id))
+        )
+    aliados = db.scalars(
+        select(ClinicaAliada)
+        .where(
+            ClinicaAliada.ciudad == ciudad,
+            ClinicaAliada.activa.is_(True),
+            ClinicaAliada.id.in_(convenio),
+        )
+        .order_by(ClinicaAliada.nombre)
+    )
+    return [a for a in aliados if atiende(a, tipo_codigo)]
 
 
 def _codigo(db: Session) -> str:
@@ -202,6 +308,10 @@ def emitir(
     tipo = servicios.tipo_servicio(db, tipo_codigo)
     if tipo.modalidad != TipoServicio.ALIADA:
         raise ReglaNegocio(f"{tipo.nombre} no se remite a una clinica aliada")
+    if not atiende(clinica, tipo.codigo):
+        raise ReglaNegocio(
+            f"{clinica.nombre} no atiende lo que se remite: es {tipo_nombre(clinica).lower()}"
+        )
     solicitud = _la_solicitud(db, servicio_id, mascota, tipo.codigo) if servicio_id else None
     elegibilidad = servicios.elegibilidad(db, familia, mascota, tipo)
     if not elegibilidad.elegible:
@@ -264,6 +374,11 @@ def emitir(
     )
     db.add(remision)
     db.flush()
+    # Guardarla bloquea a la clinica hasta el final: si otra persona la acaba de eliminar o de
+    # desactivar, aqui ya se ve, y si lo intenta ahora, espera y cuenta esta (`eliminar`).
+    db.refresh(clinica)
+    if not clinica.activa:
+        raise ReglaNegocio("La clinica aliada no esta activa")
     return remision
 
 

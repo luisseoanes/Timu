@@ -1,5 +1,6 @@
 import hmac
 import secrets
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Literal
 from uuid import UUID
@@ -94,6 +95,28 @@ def _verificar_disponible(
         raise Conflicto("Ya existe un usuario con ese email o telefono")
 
 
+# --- El usuario de una clinica aliada --------------------------------------------------------
+# aliadas importa auth, asi que auth no puede importarla: aliadas/service.py le conecta, al
+# importarse (la API lo carga siempre), que comprueba que la clinica no se elimino.
+ExigirAliada = Callable[[Session, UUID], None]
+_exigir_aliada: ExigirAliada | None = None
+
+
+def conectar_aliada(exigir: ExigirAliada) -> None:
+    global _exigir_aliada
+    _exigir_aliada = exigir
+
+
+def _con_su_aliada(db: Session, usuario: Usuario) -> None:
+    """Despues de guardarlo: entonces la clinica ya no puede cambiar por debajo."""
+    if usuario.clinica_aliada_id is None or not usuario.activo:
+        return
+    if _exigir_aliada is None:
+        # Sin conectar, volveria a entrar quien ya no puede.
+        raise RuntimeError("auth sin conectar: falta conectar_aliada()")
+    _exigir_aliada(db, usuario.clinica_aliada_id)
+
+
 def create_usuario(db: Session, data: UsuarioCreate) -> Usuario:
     email = data.email.lower() if data.email else None
     _verificar_disponible(db, email, data.telefono)
@@ -108,6 +131,7 @@ def create_usuario(db: Session, data: UsuarioCreate) -> Usuario:
     )
     db.add(usuario)
     db.flush()
+    _con_su_aliada(db, usuario)
     return usuario
 
 
@@ -144,6 +168,7 @@ def actualizar_usuario(
         # Los permisos se fijan al iniciar sesion: cualquier cambio obliga a volver a entrar.
         sesiones.cerrar_todas(db, usuario.id)
     db.flush()
+    _con_su_aliada(db, usuario)
     return usuario
 
 

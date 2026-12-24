@@ -172,7 +172,9 @@ para dar el mensaje. Una regla nueva entra aquí en una línea y con su detalle 
 - **`publico` solo ve las filas de quien declara la petición** (`acotar_publico`, `LLAVES_PUBLICAS`;
   `usuario` identifica, `autenticado` abre sesión). Lo que necesite ver lo de todos, o un perfil
   contar en una tabla que no lee, va en una función `SECURITY DEFINER` que devuelva solo eso
-  (`comercial_con_menos_carga()`, `whatsapp_sin_saldo()`, `hay_clinica_aliada()`).
+  (`comercial_con_menos_carga()`, `whatsapp_sin_saldo()`, `hay_clinica_aliada()`). Escribir en
+  lo que no es suyo, igual, si la función comprueba ella misma cuándo vale (`cerrar_acceso_aliada()`,
+  solo con el aliado ya eliminado).
 - **Lo que crece se consulta por índice**: toda clave foránea con `index=True`
   (`test_toda_llave_foranea_tiene_indice`); un listado o una tarea nueva entra en
   `test_los_caminos_calientes_no_recorren_tablas_enteras` (`_LISTADOS`; los de la aliada, en

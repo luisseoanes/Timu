@@ -52,6 +52,8 @@ PERMISOS: dict[str, dict[str, str]] = {
         "casos_prueba_ia": "SI",
         "ciudades": "SIU",
         "ciudades_plan": "SIU",
+        # Como se llama cada una, para darle acceso a su persona (`GET /aliadas/nombres`).
+        "clinicas_aliadas": "S",
         "configuracion_ia": "SU",
         "configuraciones_encuesta": "SIU",
         "consultas_ia": "S",

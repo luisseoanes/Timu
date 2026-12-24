@@ -36,6 +36,7 @@ from app.modules.auth.models import Usuario
 router = APIRouter(prefix="/aliadas", tags=["aliadas"])
 
 # Perfiles de cada ruta (Seccion 12, docs/perfiles-y-permisos.md).
+ADMIN = Depends(requiere(Rol.ADMIN))
 ATENCION = Depends(requiere(Rol.ATENCION_CLIENTE))
 ATENCION_Y_ADMINISTRACION = Depends(requiere(Rol.ATENCION_CLIENTE, Rol.ADMINISTRACION))
 Atencion = Annotated[Usuario, Depends(requiere(Rol.ATENCION_CLIENTE))]
@@ -207,6 +208,33 @@ class AliadaPublica(BaseModel):
     atiende_24h: bool = False
     presentacion: str | None
     logo_url: str | None = None
+
+
+class AliadoNombre(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    nombre: str
+    ciudad: str
+
+
+class AliadoParaRemitir(BaseModel):
+    id: UUID
+    nombre: str
+    tipo_nombre: str
+
+
+class AntesDeEliminar(BaseModel):
+    # Con alguna de las dos no se puede: las que la familia aun puede usar, y las vencidas que la
+    # clinica aun puede reportar.
+    por_usar: int
+    por_reportar: int
+    # Las personas que dejan de poder entrar.
+    usuarios: int
+
+
+class Eliminado(BaseModel):
+    usuarios_cerrados: int
 
 
 class ConvenioIn(BaseModel):
@@ -419,12 +447,35 @@ def _datos(clinica: ClinicaAliada, data: ClinicaIn | ClinicaUpdate) -> dict[str,
 async def listar(
     db: DbSession, ciudad: str | None = None, incluir_inactivas: bool = False
 ) -> list[ClinicaRead]:
-    stmt = select(ClinicaAliada).order_by(ClinicaAliada.nombre)
+    stmt = (
+        select(ClinicaAliada)
+        .where(ClinicaAliada.eliminada_en.is_(None))
+        .order_by(ClinicaAliada.nombre)
+    )
     if ciudad:
         stmt = stmt.where(ClinicaAliada.ciudad == ciudad)
     if not incluir_inactivas:
         stmt = stmt.where(ClinicaAliada.activa.is_(True))
     return [await _leida(db, c) for c in await db.scalars(stmt)]
+
+
+@router.get("/nombres", response_model=list[AliadoNombre], dependencies=[ADMIN])
+async def nombres(db: DbSession) -> list[ClinicaAliada]:
+    """A que aliados se les puede dar acceso, para quien crea los usuarios. El Administrador de la
+    plataforma no lleva la red: solo ve como se llama cada uno."""
+    activas = select(ClinicaAliada).where(ClinicaAliada.activa.is_(True))
+    return list(await db.scalars(activas.order_by(ClinicaAliada.nombre)))
+
+
+@router.get("/para-remitir", response_model=list[AliadoParaRemitir], dependencies=[ATENCION])
+async def para_remitir(
+    db: DbSession, ciudad: str, tipo_codigo: str, mascota_id: UUID | None = None
+) -> list[AliadoParaRemitir]:
+    """6.22-08 A quien se ofrece remitir: a quien lo atiende y tiene convenio vigente."""
+    return [
+        AliadoParaRemitir(id=a.id, nombre=a.nombre, tipo_nombre=service.tipo_nombre(a))
+        for a in await db.run_sync(service.para_remitir, ciudad, tipo_codigo, mascota_id)
+    ]
 
 
 @router.get("/publicas", response_model=list[AliadaPublica], dependencies=[Depends(publico)])
@@ -451,6 +502,20 @@ async def crear(db: DbSession, data: ClinicaIn) -> ClinicaRead:
 async def actualizar(db: DbSession, clinica_id: UUID, data: ClinicaUpdate) -> ClinicaRead:
     clinica = await db.run_sync(service.obtener_clinica, clinica_id)
     return await _leida(db, await db.run_sync(service.guardar, clinica, _datos(clinica, data)))
+
+
+@router.get(
+    "/{clinica_id}/eliminacion", response_model=AntesDeEliminar, dependencies=[ADMINISTRACION]
+)
+async def antes_de_eliminar(db: DbSession, clinica_id: UUID) -> dict[str, int]:
+    """Lo que dice la ventana antes de pedir la confirmacion."""
+    clinica = await db.run_sync(service.obtener_clinica, clinica_id)
+    return await db.run_sync(service.al_eliminar, clinica)
+
+
+@router.post("/{clinica_id}/eliminacion", response_model=Eliminado, dependencies=[ADMINISTRACION])
+async def eliminar(db: DbSession, clinica_id: UUID) -> Eliminado:
+    return Eliminado(usuarios_cerrados=await db.run_sync(service.eliminar, clinica_id))
 
 
 @router.put("/{clinica_id}/logo", response_model=ClinicaRead)

@@ -36,7 +36,7 @@ Antes de esto el equipo tenía cuatro perfiles que leían casi todo (cada endpoi
 | Personal médico | `medico` | Atiende: su ruta y sus servicios, historia clínica, atención virtual, validación profesional, pendientes de una atención, aplicación de preventivos (6.5, 6.6, 6.8, 6.14, 6.17). |
 | Auxiliar veterinario | `auxiliar` | Sale a la ruta: recorre la suya, atiende sus vacunas y desparasitaciones, las aplica y lo registra en el carné; sin historia clínica, consultas ni validación profesional (6.7, 6.8, 6.15; respuesta 50, unidad 59). |
 | Familia | `familia` | Su portal (Sección 14). Sin cambios. |
-| Clínica aliada | `aliada` | Valida sus remisiones y reporta la atención (6.22). Sin cambios. |
+| Clínica aliada | `aliada` | Valida sus remisiones y reporta la atención (6.22). Su usuario lo crea el Administrador, que de la red solo ve los nombres, y deja de entrar cuando Administración elimina el aliado (2026-12-24). |
 
 ## Qué ve cada perfil del equipo
 

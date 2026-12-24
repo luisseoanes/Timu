@@ -6,7 +6,7 @@ import { Icono } from '@/components/Icono'
 import { Modal } from '@/components/Modal'
 import { Paginacion } from '@/components/Paginacion'
 import { useAuth, useCanales } from '@/features/auth'
-import { useClinicas } from '@/features/aliadas'
+import { useNombresDeAliadas } from '@/features/aliadas'
 import { mensajeError } from '@/lib/errores'
 import { telefono } from '@/lib/formato'
 import { NOMBRE_ROL, PERFILES_EQUIPO, PERFILES_SOLOS, perfilesDe } from '@/lib/permisos'
@@ -349,7 +349,7 @@ function NuevoUsuario({ abierto, onCerrar }: { abierto: boolean; onCerrar: () =>
   const crear = useCrearUsuario()
   const [eleccion, setEleccion] = useState<Eleccion>({ perfiles: ['administracion'], principal: 'administracion' })
   const rol = eleccion.principal
-  const clinicas = useClinicas()
+  const clinicas = useNombresDeAliadas(rol === 'aliada')
   const canales = useCanales().data
 
   return (
@@ -411,7 +411,9 @@ function NuevoUsuario({ abierto, onCerrar }: { abierto: boolean; onCerrar: () =>
           <label className="campo ancho">
             <span>Clínica aliada</span>
             <select className="input" name="clinica" required defaultValue="">
-              <option value="" disabled>Selecciona la clínica</option>
+              <option value="" disabled>
+                {clinicas.isPending ? 'Cargando…' : clinicas.isError ? 'No se pudo cargar' : clinicas.data.length === 0 ? 'No hay clínicas activas' : 'Selecciona la clínica'}
+              </option>
               {clinicas.data?.map((c) => (
                 <option key={c.id} value={c.id}>{c.nombre}</option>
               ))}

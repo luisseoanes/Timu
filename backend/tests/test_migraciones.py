@@ -2039,3 +2039,37 @@ def test_0106_convierte_los_aliados_sin_perder_nada(base_en_0105):
     command.downgrade(cfg, "0105")
     assert de_antes() == antes
     command.upgrade(cfg, "0106")
+
+
+@pytest.fixture
+def base_en_0106():
+    yield from _base_en("0106")
+
+
+def test_0107_libera_el_nit_del_eliminado_y_se_deshace(base_en_0106):
+    """Eliminado un aliado, su NIT vale para otro. Al bajar vuelve a ser unico, y se lo queda el
+    que sigue en la red."""
+    cfg, engine = base_en_0106
+    command.upgrade(cfg, "0107")
+    alta = text(
+        "INSERT INTO clinicas_aliadas (nombre, nit, ciudad, activa, eliminada_en, tipos, telefonos,"
+        " tiene_sede, a_domicilio, tipo, atiende_24h, en_portada, orden_portada) VALUES (:n, '900',"
+        " 'Bello', :a, CASE WHEN :a THEN NULL ELSE now() END, '{clinica}', '[]', true, false,"
+        " 'clinica', false, false, 0)"
+    )
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO ciudades (codigo, nombre, departamento, activa, modo_atencion,"
+                " a_la_clinica) VALUES ('BEL', 'Bello', 'Antioquia', true, 'a_domicilio', true)"
+            )
+        )
+        for nombre, activa in (("Uno", False), ("Dos", False), ("Tres", True)):
+            conn.execute(alta, {"n": nombre, "a": activa})
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(alta, {"n": "Cuatro", "a": True})
+    command.downgrade(cfg, "0106")
+    with engine.connect() as conn:
+        nits = dict(conn.execute(text("SELECT nombre, nit FROM clinicas_aliadas")).tuples().all())
+    assert nits == {"Uno": None, "Dos": None, "Tres": "900"}
+    command.upgrade(cfg, "0107")

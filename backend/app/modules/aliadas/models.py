@@ -34,10 +34,13 @@ class ClinicaAliada(Base, UUIDMixin, TimestampMixin, Auditable):
         "tipos_sin_repetidos": "sin_repetidos(tipos)",
         # «Aliada», lo que no es ninguno de los demas, no acompana a otro.
         "tipos_otro_solo": "cardinality(tipos) = 1 OR NOT ('otro' = ANY (tipos::text[]))",
+        "eliminada_inactiva": "eliminada_en IS NULL OR NOT activa",
     }
+    # El NIT de una eliminada queda libre: si vuelve a la red, se registra de nuevo.
+    __unicos__ = {"nit": (["nit"], "eliminada_en IS NULL")}
 
     nombre: Mapped[str] = mapped_column(String(160))
-    nit: Mapped[str | None] = mapped_column(String(20), unique=True)
+    nit: Mapped[str | None] = mapped_column(String(20))
     ciudad: Mapped[str] = mapped_column(
         String(80), ForeignKey("ciudades.nombre", onupdate="CASCADE"), index=True
     )
@@ -49,6 +52,9 @@ class ClinicaAliada(Base, UUIDMixin, TimestampMixin, Auditable):
     email: Mapped[str | None] = mapped_column(String(255))
     servicios: Mapped[str | None] = mapped_column(Text)  # especialidades
     activa: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Definitivo (`service.eliminar`): sale de todas las listas y se conserva por su historial.
+    # `activa` es lo que se apaga por un tiempo.
+    eliminada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Todo lo que es, lo principal primero (peluqueria y tienda, por ejemplo).
     tipos: Mapped[list[TipoAliada]] = mapped_column(
         ARRAY(EnumDb(TipoAliada)), default=lambda: [TipoAliada.CLINICA]

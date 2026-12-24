@@ -589,6 +589,27 @@
    }
   }
  },
+ "/api/v1/aliadas/nombres": {
+  "GET": {
+   "consulta": {}
+  }
+ },
+ "/api/v1/aliadas/para-remitir": {
+  "GET": {
+   "consulta": {
+    "ciudad": {
+     "tipo": "string"
+    },
+    "mascota_id": {
+     "nulo": true,
+     "tipo": "string"
+    },
+    "tipo_codigo": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
  "/api/v1/aliadas/publicas": {
   "GET": {
    "consulta": {}
@@ -826,6 +847,14 @@
      "vigente_desde"
     ]
    }
+  }
+ },
+ "/api/v1/aliadas/{clinica_id}/eliminacion": {
+  "GET": {
+   "consulta": {}
+  },
+  "POST": {
+   "consulta": {}
   }
  },
  "/api/v1/aliadas/{clinica_id}/logo": {

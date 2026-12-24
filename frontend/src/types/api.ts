@@ -1046,6 +1046,24 @@ export interface ClinicaRead {
   logo_url?: string | null
 }
 
+export interface AliadoNombre {
+  id: string
+  nombre: string
+  ciudad: string
+}
+
+export interface AliadoParaRemitir {
+  id: string
+  nombre: string
+  tipo_nombre: string
+}
+
+export interface AntesDeEliminar {
+  por_usar: number
+  por_reportar: number
+  usuarios: number
+}
+
 export interface AliadaPublica {
   id: string
   nombre: string

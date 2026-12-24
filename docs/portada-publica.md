@@ -133,7 +133,7 @@ aliados. El que no tenga logo sale con su nombre.
 
 ## El editor de aliados, lo decidido
 
-Aprobado por el usuario el 2026-12-21, y el plan por partes el 2026-12-23. **Construida la parte 1.** Va antes de la unidad 13. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
+Aprobado por el usuario el 2026-12-21, y el plan por partes el 2026-12-23. **Construidas las partes 1 y 2.** Va antes de la unidad 13. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
 todos los casos de cada campo. Cuando esté, el usuario lo prueba y se ajusta lo que haga falta.
 
 | Qué | Lo decidido |
@@ -171,10 +171,16 @@ La portada sigue como está hasta el rediseño, y la API entrega los datos separ
 | Parte | Qué | Estado |
 | --- | --- | --- |
 | 1 | Los datos y la API, con la conversión de lo que hay (migración 0106) | Construida el 2026-12-23 |
-| 2 | La API de eliminar, los accesos y a quién se remite. El Administrador vuelve a ver los aliados al crear un usuario | Pendiente |
+| 2 | La API de eliminar, los accesos y a quién se remite. El Administrador vuelve a ver los aliados al crear un usuario (migración 0107) | Construida el 2026-12-24 |
 | 3 | La ventana de crear y editar | Pendiente |
 | 4 | Eliminar y el selector, en pantalla | Pendiente |
 | 5 | Corregir y terminar un convenio | Pendiente |
+
+**Cómo se elimina.** `POST /aliadas/{id}/eliminacion` pone `eliminada_en` y la desactiva. `GET` de la misma
+ruta dice antes cuántas remisiones lo impiden (`por_usar` y `por_reportar`) y a cuántas personas se les cierra
+el acceso. Como Administración no escribe usuarios, los cierra una función de la base
+(`cerrar_acceso_aliada`), que solo actúa sobre un aliado ya eliminado. Su NIT queda libre. Quien remite a la vez
+que otra persona elimina no deja una remisión suelta, porque una de las dos espera a la otra.
 
 **Cómo se guarda.** En la aliada, `tipos` (lo principal primero), `telefonos` y `horario_semanal` (JSON, en
 `aliadas/horario.py`, que también arma el texto), `tiene_sede`, `a_domicilio` y `como_llegar`. Las columnas
@@ -201,7 +207,8 @@ aguantarlo sin romperse.
   Administración, `planes-adicionales.test.tsx`, `datos-timu.test.tsx` y
   `aliadas-en-portada.test.tsx`.
 - **Backend**: `test_institucional.py`, `test_aliadas.py` (las públicas y el logo),
-  `test_aliadas_editor.py` (los datos de cada aliado, su horario y la siembra), la 0106 en `test_migraciones.py` y
+  `test_aliadas_editor.py` (los datos de cada aliado, su horario y la siembra), `test_aliadas_eliminar.py`
+  (eliminar, los accesos y a quién se remite), la 0106 y la 0107 en `test_migraciones.py` y
   `test_comercial.py` (el contacto de la web).
 - **Contra el stack**: el barrido responsive mide `/` y `/planes/:plan`, y un recorrido va de la
   portada al registro con la manada armada y de la dirección vieja de un plan a su página

@@ -227,7 +227,8 @@ describe('AdminPage', () => {
     let creado: unknown = null
     server.use(
       http.get(`${API}/auth/usuarios`, () => HttpResponse.json({ items: [], total: 0, limit: 200, offset: 0 })),
-      http.get(`${API}/aliadas`, () => HttpResponse.json([{ id: 'cl1', nombre: 'Clínica Norte', ciudad: 'Bogotá', activa: true }])),
+      // La ruta del Administrador: la lista entera de la red le responde 403, y no podía dar acceso a ninguna.
+      http.get(`${API}/aliadas/nombres`, () => HttpResponse.json([{ id: 'cl1', nombre: 'Clínica Norte', ciudad: 'Bogotá' }])),
       http.post(`${API}/auth/usuarios`, async ({ request }) => {
         creado = await request.json()
         return HttpResponse.json({}, { status: 201 })
