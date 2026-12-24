@@ -179,7 +179,7 @@ La portada sigue como está hasta el rediseño, y la API entrega los datos separ
 | 2 | La API de eliminar, los accesos y a quién se remite. El Administrador vuelve a ver los aliados al crear un usuario (migración 0107) | Construida el 2026-12-24 |
 | 3 | La ventana de crear y editar, y la ficha con todos los datos | Construida el 2026-12-24 |
 | 4 | Eliminar y el selector, en pantalla | Construida el 2026-12-24 |
-| 5 | Corregir y terminar un convenio. **Con ella se borran las columnas viejas**, si la 0108 ya está desplegada | Pendiente |
+| 5 | Corregir y terminar un convenio. **Con ella se borran las columnas viejas**, porque la 0108 ya está desplegada (2026-12-24) | Pendiente |
 
 **Cómo se elimina.** `POST /aliadas/{id}/eliminacion` pone `eliminada_en` y la desactiva. `GET` de la misma
 ruta dice antes cuántas remisiones lo impiden (`por_usar` y `por_reportar`) y a cuántas personas se les cierra
