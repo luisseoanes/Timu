@@ -166,6 +166,11 @@ La portada sigue como está hasta el rediseño, y la API entrega los datos separ
   impiden incluyen las vencidas que la clínica aún puede reportar. Desactivar no cierra el acceso, por lo mismo.
 - **Al remitir** (6.22-08) solo se ofrecen aliados con convenio vigente, la consulta a clínicas y la atención a
   clínicas o especialistas, y la API también lo exige.
+- **Se ofrece todo el Valle de Aburrá** (2026-12-24). Una familia ve los aliados de su departamento, primero los
+  de su municipio y con el municipio a la vista. Antes solo los de su municipio, y una de Copacabana no veía
+  ninguno. TIMU no lo dijo expresamente. Afilia en los diez municipios (respuesta 53) y los atiende como una sola
+  zona (respuesta 67). Bogotá es otra red. La consulta que el portal ofrece en una aliada
+  (`hay_clinica_aliada`) sigue mirando solo la ciudad de la familia.
 - **Los convenios** se podrán corregir y terminar. Lo ya remitido conserva su cobertura.
 
 | Parte | Qué | Estado |

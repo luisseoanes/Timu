@@ -23,7 +23,7 @@ from app.modules.cartera import service as cartera
 from app.modules.cartera.models import Contrato, PeriodoSinCobertura
 from app.modules.cartera.periodos import dinero
 from app.modules.catalogos import service as catalogos
-from app.modules.catalogos.models import Especie
+from app.modules.catalogos.models import Ciudad, Especie
 from app.modules.familias.models import Familia, Mascota
 from app.modules.planes.models import Plan
 from app.modules.servicios import service as servicios
@@ -236,25 +236,33 @@ def atiende(clinica: ClinicaAliada, tipo_codigo: str) -> bool:
 
 def para_remitir(
     db: Session, ciudad: str, tipo_codigo: str, mascota_id: UUID | None = None
-) -> list[ClinicaAliada]:
-    """A quien se le puede remitir algo en una ciudad: activo, que lo atienda y con un convenio
-    vigente. Con el peludo elegido, un convenio que valga para su plan."""
-    convenio = select(ConvenioAliada.clinica_id).where(*_vigente(hoy()))
+) -> list[tuple[ClinicaAliada, list[ConvenioAliada]]]:
+    """A quien se le puede remitir algo de una familia de `ciudad`: activo, que lo atienda y con un
+    convenio vigente, y cuales. Con el peludo elegido, solo los que valen para su plan, y primero el
+    que se aplica si no se elige. Se ofrece todo el departamento, primero su municipio: el Valle de
+    Aburra es una sola red (decidido con el usuario el 2026-12-24)."""
+    vigentes = select(ConvenioAliada).where(*_vigente(hoy()))
     if mascota_id is not None:
         plan = contratos.plan_de_mascota(db, mascota_id)
-        convenio = convenio.where(
+        vigentes = vigentes.where(
             or_(ConvenioAliada.plan_id.is_(None), ConvenioAliada.plan_id == (plan and plan.id))
         )
+    de_cada_uno: dict[UUID, list[ConvenioAliada]] = {}
+    for convenio in sorted(db.scalars(vigentes), key=lambda c: c.plan_id is None):
+        de_cada_uno.setdefault(convenio.clinica_id, []).append(convenio)
+    departamento = select(Ciudad.departamento).where(Ciudad.nombre == ciudad).scalar_subquery()
     aliados = db.scalars(
         select(ClinicaAliada)
         .where(
-            ClinicaAliada.ciudad == ciudad,
+            ClinicaAliada.ciudad.in_(
+                select(Ciudad.nombre).where(Ciudad.departamento == departamento)
+            ),
             ClinicaAliada.activa.is_(True),
-            ClinicaAliada.id.in_(convenio),
+            ClinicaAliada.id.in_(de_cada_uno),
         )
-        .order_by(ClinicaAliada.nombre)
+        .order_by(ClinicaAliada.ciudad != ciudad, ClinicaAliada.ciudad, ClinicaAliada.nombre)
     )
-    return [a for a in aliados if atiende(a, tipo_codigo)]
+    return [(a, de_cada_uno[a.id]) for a in aliados if atiende(a, tipo_codigo)]
 
 
 def _codigo(db: Session) -> str:

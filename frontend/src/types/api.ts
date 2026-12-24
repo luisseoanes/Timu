@@ -1056,10 +1056,19 @@ export interface HorarioEnPalabras {
   texto: string | null
 }
 
+export interface ConvenioVigente {
+  id: string
+  beneficio: string
+  cobertura_pct: number
+  tope_cubierto: string | null
+}
+
 export interface AliadoParaRemitir {
   id: string
   nombre: string
   tipo_nombre: string
+  ciudad: string
+  convenios: ConvenioVigente[]
 }
 
 export interface AntesDeEliminar {

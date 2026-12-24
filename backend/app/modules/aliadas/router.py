@@ -214,10 +214,21 @@ class AliadoNombre(BaseModel):
     ciudad: str
 
 
+class ConvenioVigente(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    beneficio: str
+    cobertura_pct: int
+    tope_cubierto: Decimal | None
+
+
 class AliadoParaRemitir(BaseModel):
     id: UUID
     nombre: str
     tipo_nombre: str
+    ciudad: str
+    convenios: list[ConvenioVigente]
 
 
 class AntesDeEliminar(BaseModel):
@@ -457,10 +468,17 @@ async def nombres(db: DbSession) -> list[ClinicaAliada]:
 async def para_remitir(
     db: DbSession, ciudad: str, tipo_codigo: str, mascota_id: UUID | None = None
 ) -> list[AliadoParaRemitir]:
-    """6.22-08 A quien se ofrece remitir: a quien lo atiende y tiene convenio vigente."""
+    """6.22-08 A quien se ofrece remitir, cerca de la familia: a quien lo atiende y tiene convenio
+    vigente, con los que valen."""
     return [
-        AliadoParaRemitir(id=a.id, nombre=a.nombre, tipo_nombre=service.tipo_nombre(a))
-        for a in await db.run_sync(service.para_remitir, ciudad, tipo_codigo, mascota_id)
+        AliadoParaRemitir(
+            id=a.id,
+            nombre=a.nombre,
+            tipo_nombre=service.tipo_nombre(a),
+            ciudad=a.ciudad,
+            convenios=[ConvenioVigente.model_validate(c) for c in convenios],
+        )
+        for a, convenios in await db.run_sync(service.para_remitir, ciudad, tipo_codigo, mascota_id)
     ]
 
 

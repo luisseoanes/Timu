@@ -327,6 +327,85 @@ async def test_solo_se_ofrece_quien_tiene_convenio_vigente_para_el_plan(
     assert await ofrece(mascota_id=peludo["mascota_id"]) == ["Vigente"]
 
 
+@pytest.mark.obligacion("6.22-08", parte="a quién se remite")
+async def test_todo_el_valle_de_aburra_ve_los_aliados_del_valle(client, headers):
+    """Una familia de Copacabana no veia ninguno, y una de Sabaneta, uno. Primero los de su
+    municipio. Bogota es otra red (decidido con el usuario el 2026-12-24)."""
+    for nombre, ciudad in (
+        ("Agrosanti", "Itagüí"),
+        ("Catper", "Bello"),
+        ("Del Norte", "Bogotá"),
+        ("Livet", "Sabaneta"),
+    ):
+        await _aliado(client, headers, nombre, ciudad=ciudad)
+
+    async def ofrece(ciudad: str) -> list[tuple[str, str]]:
+        r = await client.get(
+            "/api/v1/aliadas/para-remitir",
+            params={"ciudad": ciudad, "tipo_codigo": "consulta_aliada"},
+            headers=headers,
+        )
+        return [(a["nombre"], a["ciudad"]) for a in r.json()]
+
+    bello, itagui, sabaneta = ("Catper", "Bello"), ("Agrosanti", "Itagüí"), ("Livet", "Sabaneta")
+    assert await ofrece("Copacabana") == [bello, itagui, sabaneta]
+    assert await ofrece("Sabaneta") == [sabaneta, bello, itagui]
+    assert await ofrece("Bogotá") == [("Del Norte", "Bogotá")]
+
+
+@pytest.mark.obligacion("6.22-08", parte="a quién se remite")
+async def test_solo_se_ofrecen_los_convenios_que_valen_para_el_plan(client, db, headers, peludo):
+    """La ventana los pedia todos: con uno vencido o de otro plan, emitir lo rechazaba."""
+    aliado = await _aliado(client, headers, convenio=False)
+    otro_plan = await db.run_sync(fabricas.plan, "otro", 60_000, 1, None, [])
+    ayer = HOY - timedelta(days=1)
+    for beneficio, extra in (
+        ("General", {"tope_cubierto": "200000", "cobertura_pct": 80}),
+        ("De su plan", {"plan_id": str(peludo["plan_id"])}),
+        ("De otro plan", {"plan_id": str(otro_plan.id)}),
+        ("Vencido", {"vigente_desde": str(ayer), "vigente_hasta": str(ayer)}),
+        ("Futuro", {"vigente_desde": str(HOY + timedelta(days=1))}),
+    ):
+        resp = await client.post(
+            f"/api/v1/aliadas/{aliado['id']}/convenios",
+            json={"beneficio": beneficio, "tarifa": "9", "vigente_desde": str(HOY), **extra},
+            headers=headers,
+        )
+        assert resp.status_code == 201, resp.text
+    resp = await client.get(
+        "/api/v1/aliadas/para-remitir",
+        params={
+            "ciudad": "Cali",
+            "tipo_codigo": "atencion_aliada",
+            "mascota_id": peludo["mascota_id"],
+        },
+        headers=headers,
+    )
+    [ofrecido] = resp.json()
+    # Primero el de su plan, que es el que se aplica si no se elige.
+    assert [c["beneficio"] for c in ofrecido["convenios"]] == ["De su plan", "General"]
+    assert ofrecido["convenios"][1] | {"id": ""} == {
+        "id": "",
+        "beneficio": "General",
+        "cobertura_pct": 80,
+        "tope_cubierto": "200000.00",
+    }
+    # Cada uno de los que ofrece se puede usar.
+    for convenio in ofrecido["convenios"]:
+        resp = await client.post(
+            "/api/v1/aliadas/remisiones",
+            json={
+                "clinica_id": aliado["id"],
+                "mascota_id": peludo["mascota_id"],
+                "tipo_codigo": "atencion_aliada",
+                "motivo": "Ecografia abdominal",
+                "convenio_id": convenio["id"],
+            },
+            headers=headers,
+        )
+        assert (resp.status_code, resp.json()["beneficio_aplicado"]) == (201, convenio["beneficio"])
+
+
 # --- El Administrador da el acceso ---------------------------------------------------------------
 
 
