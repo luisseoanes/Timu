@@ -33,3 +33,24 @@ export async function ingresar(page: Page, perfil: Perfil) {
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expect(page).not.toHaveURL(/\/login/)
 }
+
+/**
+ * Un recorrido que solo lee, repetido una vez si la API le respondió 429. El cupo es de 120 peticiones
+ * por minuto de reloj y por usuario, y en el CI todos los recorridos de un perfil caben en el mismo minuto.
+ * Cualquier otro fallo falla a la primera.
+ */
+export async function conCupo(page: Page, recorrido: () => Promise<void>) {
+  let espera = 0
+  page.on('response', (r) => {
+    if (r.status() === 429) espera = Number(r.headers()['retry-after'] ?? 60)
+  })
+  // Sin un tope propio, el paso que espera lo que no llegó agota el tiempo de la prueba entera.
+  page.setDefaultTimeout(8_000)
+  try {
+    await recorrido()
+  } catch (error) {
+    if (!espera) throw error
+    await new Promise((listo) => setTimeout(listo, (espera + 1) * 1000))
+    await recorrido()
+  }
+}

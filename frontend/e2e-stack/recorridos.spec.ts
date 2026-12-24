@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { rutaDemo } from './datos'
-import { sesion } from './sesiones'
+import { conCupo, sesion } from './sesiones'
 
 /**
  * Recorridos contra el stack real, con los usuarios de `scripts.datos_demo`. Nada se
@@ -515,20 +515,23 @@ test.describe('la red de aliados', () => {
     test.use({ storageState: sesion('atencion') })
 
     test('al remitir solo se le ofrece quien lo atiende, con un convenio que vale para el peludo', async ({ page }) => {
-      await page.goto('/panel/aliadas?pestana=remisiones')
-      await page.getByRole('button', { name: 'Emitir remisión' }).click()
-      const ventana = page.getByRole('dialog', { name: 'Emitir remisión' })
-      const aQuien = ventana.getByLabel('A quién se remite', { exact: true })
-      await expect(aQuien).toBeDisabled()
-      await ventana.getByRole('searchbox').fill('Jorge Ram')
-      await ventana.getByRole('button', { name: /Jorge Ramírez/ }).click()
-      await ventana.getByRole('combobox', { name: 'Mascota' }).selectOption({ label: 'Rocky' })
-      await ventana.getByLabel('Qué se remite', { exact: true }).selectOption({ label: 'Atención en clínica aliada' })
-      // La red de la portada tiene peluquerías y clínicas sin convenio, y ninguna sale. No se emite.
-      await expect(aQuien.locator('option')).toHaveText(['Elige a quién', 'Clínica Veterinaria del Norte · Bogotá'])
-      await aQuien.selectOption({ label: 'Clínica Veterinaria del Norte · Bogotá' })
-      await expect(ventana.getByRole('combobox', { name: 'Convenio' }).locator('option')).toHaveText(['El que aplique por plan', /^Radiografía · 80 % hasta/])
-      await expect(ventana.getByRole('button', { name: 'Emitir' })).toBeEnabled()
+      test.setTimeout(110_000)
+      await conCupo(page, async () => {
+        await page.goto('/panel/aliadas?pestana=remisiones')
+        await page.getByRole('button', { name: 'Emitir remisión' }).click()
+        const ventana = page.getByRole('dialog', { name: 'Emitir remisión' })
+        const aQuien = ventana.getByLabel('A quién se remite', { exact: true })
+        await expect(aQuien).toBeDisabled()
+        await ventana.getByRole('searchbox').fill('Jorge Ram')
+        await ventana.getByRole('button', { name: /Jorge Ramírez/ }).click()
+        await ventana.getByRole('combobox', { name: 'Mascota' }).selectOption({ label: 'Rocky' })
+        await ventana.getByLabel('Qué se remite', { exact: true }).selectOption({ label: 'Atención en clínica aliada' })
+        // La red de la portada tiene peluquerías y clínicas sin convenio, y ninguna sale. No se emite.
+        await expect(aQuien.locator('option')).toHaveText(['Elige a quién', 'Clínica Veterinaria del Norte · Bogotá'])
+        await aQuien.selectOption({ label: 'Clínica Veterinaria del Norte · Bogotá' })
+        await expect(ventana.getByRole('combobox', { name: 'Convenio' }).locator('option')).toHaveText(['El que aplique por plan', /^Radiografía · 80 % hasta/])
+        await expect(ventana.getByRole('button', { name: 'Emitir' })).toBeEnabled()
+      })
     })
   })
 

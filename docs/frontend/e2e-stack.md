@@ -24,9 +24,12 @@ condicionan cómo se escribe un recorrido. Las rutas son relativas a `frontend/`
 - **Cupo de la API** (120 peticiones por minuto y por usuario): repartido entre los perfiles, ninguno
   va al borde. `datos_demo` y `operacion_demo` hablan con la API con los mismos usuarios (cada ruta
   con el perfil que la admite), así que el barrido justo después puede recibir algún 429: espera a
-  `Retry-After` y vuelve a cargar. Los recorridos no esperan: el CI deja pasar un minuto entre
+  `Retry-After` y vuelve a cargar. Los recorridos no esperan, salvo el que va en `conCupo` (`e2e-stack/sesiones.ts`): el CI deja pasar un minuto entre
   `datos_demo` y la suite (el 2026-11-20 dos recorridos de Atención heredaron el cupo gastado por la
   siembra), y en local se hace lo mismo.
+  **Un recorrido nuevo de Atención va en `conCupo`** si solo lee. En el CI todos los recorridos caben en el
+  mismo minuto de reloj, y los de Atención llegan casi al tope. El 2026-12-24 uno nuevo lo pasó y dejó el
+  CI en rojo, y en local, más lento, no se veía.
 - **Datos gruesos**: con `operacion_demo` sembrado hay muchas más filas (remisiones, rutas,
   interesados). Un recorrido busca lo que dejó `datos_demo` por su identidad (el motivo, el
   nombre), nunca el primero del listado: la primera remisión emitida, por ejemplo, puede ser una
