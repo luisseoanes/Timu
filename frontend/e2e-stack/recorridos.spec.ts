@@ -529,7 +529,8 @@ test.describe('la red de aliados', () => {
         // La red de la portada tiene peluquerías y clínicas sin convenio, y ninguna sale. No se emite.
         await expect(aQuien.locator('option')).toHaveText(['Elige a quién', 'Clínica Veterinaria del Norte · Bogotá'])
         await aQuien.selectOption({ label: 'Clínica Veterinaria del Norte · Bogotá' })
-        await expect(ventana.getByRole('combobox', { name: 'Convenio' }).locator('option')).toHaveText(['El que aplique por plan', /^Radiografía · 80 % hasta/])
+        // Con un solo convenio no se pregunta: se dice cuál es.
+        await expect(ventana.getByText(/^Radiografía · 80 % hasta/)).toBeVisible()
         await expect(ventana.getByRole('button', { name: 'Emitir' })).toBeEnabled()
       })
     })
@@ -538,7 +539,7 @@ test.describe('la red de aliados', () => {
   test.describe('Administración', () => {
     test.use({ storageState: sesion('administracion') })
 
-    test('elimina el aliado que acaba de crear, y uno con remisiones por usar no lo deja', async ({ page }) => {
+    test('lleva los convenios del aliado que acaba de crear y lo elimina, y uno con remisiones por usar no lo deja', async ({ page }) => {
       const nombre = `Aliado de paso ${Date.now()}`
       await page.goto('/panel/aliadas?pestana=clinicas')
       await page.getByRole('button', { name: 'Nuevo aliado' }).click()
@@ -547,6 +548,22 @@ test.describe('la red de aliados', () => {
       await editor.getByLabel('Ciudad', { exact: true }).selectOption('Bogotá')
       await editor.getByLabel('Clínica veterinaria', { exact: true }).check()
       await editor.getByRole('button', { name: 'Guardar' }).click()
+      // Un convenio, del alta al final.
+      await page.getByRole('button', { name: 'Nuevo convenio' }).click()
+      await page.getByRole('dialog').getByLabel('Beneficio').fill('Ecografía')
+      await page.getByRole('dialog').getByRole('button', { name: 'Guardar convenio' }).click()
+      const acciones = page.getByRole('button', { name: 'Más acciones con el convenio de Ecografía' })
+      await acciones.click()
+      await page.getByRole('menuitem', { name: 'Corregir' }).click()
+      await page.getByRole('dialog').getByLabel('Cobertura (%)').fill('70')
+      await page.getByRole('dialog').getByRole('button', { name: 'Guardar convenio' }).click()
+      await expect(page.getByRole('cell', { name: '70 %', exact: true })).toBeVisible()
+      await acciones.click()
+      await page.getByRole('menuitem', { name: 'Terminar' }).click()
+      await page.getByRole('button', { name: 'Terminar convenio' }).click()
+      await expect(page.getByText('Ningún convenio vigente')).toBeVisible()
+      await expect(page.getByText('Ya no valen (1)')).toBeVisible()
+
       await page.getByRole('button', { name: `Más acciones con ${nombre}` }).click()
       await page.getByRole('menuitem', { name: 'Eliminar' }).click()
       const ventana = page.getByRole('dialog', { name: `Eliminar ${nombre}` })

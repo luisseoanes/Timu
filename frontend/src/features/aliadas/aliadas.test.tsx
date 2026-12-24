@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AliadasPage } from './AliadasPage'
-import { ALIADO, sesionDe } from '@/test/handlers'
+import { ALIADO, CONVENIO, sesionDe } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
 import type { ClinicaRead, RemisionRead } from '@/types'
@@ -70,7 +70,7 @@ describe('AliadasPage', () => {
       http.get(`${API}/aliadas`, () => HttpResponse.json([CLINICA])),
       http.get(`${API}/aliadas/remisiones`, () => HttpResponse.json([])),
       http.get(`${API}/aliadas/cl1/convenios`, () =>
-        HttpResponse.json([{ id: 'cv1', clinica_id: 'cl1', beneficio: 'Hospitalización', cobertura_pct: 70, tarifa: '150000.00', vigente_desde: '2026-01-01', activo: true }]),
+        HttpResponse.json([{ ...CONVENIO, beneficio: 'Hospitalización' }]),
       ),
     )
     const user = userEvent.setup()

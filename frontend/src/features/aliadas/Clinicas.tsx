@@ -5,21 +5,19 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Consulta } from '@/components/Consulta'
 import { Insignia } from '@/components/Distintivo'
 import { Icono } from '@/components/Icono'
-import { Modal } from '@/components/Modal'
 import { useAuth } from '@/features/auth'
-import { usePlanes } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
-import { fechaCompacta, horasSinPartir, hoyISO, moneda, telefonoNacional } from '@/lib/formato'
+import { horasSinPartir, telefonoNacional } from '@/lib/formato'
 import { puede } from '@/lib/permisos'
 import { useTraerALaVista } from '@/lib/useTraerALaVista'
 import type { ClinicaRead } from '@/types'
 
 import { dondeAtiende } from './aliado'
-import { useActualizarClinica, useClinicas, useConvenios, useCrearConvenio } from './api'
+import { useActualizarClinica, useClinicas } from './api'
 import { EnLaPortada } from './ClinicaEnPortada'
+import { Convenios, EditorConvenio } from './Convenios'
 import { EditorAliado } from './EditorAliado'
 import { EliminarAliado } from './EliminarAliado'
-import { cobertura } from './remision'
 
 /** Aliados y convenios en listado con ficha (R2-PAN-10), como Familias: el aliado abierto vive en la
  * URL (`?clinica=`), con sus datos y sus convenios. No todos son clínicas. */
@@ -151,14 +149,11 @@ function Ficha({ clinica: c, onEliminado }: { clinica: ClinicaRead; onEliminado:
   const [params] = useSearchParams()
   const esAdmin = puede(usuario, 'redAliadas')
   const actualizar = useActualizarClinica()
-  const convenios = useConvenios(c.id)
-  const planes = usePlanes()
   const [nuevo, setNuevo] = useState(false)
   const [editando, setEditando] = useState(false)
   const [eliminando, setEliminando] = useState(false)
   const volver = new URLSearchParams(params)
   volver.delete('clinica')
-  const nombrePlan = (planId: string | null | undefined) => (planId ? (planes.data?.find((p) => p.id === planId)?.nombre ?? '…') : 'Todos los planes')
 
   return (
     <>
@@ -174,9 +169,12 @@ function Ficha({ clinica: c, onEliminado }: { clinica: ClinicaRead; onEliminado:
         </div>
         {esAdmin && (
           <div className="ficha-acciones aliado-acciones">
-            <button className="btn btn-primario" type="button" onClick={() => setNuevo(true)} disabled={!c.activa}>
-              <Icono nombre="mas" size={16} /> Nuevo convenio
-            </button>
+            {/* A una peluquería no se le remite: un convenio no le serviría. */}
+            {c.recibe_remisiones && (
+              <button className="btn btn-primario" type="button" onClick={() => setNuevo(true)} disabled={!c.activa}>
+                <Icono nombre="mas" size={16} /> Nuevo convenio
+              </button>
+            )}
             <button className="btn btn-secundario" type="button" onClick={() => setEditando(true)}>
               <Icono nombre="editar" size={16} /> Editar
             </button>
@@ -246,143 +244,11 @@ function Ficha({ clinica: c, onEliminado }: { clinica: ClinicaRead; onEliminado:
 
       <EnLaPortada clinica={c} />
 
-      <section className="bloque" aria-labelledby="clinica-convenios">
-        <h3 id="clinica-convenios">Convenios</h3>
-        <Consulta
-          consulta={convenios}
-          cargando="Cargando los convenios…"
-          error="No fue posible cargar los convenios."
-          vacio={
-            !c.recibe_remisiones
-              ? 'Sin convenios. Solo se le remite a una clínica o a un especialista.'
-              : esAdmin
-                ? 'Sin convenios: no se le puede remitir hasta registrar uno.'
-                : 'Sin convenios: no se le puede remitir.'
-          }
-          estaVacio={(d) => d.length === 0}
-        >
-          {(d) => (
-            <div className="scroll-x">
-              <table className="tabla tabla-apilable bandeja-tabla">
-                <thead>
-                  <tr>
-                    <th>Beneficio</th>
-                    <th>Cubre</th>
-                    <th>Tarifa</th>
-                    <th>Vigencia</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.map((cv) => (
-                    <tr key={cv.id}>
-                      <td className="principal" data-etiqueta="Beneficio">
-                        {cv.beneficio}
-                        <div className="bandeja-detalle">
-                          <span>{nombrePlan(cv.plan_id)}</span>
-                          {cv.estado === 'terminado' && <span>Terminado</span>}
-                        </div>
-                      </td>
-                      <td data-etiqueta="Cubre">
-                        <span className="numero sin-cortes">{cobertura(cv)}</span>
-                      </td>
-                      <td data-etiqueta="Tarifa">
-                        <span className="numero sin-cortes">{cv.tarifa ? moneda(cv.tarifa) : '—'}</span>
-                      </td>
-                      <td data-etiqueta="Vigencia">
-                        <span className="numero sin-cortes">
-                          {cv.vigente_hasta ? `${fechaCompacta(cv.vigente_desde)} a ${fechaCompacta(cv.vigente_hasta)}` : `Desde el ${fechaCompacta(cv.vigente_desde)}`}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Consulta>
-      </section>
+      <Convenios aliado={c} gestiona={esAdmin} />
 
-      <NuevoConvenio clinica={c} abierto={nuevo} onCerrar={() => setNuevo(false)} />
+      {nuevo && <EditorConvenio aliado={c} onCerrar={() => setNuevo(false)} />}
       {editando && <EditorAliado aliado={c} onCerrar={() => setEditando(false)} />}
       {eliminando && <EliminarAliado aliado={c} onCerrar={() => setEliminando(false)} onEliminado={onEliminado} />}
     </>
-  )
-}
-
-function NuevoConvenio({ clinica, abierto, onCerrar }: { clinica: ClinicaRead; abierto: boolean; onCerrar: () => void }) {
-  const crear = useCrearConvenio()
-  const planes = usePlanes()
-  return (
-    <Modal
-      abierto={abierto}
-      onCambio={(v) => {
-        if (!v) {
-          crear.reset()
-          onCerrar()
-        }
-      }}
-      titulo={`Convenio con ${clinica.nombre}`}
-      pie={
-        <button className="btn btn-primario" type="submit" form="nuevo-convenio" disabled={crear.isPending}>
-          Guardar convenio
-        </button>
-      }
-    >
-      <form
-        id="nuevo-convenio"
-        className="formulario"
-        onSubmit={(e) => {
-          e.preventDefault()
-          const d = new FormData(e.currentTarget)
-          crear.mutate(
-            {
-              clinicaId: clinica.id,
-              beneficio: String(d.get('beneficio')).trim(),
-              cobertura_pct: Number(d.get('cobertura_pct')),
-              tarifa: String(d.get('tarifa')),
-              tope_cubierto: String(d.get('tope_cubierto') ?? '') || undefined,
-              vigente_desde: String(d.get('vigente_desde')),
-              plan_id: String(d.get('plan_id') ?? '') || undefined,
-            },
-            { onSuccess: onCerrar },
-          )
-        }}
-      >
-        <label className="campo ancho">
-          <span>Beneficio</span>
-          <input className="input" name="beneficio" required minLength={3} placeholder="Ej.: Radiografía, hospitalización" />
-        </label>
-        <label className="campo">
-          <span>Plan</span>
-          <select className="input" name="plan_id" defaultValue="">
-            <option value="">Todos los planes</option>
-            {planes.data?.map((p) => (
-              <option key={p.id} value={p.id}>{p.nombre}</option>
-            ))}
-          </select>
-        </label>
-        <label className="campo">
-          <span>Cobertura (%)</span>
-          <input className="input" name="cobertura_pct" type="number" min={0} max={100} defaultValue={100} required />
-        </label>
-        <label className="campo">
-          <span>Tarifa acordada (COP)</span>
-          <input className="input" name="tarifa" type="number" min={1} required />
-        </label>
-        <label className="campo">
-          <span>Tope cubierto (COP, opcional)</span>
-          <input className="input" name="tope_cubierto" type="number" min={1} />
-        </label>
-        <label className="campo">
-          <span>Vigente desde</span>
-          <input className="input" name="vigente_desde" type="date" defaultValue={hoyISO()} required />
-        </label>
-        {crear.isError && (
-          <p className="error ancho" role="alert">
-            {mensajeError(crear.error, 'No fue posible guardar el convenio.')}
-          </p>
-        )}
-      </form>
-    </Modal>
   )
 }

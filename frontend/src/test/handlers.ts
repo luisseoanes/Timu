@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 
-import type { ClinicaRead, CiudadRead, EspecieRead, FamiliaRead, PlanRead, Rol, TipoBeneficioRead, TipoServicioRead, Usuario } from '@/types'
+import type { ClinicaRead, ConvenioRead, CiudadRead, EspecieRead, FamiliaRead, PlanRead, Rol, TipoBeneficioRead, TipoServicioRead, Usuario } from '@/types'
 
 /** Un aliado recién creado: una clínica con sede y nada más escrito. */
 export const ALIADO: ClinicaRead = {
@@ -27,6 +27,20 @@ export const ALIADO: ClinicaRead = {
   orden_portada: 0,
   logo_url: null,
   recibe_remisiones: true,
+}
+
+export const CONVENIO: ConvenioRead = {
+  id: 'cv1',
+  clinica_id: 'cl1',
+  plan_id: null,
+  beneficio: 'Radiografía',
+  cobertura_pct: 80,
+  tarifa: '120000.00',
+  tope_cubierto: '200000.00',
+  vigente_desde: '2026-01-01',
+  vigente_hasta: null,
+  estado: 'vigente',
+  con_remisiones: false,
 }
 
 export const USUARIO_ADMIN: Usuario = {

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AliadasPage } from './AliadasPage'
-import { ALIADO, FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
+import { ALIADO, CONVENIO, FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
 import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
@@ -19,17 +19,6 @@ const CLINICA: ClinicaRead = {
   nit: '900123',
   telefonos: [{ numero: '+576017654321' }],
   servicios: 'Rayos X y hospitalización',
-}
-
-const CONVENIO = {
-  id: 'cv1',
-  clinica_id: 'cl1',
-  beneficio: 'Radiografía',
-  cobertura_pct: 80,
-  tarifa: '120000.00',
-  tope_cubierto: '200000.00',
-  vigente_desde: '2026-01-01',
-  activo: true,
 }
 
 const NORTE: AliadoParaRemitir = {
@@ -224,8 +213,10 @@ describe('remisiones', () => {
     await elegirA(user, modal, 'cl1')
     expect(pedidas).toEqual([{ ciudad: 'Bogotá', tipo_codigo: 'atencion_aliada', mascota_id: LUNA.id }])
     expect(modal).toHaveTextContent('Gasta «Atención en clínica aliada» del plan y se cubre según el convenio con la clínica.')
-    expect(within(modal).getByRole('option', { name: /^Radiografía · 80 %\shasta\s\$\s200\.000$/ })).toBeInTheDocument()
-    await user.selectOptions(within(modal).getByLabelText('Convenio'), 'cv1')
+    // Con un solo convenio no se pregunta: se dice cuál es.
+    expect(within(modal).queryByLabelText('Convenio')).not.toBeInTheDocument()
+    expect(within(modal).getByRole('status')).toHaveTextContent(/^Radiografía · 80 %\shasta\s\$\s200\.000$/)
+    expect(within(modal).getByLabelText('A quién se remite')).toHaveAccessibleDescription(/^Radiografía · 80 %/)
     await user.type(within(modal).getByLabelText('Motivo de la remisión'), ' Radiografía de cadera ')
     await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
     await waitFor(() =>
@@ -347,11 +338,46 @@ describe('remisiones', () => {
     await user.selectOptions(que, 'Consulta en clínica aliada')
     await waitFor(() => expect(aQuien).toHaveDisplayValue('Elige a quién'))
     expect(within(modal).getByRole('button', { name: 'Emitir' })).toBeDisabled()
-    // Los convenios son los del elegido.
+    // El convenio es el del elegido.
     await user.selectOptions(que, 'Atención en clínica aliada')
     await elegirA(user, modal, 'cl2')
-    expect(within(modal).getByRole('option', { name: /^Hospitalización/ })).toBeInTheDocument()
-    expect(within(modal).queryByRole('option', { name: /^Radiografía/ })).not.toBeInTheDocument()
+    expect(within(modal).getByText(/^Hospitalización ·/)).toBeInTheDocument()
+    expect(within(modal).queryByText(/^Radiografía ·/)).not.toBeInTheDocument()
+  })
+
+  it('con varios convenios hay que elegir con cuál, y al cambiar de aliado se vuelve a preguntar', obligacion('6.22-08', 'con qué convenio'), async () => {
+    const HOSPITAL = { ...NORTE.convenios[0]!, id: 'cv2', beneficio: 'Hospitalización', cobertura_pct: 40 }
+    let enviado: unknown = null
+    server.use(
+      http.get(`${API}/aliadas/para-remitir`, () =>
+        HttpResponse.json([{ ...NORTE, convenios: [NORTE.convenios[0], HOSPITAL] }, { ...NORTE, id: 'cl2', nombre: 'La Vete', convenios: [HOSPITAL, NORTE.convenios[0]] }]),
+      ),
+      http.post(`${API}/aliadas/remisiones`, async ({ request }) => {
+        enviado = await request.json()
+        return HttpResponse.json({ ...REMISION, codigo: 'REM9X', estado: 'emitida' }, { status: 201 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderizar(<AliadasPage />)
+    await user.click(await screen.findByRole('button', { name: /emitir remisión/i }))
+    const modal = await screen.findByRole('dialog')
+    await user.type(within(modal).getByRole('searchbox'), 'Ana')
+    await user.click(await within(modal).findByRole('button', { name: /ana ruiz/i }))
+    await user.selectOptions(within(modal).getByLabelText('Mascota'), LUNA.id)
+    await user.selectOptions(within(modal).getByLabelText('Qué se remite'), 'Atención en clínica aliada')
+    await elegirA(user, modal, 'cl1')
+    expect(within(modal).getByLabelText('Convenio')).toHaveDisplayValue('Elige con cuál se remite')
+    expect(within(modal).getByLabelText('Convenio')).toBeRequired()
+    await user.selectOptions(within(modal).getByLabelText('Convenio'), 'cv1')
+    await user.selectOptions(within(modal).getByLabelText('A quién se remite'), 'cl2')
+    expect(within(modal).getByLabelText('Convenio')).toHaveDisplayValue('Elige con cuál se remite')
+    expect(within(modal).getByRole('button', { name: 'Emitir' })).toBeDisabled()
+    await user.selectOptions(within(modal).getByLabelText('Convenio'), 'cv2')
+    await user.type(within(modal).getByLabelText('Motivo de la remisión'), 'Parvovirus')
+    await user.click(within(modal).getByRole('button', { name: 'Emitir' }))
+    await waitFor(() =>
+      expect(enviado).toEqual({ clinica_id: 'cl2', mascota_id: LUNA.id, tipo_codigo: 'atencion_aliada', motivo: 'Parvovirus', convenio_id: 'cv2' }),
+    )
   })
 
   it('sin nadie a quien remitir, dice por qué y quién lo arregla', async () => {
@@ -477,7 +503,7 @@ describe('aliados y convenios', () => {
     const cobertura = within(modal).getByLabelText('Cobertura (%)')
     await user.clear(cobertura)
     await user.type(cobertura, '70')
-    await user.type(within(modal).getByLabelText('Tarifa acordada (COP)'), '90000')
+    await user.type(within(modal).getByLabelText('Tarifa acordada (COP, opcional)'), '90000')
     const desde = within(modal).getByLabelText('Vigente desde')
     await user.clear(desde)
     await user.type(desde, '2026-12-01')
@@ -496,7 +522,7 @@ describe('aliados y convenios', () => {
     await user.click(within(ficha).getByRole('button', { name: /nuevo convenio/i }))
     const modal = await screen.findByRole('dialog')
     await user.type(within(modal).getByLabelText('Beneficio'), 'Ecografía')
-    await user.type(within(modal).getByLabelText('Tarifa acordada (COP)'), '90000')
+    await user.type(within(modal).getByLabelText('Tarifa acordada (COP, opcional)'), '90000')
     await user.type(within(modal).getByLabelText('Tope cubierto (COP, opcional)'), '100000')
     await user.click(within(modal).getByRole('button', { name: 'Guardar convenio' }))
     expect(await within(modal).findByRole('alert')).toHaveTextContent('Ya hay un convenio vigente')

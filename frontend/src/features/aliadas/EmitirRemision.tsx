@@ -27,6 +27,7 @@ export function EmitirRemision({ abierto, onCerrar, solicitud }: { abierto: bool
   const [familia, setFamilia] = useState<FamiliaRead | null>(null)
   const [mascotaElegida, setMascotaId] = useState('')
   const [aliadoId, setAliadoId] = useState('')
+  const [convenioId, setConvenioId] = useState('')
   // Qué se remite decide qué gasta del plan y quién lo cubre: no se elige por nadie (unidad 72b).
   const [elegido, setTipoCodigo] = useState('')
   const tipoCodigo = solicitud?.tipoCodigo ?? elegido
@@ -47,6 +48,10 @@ export function EmitirRemision({ abierto, onCerrar, solicitud }: { abierto: bool
   const aliados = useParaRemitir({ ciudad, tipo_codigo: tipoCodigo, mascota_id: mascotaId })
   // Al cambiar de mascota o de lo que se remite, el que ya no sirve deja de estar elegido.
   const aliado = aliados.data?.find((a) => a.id === aliadoId)
+  // Con uno solo se dice cuál es. Con varios lo elige quien emite: tomar el primero le daba a una hospitalización
+  // la cobertura de la radiografía.
+  const conCual = segunConvenio && (aliado?.convenios.length ?? 0) > 1
+  const convenio = conCual ? aliado?.convenios.find((c) => c.id === convenioId) : aliado?.convenios[0]
   const faltaElegir = !mascotaId || !tipoCodigo
   const aNadie = aliados.data?.length === 0
   const gasta = tipo && (
@@ -63,6 +68,7 @@ export function EmitirRemision({ abierto, onCerrar, solicitud }: { abierto: bool
     setFamilia(null)
     setMascotaId('')
     setAliadoId('')
+    setConvenioId('')
     setTipoCodigo('')
     onCerrar()
   }
@@ -75,7 +81,7 @@ export function EmitirRemision({ abierto, onCerrar, solicitud }: { abierto: bool
       descripcion={`${solicitud ? `Para ${solicitud.mascota}, de ${solicitud.titular}. ` : ''}La clínica valida el código y reporta la atención.`}
       pie={
         !emitir.isSuccess && (
-          <button className="btn btn-primario" type="submit" form="nueva-remision" disabled={!aliado || !tipo || emitir.isPending}>
+          <button className="btn btn-primario" type="submit" form="nueva-remision" disabled={!aliado || !tipo || (segunConvenio && !convenio) || emitir.isPending}>
             Emitir
           </button>
         )
@@ -103,7 +109,7 @@ export function EmitirRemision({ abierto, onCerrar, solicitud }: { abierto: bool
               mascota_id: mascotaId,
               tipo_codigo: tipoCodigo,
               motivo: String(d.get('motivo')).trim(),
-              convenio_id: String(d.get('convenio_id') ?? '') || undefined,
+              convenio_id: segunConvenio ? convenio?.id : undefined,
               servicio_id: solicitud?.servicioId,
               indicaciones: String(d.get('indicaciones') ?? '').trim() || undefined,
             })
@@ -165,10 +171,13 @@ export function EmitirRemision({ abierto, onCerrar, solicitud }: { abierto: bool
               id={`${id}-a-quien`}
               className="input"
               value={aliado?.id ?? ''}
-              onChange={(e) => setAliadoId(e.target.value)}
+              onChange={(e) => {
+                setAliadoId(e.target.value)
+                setConvenioId('')
+              }}
               required
               disabled={!aliados.data?.length}
-              aria-describedby={aNadie ? `${id}-a-nadie` : undefined}
+              aria-describedby={aNadie ? `${id}-a-nadie` : segunConvenio && !conCual && convenio ? `${id}-convenio` : undefined}
             >
               <option value="" disabled>
                 {faltaElegir ? 'Elige antes la mascota y qué se remite' : aliados.isPending ? 'Cargando…' : aliados.isError ? 'No se pudo cargar' : aNadie ? 'No hay a quién remitirla' : 'Elige a quién'}
@@ -194,11 +203,13 @@ export function EmitirRemision({ abierto, onCerrar, solicitud }: { abierto: bool
             )}
           </div>
           {/* En una consulta el convenio no decide la cobertura: el backend toma el vigente que aplique. */}
-          {segunConvenio && aliado && (
+          {conCual && aliado && (
             <label className="campo ancho">
               <span>Convenio</span>
-              <select className="input" name="convenio_id" key={aliado.id}>
-                <option value="">El que aplique por plan</option>
+              <select className="input" value={convenio?.id ?? ''} onChange={(e) => setConvenioId(e.target.value)} required>
+                <option value="" disabled>
+                  Elige con cuál se remite
+                </option>
                 {aliado.convenios.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.beneficio} · {cobertura(c)}
@@ -206,6 +217,14 @@ export function EmitirRemision({ abierto, onCerrar, solicitud }: { abierto: bool
                 ))}
               </select>
             </label>
+          )}
+          {segunConvenio && !conCual && convenio && (
+            <div className="campo ancho">
+              <span>Convenio</span>
+              <p id={`${id}-convenio`} role="status">
+                {convenio.beneficio} · {cobertura(convenio)}
+              </p>
+            </div>
           )}
           <label className="campo ancho">
             <span>Motivo de la remisión</span>

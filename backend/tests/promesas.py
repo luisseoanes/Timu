@@ -517,6 +517,61 @@ PROMESAS: list[Promesa] = [
         "verdad",
         prueba="frontend/src/features/admin/admin.test.tsx::al crear un usuario dice si «¿Olvidaste tu contraseña?» le enviaría el enlace",
     ),
+    # El editor de aliados, parte 5: corregir y terminar un convenio.
+    Promesa(
+        "frontend/src/features/aliadas/Convenios.tsx",
+        "Las remisiones ya emitidas conservan la cobertura con que salieron.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_convenios.py::test_se_corrige_todo_y_lo_ya_remitido_conserva_su_cobertura",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/Convenios.tsx",
+        "Deja de servir desde ahora para remitir. Las remisiones ya emitidas siguen valiendo. No se puede deshacer.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_convenios.py::test_terminado_deja_de_servir_ya_y_no_se_deshace",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/Convenios.tsx",
+        "Es el único vigente, así que no se le podrá remitir hasta registrar otro.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_convenios.py::test_terminado_deja_de_servir_ya_y_no_se_deshace",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/Convenios.tsx",
+        "No llegará a servir para remitir. No se puede deshacer.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_convenios.py::test_uno_terminado_antes_de_empezar_nunca_llega_a_servir",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/Convenios.tsx",
+        "En una consulta no se usa, manda el plan de la familia.",
+        "verdad",
+        prueba="backend/tests/test_aliadas.py::test_la_consulta_en_una_aliada_gasta_la_consulta_medica_y_la_cubre_el_plan",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/Convenios.tsx",
+        "Solo informativa. No limita lo que cobra la clínica.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_convenios.py::test_la_tarifa_no_limita_lo_que_se_cubre",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/Convenios.tsx",
+        "no se le podrá remitir hasta que empiece el siguiente.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_convenios.py::test_uno_futuro_empieza_a_servir_solo",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/Convenios.tsx",
+        "Ningún convenio vigente: no se le puede remitir hasta registrar uno.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_convenios.py::test_terminado_deja_de_servir_ya_y_no_se_deshace",
+    ),
+    Promesa(
+        "frontend/src/features/aliadas/Convenios.tsx",
+        "Ningún convenio vigente: no se le puede remitir hasta que empiece el siguiente.",
+        "verdad",
+        prueba="backend/tests/test_aliadas_convenios.py::test_uno_futuro_empieza_a_servir_solo",
+    ),
     # El editor de aliados, parte 4: lo que dice la ventana de eliminar.
     Promesa(
         "frontend/src/features/aliadas/EliminarAliado.tsx",
@@ -573,7 +628,7 @@ PROMESAS: list[Promesa] = [
         prueba="backend/tests/test_aliadas_eliminar.py::test_un_aliado_eliminado_sale_de_todas_las_listas",
     ),
     Promesa(
-        "frontend/src/features/aliadas/Clinicas.tsx",
+        "frontend/src/features/aliadas/Convenios.tsx",
         "Sin convenios. Solo se le remite a una clínica o a un especialista.",
         "verdad",
         prueba="backend/tests/test_aliadas_eliminar.py::test_solo_se_remite_a_quien_lo_atiende",

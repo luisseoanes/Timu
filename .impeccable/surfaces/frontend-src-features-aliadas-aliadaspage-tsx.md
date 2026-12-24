@@ -2,7 +2,7 @@
 version: 1
 slug: "frontend-src-features-aliadas-aliadaspage-tsx"
 primary_target: "frontend/src/features/aliadas/AliadasPage.tsx"
-related_targets: ["frontend/src/features/aliadas/Remisiones.tsx","frontend/src/features/aliadas/Clinicas.tsx","frontend/src/features/aliadas/Liquidacion.tsx","frontend/src/features/aliadas/EditorAliado.tsx","frontend/src/features/aliadas/HorarioAliado.tsx","frontend/src/features/aliadas/EliminarAliado.tsx","frontend/src/features/aliadas/EmitirRemision.tsx"]
+related_targets: ["frontend/src/features/aliadas/Remisiones.tsx","frontend/src/features/aliadas/Clinicas.tsx","frontend/src/features/aliadas/Liquidacion.tsx","frontend/src/features/aliadas/EditorAliado.tsx","frontend/src/features/aliadas/HorarioAliado.tsx","frontend/src/features/aliadas/EliminarAliado.tsx","frontend/src/features/aliadas/EmitirRemision.tsx","frontend/src/features/aliadas/Convenios.tsx"]
 ---
 
 # Panel del equipo · Aliadas (R2-PAN-10, primera parte)
@@ -147,3 +147,17 @@ plan» y «todo el Valle de Aburrá debería ver todos los convenios con cosas d
 - **Tras el revisor (2026-12-24)**: lo que va a pasar se anuncia y describe al botón rojo, que no pierde el foco si
   falla. Mientras elimina, la ventana no se cierra. Si no se pudo cargar a quién se remite, lo dice con
   «Reintentar». Las opciones de los menús miden 44 px en táctil.
+
+## Decisiones tomadas (2026-12-24, el editor de aliados, parte 5)
+
+Aprobadas por el usuario ese día (seed: none, pinned): «Todo, en la misma ventana de crear», «Deja de servir en
+ese momento, se confirma en rojo y no se reactiva», «Un menú de tres puntos en cada convenio, con "Corregir" y
+"Terminar" en rojo», «Arriba los vigentes y los que aún no empiezan. Los vencidos y terminados, plegados en "Ya
+no valen"», «Tarifa opcional, y diciendo que es solo informativa», «Con varios convenios obligar a elegir. Con
+uno solo, se aplica ese y se muestra cuál es» y «Quitar "Nuevo convenio" a quien no se le remite».
+
+- **La vigencia dice cómo está**, sin otra columna. «Desde el…», «Empieza el…», «Venció el…», «Terminó el…».
+- **Uno vencido solo se corrige** (la fecha podía estar mal), y uno terminado no lleva menú.
+- **«Vigente hasta» es opcional**, y vacío no tiene fin.
+- **Hereda** la tabla apilable de la ficha, el menú de tres puntos y la confirmación en rojo de «Anular remisión».
+- **La ficha de una peluquería no lleva verde**, porque su única acción es «Editar».

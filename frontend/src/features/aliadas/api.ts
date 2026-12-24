@@ -196,12 +196,36 @@ export function useEliminarAliado(id: string, alEliminar: () => void) {
   })
 }
 
-export function useCrearConvenio() {
+export interface DatosConvenio {
+  beneficio: string
+  plan_id: string | null
+  cobertura_pct: number
+  tarifa: string | null
+  tope_cubierto: string | null
+  vigente_desde: string
+  vigente_hasta: string | null
+}
+
+export function useCrearConvenio(aliadoId: string) {
+  return useMutacion(async (datos: DatosConvenio) => (await api.post<ConvenioRead>(`/aliadas/${aliadoId}/convenios`, datos)).data, 'aliadas')
+}
+
+export function useCorregirConvenio(aliadoId: string) {
   return useMutacion(
-    async ({ clinicaId, ...datos }: { clinicaId: string; beneficio: string; cobertura_pct: number; tarifa: string; tope_cubierto?: string; vigente_desde: string; plan_id?: string }) =>
-      (await api.post<ConvenioRead>(`/aliadas/${clinicaId}/convenios`, datos)).data,
+    async ({ id, ...cambios }: { id: string } & Partial<DatosConvenio>) =>
+      (await api.patch<ConvenioRead>(`/aliadas/${aliadoId}/convenios/${id}`, cambios)).data,
     'aliadas',
   )
+}
+
+export function useTerminarConvenio(aliadoId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => (await api.post<ConvenioRead>(`/aliadas/${aliadoId}/convenios/${id}/terminacion`)).data,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['aliadas'] }),
+    // También si falla: otra persona pudo terminarlo antes, y la lista lo enseña. Sin esperarla para decir el error.
+    onError: () => void qc.invalidateQueries({ queryKey: ['aliadas', 'convenios', aliadoId] }),
+  })
 }
 
 export interface NuevaRemision {

@@ -1672,6 +1672,21 @@ fieldset.segmento { margin: 0; min-inline-size: 0; }
 .aliado-telefono-nota { margin-left: var(--e2); font-weight: 400; color: var(--texto-suave); }
 .aliado-correo { overflow-wrap: anywhere; }
 .aliado-eliminado { margin: 0; }
+.convenios-pasados { margin-top: var(--e3); }
+/* Sin `display: flex`, que le quita el triángulo de plegado. */
+.convenios-pasados > summary { width: fit-content; padding-block: 6px; font-size: var(--t-menor); font-weight: 600; color: var(--texto-enlace); cursor: pointer; }
+.convenios-pasados > summary:hover { color: var(--texto-enlace-hover); }
+@media (max-width: 899px), (pointer: coarse) { .convenios-pasados > summary { padding-block: var(--e3); } }
+/* Las mismas columnas en las dos tablas: la de los vigentes y la de los que ya no valen. */
+.convenios-tabla th:nth-child(1) { width: 30%; }
+.convenios-tabla th:nth-child(2) { width: 22%; }
+.convenios-tabla th:nth-child(3) { width: 14%; }
+/* Apilada, los tres puntos van junto al nombre y no en una línea para ellos solos. */
+@container (max-width: 639px) {
+  .convenios-tabla tr { position: relative; }
+  .convenios-tabla td.principal { padding-right: 52px; }
+  .convenios-tabla td.tabla-acciones { position: absolute; top: var(--e2); right: 0; padding: 0; }
+}
 .aliado-eliminar { gap: var(--e3); }
 .aliado-eliminar > p { margin: 0; max-width: 60ch; }
 /* La ventana de un aliado (EditorAliado): cinco apartados que se recorren hacia abajo, con el aire

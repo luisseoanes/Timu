@@ -15,7 +15,7 @@ vence sin usarse (resuelto el 2026-11-21).
 **Lo que hay:**
 - **La remisión va de TIMU a la clínica.** Atención la emite en Aliadas (`NuevaRemision`,
   `frontend/src/features/aliadas/EmitirRemision.tsx:25`): elige la familia, el peludo, una aliada de
-  su ciudad y, si quiere, el convenio, y escribe el motivo. La clínica no crea nada: con el código
+  su departamento y, si tiene varios, el convenio, y escribe el motivo. La clínica no crea nada: con el código
   que trae la familia ve lo mínimo para atender y reporta la atención
   (`backend/app/modules/aliadas/router.py:663` y `:677`). No ve las remisiones por usar, porque el
   código es la prueba de que la familia se presentó (decidido con el usuario el 2026-11-16).
