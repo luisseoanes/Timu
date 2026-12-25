@@ -8,6 +8,7 @@ from datetime import datetime, time, timedelta
 import pytest
 from sqlalchemy import select
 
+from app.core.errores import ReglaNegocio
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.cartera.models import PeriodoSinCobertura
 from app.modules.catalogos import service as catalogos
@@ -15,7 +16,7 @@ from app.modules.familias.models import Mascota
 from app.modules.institucional.models import DatosTimu
 from app.modules.reglas.models import Regla
 from app.modules.servicios import service as servicios
-from app.modules.servicios.models import Servicio
+from app.modules.servicios.models import BloqueoAgenda, Franja, Servicio
 from tests import fabricas
 
 
@@ -191,3 +192,71 @@ def test_un_motivo_no_se_da_sin_su_texto_para_la_familia():
         servicios.Motivo("Se agoto el cupo", "")
     with pytest.raises(ValueError):
         servicios.Motivo("", "Ya usó su cupo.")
+
+
+async def test_lo_que_lee_el_equipo_al_agendar_lleva_sus_tildes(db):
+    """El panel ensena estos motivos tal cual, y al reprogramar y al programar tambien los del
+    horario, que la familia lee en el portal (2026-12-25)."""
+    familia, contrato = await fabricas.afiliada(
+        db, hoy() - timedelta(days=60), telefono="+573109990021"
+    )
+    mascota = familia.mascotas[0]
+    tipo = await db.run_sync(servicios.tipo_servicio, "consulta_domiciliaria")
+
+    async def motivos() -> list[str]:
+        return (await db.run_sync(servicios.elegibilidad, familia, mascota, tipo)).motivos
+
+    contrato.fecha_renovacion = hoy() - timedelta(days=1)
+    contrato.estado = "congelada"
+    await db.flush()
+    assert await motivos() == [
+        f"El plan venció el {contrato.fecha_renovacion:%d/%m/%Y} y no se renovó",
+        "La afiliación está congelada por mora, y la cobertura vuelve 24 horas hábiles después de "
+        "ponerse al día",
+    ]
+    contrato.fecha_renovacion, contrato.estado = hoy() + timedelta(days=300), "activa"
+    mascota.activa, mascota.dada_de_baja_en = False, ahora()
+    await db.flush()
+    assert f"{mascota.nombre} está dada de baja" in await motivos()
+
+
+async def test_el_horario_que_ya_no_se_puede_lo_dice_con_sus_tildes(db):
+    familia, _ = await fabricas.afiliada(db, hoy(), telefono="+573109990022")
+    dia = hoy() + timedelta(days=7)
+    db.add(
+        Franja(
+            ciudad=familia.ciudad,
+            modalidad="domiciliario",
+            dia_semana=dia.weekday(),
+            hora_inicio=time(8),
+            hora_fin=time(12),
+            capacidad=1,
+        )
+    )
+    await db.flush()
+    tipo = await db.run_sync(servicios.tipo_servicio, "consulta_domiciliaria")
+
+    async def agenda() -> Servicio:
+        return await db.run_sync(
+            lambda s: servicios.agendar(
+                s,
+                familia=familia,
+                mascota=familia.mascotas[0],
+                tipo=tipo,
+                inicio=datetime.combine(dia, time(9), ZONA_NEGOCIO),
+            )
+        )
+
+    await agenda()
+    with pytest.raises(ReglaNegocio) as lleno:
+        await agenda()
+    assert str(lleno.value) == "Ese horario ya no tiene cupo. Elige otro."
+    db.add(
+        BloqueoAgenda(
+            fecha=dia, ciudad=familia.ciudad, modalidad="domiciliario", motivo="Capacitación"
+        )
+    )
+    await db.flush()
+    with pytest.raises(ReglaNegocio) as bloqueado:
+        await agenda()
+    assert str(bloqueado.value) == "No hay atención ese día: Capacitación"

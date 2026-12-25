@@ -292,14 +292,14 @@ def elegibilidad(
     decir cual."""
     motivos: list[Motivo] = []
     if familia.dada_de_baja_en is not None:
-        return Elegibilidad(False, [Motivo("La familia esta dada de baja", PLAN_CANCELADO)])
+        return Elegibilidad(False, [Motivo("La familia está dada de baja", PLAN_CANCELADO)])
     contrato = contratos.contrato_vigente(db, familia.id)
     if contrato is None:
         return Elegibilidad(False, [Motivo("La familia no tiene un plan vigente", SIN_PLAN)])
     if contrato.fecha_renovacion < hoy():
         motivos.append(
             Motivo(
-                f"El plan vencio el {contrato.fecha_renovacion:%d/%m/%Y} y no se renovo",
+                f"El plan venció el {contrato.fecha_renovacion:%d/%m/%Y} y no se renovó",
                 PLAN_VENCIDO,
             )
         )
@@ -314,7 +314,7 @@ def elegibilidad(
         if not mascota.activa:
             motivos.append(
                 Motivo(
-                    f"{mascota.nombre} esta dada de baja",
+                    f"{mascota.nombre} está dada de baja",
                     f"{mascota.nombre} ya no está en tu plan.",
                 )
             )
@@ -322,7 +322,7 @@ def elegibilidad(
     if linea is None:
         motivos.append(
             Motivo(
-                f"{mascota.nombre} no esta afiliada en el contrato",
+                f"{mascota.nombre} no está afiliada en el contrato",
                 f"{mascota.nombre} todavía no está en tu plan.",
             )
             if mascota
@@ -378,8 +378,8 @@ def _sin_cobertura(db: Session, contrato: Contrato, para: datetime | None) -> Mo
         return None
     if sin.vuelve is None:
         return Motivo(
-            "La afiliacion esta congelada por mora: la cobertura vuelve 24 horas habiles "
-            "despues de ponerse al dia",
+            "La afiliación está congelada por mora, y la cobertura vuelve 24 horas hábiles "
+            "después de ponerse al día",
             PLAN_EN_PAUSA,
         )
     if para is not None and para >= sin.vuelve:
@@ -636,7 +636,7 @@ def _reservar(
     fin = local + timedelta(minutes=tipo.duracion_min)
     bloqueo = _bloqueado(db, local.date(), ciudad, tipo.modalidad)
     if bloqueo:
-        raise ReglaNegocio(f"No hay atencion ese dia: {bloqueo.motivo}")
+        raise ReglaNegocio(f"No hay atención ese día: {bloqueo.motivo}")
     for franja in _franjas(db, local.date(), ciudad, tipo.modalidad):
         dentro = franja.hora_inicio <= local.time() and fin.time() <= franja.hora_fin
         if dentro and fin.date() == local.date():
@@ -645,7 +645,7 @@ def _reservar(
             bloqueada = db.get(Franja, franja.id, with_for_update=True, populate_existing=True)
             assert bloqueada is not None
             if _ocupados(db, bloqueada.id, local, fin, excluir) >= bloqueada.capacidad:
-                raise ReglaNegocio("Ese horario ya no tiene cupo; elija otro")
+                raise ReglaNegocio("Ese horario ya no tiene cupo. Elige otro.")
             return bloqueada, fin
     raise ReglaNegocio("No hay agenda disponible para ese horario, ciudad y tipo de servicio")
 
@@ -762,16 +762,16 @@ def solicitar(
     if fecha is not None and fecha < hoy():
         raise ReglaNegocio("Esa fecha ya pasó")
     if familia.dada_de_baja_en is not None:
-        raise ReglaNegocio("La familia esta dada de baja")
+        raise ReglaNegocio("La familia está dada de baja")
     if mascota.familia_id != familia.id:
         raise ReglaNegocio("La mascota no pertenece a la familia")
     if not mascota.activa:
-        raise ReglaNegocio(f"{mascota.nombre} esta dada de baja")
+        raise ReglaNegocio(f"{mascota.nombre} está dada de baja")
     contrato = contratos.contrato_vigente(db, familia.id)
     if contrato is not None and all(
         linea.mascota_id != mascota.id for linea in contratos.lineas(db, contrato)
     ):
-        raise ReglaNegocio(f"{mascota.nombre} no esta afiliada: se afilia antes de pedir servicios")
+        raise ReglaNegocio(f"{mascota.nombre} no está afiliada: se afilia antes de pedir servicios")
     para = fin_del_dia(fecha) if fecha else None
     motivos = elegibilidad(db, familia, mascota, tipo, para).motivos
     if fecha is not None:
@@ -864,7 +864,8 @@ def _al_autorizar(db: Session, servicio: Servicio, actor_id: UUID | None) -> Non
             prioridad="alta",
             vence_en_dias=0,
             descripcion=(
-                f"Se autorizó, pero su fecha propuesta ({propuesta}) ya no se puede: {e}. "
+                f"Se autorizó, pero su fecha propuesta ({propuesta}) ya no se puede: "
+                f"{con_punto(str(e))} "
                 "Acuerda otra con la familia y prográmalo."
             ),
             familia_id=servicio.familia_id,
