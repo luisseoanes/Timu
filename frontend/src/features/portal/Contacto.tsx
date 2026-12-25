@@ -32,9 +32,10 @@ export function BotonWhatsApp({ texto, mensaje, className }: { texto: string; me
   )
 }
 
-const CONTACTO = /([Ee]scríbenos por WhatsApp)/
+const CONTACTO = /([Ee]scríbenos por WhatsApp|pedirla por WhatsApp)/
 
-/** Un texto (también los del backend) con cada «escríbenos por WhatsApp» convertido en enlace. */
+/** Un texto (también los del backend) con cada «escríbenos por WhatsApp» convertido en enlace, y también
+ * «pedirla por WhatsApp», el servicio particular en carencia (`COMO_PARTICULAR`, `portal/service.py`). */
 export function ConWhatsApp({ texto }: { texto: string }) {
   return (
     <>

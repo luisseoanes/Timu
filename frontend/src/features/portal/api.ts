@@ -36,6 +36,8 @@ export interface BeneficioPortal {
   usados: number
   disponibles: number | null
   cobertura_pct: number
+  /** El primer día que lo cubre, mientras está en carencia; null si ya lo cubre. */
+  empieza?: string | null
 }
 
 /** La afiliación vigente: cada peludo con su plan, lo que paga y sus beneficios. */
@@ -46,7 +48,7 @@ export interface PlanPortal {
   valor_mensual: string
   fecha_inicio: string
   fecha_renovacion: string
-  mascotas: { mascota_id: string; mascota: string; plan: string; color: ColorPlan; valor_mensual: string; beneficios: BeneficioPortal[] }[]
+  mascotas: { mascota_id: string; mascota: string; plan: string; color: ColorPlan; valor_mensual: string; afiliado_desde?: string; beneficios: BeneficioPortal[] }[]
   /** Por qué la familia no puede agendar sola ahora, en sus palabras; null si puede. Lo decide el backend. */
   motivo_sin_agendar: string | null
   /** Por qué no puede agregar un peludo ahora; null si puede. El mismo texto con que la cotización lo

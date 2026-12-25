@@ -356,6 +356,42 @@ describe('mascotas', () => {
     expect(screen.queryByText(/ilimitado/)).not.toBeInTheDocument()
   })
 
+  it('en carencia, cada beneficio dice lo que da y desde qué día, sin marcarlo como disponible', obligacion('6.5-06'), async () => {
+    // Composición A, decidida con el usuario el 2026-12-25: cada uno sigue en su sitio, aunque las fechas cambien.
+    const [luna] = PLAN.mascotas
+    const [orientacion, vacunas, consulta] = luna!.beneficios
+    const beneficios = [{ ...orientacion, empieza: dentroDe(40) }, { ...vacunas, empieza: null }, { ...consulta, empieza: dentroDe(15) }]
+    server.use(carnet(), http.get(`${API}/portal/plan`, () => HttpResponse.json({ ...PLAN, mascotas: [{ ...luna, afiliado_desde: dentroDe(-75), beneficios }] })))
+    const user = abrirMascota()
+    await user.click(await screen.findByRole('tab', { name: 'Su plan' }))
+    expect(await screen.findByText(`Luna entró al plan el ${fechaEnPalabras(dentroDe(-75))}. Lo que lleva fecha empieza ese día.`)).toBeInTheDocument()
+    const filas = screen.getByRole('tabpanel', { name: 'Su plan' }).querySelectorAll('.beneficios li')
+    expect([...filas].map((f) => f.textContent!.trim())).toEqual([
+      `Orientación veterinaria virtual: sin tope de usos desde el ${fechaEnPalabras(dentroDe(40))}`,
+      'Vacunación: le queda 1 de 2 este mes',
+      `Consulta médica: 6 al año desde el ${fechaEnPalabras(dentroDe(15))} · cubre el 70 %`,
+    ])
+    expect([...filas].map((f) => f.classList.contains('beneficio-en-espera'))).toEqual([true, false, true])
+  })
+
+  it('si el plan aún no empieza, no dice que ya entró', async () => {
+    const [luna] = PLAN.mascotas
+    const beneficios = [{ ...luna!.beneficios[1], empieza: dentroDe(20) }]
+    server.use(carnet(), http.get(`${API}/portal/plan`, () => HttpResponse.json({ ...PLAN, mascotas: [{ ...luna, afiliado_desde: dentroDe(20), beneficios }] })))
+    const user = abrirMascota()
+    await user.click(await screen.findByRole('tab', { name: 'Su plan' }))
+    expect(await screen.findByText(new RegExp(`2 al mes desde el ${fechaEnPalabras(dentroDe(20))}`))).toBeInTheDocument()
+    expect(screen.queryByText(/entró al plan/)).not.toBeInTheDocument()
+  })
+
+  it('sin nada en carencia no habla de cuándo entró', async () => {
+    server.use(carnet(), http.get(`${API}/portal/plan`, () => HttpResponse.json(PLAN)))
+    const user = abrirMascota()
+    await user.click(await screen.findByRole('tab', { name: 'Su plan' }))
+    await screen.findByText(/le queda 1 de 2 este mes/)
+    expect(screen.queryByText(/entró al plan/)).not.toBeInTheDocument()
+  })
+
   it('con el plan en pausa, su plan lo dice de frente y no marca los beneficios como disponibles', async () => {
     // R4-CIE-02: el Inicio decía «recuperan sus beneficios» y aquí salían todos con ✓.
     server.use(carnet(), http.get(`${API}/portal/plan`, () => HttpResponse.json({ ...PLAN, estado: 'congelada', aviso_pausa: 'Mientras el plan esté en pausa no tienes ningún servicio del plan: no se agendan visitas, no se agregan peludos y no puedes hablar con un veterinario por el plan. Al pagar lo vencido, la cobertura vuelve 24 horas hábiles después.', motivo_sin_orientacion: 'Con el plan en pausa no puedes hablar con un veterinario por el plan.' })))

@@ -8,7 +8,7 @@ import { Icono } from '@/components/Icono'
 import { Pestanas } from '@/components/Pestanas'
 import { useEspecies } from '@/features/catalogos'
 import { mensajeError } from '@/lib/errores'
-import { edad, fechaCompacta, fechaCorta, hoyISO, moneda, peso } from '@/lib/formato'
+import { edad, fechaCompacta, fechaCorta, fechaEnPalabras, hoyISO, moneda, peso } from '@/lib/formato'
 import type { MascotaRead } from '@/types'
 
 import { AgendarModal } from './Agenda'
@@ -344,7 +344,7 @@ function PlanPeludo({
   sinActivar,
 }: {
   nombre: string
-  plan?: { plan: string; valor_mensual: string; beneficios: BeneficioPortal[] }
+  plan?: { plan: string; valor_mensual: string; afiliado_desde?: string; beneficios: BeneficioPortal[] }
   /** Con cuotas vencidas, qué sigue y qué no: los beneficios no se marcan como disponibles. */
   aviso: string | null
   /** Unidad 66: la afiliación en línea por aprobar o rechazada. */
@@ -353,16 +353,24 @@ function PlanPeludo({
   if (!plan && sinActivar)
     return <AvisoSinActivar sinActivar={sinActivar} detalle="Su plan queda activo cuando nuestro equipo apruebe tu afiliación." />
   if (!plan) return <p className="apagado">{nombre} no está en un plan vigente.</p>
+  const enCarencia = plan.beneficios.some((b) => b.empieza)
   return (
     <section className="bloque" aria-labelledby="plan-peludo-titulo">
       <h3 id="plan-peludo-titulo">
         {plan.plan} · <span className="numero">{moneda(plan.valor_mensual)}</span> al mes
       </h3>
       {aviso && <p className="portal-aviso">{aviso}</p>}
+      {/* Un contrato puede registrarse antes de que empiece: entonces aún no ha entrado. */}
+      {enCarencia && plan.afiliado_desde && plan.afiliado_desde <= hoyISO() && (
+        <p className="apagado">
+          {nombre} entró al plan el {fechaEnPalabras(plan.afiliado_desde)}. Lo que lleva fecha empieza ese día.
+        </p>
+      )}
       <ul className="beneficios">
+        {/* En carencia sigue en su sitio, con su fecha y sin el visto (composición A, 2026-12-25). */}
         {plan.beneficios.map((b) => (
-          <li key={b.beneficio_codigo}>
-            {!aviso && <Icono nombre="check" size={14} />} {b.nombre}: {cupo(b)}
+          <li key={b.beneficio_codigo} className={b.empieza ? 'beneficio-en-espera' : undefined}>
+            {!aviso && <Icono nombre={b.empieza ? 'calendario' : 'check'} size={14} />} {b.nombre}: {cupo(b)}
             {b.cobertura_pct < 100 && ` · cubre el ${b.cobertura_pct} %`}
           </li>
         ))}

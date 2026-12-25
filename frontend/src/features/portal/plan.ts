@@ -1,5 +1,5 @@
 import type { Tono } from '@/lib/estados'
-import { diaISO, fechaCompacta } from '@/lib/formato'
+import { diaISO, fechaCompacta, fechaEnPalabras } from '@/lib/formato'
 import type { ColorPlan } from '@/types'
 
 import type { BeneficioPortal, PlanPortal } from './api'
@@ -59,8 +59,13 @@ export function motivoSinAgendar(p: PlanPortal | null | undefined): string | nul
   return p.motivo_sin_agendar
 }
 
-/** Lo que le queda de un beneficio: «le quedan 4 de 6 este año» o «sin tope de usos este mes». */
+/** Lo que le queda de un beneficio: «le quedan 4 de 6 este año» o «sin tope de usos este mes». En carencia
+ * aún no le queda nada que usar: lo que da y desde qué día, «1 al mes desde el 9 de enero». */
 export function cupo(b: BeneficioPortal): string {
+  if (b.empieza) {
+    const da = b.cupo === null ? 'sin tope de usos' : `${b.cupo} al ${b.periodo === 'anual' ? 'año' : 'mes'}`
+    return `${da} desde el ${fechaEnPalabras(b.empieza)}`
+  }
   const periodo = b.periodo === 'anual' ? 'este año' : 'este mes'
   if (b.disponibles === null) return `sin tope de usos ${periodo}`
   return `le ${b.disponibles === 1 ? 'queda' : 'quedan'} ${b.disponibles} de ${b.cupo} ${periodo}`

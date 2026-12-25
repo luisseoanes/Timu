@@ -473,7 +473,7 @@ describe('pedir que TIMU lo revise', () => {
     const desde = dentroDe(20)
     const DESDE = fechaEnPalabras(desde)
 
-    async function abrirGastado({ tipo = 'consulta_domiciliaria', ...extra }: { tipo?: string; puede_pedir?: boolean; ya_pedida?: boolean } = {}) {
+    async function abrirGastado({ tipo = 'consulta_domiciliaria', ...extra }: { tipo?: string; motivos?: string[]; puede_pedir?: boolean; ya_pedida?: boolean; si_antes?: string } = {}) {
       const pedidas: unknown[] = []
       const agendadas: unknown[] = []
       const dias: (string | null)[] = []
@@ -593,6 +593,32 @@ describe('pedir que TIMU lo revise', () => {
       expect(within(modal).getByRole('status')).toHaveTextContent(MOTIVO)
       expect(within(modal).queryByRole('button', { name: 'La necesito antes' })).not.toBeInTheDocument()
     })
+
+    // Unidad 13, parte 3 (textos decididos con el usuario el 2026-12-25): la carencia se abre donde acaba y no
+    // se pide que la revisen, porque el equipo tampoco la puede adelantar.
+    const CARENCIA = `El plan de Luna cubre Consulta médica desde el ${DESDE}, 30 días después de afiliarse.`
+    const PARTICULAR = 'Si la necesita antes, puedes pedirla por WhatsApp como servicio particular, con su costo.'
+    const enCarencia = { motivos: [CARENCIA], puede_pedir: false, si_antes: PARTICULAR }
+
+    it('en carencia abre el día en que acaba, y no repite la fecha', obligacion('6.5-10', 'el portal abre donde acaba la carencia'), async () => {
+      const { modal } = await abrirGastado(enCarencia)
+      const aviso = await within(modal).findByRole('status')
+      expect(aviso).toHaveTextContent(`${CARENCIA} Estos horarios son desde ese día.`)
+      expect(within(modal).getByLabelText('Día')).toHaveValue(desde)
+      expect(aviso).not.toHaveTextContent('servicio particular')
+    })
+
+    it('en carencia, si la necesita antes, dice que la pida como particular y no que la revisen', obligacion('6.5-10', 'el portal abre donde acaba la carencia'), async () => {
+      const { user, modal } = await abrirGastado(enCarencia)
+      await user.click(await within(modal).findByRole('button', { name: 'La necesito antes' }))
+      expect(await within(modal).findByText(/como servicio particular, con su costo/)).toHaveTextContent(PARTICULAR)
+      expect(within(modal).getByRole('link', { name: 'pedirla por WhatsApp' })).toBeInTheDocument()
+      expect(within(modal).getByText(CARENCIA)).toBeInTheDocument()
+      expect(within(modal).queryByRole('button', { name: 'Pedir que TIMU lo revise' })).not.toBeInTheDocument()
+      expect(within(modal).queryByLabelText('¿Algo que debamos saber? (opcional)')).not.toBeInTheDocument()
+      await user.click(within(modal).getByRole('button', { name: `Ver horarios desde el ${DESDE}` }))
+      expect(within(modal).getByLabelText('Día')).toHaveValue(desde)
+    })
   })
 
   it('la solicitud sale en las próximas, por confirmar y recibida', obligacion('6.10-01'), async () => {
@@ -641,7 +667,7 @@ describe('la consulta en una clínica aliada', () => {
     ],
   })
 
-  async function elegirla(respuesta: { elegible: boolean; motivos: string[]; puede_pedir: boolean; ya_pedida: boolean }) {
+  async function elegirla(respuesta: { elegible: boolean; motivos: string[]; puede_pedir: boolean; ya_pedida: boolean; si_antes?: string }) {
     let pedida: unknown = null
     server.use(
       ...comoFamilia,
@@ -680,6 +706,17 @@ describe('la consulta en una clínica aliada', () => {
     expect(await within(modal).findByRole('status')).toHaveTextContent('Luna ya usó lo que su plan incluye de Consulta médica este mes (1 por mes).')
     expect(within(modal).getByRole('button', { name: 'Pedir que TIMU lo revise' })).toBeInTheDocument()
     // «Pídela aquí» junto al motivo por el que no se puede sería contradecirse.
+    expect(within(modal).queryByText(EN_BOGOTA)).not.toBeInTheDocument()
+  })
+
+  it('en carencia dice desde qué día la puede pedir, y no la pide', obligacion('6.5-10'), async () => {
+    const motivo = 'El plan de Luna cubre Consulta médica desde el 24 de enero, 30 días después de afiliarse.'
+    const siAntes = 'Podrás pedirla desde ese día. Si la necesita antes, puedes pedirla por WhatsApp como servicio particular, con su costo.'
+    const { modal } = await elegirla({ elegible: false, motivos: [motivo], puede_pedir: false, ya_pedida: false, si_antes: siAntes })
+    const aviso = await within(modal).findByRole('status')
+    expect(aviso).toHaveTextContent(`${motivo}${siAntes}`)
+    expect(within(aviso).getByRole('link', { name: 'pedirla por WhatsApp' })).toBeInTheDocument()
+    expect(within(modal).queryByRole('button', { name: /^pedir/i })).not.toBeInTheDocument()
     expect(within(modal).queryByText(EN_BOGOTA)).not.toBeInTheDocument()
   })
 

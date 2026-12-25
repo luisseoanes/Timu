@@ -152,6 +152,12 @@ PROMESAS: list[Promesa] = [
         prueba="backend/tests/test_portal.py::test_la_familia_de_bogota_pide_la_consulta_en_la_aliada",
     ),
     Promesa(
+        "frontend/src/features/portal/PeludosPortal.tsx",
+        "Lo que lleva fecha empieza ese día.",
+        "verdad",
+        prueba="backend/tests/test_cobertura.py::test_en_carencia_no_se_agenda_y_dice_desde_cuando",
+    ),
+    Promesa(
         "frontend/src/features/portal/Agenda.tsx",
         "'gestione tu consulta' : 'revise tu solicitud'}. Verás la respuesta en «Tus citas».",
         "verdad",

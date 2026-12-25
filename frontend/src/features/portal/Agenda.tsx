@@ -60,7 +60,11 @@ export function SelectorCupo({
       {impide ? (
         <div className="portal-aviso portal-aviso-alerta ancho" role="status">
           <Motivos motivos={impide.motivos} />
-          {impide.nota && <p>{impide.nota}</p>}
+          {impide.nota && (
+            <p>
+              <ConWhatsApp texto={impide.nota} />
+            </p>
+          )}
           {impide.desde && (
             <button
               className="btn btn-secundario"
@@ -156,6 +160,8 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
   // Mientras la familia no elija un día, el primero en que se puede.
   const [diaElegido, setDiaElegido] = useState<string | null>(null)
   const desde = elegibilidad.data?.desde ?? null
+  // En carencia el porqué ya dice el día: la frase de los horarios no lo repite.
+  const porQue = elegibilidad.data?.motivos.join(' ') ?? ''
   const dia = diaElegido ?? desde ?? hoy
   const delDia = useElegibilidadPortal(mascotaElegida, tipo, dia, abierto && elegibilidad.isSuccess && !noPuede && !enAliada && dia >= hoy)
   const eseDiaNo = !noPuede && !enAliada && delDia.data?.elegible === false ? delDia.data : null
@@ -299,7 +305,11 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
             // Llega tras preguntar y cambia el pie: se anuncia.
             <div className="portal-aviso portal-aviso-alerta ancho" role="status">
               <Motivos motivos={noPuede.motivos} />
-              {yaPedida && <p>{YA_PEDIDA}</p>}
+              {(yaPedida || noPuede.si_antes) && (
+                <p>
+                  <ConWhatsApp texto={yaPedida ? YA_PEDIDA : noPuede.si_antes!} />
+                </p>
+              )}
             </div>
           ) : enAliada && elegibilidad.isError ? (
             // Sin calendario que lo diga: el error, con su salida.
@@ -328,9 +338,9 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
               {desde && dia >= desde && !eseDiaNo && (
                 <div className="portal-aviso portal-aviso-info ancho" role="status">
                   <p>
-                    {elegibilidad.data?.motivos.join(' ')} Estos horarios son desde el {fechaEnPalabras(desde)}.
+                    {porQue} Estos horarios son desde {porQue.includes(`el ${fechaEnPalabras(desde)}`) ? 'ese día' : `el ${fechaEnPalabras(desde)}`}.
                   </p>
-                  {elegibilidad.data?.puede_pedir && (
+                  {(elegibilidad.data?.puede_pedir || elegibilidad.data?.si_antes) && (
                     <button
                       className="btn btn-secundario"
                       type="button"
@@ -353,7 +363,7 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
                 valor={inicio}
                 onCambio={setInicio}
                 preguntando={delDia.isLoading}
-                impide={eseDiaNo && { motivos: eseDiaNo.motivos, desde: eseDiaNo.desde, nota: eseDiaNo.ya_pedida ? YA_PEDIDA : undefined }}
+                impide={eseDiaNo && { motivos: eseDiaNo.motivos, desde: eseDiaNo.desde, nota: eseDiaNo.ya_pedida ? YA_PEDIDA : (eseDiaNo.si_antes ?? undefined) }}
               />
             </>
           )}
