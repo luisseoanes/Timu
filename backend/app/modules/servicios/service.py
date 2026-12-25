@@ -717,6 +717,8 @@ def _programar(
     """De `solicitado` a la agenda: tiene que ser elegible para esa fecha. Con las autorizaciones
     que pide su tipo, toma el cupo; sin ellas, la fecha queda como propuesta y espera."""
     inicio = _entrada(inicio)
+    if mascota is not None:
+        cobertura.tomar_turno(db, mascota.id)
     resultado = elegibilidad(db, familia, mascota, tipo, _utc(inicio))
     if not resultado.elegible:
         raise NoElegible(
@@ -833,6 +835,8 @@ def _al_autorizar(db: Session, servicio: Servicio, actor_id: UUID | None) -> Non
     familia = db.get(Familia, servicio.familia_id)
     assert familia is not None
     mascota = db.get(Mascota, servicio.mascota_id) if servicio.mascota_id else None
+    if mascota is not None:
+        cobertura.tomar_turno(db, mascota.id)
     try:
         # Lo que esperaba no gastaba el cupo del plan (unidad 8a): si ya se agoto, no se programa.
         resultado = elegibilidad(db, familia, mascota, tipo, servicio.programado_para)
@@ -890,6 +894,8 @@ def programar(
         raise ReglaNegocio("Solo se programa una solicitud o un servicio autorizado")
     inicio = _entrada(inicio)
     # Lo autorizado no gasta el cupo del plan hasta programarse (unidad 8a): se mira ahora.
+    if mascota is not None:
+        cobertura.tomar_turno(db, mascota.id)
     resultado = elegibilidad(db, familia, mascota, tipo, _utc(inicio))
     if not resultado.elegible:
         raise NoElegible(
@@ -1041,6 +1047,7 @@ def _exigir_al_mover(
     linea = _linea(db, contrato, servicio.mascota_id) if contrato else None
     if contrato is None or linea is None:
         return  # sin plan no quedan citas: la baja y el retiro las cancelan
+    cobertura.tomar_turno(db, linea.mascota_id)
     impide = _sin_cobertura(db, contrato, para)
     if impide is None and not aunque_sin_cupo:
         cubre = cobertura.del_tipo(db, contrato, linea, tipo, _local(para).date())

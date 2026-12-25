@@ -156,7 +156,10 @@ Reglas que atraviesan todo el backend:
   cita de enero gastaba diciembre y una de diciembre cerraba enero. Lo usan agendar y reprogramar, las
   remisiones, el portal y la ficha, y nadie más cuenta usos. Al reprogramar, sin cobertura ese día no se
   mueve. A un periodo sin cupo la familia no la mueve, y el equipo sí con `aunque_sin_cupo` (decidido con
-  el usuario el 2026-12-25). Dentro del mismo periodo no se mira, porque ya contaba en él.
+  el usuario el 2026-12-25). Dentro del mismo periodo no se mira, porque ya contaba en él. **Quien gasta
+  un uso toma antes el turno del peludo** (`tomar_turno`, un candado de la transacción por peludo, lo que
+  admite PgBouncer). Sin él, dos citas a la vez veían el mismo uso libre y pasaban las dos. Va antes de
+  bloquear la franja o la solicitud, siempre en ese orden, para que dos que se esperan no se bloqueen.
 - **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (unidad 8c, decidido con el
   usuario el 2026-12-15). Cada causa se construye con `Motivo(equipo, familia)`, que no admite uno sin
   el otro, y `Elegibilidad` da los dos (`motivos` para el panel y `para_la_familia` para el portal). La

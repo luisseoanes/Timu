@@ -26,6 +26,7 @@ from app.modules.catalogos import service as catalogos
 from app.modules.catalogos.models import Ciudad, Especie
 from app.modules.familias.models import Familia, Mascota
 from app.modules.planes.models import Plan
+from app.modules.servicios import cobertura
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Servicio
 
@@ -400,6 +401,7 @@ def emitir(
         raise ReglaNegocio(
             f"{clinica.nombre} no atiende lo que se remite: es {tipo_nombre(clinica).lower()}"
         )
+    cobertura.tomar_turno(db, mascota.id)
     solicitud = _la_solicitud(db, servicio_id, mascota, tipo.codigo) if servicio_id else None
     elegibilidad = servicios.elegibilidad(db, familia, mascota, tipo)
     if not elegibilidad.elegible:

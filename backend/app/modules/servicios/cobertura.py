@@ -118,6 +118,14 @@ def ya_cuenta(servicio: Servicio, cubre: Cobertura) -> bool:
     return cubre.desde <= dia <= cubre.hasta
 
 
+def tomar_turno(db: Session, mascota_id: UUID) -> None:
+    """Quien va a gastar el cupo de un peludo toma su turno antes de mirarlo y lo tiene hasta
+    terminar. Sin el, dos citas a la vez veian el mismo uso libre y pasaban las dos: ahora la
+    segunda espera y ya ve la primera. Va antes de bloquear la franja o la solicitud, siempre en ese
+    orden, para que dos que se esperan no se bloqueen."""
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"cupo:{mascota_id}", 0))))
+
+
 def periodo_del_cupo(periodo: str, dia: date, afiliacion: date) -> tuple[date, date]:
     """El primer y el ultimo dia del mes o del ano del cupo en que cae `dia`. El ano empieza en
     enero o cada aniversario de la afiliacion, segun `CUPO_ANUAL_EMPIEZA`: es el unico sitio que lo

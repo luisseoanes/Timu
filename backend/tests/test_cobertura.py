@@ -7,9 +7,13 @@ from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import create_engine, select, text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.database import nuevo_id
+from app.core.enums import Rol
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
 from app.modules.cartera.models import PeriodoSinCobertura
 from app.modules.cartera.periodos import sumar_meses
@@ -18,6 +22,7 @@ from app.modules.servicios import cobertura
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Franja, Servicio
 from tests import fabricas
+from tests.conftest import URL_APP_SYNC, crear_usuario
 
 CONSULTA = "consulta_domiciliaria"
 _MESES = (
@@ -238,6 +243,73 @@ async def test_sin_decir_el_peludo_la_cita_es_del_unico_y_gasta_su_cupo(
     )
     assert segunda.status_code == 422
     assert "Se agoto el cupo" in segunda.json()["detail"]
+
+
+async def _turnos(db) -> int:
+    """Los turnos de peludo que tiene tomados esta transaccion."""
+    return await db.scalar(
+        text(
+            "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND granted"
+            " AND pid = pg_backend_pid()"
+        )
+    )
+
+
+@pytest.mark.obligacion("6.5-07")
+async def test_dos_citas_del_mismo_peludo_a_la_vez_esperan_turno(db, agenda):
+    """Dos personas a la vez miraban el cupo antes de que la otra guardara y pasaban las dos
+    (reproducido el 2026-12-25). Quien agenda toma el turno del peludo hasta terminar, y la otra
+    espera y ya ve su uso. Preguntar no lo toma."""
+    familia, _ = await _afiliada(db)
+    await _motivos(db, familia, _a_las(_mes(1)))
+    assert await _turnos(db) == 0
+    servicio = await _agenda(db, familia, _a_las(_mes(1)))
+    assert await _turnos(db) == 1
+    assert servicio.estado == "agendado"
+
+
+@pytest.mark.obligacion("6.5-07")
+@pytest.mark.parametrize(
+    "estado", ["solicitado", "autorizado", "pendiente_autorizacion", "agendado"]
+)
+async def test_todo_lo_que_gasta_el_cupo_espera_turno(db, agenda, estado):
+    """Programar una solicitud o algo autorizado, dar la ultima autorizacion y reprogramar. La
+    remision, en `test_aliadas.py`."""
+    familia, _ = await _afiliada(db)
+    atencion = (await crear_usuario(db, "atiende@timu.co", Rol.ATENCION_CLIENTE)).id
+    servicio = await _usa(db, familia, _a_las(_mes(1)), estado)
+    servicio.pide_autorizacion_familia = estado == "pendiente_autorizacion"
+    await db.flush()
+    assert await _turnos(db) == 0
+    if estado == "agendado":
+        await db.run_sync(servicios.reprogramar, servicio, _a_las(_mes(2)), "La familia viaja")
+    elif estado == "pendiente_autorizacion":
+        await db.run_sync(
+            lambda s: servicios.autorizacion_familia(
+                s, servicio, aprobado=True, medio="llamada", usuario_id=atencion
+            )
+        )
+    else:
+        await db.run_sync(servicios.programar, servicio, _a_las(_mes(1)), atencion)
+    assert servicio.estado == "agendado"
+    assert await _turnos(db) == 1
+
+
+@pytest.mark.obligacion("6.5-07")
+async def test_el_turno_es_de_cada_peludo(db):
+    """Quien espera es el mismo peludo desde otra sesion: los demas siguen."""
+    uno, otro = nuevo_id(), nuevo_id()
+    await db.run_sync(cobertura.tomar_turno, uno)
+    motor = create_engine(URL_APP_SYNC)
+    try:
+        with Session(motor) as otra_sesion:
+            otra_sesion.execute(text("SET LOCAL lock_timeout = '200ms'"))
+            cobertura.tomar_turno(otra_sesion, otro)
+            with pytest.raises(OperationalError, match="lock timeout"):
+                cobertura.tomar_turno(otra_sesion, uno)
+            otra_sesion.rollback()
+    finally:
+        motor.dispose()
 
 
 # --- Reprogramar (decidido con el usuario el 2026-12-25) ------------------------------------

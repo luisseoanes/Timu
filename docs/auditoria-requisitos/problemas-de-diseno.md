@@ -564,6 +564,11 @@ suyos o amplía los que ya están.
       en carencia no la mueve ninguno. **(e)** Un plan sin beneficios nace inactivo, no se activa vacío y
       no pierde el último estando activo. **(f)** En «Qué gasta», los planes inactivos se nombran con «ya
       no se vende». **(g)** Colita Feliz se corrige según el plegable, en su propio commit.
+      **La parte 1, hecha el 2026-12-25.** Al reproducirla aparecieron tres fallos más, que se arreglan
+      en ella. Sin decir el peludo, el servicio no gastaba el cupo de nadie. Dos citas a la vez pasaban
+      las dos con un solo uso libre. Y reprogramar no miraba nada, tampoco con el plan congelado. Queda
+      fuera un cambio de plan programado para el periodo siguiente ([lo que falta en el
+      código](../pendiente-en-el-codigo.md)).
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).

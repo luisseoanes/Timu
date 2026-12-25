@@ -110,6 +110,10 @@ async def test_remision_valida_y_consume_el_cupo(client, db, headers, escenario)
     servicio = await db.get(Servicio, remision["servicio_id"])
     assert (servicio.estado, servicio.autorizado, servicio.tipo) == ("agendado", True, "aliada")
 
+    # Emitirla tomo el turno del peludo: otra a la vez espera a ver este uso (unidad 13).
+    turnos = "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()"
+    assert await db.scalar(text(turnos)) == 1
+
     # El cupo anual del beneficio ya se uso.
     otra = await _remitir(client, headers, escenario)
     assert otra.status_code == 422 and "cupo" in otra.json()["detail"]
