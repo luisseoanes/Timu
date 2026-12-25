@@ -1,7 +1,7 @@
 ---
 version: 1
 slug: "frontend-src-features-auth-accesolayout-tsx"
-primary_target: "frontend/src/features/auth/AccesoLayout.tsx"
+primary_target: "frontend/src/components/AccesoLayout.tsx"
 related_targets: ["frontend/src/features/auth/LoginPage.tsx","frontend/src/features/auth/RecuperarPage.tsx"]
 ---
 

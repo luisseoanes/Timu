@@ -102,6 +102,7 @@ uvicorn app.main:app --reload
 docker compose up -d db-test        # PostgreSQL de pruebas (puerto 5433, perfil `test`: el up general no la levanta). Sin esto, pytest aborta.
 pytest                              # suite completa, con cobertura y umbral del 92%
 scripts/suite_en_dos.sh             # la misma, en dos mitades con dos bases: unos 12 min en vez de 16
+scripts/verificar_commits.sh ../../timu-verif <logs> <sha>...   # cada commit sobre su propio estado, en un worktree (uso, en su cabecera)
 pytest -m unit --no-cov             # sólo lo que no toca la base de datos
 pytest tests/test_alcance.py::test_una_familia_solo_se_ve_a_si_misma --no-cov   # una sola prueba
                                     # Sin --no-cov, una parte de la suite sale con 1 aunque pase: el umbral mide toda la app
@@ -147,17 +148,17 @@ que lo hace necesario.
 | añade un servicio | ir en el compose con `healthcheck` si otros dependen de él, `depends_on` con condición (`service_healthy`, `service_completed_successfully`), puerto del host configurable (`TIMU_<SERVICIO>_PORT`, documentado en el `.env.example` de la raíz) y `profiles` si no es del día a día (como `db-test` y `respaldos`). |
 | toca un Dockerfile, el contexto de build o la estructura de directorios que montan los volúmenes | comprobarse con `--build`, no con la imagen que ya estaba. |
 
-Si el cambio toca alguna de esas filas, se verifica en un proyecto aparte (para no borrar los datos del
-habitual, que se para antes porque comparten puertos):
+Si el cambio toca alguna de esas filas, se verifica en un proyecto aparte, para no borrar los datos del
+habitual. En una terminal propia y con sus puertos, los dos conviven (unos 2,2 GB más de memoria):
 
 ```bash
-docker compose stop
+export TIMU_API_PORT=8011 TIMU_WEB_PORT=5183 TIMU_DB_PORT=5444 \
+  TIMU_REDIS_PORT=6389 TIMU_PGBOUNCER_PORT=6442 TIMU_S3_PORT=9012
 docker compose -p timu-verificacion up --build -d
 docker compose -p timu-verificacion ps -a        # inicializar «Exited (0)», el resto en marcha
 curl -fsS "$(docker compose -p timu-verificacion port api 8000)/health"   # db, redis y workers en «ok»
 # recién levantado responde 503 unos segundos, hasta que los workers se registran: reintenta
 docker compose -p timu-verificacion down -v --rmi local
-docker compose up -d
 ```
 
 Si no se hizo, se dice explícitamente al entregar el cambio. El job **Stack con un solo comando** de

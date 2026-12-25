@@ -78,7 +78,9 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   remisión (`vence_en`, `fecha_atencion`). Salía vencido al día siguiente en cuatro sitios (unidad 72b).
 - **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (`Motivo(equipo, familia)`),
   y se mantiene al día con el del equipo. El portal se lo muestra a la familia, y una regla que impide
-  agendar pide «Lo que ve la familia».
+  agendar pide «Lo que ve la familia». **Si depende de la fecha, dice de qué (`por_fecha`) y desde qué día ya
+  no lo impide (`desde`)**, porque el portal y el panel abren ahí el calendario. Sin él, dan por hecho que
+  ninguna fecha lo arregla (unidad 13).
 - **Un texto que promete algo entra en el registro de promesas** (`tests/promesas.py`), venga del panel,
   del portal, del bot, de una plantilla, de un correo, de un PDF o de la API, con su veredicto. Uno
   verdadero nombra su prueba, y uno falso o pendiente, su fila del inventario y su unidad
