@@ -167,6 +167,53 @@ describe('Administración: planes', () => {
     expect(llamadas).toBe(0)
   })
 
+  it('no guarda un plan activo al que se le quitan todos los beneficios', obligacion('6.5-06', 'un plan sin beneficios no se vende'), async () => {
+    // El editor guarda en cuatro pasos, y los beneficios son el último: los otros tres quedaban guardados.
+    let llamadas = 0
+    server.use(
+      ...base,
+      http.get(`${API}/planes`, () => HttpResponse.json([PLAN])),
+      http.patch(`${API}/planes/p1`, () => {
+        llamadas += 1
+        return HttpResponse.json(PLAN)
+      }),
+    )
+    const { user, ficha } = await abrirFicha('/panel/admin?plan=p1', 'Plan abierto', 'Colita Feliz')
+    await user.click(within(ficha).getByRole('button', { name: 'Editar plan' }))
+    const modal = await screen.findByRole('dialog')
+    await user.click(within(modal).getByRole('button', { name: 'Quitar beneficio' }))
+    await user.click(within(modal).getByRole('button', { name: 'Guardar' }))
+    expect(await within(modal).findByText('Un plan activo necesita al menos un beneficio. Desactívalo antes de quitarle todos.')).toBeInTheDocument()
+    expect(llamadas).toBe(0)
+  })
+
+  it('un plan sin beneficios dice por qué no se vende y no se deja activar', async () => {
+    server.use(...base, http.get(`${API}/planes`, () => HttpResponse.json([{ ...PLAN, activo: false, beneficios: [] }])))
+    const { user, ficha } = await abrirFicha('/panel/admin?plan=p1', 'Plan abierto', 'Colita Feliz')
+    expect(
+      within(ficha).getByText('Inactivo y sin beneficios, así que no cubre nada y no se puede vender. Agrégalos con «Editar plan» y después actívalo.'),
+    ).toBeInTheDocument()
+    await user.click(within(ficha).getByRole('button', { name: 'Más acciones con Colita Feliz' }))
+    expect(await screen.findByRole('menuitem', { name: 'Activar plan' })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('un plan apagado con beneficios se activa', async () => {
+    let cambio: unknown = null
+    server.use(
+      ...base,
+      http.get(`${API}/planes`, () => HttpResponse.json([{ ...PLAN, activo: false }])),
+      http.patch(`${API}/planes/p1`, async ({ request }) => {
+        cambio = await request.json()
+        return HttpResponse.json(PLAN)
+      }),
+    )
+    const { user, ficha } = await abrirFicha('/panel/admin?plan=p1', 'Plan abierto', 'Colita Feliz')
+    expect(within(ficha).getByText('Inactivo: no se ofrece en afiliaciones nuevas.')).toBeInTheDocument()
+    await user.click(within(ficha).getByRole('button', { name: 'Más acciones con Colita Feliz' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Activar plan' }))
+    await waitFor(() => expect(cambio).toEqual({ activo: true }))
+  })
+
   it('crea un plan con sus tarifas, sus ciudades y sus especies, y abre su ficha', async () => {
     let creado: unknown = null
     server.use(

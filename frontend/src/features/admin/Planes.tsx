@@ -110,6 +110,8 @@ function Ficha({ plan: p }: { plan: PlanRead }) {
   const [editando, setEditando] = useState(false)
   const volver = new URLSearchParams(params)
   volver.delete('plan')
+  // Sin beneficios no cubre nada, y la API no lo deja activar (unidad 13, parte 3).
+  const vacio = !p.activo && p.beneficios.length === 0
   const nombreEspecie = (codigo: string) => especies.data?.find((e) => e.codigo === codigo)?.nombre ?? codigo
 
   return (
@@ -137,14 +139,20 @@ function Ficha({ plan: p }: { plan: PlanRead }) {
             <Menu.Portal>
               <Menu.Content className="menu" align="end" sideOffset={6}>
                 {/* Desactivar es reversible: deja de venderse y los contratos que lo tienen siguen. */}
-                <Menu.Item className="menu-item" onSelect={() => actualizar.mutate({ id: p.id, activo: !p.activo })}>
+                <Menu.Item className="menu-item" disabled={vacio} onSelect={() => actualizar.mutate({ id: p.id, activo: !p.activo })}>
                   {p.activo ? 'Desactivar plan' : 'Activar plan'}
                 </Menu.Item>
               </Menu.Content>
             </Menu.Portal>
           </Menu.Root>
         </div>
-        {!p.activo && <p className="admin-nota">Inactivo: no se ofrece en afiliaciones nuevas.</p>}
+        {!p.activo && (
+          <p className="admin-nota">
+            {vacio
+              ? 'Inactivo y sin beneficios, así que no cubre nada y no se puede vender. Agrégalos con «Editar plan» y después actívalo.'
+              : 'Inactivo: no se ofrece en afiliaciones nuevas.'}
+          </p>
+        )}
         {actualizar.isError && (
           <p className="error" role="alert">
             {mensajeError(actualizar.error, 'No fue posible actualizar el plan.')}

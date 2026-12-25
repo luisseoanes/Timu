@@ -295,6 +295,11 @@ export function EditarPlan({ plan, onCerrar }: { plan: PlanRead; onCerrar: () =>
             setAviso('Elige al menos una ciudad donde se vende el plan.')
             return
           }
+          // Lo rechaza la API en el último de los cuatro pasos, con los otros tres ya guardados.
+          if (plan.activo && beneficios.length === 0) {
+            setAviso('Un plan activo necesita al menos un beneficio. Desactívalo antes de quitarle todos.')
+            return
+          }
           setAviso(null)
           try {
             await actualizar.mutateAsync({

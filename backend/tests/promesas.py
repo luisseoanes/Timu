@@ -71,6 +71,12 @@ PROMESAS: list[Promesa] = [
     ),
     # Unidad 72b, parte 2: lo que avisa Configuracion antes de cambiar lo que gasta un tipo.
     Promesa(
+        "frontend/src/features/admin/Planes.tsx",
+        "Inactivo y sin beneficios, así que no cubre nada y no se puede vender.",
+        "verdad",
+        prueba="backend/tests/test_planes.py::test_un_plan_sin_beneficios_nace_inactivo_y_no_se_activa_vacio",
+    ),
+    Promesa(
         "frontend/src/features/admin/Catalogos.tsx",
         "Cada servicio de este tipo descuenta del cupo de este beneficio del plan.",
         "verdad",
