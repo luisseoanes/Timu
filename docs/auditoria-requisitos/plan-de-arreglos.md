@@ -41,7 +41,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 10 | El registro de gestiones: modelo, API y evento; lo autorizado sin hacer, con los cuatro estados de TIMU (No contactado, En espera de usuario, Gestionado y Pendiente; respuesta 57) | 6.2-20, 6.10-02, 6.10-10, 6.10-11 | 1, 59 |
 | 11 | Las gestiones en la ficha, cartera, servicio y preventivos, con los estados de lo autorizado | 6.8-12, 6.8-13, 6.2-20 | 10 |
 | 12 | «Ahora no» en un preventivo | 6.8-14 | 1 |
-| 13 | Una sola respuesta de cobertura, con el cupo y la carencia | 6.5-06, 6.5-07, 6.22-08 | 1 |
+| 13 | Una sola respuesta de cobertura, con el cupo y la carencia, en cuatro partes (decididas el 2026-12-25, en el [problema 12](problemas-de-diseno.md)). **1**, la función y el cupo en su fecha. **2**, el portal y el panel con la fecha. **3**, la carencia, el plan sin beneficios, «Qué gasta» y sacar `beneficios_plan.tipo_servicio_codigo` del modelo. **4**, el contrato | 6.5-06, 6.5-07, 6.22-08 | 1 |
 | 14 | El plan en preventivos y en la orientación | 6.8-01, 6.17-01 | 13 |
 | 15 | La aliada: el porcentaje del plan y la solicitud con su negación | 6.22-01, 6.22-02, 6.22-10 | 6, 13 |
 | 16 | La remisión que se lee, y el código a la familia | 6.22-11 | 15 |

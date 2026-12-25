@@ -552,6 +552,18 @@ suyos o amplía los que ya están.
       en su último día o en el que se atendió, y «Atrasados» y el Inicio del equipo no lo cuentan.
       Queda un resto en la línea que ve Comercial, que no lee remisiones ([lo que falta en el
       código](../pendiente-en-el-codigo.md)).
+    - **La 13, decidida con el usuario el 2026-12-25**, en cuatro partes (la función con el cupo en su
+      fecha, el portal y el panel con la fecha, la carencia con el plan sin beneficios, y el contrato).
+      **(a)** El año de un cupo anual es un solo valor de configuración (`CUPO_ANUAL_EMPIEZA`) y no un dato
+      de cada plan, que era lo decidido el 2026-11-30. 6.5-07 habla de un solo periodo, y en cada plan
+      serían tres sitios que pueden no coincidir. **(b)** La carencia no vuelve a empezar al cambiar de
+      plan, porque la respuesta 66 cuenta el tiempo de afiliación. **(c)** No se cargan valores de
+      carencia, y se quita «Sin periodo de carencia.», que contradice la web de TIMU. Se le preguntó ese
+      día. **(d)** A un mes o un año sin cupo, la familia no reprograma desde el portal y el equipo sí,
+      sabiéndolo. Si TIMU pasa la visita del 31 al 1, la familia no pierde su consulta. Sin cobertura o
+      en carencia no la mueve ninguno. **(e)** Un plan sin beneficios nace inactivo, no se activa vacío y
+      no pierde el último estando activo. **(f)** En «Qué gasta», los planes inactivos se nombran con «ya
+      no se vende». **(g)** Colita Feliz se corrige según el plegable, en su propio commit.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).
