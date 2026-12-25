@@ -173,10 +173,12 @@ UBICACIONES = [
 FRANJAS_MEDELLIN = ("domiciliario", "preventivo", "clinico")
 
 # Condiciones provisionales del plan (R3-PUB-02), PENDIENTES como las coberturas: las
-# exclusiones son la nota legal del manual de marca de TIMU; la carencia, la misma que rige al
-# agregar un peludo con el contrato vigente. Sin enlace de terminos: TIMU no tiene ese documento.
-CONDICIONES = {
-    "carencia": "Sin periodo de carencia.",
+# exclusiones son la nota legal del manual de marca de TIMU. De la carencia no se dice nada hasta
+# que TIMU responda la 12 (decidido con el usuario el 2026-12-25). Lo de antes, «Sin periodo de
+# carencia.», salia encima de siete beneficios con la suya, y se manda vacia para quitarlo donde ya
+# estaba. Sin enlace de terminos: TIMU no tiene ese documento.
+CONDICIONES: dict[str, str | None] = {
+    "carencia": None,
     "exclusiones": (
         "Excluye preexistencias. Los beneficios no se acumulan y los topes aplican por episodio."
     ),

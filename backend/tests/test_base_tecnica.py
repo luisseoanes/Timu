@@ -279,6 +279,28 @@ def test_datos_demo_completa_y_activa_un_plan_de_timu_vacio():
     assert c.cuerpos[-1] == {**datos_demo.CONDICIONES, "activo": True}
 
 
+def test_datos_demo_quita_la_carencia_que_se_negaba():
+    """Los planes ya sembrados decian «Sin periodo de carencia.» encima de beneficios que si la
+    tienen. TIMU aun no la ha dicho (pregunta 12)."""
+    from scripts import datos_demo
+
+    codigos = ("colita_feliz", "mi_amigo_fiel", "amigos_por_siempre")
+    c = _PlanesDeLaApi(
+        *(
+            {
+                **datos_demo.CONDICIONES,
+                "codigo": codigo,
+                "beneficios": datos_demo.beneficios_de(codigo),
+                "carencia": "Sin periodo de carencia.",
+            }
+            for codigo in codigos
+        )
+    )
+    datos_demo.planes_de_timu(c)
+    assert c.pedido == [("patch", f"/planes/{codigo}") for codigo in codigos]
+    assert {cuerpo["carencia"] for cuerpo in c.cuerpos} == {None}
+
+
 def test_los_scripts_de_demostracion_esperan_al_limite_de_la_api(monkeypatch):
     # Ingreso y restablecimiento comparten 10 por minuto: sobre una base vacia, datos_demo pasa de
     # 10 en el mismo minuto (el CI paso por caer en el minuto siguiente). Toda peticion a la API
