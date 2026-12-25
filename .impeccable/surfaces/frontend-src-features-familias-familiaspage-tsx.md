@@ -85,3 +85,10 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 - **Techo de la dirección, opcional**: estaciones de 34 px con anillo de 6 px como en el boceto
   (hoy 24 y 4), etiquetas de estado cuadradas y paneles planos a ras en vez de tarjetas
   redondeadas. Se deciden con el usuario antes de `R4-CIE-02`.
+
+## Decisiones tomadas (2026-12-25, unidad 13 parte 3: la carencia)
+
+Composición A, aprobada por el usuario (seed: none, pinned), entre dos. En la tabla del cupo de cada mascota
+(pestaña Servicios), la columna Periodo de un beneficio en carencia dice «Empieza el 24 de enero» en vez de «Este
+mes» o «Este año». La descartada ponía un aviso encima de la tabla con los nombres de los beneficios. La fecha es la
+misma que lee quien agenda, el primer día que lo cubre.

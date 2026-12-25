@@ -142,3 +142,25 @@ cupo», con los textos de su tabla («Veo bien todos los textos, solo cuidado co
   revise», como se decidió en la 72b.
 - **Revisión final (2026-12-25)**, `ship` tras una pasada de arreglos. Queda anotado que un preventivo con el mes
   gastado y sin horarios en 31 días solo enseña el porqué, sin salida.
+
+## Decisiones tomadas (2026-12-25, unidad 13 parte 3: la carencia)
+
+Aprobadas por el usuario (seed: none, pinned): «apruebo la composición A», entre dos bocetos dibujados sobre la
+pantalla real. En la A cada beneficio conserva su sitio. En la B iban en grupos por fecha.
+
+- **En «Su plan» de cada peludo**, un beneficio en carencia dice lo que da y desde qué día, «Consulta médica: 1 al
+  mes desde el 9 de enero», con el icono del calendario en texto suave en vez del visto verde. Encima de la lista,
+  «Rocky entró al plan el 11 de octubre. Lo que lleva fecha empieza ese día.», solo si hay alguno. Los que ya
+  cubren no cambian.
+- **Al agendar**, la misma caja y el mismo calendario que con el mes gastado. Se abre en el día en que acaba la
+  carencia, «El plan de Rocky cubre Consulta médica desde el 9 de enero, 90 días después de afiliarse. Estos
+  horarios son desde ese día.». Si ese día no hay horarios, dice desde cuál.
+- **Si elige un día anterior**, el porqué va en alerta con «Si la necesita antes, puedes pedirla por WhatsApp como
+  servicio particular, con su costo.» y «pedirla por WhatsApp» como enlace (decidido con el usuario ese día, sobre
+  la respuesta 48). A ese aviso lleva «La necesito antes», como con el mes gastado.
+- **No se ofrece «Pedir que TIMU lo revise»**, porque el equipo tampoco puede adelantarla.
+- **La consulta en una aliada** no tiene fecha que elegir. Dice el porqué y «Podrás pedirla desde ese día.», sin
+  botón en el pie.
+- **Revisión final (2026-12-25)**, `ship` tras una pasada de arreglos. «Rocky entró al plan el…» no sale si el
+  contrato aún no ha empezado. Quedan anotados, de antes, el visto verde de un cupo gastado («le quedan 0 de 2») y la
+  orientación virtual, que se ofrece sin mirar su beneficio (unidad 14).

@@ -170,3 +170,20 @@ tipo que lo gaste. Se confirma con "Guardar".» El tipo de servicio pasa a la au
   familias; el recuento del cupo y el beneficio que se queda sin ningún tipo (apagados incluidos),
   en lista debajo.
 - **Tras guardar**, `aviso-ok` al pie de la tarjeta, como el modo de atención de una ciudad.
+
+## Decisiones tomadas (2026-12-25, unidad 13 parte 3: el plan sin beneficios)
+
+Aprobadas por el usuario (seed: none, pinned), con su boceto.
+
+- **Un plan nuevo nace inactivo**, porque se crea sin beneficios. Su ficha dice «Inactivo y sin beneficios, así que
+  no cubre nada y no se puede vender. Agrégalos con «Editar plan» y después actívalo.», y «Activar plan» sale
+  apagado en el menú.
+- **Quitarle todos los beneficios a uno activo** no se guarda. El editor lo dice antes del primer paso, «Un plan
+  activo necesita al menos un beneficio. Desactívalo antes de quitarle todos.».
+- **En «Qué gasta»**, un plan inactivo que deja de cubrir el servicio se nombra con «(no se vende)». Se había
+  decidido «ya no se vende», pero ahora un plan nuevo también está inactivo y nunca se ha vendido.
+- **En la tabla de beneficios**, un cupo de cero dice «0 al año» y no «Sin tope», y una carencia de un día, «desde
+  las 24 horas».
+- **Revisión final (2026-12-25)**, `ship` tras una pasada de arreglos. La tabla de beneficios vuelve a apilarse en un
+  contenedor de menos de 640 px, como dice `DESIGN.md`. Deshace el techo 63, que la dejaba en fila por tener dos
+  columnas cortas, y con la carencia la de Cobertura se salía por la derecha a 390. La mide `e2e/planes.spec.ts`.

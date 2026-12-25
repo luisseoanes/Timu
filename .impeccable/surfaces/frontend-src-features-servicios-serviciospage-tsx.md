@@ -199,3 +199,10 @@ textos»). Los textos los escribe la API (`aviso`).
   el día puesto. En rojo también en Reprogramar si ninguna fecha lo arregla. De un día vacío o pasado no se
   pregunta nada.
 - **Revisión final (2026-12-25)**, `ship` tras esa pasada. Al reintentar, el foco va al día.
+
+## Decisiones tomadas (2026-12-25, unidad 13 parte 3: la carencia)
+
+Solo cambian los textos del aviso del plan, aprobados por el usuario (seed: none, pinned). En alerta, «Lola está en
+carencia. Su plan cubre Consulta médica desde el 24 de enero, 30 días después de afiliarse (25 de diciembre).», con
+«Ir al 24 de enero» y «Registrarla como solicitud». En Reprogramar no hay «Reprogramar sin cupo», porque en carencia
+no la mueve nadie. En Aliadas, al emitir, es el error de la API.
