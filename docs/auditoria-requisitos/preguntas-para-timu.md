@@ -162,7 +162,7 @@ abren doce preguntas nuevas, de la 47 a la 58, **enviadas el 2026-12-01** (TIMU 
 documentos. **El 2026-12-04 respondió de la 41 a la 46 y de la 52 a la 58** (la 44 y la 58 siguen
 pendientes de su lado), y las dos dudas de la 48 que se le preguntaron el 2026-12-03. **Ese mismo día
 respondió de la 59 a la 63 y la 65** ([lo que respondió](respuestas-de-timu.md#las-respuestas-59-a-65-recibidas-el-2026-12-04));
-la 64 sigue sin respuesta. Las demás siguen sin respuesta. **El 2026-12-14 TIMU volvió sobre la 58**
+la 64 sigue sin respuesta. Cuáles quedan abiertas está abajo, en el recordatorio del 2026-12-25. **El 2026-12-14 TIMU volvió sobre la 58**
 (pregunta si el 01 y el 02 son documentos nuestros) y respondió quién administra el dominio
 ([lo que respondió](respuestas-de-timu.md#la-58-de-vuelta-el-dominio-y-la-portada-recibidos-el-2026-12-14)).
 **Ese mismo día dio la 58 por cerrada** ([lo que
@@ -224,6 +224,25 @@ hace falta); de qué celular son las revisiones del 2026-12-02 (lo pide el docum
 que decidió el usuario: la plataforma no necesita saberla). Cómo se atiende sin domicilio en Girardota y
 Barbosa tampoco se pregunta: por reembolso, que Atención autoriza caso por caso (documento 03, 2.1 y 2.2,
 y respuesta 53).
+
+**El recordatorio del 2026-12-25**, enviado ese día con dos documentos (los tres, literales en
+`entregas-timu/`, el de las preguntas del 2026-11-30 y uno nuevo con los mensajes automáticos de
+WhatsApp). Antes se leyó entero todo lo recibido. **Siguen abiertas 34**, y van todas en el mensaje.
+
+- **Sin ninguna respuesta** (22), la 2, 6, 7, 8, 9, 11, 12, 13, 15, 18, 22, 23, 25, 28, 32, 33, 34, 37, 38,
+  39, 44 y 64.
+- **Respondidas en parte** (12), la 1 (faltan los días de los avisos), 4 (el débito automático), 14 (la
+  consulta ya se sabe, por la 68), 17 (la baja y los plazos), 20, 21 (los formularios), 24, 26, 27, 30, 31
+  y 36.
+- **Tres se daban por pendientes y ya estaban respondidas.** La 16, con la 47 (en los días de gracia
+  conserva todos los servicios). La 19, con la 51, la 54 y la 61. La 40, con la 54.
+- **La 12, la 13 y la 22 van con lo que TIMU ya publica**, para que solo lo confirme. Su web, editada en
+  marzo de 2026, dice que en Mi Amigo Fiel y Amigos por Siempre los servicios empiezan a los 30 días, con
+  un 44 % de la consulta durante el primer mes, y en Colita Feliz a las 24 horas en casa y a los 30 días en
+  clínica. El plegable separa hospitalización, cirugías, exámenes y especialista, cada uno con su límite.
+- **No se le pidió** el horario de la clínica ni los datos de los aliados (decidido el 2026-12-21), las
+  llaves de Wompi (2026-12-24), el tope de la IA, que cambia Administración, ni los convenios reales con
+  cada aliado, que esperan a la 15.
 
 | N.º | De qué depende |
 | ---: | --- |

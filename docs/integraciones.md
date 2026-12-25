@@ -162,7 +162,7 @@ el de Comercial, que atiende las urgencias (respuesta 54), y no el primero de lo
 **Plantillas que el sistema envía.** Cada una tiene que estar aprobada en Meta con el mismo
 nombre y las mismas variables. Con WhatsApp conectado (unidad 63), Administración las manda a
 revisión desde la plataforma (`POST /comunicaciones/plantillas/{id}/meta`, con un ejemplo por
-variable): la primera versión se crea en Meta y cada versión nueva edita esa misma plantilla, porque
+variable, y sin que el texto empiece ni termine en una, que Meta la rechaza): la primera versión se crea en Meta y cada versión nueva edita esa misma plantilla, porque
 Meta guarda un texto por nombre e idioma (una aprobada se edita como mucho una vez al día y diez en 30
 días). Lo que Meta decide llega cada hora (`comunicaciones.sincronizar_plantillas`) o al sincronizar
 a mano; sin conexión, el estado lo marca una persona.
