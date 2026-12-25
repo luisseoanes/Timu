@@ -88,9 +88,9 @@ _PASOS: list[tuple[str, str]] = [
         "afiliaciones_mascota",
         """
         INSERT INTO afiliaciones_mascota (familia_id, contrato_id, mascota_id, plan_id,
-            valor_mensual, activa, dada_de_baja_en)
+            valor_mensual, afiliado_desde, activa, dada_de_baja_en)
         SELECT c.familia_id, c.id, m.id, p.id,
-            c.valor_mensual / count(*) OVER (PARTITION BY c.id),
+            c.valor_mensual / count(*) OVER (PARTITION BY c.id), c.fecha_inicio,
             c.estado <> 'cancelada', CASE WHEN c.estado = 'cancelada' THEN now() END
         FROM contratos c
         JOIN mascotas m ON m.familia_id = c.familia_id AND m.activa

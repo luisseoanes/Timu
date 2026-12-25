@@ -235,6 +235,7 @@ def afiliar(db: Session, contrato: Contrato, afiliacion: Afiliacion) -> None:
             mascota_id=m.id,
             plan_id=plan_id,
             valor_mensual=dinero(0),
+            afiliado_desde=contrato.fecha_inicio,
         )
         for m, plan_id in zip(afiliacion.mascotas, afiliacion.planes, strict=True)
     ]
@@ -316,6 +317,8 @@ def agregar_mascota(
         mascota_id=mascota.id,
         plan_id=plan_id,
         valor_mensual=dinero(0),
+        # Un contrato puede registrarse antes de que empiece.
+        afiliado_desde=max(hoy(), contrato.fecha_inicio),
     )
     db.add(linea)
     db.flush()

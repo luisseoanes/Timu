@@ -2220,3 +2220,79 @@ def test_0111_deja_de_vender_los_planes_sin_beneficios(base_en_0110):
     with engine.connect() as conn:
         activos = conn.execute(text("SELECT codigo, activo FROM planes")).tuples().all()
     assert dict(activos) == {"lleno": True, "vacio": False, "vaciado": False}
+
+
+@pytest.fixture
+def base_en_0111():
+    yield from _base_en("0111")
+
+
+def test_0112_rellena_desde_cuando_esta_afiliado_cada_peludo(base_en_0111):
+    """El que entro despues, desde su alta, y los demas, desde el inicio del contrato. Nunca desde
+    que se creo la fila, que en un contrato registrado tarde es otro dia."""
+    cfg, engine = base_en_0111
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO planes (codigo, nombre, especies, activo, color)"
+                " VALUES ('p', 'P', '[]', true, 'verde')"
+            )
+        )
+        conn.execute(
+            text("INSERT INTO especies (codigo, nombre, activa) VALUES ('canino', 'Perro', true)")
+        )
+        conn.execute(_BELLO)
+        conn.execute(
+            text(
+                "INSERT INTO familias (titular_nombre, tipo_documento, documento, telefono, ciudad,"
+                " estado, origen, barrio) VALUES ('Ana', 'CC', '1', '+573001112233', 'Bello',"
+                " 'activa', 'manual', 'Centro')"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO contratos (numero, familia_id, fecha_inicio, fecha_renovacion,"
+                " dia_corte, periodicidad, valor_mensual, valor_periodo, estado, saldo_a_favor,"
+                " evidencia_aceptacion) SELECT 'C1', id, '2026-03-05', '2027-03-05', 5, 'mensual',"
+                " 1, 1, 'activa', 0, '{}' FROM familias"
+            )
+        )
+        for nombre in ("primero", "despues"):
+            conn.execute(
+                text(
+                    "INSERT INTO mascotas (familia_id, nombre, especie, activa)"
+                    " SELECT id, :n, 'canino', true FROM familias"
+                ),
+                {"n": nombre},
+            )
+        conn.execute(
+            text(
+                "INSERT INTO afiliaciones_mascota (familia_id, contrato_id, mascota_id, plan_id,"
+                " valor_mensual, activa) SELECT c.familia_id, c.id, m.id, p.id, 1, true"
+                " FROM contratos c, mascotas m, planes p"
+            )
+        )
+        # El alta del segundo, y un cambio de plan del primero, que no cuenta.
+        for tipo, nombre, fecha in (
+            ("mascota_alta", "despues", "2026-08-20"),
+            ("cambio_plan", "primero", "2026-09-01"),
+        ):
+            conn.execute(
+                text(
+                    "INSERT INTO cambios_plan (contrato_id, mascota_id, tipo, valor_anterior,"
+                    " valor_nuevo, ajuste, fecha_efectiva, aplicado) SELECT c.id, m.id,"
+                    " CAST(:t AS tipo_cambio_plan), 1, 2, 0, CAST(:f AS date), true"
+                    " FROM contratos c, mascotas m WHERE m.nombre = :n"
+                ),
+                {"t": tipo, "n": nombre, "f": fecha},
+            )
+    command.upgrade(cfg, "0112")
+    with engine.connect() as conn:
+        filas = conn.execute(
+            text(
+                "SELECT m.nombre, a.afiliado_desde::text FROM afiliaciones_mascota a"
+                " JOIN mascotas m ON m.id = a.mascota_id"
+            )
+        )
+        assert dict(filas.tuples().all()) == {"primero": "2026-03-05", "despues": "2026-08-20"}
+    command.downgrade(cfg, "0111")

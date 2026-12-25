@@ -15,8 +15,13 @@ from app.core.config import settings
 from app.core.database import nuevo_id
 from app.core.enums import Rol
 from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
-from app.modules.cartera.models import PeriodoSinCobertura
+from app.modules.afiliaciones import ciclo
+from app.modules.cartera import contratos
+from app.modules.cartera import service as cartera
+from app.modules.cartera.models import AfiliacionMascota, PeriodoSinCobertura
 from app.modules.cartera.periodos import sumar_meses
+from app.modules.familias.models import Mascota
+from app.modules.familias.schemas import MascotaCreate
 from app.modules.portal import service as portal
 from app.modules.servicios import cobertura
 from app.modules.servicios import service as servicios
@@ -138,6 +143,50 @@ async def test_un_plan_sin_beneficios_no_cubre_nada(client, db, headers, agenda)
     assert resultado.desde is None
     with pytest.raises(servicios.NoElegible, match="no incluye"):
         await _agenda(db, familia, _a_las(_mes(1)))
+
+
+# --- Desde cuando esta afiliado cada peludo -------------------------------------------------
+
+
+async def _afiliados_desde(db, familia) -> dict[str, date]:
+    filas = await db.execute(
+        select(Mascota.nombre, AfiliacionMascota.afiliado_desde)
+        .join(Mascota, Mascota.id == AfiliacionMascota.mascota_id)
+        .where(AfiliacionMascota.familia_id == familia.id, AfiliacionMascota.activa.is_(True))
+    )
+    return dict(filas.tuples().all())
+
+
+@pytest.mark.obligacion("6.5-06", parte="desde cuando esta afiliado cada peludo")
+async def test_cada_peludo_guarda_desde_cuando_esta_afiliado(db):
+    """El del contrato, desde que empieza, aunque se registre despues (asi llegan las familias de
+    Notarius). El que se agrega, desde ese dia. Cambiar de plan no la mueve (decision b de la
+    unidad 13)."""
+    inicio = hoy() - timedelta(days=75)
+    plan = await db.run_sync(fabricas.plan, "de_siempre")
+    familia, contrato = await fabricas.afiliada(db, inicio, plan)
+    datos = MascotaCreate(
+        nombre="Nueva", especie="canino", fecha_nacimiento=hoy() - timedelta(days=900), peso_kg=9
+    )
+    await db.run_sync(ciclo.agregar_mascota, familia, datos, plan.id)
+    assert await _afiliados_desde(db, familia) == {"Mascota0": inicio, "Nueva": hoy()}
+
+    otro = await db.run_sync(fabricas.plan, "mejor", 60_000)
+    await db.run_sync(contratos.cambiar_plan, contrato, familia.mascotas[0].id, otro, None)
+    assert (await _afiliados_desde(db, familia))["Mascota0"] == inicio
+
+
+async def test_quien_vuelve_despues_de_cancelar_empieza_de_nuevo(db):
+    """Documento 03 de TIMU, I.1.10: vuelve «como usuario nuevo, bajo las condiciones (...) vigentes
+    en ese momento». Quien retoma el plan del titular fallecido es la excepcion (respuesta 66), y
+    es de la unidad 60."""
+    familia, contrato = await fabricas.afiliada(db, hoy() - timedelta(days=200))
+    plan_id = (await db.run_sync(contratos.lineas, contrato))[0].plan_id
+    await db.run_sync(cartera.cancelar, contrato, "Se fue")
+    planes = {familia.mascotas[0].id: plan_id}
+    nuevo, _ = await db.run_sync(cartera.crear_contrato, familia, planes)
+    [linea] = await db.run_sync(contratos.lineas, nuevo)
+    assert linea.afiliado_desde == hoy()
 
 
 # --- El cupo, en el periodo de la cita ------------------------------------------------------

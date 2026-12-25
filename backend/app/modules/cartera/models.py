@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     and_,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -122,6 +123,12 @@ class AfiliacionMascota(Base, UUIDMixin, TimestampMixin, Auditable):
     mascota_id: Mapped[UUID] = mapped_column(index=True)
     plan_id: Mapped[UUID] = mapped_column(ForeignKey("planes.id"), index=True)
     valor_mensual: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    # Desde cuando esta afiliado, que es desde cuando cuenta la carencia (6.5-06, unidad 13): el
+    # inicio del contrato o el dia en que se agrego. No cambia al cambiar de plan. El valor por
+    # defecto es para la version anterior mientras se despliega esta (0112).
+    afiliado_desde: Mapped[date] = mapped_column(
+        Date, server_default=text("(now() AT TIME ZONE 'America/Bogota')::date")
+    )
     activa: Mapped[bool] = mapped_column(Boolean, default=True)
     dada_de_baja_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
