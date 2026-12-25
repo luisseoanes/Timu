@@ -34,7 +34,7 @@ from app.core.tiempo import (
 )
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
-from app.modules.cartera.models import Contrato
+from app.modules.cartera.models import AfiliacionMascota, Contrato
 from app.modules.catalogos import service as catalogos
 from app.modules.catalogos.models import Ciudad, TipoServicioCatalogo
 from app.modules.comunicaciones import service as comunicaciones
@@ -336,28 +336,20 @@ def elegibilidad(
                     f"{mascota.nombre} ya no está en tu plan.",
                 )
             )
-    vigentes = contratos.lineas(db, contrato)
-    if mascota is None and len(vigentes) == 1:
-        linea = vigentes[0]
-    elif mascota is None:
+    linea = _linea(db, contrato, mascota.id if mascota else None)
+    if linea is None:
         motivos.append(
             Motivo(
+                f"{mascota.nombre} no esta afiliada en el contrato",
+                f"{mascota.nombre} todavía no está en tu plan.",
+            )
+            if mascota
+            else Motivo(
                 "Indica la mascota: cada peludo tiene su plan y su cupo",
                 "Elige para cuál de tus peludos es la cita.",
             )
         )
         return Elegibilidad(False, motivos)
-    else:
-        afiliada = next((v for v in vigentes if v.mascota_id == mascota.id), None)
-        if afiliada is None:
-            motivos.append(
-                Motivo(
-                    f"{mascota.nombre} no esta afiliada en el contrato",
-                    f"{mascota.nombre} todavía no está en tu plan.",
-                )
-            )
-            return Elegibilidad(False, motivos)
-        linea = afiliada
 
     plan = planes.obtener(db, linea.plan_id)
     dia = _local(para).date() if para is not None else hoy()
@@ -394,6 +386,20 @@ def elegibilidad(
         motivos.append(sin_clinica)
         en_su_lugar = consulta_en_aliada(db, familia.ciudad)
     return Elegibilidad(not motivos, motivos, [aviso] if aviso else [], en_su_lugar, cubre)
+
+
+def _linea(db: Session, contrato: Contrato, mascota_id: UUID | None) -> AfiliacionMascota | None:
+    """La afiliacion de ese peludo o, si no se dice cual, la del unico del contrato."""
+    vigentes = contratos.lineas(db, contrato)
+    if mascota_id is None:
+        return vigentes[0] if len(vigentes) == 1 else None
+    return next((v for v in vigentes if v.mascota_id == mascota_id), None)
+
+
+def _el_unico_peludo(db: Session, familia: Familia) -> Mascota | None:
+    contrato = contratos.contrato_vigente(db, familia.id)
+    linea = _linea(db, contrato, None) if contrato else None
+    return db.get(Mascota, linea.mascota_id) if linea else None
 
 
 def _nombre_del_peludo(db: Session, mascota_id: UUID) -> str:
@@ -657,7 +663,9 @@ def agendar(
     alguna, la fecha queda como propuesta sin tomar el cupo y espera (problema de diseno 9,
     unidad 7). `familia_autorizo`, la de la familia si ya la dio (al agendar desde el panel
     despues de hablar con ella, en el portal, o la de su preventivo). `familia_no_hace_falta`, un
-    preventivo que no la pide o que ya la tuvo en su visita sin medio registrado."""
+    preventivo que no la pide o que ya la tuvo en su visita sin medio registrado. Sin decir el
+    peludo es del unico de la familia: sin el, el servicio no gastaba el cupo de nadie."""
+    mascota = mascota or _el_unico_peludo(db, familia)
     servicio = _nuevo(
         familia,
         mascota,

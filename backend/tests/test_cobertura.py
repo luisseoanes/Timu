@@ -3,8 +3,10 @@ peludo, beneficio y fecha. El cupo se cuenta en el mes o en el ano de la cita, n
 dicen igual el agendamiento, el portal y la ficha de la familia."""
 
 from datetime import date, datetime, time, timedelta
+from uuid import UUID
 
 import pytest
+from httpx import AsyncClient
 
 from app.core.config import settings
 from app.core.tiempo import ZONA_NEGOCIO, hoy
@@ -205,3 +207,32 @@ async def test_con_el_ano_de_la_afiliacion_cambia_lo_que_cuenta_y_lo_que_dice(db
     [motivo] = await _motivos(db, familia, siguiente)
     otro = sumar_meses(contrato.fecha_inicio, 12)
     assert f"que empieza el {otro.day} de {_MESES[otro.month - 1]} de {otro.year}" in motivo
+
+
+# --- Cada uso cuenta, y una sola vez --------------------------------------------------------
+
+
+@pytest.mark.obligacion("6.5-07")
+async def test_sin_decir_el_peludo_la_cita_es_del_unico_y_gasta_su_cupo(
+    client: AsyncClient, db, headers, agenda
+):
+    """«Toda la familia» en el panel: con un solo peludo se validaba su cupo y el servicio quedaba
+    sin peludo, asi que no contaba y se agendaban las que fueran (reproducido el 2026-12-25)."""
+    familia, _ = await _afiliada(db)
+    peludo = familia.mascotas[0].id
+    cuerpo = {"familia_id": str(familia.id), "tipo_codigo": CONSULTA}
+    await db.commit()
+    primera = await client.post(
+        "/api/v1/servicios",
+        json={**cuerpo, "inicio": _a_las(_mes(1)).isoformat()},
+        headers=headers,
+    )
+    assert primera.status_code == 201, primera.text
+    assert UUID(primera.json()["mascota_id"]) == peludo
+    segunda = await client.post(
+        "/api/v1/servicios",
+        json={**cuerpo, "inicio": _a_las(_mes(1) + timedelta(days=1)).isoformat()},
+        headers=headers,
+    )
+    assert segunda.status_code == 422
+    assert "Se agoto el cupo" in segunda.json()["detail"]
