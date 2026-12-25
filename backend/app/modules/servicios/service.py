@@ -364,14 +364,14 @@ def elegibilidad(
     dia = _local(para).date() if para is not None else hoy()
     cubre = cobertura.del_tipo(db, contrato, linea, tipo, dia)
     peludo = mascota.nombre if mascota else _nombre_del_peludo(db, linea.mascota_id)
-    if plan.beneficios and cubre is None:
+    if cubre is None:
         motivos.append(
             Motivo(
                 f"El plan {plan.nombre} no incluye {tipo.nombre}",
                 f"El plan {plan.nombre} de {peludo} no incluye {tipo.nombre}.",
             )
         )
-    elif cubre is not None and cubre.agotada:
+    elif cubre.agotada:
         motivos.append(_sin_cupo(db, contrato, cubre, peludo))
 
     contexto = ServicioElegibilidad(
@@ -400,7 +400,7 @@ def elegibilidad(
         [aviso] if aviso else [],
         en_su_lugar,
         cubre,
-        "" if motivos else _lo_cubre(cubre, peludo),
+        _lo_cubre(cubre, peludo) if cubre is not None and not motivos else "",
     )
 
 
@@ -446,10 +446,8 @@ def _nombre_del_peludo(db: Session, mascota_id: UUID) -> str:
     return mascota.nombre if mascota else "tu peludo"
 
 
-def _lo_cubre(cubre: Cobertura | None, peludo: str) -> str:
+def _lo_cubre(cubre: Cobertura, peludo: str) -> str:
     """Texto decidido con el usuario el 2026-12-25."""
-    if cubre is None:
-        return f"El plan de {peludo} lo cubre."
     if cubre.disponibles is None:
         return f"El plan de {peludo} lo cubre, sin tope de usos."
     queda = "queda" if cubre.disponibles == 1 else "quedan"

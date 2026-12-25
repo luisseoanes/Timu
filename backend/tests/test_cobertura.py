@@ -118,6 +118,28 @@ async def _agenda(db, familia, cuando: datetime, mascota="la suya") -> Servicio:
     )
 
 
+# --- Un plan sin beneficios no cubre nada ---------------------------------------------------
+
+
+@pytest.mark.obligacion("6.5-06", parte="un plan sin beneficios no cubre nada")
+async def test_un_plan_sin_beneficios_no_cubre_nada(client, db, headers, agenda):
+    """Antes lo cubria todo y sin cupo: con el se agendaban las consultas que se quisieran. Una
+    familia puede tenerlo si se le quitan los beneficios despues de apagarlo."""
+    plan = await db.run_sync(fabricas.plan, "vacio", beneficios=[])
+    familia, _ = await fabricas.afiliada(db, hoy(), plan)
+    tipo = await db.run_sync(servicios.tipo_servicio, CONSULTA)
+    resultado = await db.run_sync(servicios.elegibilidad, familia, familia.mascotas[0], tipo)
+    assert not resultado.elegible
+    assert resultado.motivos == ["El plan Plan vacio no incluye Consulta domiciliaria"]
+    assert resultado.para_la_familia == [
+        "El plan Plan vacio de Mascota0 no incluye Consulta domiciliaria."
+    ]
+    # Con otra fecha tampoco.
+    assert resultado.desde is None
+    with pytest.raises(servicios.NoElegible, match="no incluye"):
+        await _agenda(db, familia, _a_las(_mes(1)))
+
+
 # --- El cupo, en el periodo de la cita ------------------------------------------------------
 
 

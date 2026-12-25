@@ -205,15 +205,29 @@ async def test_la_consulta_en_una_aliada_gasta_la_consulta_medica_y_la_cubre_el_
 
 @pytest.mark.obligacion("6.22-10", parte="la consulta, con la cobertura del plan")
 async def test_sin_la_consulta_en_el_plan_no_la_cubre_el_convenio(client, db, headers, escenario):
-    """Un plan sin ningun beneficio cargado pasa la elegibilidad (hasta la unidad 13): la consulta
-    se remitia con el porcentaje del convenio, que no es quien la cubre."""
+    """La consulta la cubre el plan y no el convenio: sin ella en el plan no se remite, aunque el
+    convenio de la clinica tenga su porcentaje."""
     plan = await db.get(Plan, escenario["plan_id"])
     nombre = plan.nombre
-    await db.run_sync(planes.reemplazar_beneficios, plan, [])
+    hospitalizacion = [{"beneficio_codigo": "atencion_aliada"}]
+    await db.run_sync(planes.reemplazar_beneficios, plan, hospitalizacion)
     await db.commit()
     resp = await _remitir(client, headers, escenario, tipo_codigo="consulta_aliada")
     assert resp.status_code == 422, resp.text
-    assert f"el plan {nombre} no incluye Consulta en clínica aliada" in resp.json()["detail"]
+    assert f"El plan {nombre} no incluye Consulta en clínica aliada" in resp.json()["detail"]
+    assert await db.scalar(text("SELECT count(*) FROM remisiones_aliadas")) == 0
+
+
+@pytest.mark.obligacion("6.22-08", parte="un plan sin beneficios no cubre nada")
+@pytest.mark.parametrize("tipo", ["atencion_aliada", "consulta_aliada"])
+async def test_con_un_plan_sin_beneficios_no_se_remite_nada(client, db, headers, escenario, tipo):
+    plan = await db.get(Plan, escenario["plan_id"])
+    plan.activo = False
+    await db.run_sync(planes.reemplazar_beneficios, plan, [])
+    await db.commit()
+    resp = await _remitir(client, headers, escenario, tipo_codigo=tipo)
+    assert resp.status_code == 422, resp.text
+    assert "no incluye" in resp.json()["detail"]
     assert await db.scalar(text("SELECT count(*) FROM remisiones_aliadas")) == 0
 
 

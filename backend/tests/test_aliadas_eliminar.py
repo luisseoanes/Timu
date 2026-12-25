@@ -334,7 +334,7 @@ async def test_solo_se_ofrece_quien_tiene_convenio_vigente_para_el_plan(
         update(ClinicaAliada).where(ClinicaAliada.id == UUID(inactivo["id"])).values(activa=False)
     )
     ajeno = await _aliado(client, headers, "De otro plan")
-    otro_plan = await db.run_sync(fabricas.plan, "otro", 60_000, 1, None, [])
+    otro_plan = await db.run_sync(fabricas.plan, "otro", 60_000)
     await db.execute(
         update(ConvenioAliada)
         .where(ConvenioAliada.clinica_id == UUID(ajeno["id"]))
@@ -388,7 +388,7 @@ async def test_todo_el_valle_de_aburra_ve_los_aliados_del_valle(client, headers)
 async def test_solo_se_ofrecen_los_convenios_que_valen_para_el_plan(client, db, headers, peludo):
     """La ventana los pedia todos: con uno vencido o de otro plan, emitir lo rechazaba."""
     aliado = await _aliado(client, headers, convenio=False)
-    otro_plan = await db.run_sync(fabricas.plan, "otro", 60_000, 1, None, [])
+    otro_plan = await db.run_sync(fabricas.plan, "otro", 60_000)
     ayer = HOY - timedelta(days=1)
     for beneficio, extra in (
         ("General", {"tope_cubierto": "200000", "cobertura_pct": 80}),

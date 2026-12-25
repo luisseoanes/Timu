@@ -818,28 +818,15 @@ async def test_familia_no_entra_a_lo_interno(client, portal):
 
 async def test_el_plan_muestra_cada_beneficio_con_lo_que_queda(client, db, portal):
     from app.modules.cartera import contratos
-    from app.modules.planes.models import Beneficio
+    from app.modules.planes import service as planes
 
     plan = await db.run_sync(contratos.plan_de_mascota, portal["mascota_id"])
-    db.add_all(
-        [
-            Beneficio(
-                plan_id=plan.id,
-                beneficio_codigo="consulta_medica",
-                cupo=6,
-                periodo_cupo="anual",
-                cobertura_pct=100,
-            ),
-            Beneficio(
-                plan_id=plan.id,
-                beneficio_codigo="orientacion_virtual",
-                cupo=None,
-                cobertura_pct=100,
-            ),
-        ]
-    )
+    beneficios = [
+        {"beneficio_codigo": "consulta_medica", "cupo": 6},
+        {"beneficio_codigo": "orientacion_virtual"},
+    ]
+    await db.run_sync(planes.reemplazar_beneficios, plan, beneficios)
     await db.commit()
-    await db.refresh(plan, ["beneficios"])  # la prueba lo cargo antes de anadirlos
     # Cada peludo con su plan y sus beneficios: la familia tiene uno.
     (peludo,) = (await client.get("/api/v1/portal/plan", headers=portal["headers"])).json()[
         "mascotas"

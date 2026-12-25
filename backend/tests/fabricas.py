@@ -10,7 +10,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import Contrato
-from app.modules.catalogos.models import Ciudad
+from app.modules.catalogos.models import Ciudad, TipoBeneficio
 from app.modules.comunicaciones.models import PlantillaWhatsApp
 from app.modules.familias.models import Familia, Mascota
 from app.modules.planes.models import (
@@ -66,9 +66,13 @@ def plan(
     largos: dict[str, int] | None = None,
 ) -> Plan:
     """Plan con el mismo valor para 1 a 4 peludos (`cupos` ya no limita: se conserva por
-    las llamadas existentes). Sin `ciudad`, se vende en todas las del catalogo."""
+    las llamadas existentes). Sin `ciudad`, se vende en todas las del catalogo. Sin
+    `beneficios`, los da todos y sin tope de usos: uno vacio no cubre nada (unidad 13)."""
+    if beneficios is None:
+        codigos = db.scalars(select(TipoBeneficio.codigo))
+        beneficios = [{"beneficio_codigo": c} for c in codigos]
     p = Plan(codigo=codigo, nombre=f"Plan {codigo}", especies=[])
-    p.beneficios = [Beneficio(**b) for b in beneficios or []]
+    p.beneficios = [Beneficio(**b) for b in beneficios]
     db.add(p)
     db.flush()
     por_peludos = tarifas or [valor] * 4

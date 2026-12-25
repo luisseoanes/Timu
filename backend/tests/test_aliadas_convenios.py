@@ -247,7 +247,7 @@ async def test_la_tarifa_no_limita_lo_que_se_cubre(client, db, headers, peludo):
 
 async def test_no_hay_dos_convenios_iguales_a_la_vez(client, db, headers):
     aliado = await _aliado(client, headers, convenio=False)
-    plan = await db.run_sync(fabricas.plan, "uno", 60_000, 1, None, [])
+    plan = await db.run_sync(fabricas.plan, "uno", 60_000)
     plan_id = str(plan.id)
     await db.commit()
     await _convenio(client, headers, aliado, vigente_hasta=str(MANANA))
