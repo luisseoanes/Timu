@@ -228,6 +228,7 @@ class _PlanesDeLaApi:
     def __init__(self, *planes: dict):
         self.planes = [{"id": p["codigo"], "activo": True, "beneficios": [], **p} for p in planes]
         self.pedido: list[tuple[str, str]] = []
+        self.cuerpos: list = []
 
     def get(self, ruta, incluir_inactivos=False):
         return [p for p in self.planes if incluir_inactivos or p["activo"]]
@@ -242,6 +243,7 @@ class _PlanesDeLaApi:
 
     def patch(self, ruta, cuerpo):
         self.pedido.append(("patch", ruta))
+        self.cuerpos.append(cuerpo)
 
 
 def test_datos_demo_solo_crea_los_planes_de_timu_que_faltan():
@@ -249,7 +251,8 @@ def test_datos_demo_solo_crea_los_planes_de_timu_que_faltan():
     uno de TIMU que alguien apago: antes, a un plan suyo le ponia los beneficios de prueba."""
     from scripts import datos_demo
 
-    c = _PlanesDeLaApi({"codigo": "familiar"}, {"codigo": "mi_amigo_fiel", "activo": False})
+    apagado = {"codigo": "mi_amigo_fiel", "activo": False, "beneficios": [{}]}
+    c = _PlanesDeLaApi({"codigo": "familiar"}, apagado)
     planes = datos_demo.planes_de_timu(c)
     assert c.pedido == [("post", "colita_feliz"), ("post", "amigos_por_siempre")]
     assert planes["colita_feliz"]["beneficios"] == datos_demo.beneficios_de("colita_feliz")
@@ -257,6 +260,23 @@ def test_datos_demo_solo_crea_los_planes_de_timu_que_faltan():
     c.pedido.clear()
     datos_demo.planes_de_timu(c)
     assert c.pedido == []
+
+
+def test_datos_demo_completa_y_activa_un_plan_de_timu_vacio():
+    """Uno activo y vacio lo apaga la migracion 0111: sin esto, la siembra seguia sin el."""
+    from scripts import datos_demo
+
+    c = _PlanesDeLaApi(
+        {"codigo": "colita_feliz", "activo": False, **datos_demo.CONDICIONES},
+        {"codigo": "mi_amigo_fiel", "activo": False, "beneficios": [{}]},
+        {"codigo": "amigos_por_siempre", "activo": False, "beneficios": [{}]},
+    )
+    datos_demo.planes_de_timu(c)
+    assert c.pedido == [
+        ("put", "/planes/colita_feliz/beneficios"),
+        ("patch", "/planes/colita_feliz"),
+    ]
+    assert c.cuerpos[-1] == {**datos_demo.CONDICIONES, "activo": True}
 
 
 def test_los_scripts_de_demostracion_esperan_al_limite_de_la_api(monkeypatch):

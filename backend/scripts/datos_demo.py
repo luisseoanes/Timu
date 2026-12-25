@@ -840,8 +840,8 @@ def portada(c: Cliente) -> None:
 
 def planes_de_timu(c: Cliente) -> dict[str, dict[str, Any]]:
     """Los tres planes de TIMU con sus beneficios y condiciones provisionales, por su codigo. Crea
-    el que falta (desplegado, el seed no los crea) y deja como esten los demas y el que alguien
-    apago."""
+    el que falta (desplegado, el seed no los crea), completa y activa el que este vacio, y deja
+    como esten los demas y el que alguien apago."""
     print("Planes y beneficios")
     existentes = {p["codigo"]: p for p in c.get("/planes", incluir_inactivos=True)}
     for codigo, nombre, color, ciudades, por_peludos, largos in PLANES_TIMU:
@@ -863,14 +863,15 @@ def planes_de_timu(c: Cliente) -> dict[str, dict[str, Any]]:
             )
             existentes[codigo] = plan
             continue
-        if not plan["activo"]:
+        if not plan["activo"] and plan["beneficios"]:
             continue
         if {_clave_beneficio(b) for b in plan["beneficios"]} != {
             _clave_beneficio(b) for b in deseados
         }:
             c.put(f"/planes/{plan['id']}/beneficios", deseados)
-        if any(plan[campo] != valor for campo, valor in CONDICIONES.items()):
-            c.patch(f"/planes/{plan['id']}", CONDICIONES)
+        condiciones = {**CONDICIONES, "activo": True}
+        if any(plan[campo] != valor for campo, valor in condiciones.items()):
+            c.patch(f"/planes/{plan['id']}", condiciones)
     return existentes
 
 

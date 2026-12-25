@@ -243,7 +243,7 @@ async def obtener(db: DbSession, plan_id: UUID) -> Plan:
 
 @router.post("", response_model=PlanRead, status_code=status.HTTP_201_CREATED, dependencies=[ADMIN])
 async def crear(db: DbSession, data: PlanCreate) -> Plan:
-    """6.2 Plan con sus tarifas, sus ciudades y sus beneficios por tipo de servicio."""
+    """6.2 Plan con sus tarifas, sus ciudades y sus beneficios. Sin ninguno nace inactivo."""
     await _validar_beneficios(db, data.beneficios)
     ciudades = [await db.run_sync(catalogos.ciudad_valida, c) for c in data.ciudades]
     datos = data.model_dump(exclude={"tarifas", "ciudades"})
@@ -260,10 +260,7 @@ async def actualizar(db: DbSession, plan_id: UUID, data: PlanUpdate) -> Plan:
     """Nombre, descripcion, color, condiciones y si se vende. Las tarifas y las ciudades
     tienen su ruta."""
     plan = await db.run_sync(service.obtener, plan_id)
-    for campo, valor in data.model_dump(exclude_unset=True).items():
-        setattr(plan, campo, valor)
-    await db.flush()
-    return await db.run_sync(service.con_detalle, plan)
+    return await db.run_sync(service.actualizar, plan, data.model_dump(exclude_unset=True))
 
 
 @router.put("/{plan_id}/tarifas", response_model=PlanRead, dependencies=[ADMIN])

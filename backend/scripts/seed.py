@@ -129,11 +129,25 @@ async def main() -> None:
                 + ("" if settings.es_desplegado else f" / {clave}")
             )
 
-        if not settings.es_desplegado and not await db.scalar(select(Plan).limit(1)):
-            await db.run_sync(crear_planes_timu)
-            print("Planes de TIMU creados")
+        if not settings.es_desplegado:
+            await db.run_sync(preparar_planes_timu)
 
         await db.commit()
+
+
+def preparar_planes_timu(db: Session) -> None:
+    """Sin ningun plan, crea los de TIMU. Si alguno de los suyos esta vacio (los creaba asi hasta la
+    unidad 13, y la 0111 los apaga), le pone sus beneficios y lo activa."""
+    if not db.scalar(select(Plan).limit(1)):
+        crear_planes_timu(db)
+        print("Planes de TIMU creados")
+        return
+    codigos = [p[0] for p in PLANES_TIMU]
+    for plan in db.scalars(select(Plan).where(Plan.codigo.in_(codigos))):
+        if not plan.beneficios:
+            planes.reemplazar_beneficios(db, plan, beneficios_de(plan.codigo))
+            planes.actualizar(db, plan, {"activo": True})
+            print(f"Plan {plan.nombre} completado con sus beneficios")
 
 
 def crear_planes_timu(db: Session) -> list[Plan]:

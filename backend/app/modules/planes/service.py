@@ -60,12 +60,35 @@ def crear(db: Session, datos: dict[str, Any]) -> Plan:
     tarifas = datos.pop("tarifas")
     periodicidad = datos.pop("tarifas_periodicidad", {})
     ciudades = datos.pop("ciudades")
-    plan = Plan(**datos)
+    # Sin beneficios no cubre nada: nace sin venderse (unidad 13, parte 3).
+    plan = Plan(**datos, activo=bool(beneficios))
     plan.beneficios = [Beneficio(**b) for b in beneficios]
     db.add(plan)
     db.flush()
     reemplazar_tarifas(db, plan, tarifas, periodicidad)
     fijar_ciudades(db, plan, ciudades)
+    return plan
+
+
+def actualizar(db: Session, plan: Plan, cambios: dict[str, Any]) -> Plan:
+    """Nombre, descripcion, color, condiciones y si se vende. Uno sin beneficios no se activa,
+    porque no cubriria nada (unidad 13, decidido con el usuario el 2026-12-25)."""
+    if cambios.get("activo") and not _con_turno(db, plan).beneficios:
+        raise ReglaNegocio(
+            "El plan no tiene beneficios, así que no cubriría nada. Agrégale al menos uno antes de"
+            " activarlo."
+        )
+    for campo, valor in cambios.items():
+        setattr(plan, campo, valor)
+    db.flush()
+    return con_detalle(db, plan)
+
+
+def _con_turno(db: Session, plan: Plan) -> Plan:
+    """El plan bloqueado y como esta ahora: activarlo y quitarle el ultimo beneficio a la vez lo
+    dejaban activo y vacio. La base no lo impide, porque son dos tablas."""
+    db.flush()  # releerlo descarta lo que no se haya escrito
+    db.refresh(plan, ["activo", "beneficios"], with_for_update={"of": Plan})
     return plan
 
 
@@ -213,7 +236,13 @@ def cotizar(
 
 
 def reemplazar_beneficios(db: Session, plan: Plan, beneficios: list[dict[str, Any]]) -> Plan:
-    """Los beneficios vigentes pasan a inactivos y se crean los nuevos: nada se borra."""
+    """Los beneficios vigentes pasan a inactivos y se crean los nuevos: nada se borra. Un plan
+    activo no se queda sin ninguno."""
+    _con_turno(db, plan)
+    if plan.activo and not beneficios:
+        raise ReglaNegocio(
+            "Un plan activo necesita al menos un beneficio. Desactívalo antes de quitarle todos."
+        )
     for anterior in plan.beneficios:
         anterior.activo = False
     # Antes de crear los nuevos: el indice unico parcial solo admite uno vigente de cada.

@@ -6,7 +6,7 @@ from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select, text
+from sqlalchemy import event, select, text
 
 from app.core.enums import ColorPlan, Rol
 from app.core.errores import ReglaNegocio
@@ -44,6 +44,82 @@ async def test_crear_plan_con_beneficios(client: AsyncClient, headers):
     assert resp.status_code == 201, resp.text
     beneficios = {b["beneficio_codigo"]: b["cupo"] for b in resp.json()["beneficios"]}
     assert beneficios == {"consulta_medica": 4, "vacunacion": None}
+
+
+async def _crear_vacio(client: AsyncClient, headers) -> dict:
+    resp = await client.post(
+        "/api/v1/planes",
+        json={
+            "codigo": "vacio",
+            "nombre": "Plan Vacío",
+            "ciudades": ["Cali"],
+            "tarifas": {"por_peludos": ["95000", "90000", "85000", "80000"]},
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+@pytest.mark.obligacion("6.5-06", parte="un plan sin beneficios no se vende")
+async def test_un_plan_sin_beneficios_nace_inactivo_y_no_se_activa_vacio(
+    client: AsyncClient, headers
+):
+    """No cubre nada (unidad 13, parte 3): vendido, la familia pagaria por nada. El editor crea el
+    plan sin beneficios y despues se los agrega."""
+    plan = await _crear_vacio(client, headers)
+    assert plan["activo"] is False
+    publicos = "/api/v1/afiliaciones/registro/planes"
+    assert (await client.get(publicos, params={"ciudad": "Cali"})).json() == []
+    url = f"/api/v1/planes/{plan['id']}"
+    vacio = await client.patch(url, json={"activo": True}, headers=headers)
+    assert vacio.status_code == 422
+    assert vacio.json()["detail"] == (
+        "El plan no tiene beneficios, así que no cubriría nada. Agrégale al menos uno antes de"
+        " activarlo."
+    )
+    # Con uno si, y el resto de sus datos se edita igual estando vacio.
+    assert (await client.patch(url, json={"nombre": "Otro"}, headers=headers)).status_code == 200
+    beneficios = [{"beneficio_codigo": "vacunacion", "cupo": 1}]
+    await client.put(f"{url}/beneficios", json=beneficios, headers=headers)
+    lleno = await client.patch(url, json={"activo": True}, headers=headers)
+    assert (lleno.status_code, lleno.json()["activo"]) == (200, True)
+    assert len((await client.get(publicos, params={"ciudad": "Cali"})).json()) == 1
+
+
+async def test_activarlo_y_vaciarlo_a_la_vez_esperan_turno(db):
+    """Cada uno mira lo que el otro cambia: sin bloquear el plan, los dos pasaban y quedaba activo y
+    vacio."""
+    plan = await db.run_sync(fabricas.plan, "lleno")
+    consultas: list[str] = []
+    conexion = (await db.connection()).sync_connection
+    event.listen(conexion, "before_cursor_execute", lambda *a: consultas.append(a[2]))
+    for cambio in (
+        lambda s: service.actualizar(s, plan, {"activo": True}),
+        lambda s: service.reemplazar_beneficios(s, plan, [{"beneficio_codigo": "vacunacion"}]),
+    ):
+        consultas.clear()
+        await db.run_sync(cambio)
+        assert any("FROM planes" in c and "FOR UPDATE" in c for c in consultas)
+
+
+async def test_un_plan_activo_no_pierde_su_ultimo_beneficio(client: AsyncClient, headers):
+    plan = await _crear_vacio(client, headers)
+    url = f"/api/v1/planes/{plan['id']}"
+    beneficios = [{"beneficio_codigo": "vacunacion", "cupo": 1}]
+    await client.put(f"{url}/beneficios", json=beneficios, headers=headers)
+    await client.patch(url, json={"activo": True}, headers=headers)
+    vaciar = await client.put(f"{url}/beneficios", json=[], headers=headers)
+    assert vaciar.status_code == 422
+    assert vaciar.json()["detail"] == (
+        "Un plan activo necesita al menos un beneficio. Desactívalo antes de quitarle todos."
+    )
+    [queda] = (await client.get(url, headers=headers)).json()["beneficios"]
+    assert queda["beneficio_codigo"] == "vacunacion"
+    # Apagado, si.
+    await client.patch(url, json={"activo": False}, headers=headers)
+    vaciado = await client.put(f"{url}/beneficios", json=[], headers=headers)
+    assert (vaciado.status_code, vaciado.json()["beneficios"]) == (200, [])
 
 
 async def test_reemplazar_beneficios_por_la_api(client: AsyncClient, db, headers):
@@ -102,6 +178,7 @@ async def timu(client: AsyncClient, headers) -> dict[str, str]:
                 "ciudades": ciudades,
                 "especies": ["canino", "felino"],
                 "tarifas": {"por_peludos": por_peludos, **largos},
+                "beneficios": seed.beneficios_de(codigo),
             },
             headers=headers,
         )
@@ -147,6 +224,22 @@ async def test_los_planes_que_siembra_el_seed_traen_sus_beneficios(db):
             (b["beneficio_codigo"], b["cupo"], b["cobertura_pct"])
             for b in seed.beneficios_de(plan.codigo)
         }
+
+
+async def test_el_seed_completa_un_plan_de_timu_que_quedo_vacio(db):
+    """Un stack levantado antes de la unidad 13 y sin `datos_demo` tiene los tres vacios, y la 0111
+    los apaga. Uno de Administracion no se toca, ni el que alguien apago con sus beneficios."""
+    await db.run_sync(seed.preparar_planes_timu)
+    vacio = await db.run_sync(service.por_codigo, "colita_feliz")
+    apagado = await db.run_sync(service.por_codigo, "mi_amigo_fiel")
+    vacio.activo = apagado.activo = False
+    await db.run_sync(service.reemplazar_beneficios, vacio, [])
+    propio = await db.run_sync(fabricas.plan, "propio", beneficios=[])
+    propio.activo = False
+    await db.flush()
+    await db.run_sync(seed.preparar_planes_timu)
+    assert vacio.activo and len(vacio.beneficios) == len(seed.beneficios_de("colita_feliz"))
+    assert (apagado.activo, propio.activo, propio.beneficios) == (False, False, [])
 
 
 async def test_los_planes_de_timu_llevan_el_color_del_manual_de_marca(db):

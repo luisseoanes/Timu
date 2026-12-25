@@ -2188,3 +2188,35 @@ def test_0110_no_deja_dos_convenios_iguales_y_conserva_el_ultimo(base_en_0109):
     command.downgrade(cfg, "0109")
     with engine.begin() as conn:
         conn.execute(convenio, filas[1])
+
+
+@pytest.fixture
+def base_en_0110():
+    yield from _base_en("0110")
+
+
+def test_0111_deja_de_vender_los_planes_sin_beneficios(base_en_0110):
+    """El que esta activo sin ninguno vigente: uno con los suyos quitados cuenta igual."""
+    cfg, engine = base_en_0110
+    with engine.begin() as conn:
+        for codigo in ("lleno", "vacio", "vaciado"):
+            conn.execute(
+                text(
+                    "INSERT INTO planes (codigo, nombre, especies, activo, color)"
+                    " VALUES (:c, :c, '[]', true, 'verde')"
+                ),
+                {"c": codigo},
+            )
+        conn.execute(text("INSERT INTO tipos_beneficio (codigo, nombre) VALUES ('v', 'V')"))
+        conn.execute(
+            text(
+                "INSERT INTO beneficios_plan (plan_id, beneficio_codigo, periodo_cupo,"
+                " cobertura_pct, copago, activo)"
+                " SELECT id, 'v', 'anual', 100, 0, codigo = 'lleno' FROM planes"
+                " WHERE codigo <> 'vacio'"
+            )
+        )
+    command.upgrade(cfg, "0111")
+    with engine.connect() as conn:
+        activos = conn.execute(text("SELECT codigo, activo FROM planes")).tuples().all()
+    assert dict(activos) == {"lleno": True, "vacio": False, "vaciado": False}
