@@ -97,6 +97,9 @@ class SolicitudCreate(BaseModel):
     tipo_codigo: str
     canal: MedioDelEquipo
     observaciones: str | None = None
+    fecha: date | None = Field(
+        default=None, description="El dia para el que se pidio, si ese dia no se podia agendar"
+    )
 
 
 class ServicioRead(BaseModel):
@@ -590,6 +593,7 @@ async def solicitar(
             canal=MedioAutorizacion(data.canal),
             por_id=usuario.id,
             observaciones=data.observaciones,
+            fecha=data.fecha,
         )
     )
 

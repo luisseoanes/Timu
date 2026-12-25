@@ -312,6 +312,48 @@ async def test_el_turno_es_de_cada_peludo(db):
         motor.dispose()
 
 
+@pytest.mark.obligacion("6.5-03", parte="los motivos, del dia que se pidio")
+async def test_la_solicitud_guarda_los_motivos_del_dia_que_se_pidio(client, db, headers):
+    """Con el mes siguiente gastado y este libre, los motivos se miraban para hoy y le llegaba al
+    equipo sin ninguno (reproducido el 2026-12-25). El dia tampoco quedaba en ningun sitio."""
+    familia, _ = await _afiliada(db)
+    pedida_para = _mes(1) + timedelta(days=3)
+    await _usa(db, familia, _a_las(_mes(1)))
+    cuerpo = {
+        "familia_id": str(familia.id),
+        "mascota_id": str(familia.mascotas[0].id),
+        "tipo_codigo": CONSULTA,
+        "canal": "llamada",
+        "observaciones": "Por la tarde",
+    }
+    await db.commit()
+    sin_dia = await client.post("/api/v1/servicios/solicitudes", json=cuerpo, headers=headers)
+    assert sin_dia.status_code == 201, sin_dia.text
+    assert (sin_dia.json()["motivos_solicitud"], sin_dia.json()["observaciones"]) == (
+        [],
+        "Por la tarde",
+    )
+    con_dia = await client.post(
+        "/api/v1/servicios/solicitudes",
+        json={**cuerpo, "fecha": pedida_para.isoformat()},
+        headers=headers,
+    )
+    assert con_dia.status_code == 201, con_dia.text
+    [motivo] = con_dia.json()["motivos_solicitud"]
+    assert f"en {_MESES[pedida_para.month - 1]}" in motivo
+    assert con_dia.json()["observaciones"] == (
+        f"La pidió para el {pedida_para.day} de {_MESES[pedida_para.month - 1]} de "
+        f"{pedida_para.year}. Por la tarde"
+    )
+    pasada = await client.post(
+        "/api/v1/servicios/solicitudes",
+        json={**cuerpo, "fecha": (hoy() - timedelta(days=1)).isoformat()},
+        headers=headers,
+    )
+    assert pasada.status_code == 422
+    assert pasada.json()["detail"] == "Esa fecha ya pasó"
+
+
 # --- Reprogramar (decidido con el usuario el 2026-12-25) ------------------------------------
 
 

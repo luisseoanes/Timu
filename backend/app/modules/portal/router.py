@@ -59,6 +59,9 @@ class SolicitudPortalIn(BaseModel):
     mascota_id: UUID
     tipo_codigo: str
     observaciones: str | None = Field(default=None, max_length=1000)
+    fecha: date | None = Field(
+        default=None, description="El dia que eligio, si ese dia no se podia agendar"
+    )
 
 
 class ElegibilidadPortal(BaseModel):
@@ -382,6 +385,7 @@ async def solicitar(db: DbSession, familia: FamiliaActual, data: SolicitudPortal
             mascota_id=data.mascota_id,
             tipo_codigo=data.tipo_codigo,
             observaciones=data.observaciones,
+            fecha=data.fecha,
         )
     )
 

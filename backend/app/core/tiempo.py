@@ -1,7 +1,7 @@
 """Fechas y horas. Las marcas de tiempo se guardan en UTC; las fechas de negocio (corte,
 vencimiento, agenda) se calculan en la hora de Colombia."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
 ZONA_NEGOCIO = ZoneInfo("America/Bogota")
@@ -19,6 +19,11 @@ def hoy() -> date:
 def con_zona(dt: datetime) -> datetime:
     """Normaliza a UTC con zona. SQLite devuelve datetimes sin zona aunque se guarden en UTC."""
     return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+
+
+def fin_del_dia(dia: date) -> datetime:
+    """El ultimo instante de ese dia en Colombia: lo que se pregunta de un dia sin hora."""
+    return con_zona(datetime.combine(dia, time.max, ZONA_NEGOCIO))
 
 
 _DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")

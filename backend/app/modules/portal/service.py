@@ -293,9 +293,11 @@ def solicitar(
     mascota_id: UUID,
     tipo_codigo: str,
     observaciones: str | None,
+    fecha: date | None = None,
 ) -> Servicio:
     """6.5-03 «Pedir que TIMU lo revise» (problema de diseno 14): la solicitud sin fecha, por el
-    portal y a nombre de quien entro, con los motivos si no es elegible. La revisa Atencion."""
+    portal y a nombre de quien entro, con los motivos si no es elegible (los de `fecha`, si eligio
+    un dia que no se podia). La revisa Atencion."""
     mascota = mascota_propia(db, familia, mascota_id)
     tipo = _tipo_autogestionable(db, familia, tipo_codigo)
     if tipo.modalidad == TipoServicio.PREVENTIVO:
@@ -311,6 +313,7 @@ def solicitar(
         canal=MedioAutorizacion.PORTAL,
         por_id=familia.usuario_portal_id,
         observaciones=observaciones,
+        fecha=fecha,
     )
 
 

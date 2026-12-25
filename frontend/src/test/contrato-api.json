@@ -4209,6 +4209,10 @@
    "cuerpo": {
     "abierto": false,
     "campos": {
+     "fecha": {
+      "nulo": true,
+      "tipo": "string"
+     },
      "mascota_id": {
       "tipo": "string"
      },
@@ -5030,6 +5034,10 @@
       ]
      },
      "familia_id": {
+      "tipo": "string"
+     },
+     "fecha": {
+      "nulo": true,
       "tipo": "string"
      },
      "mascota_id": {

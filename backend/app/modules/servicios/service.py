@@ -29,6 +29,8 @@ from app.core.tiempo import (
     cita_en_palabras,
     con_punto,
     con_zona,
+    fecha_en_palabras,
+    fin_del_dia,
     hoy,
     momento_en_palabras,
 )
@@ -750,11 +752,15 @@ def solicitar(
     canal: MedioAutorizacion,
     por_id: UUID,
     observaciones: str | None = None,
+    fecha: date | None = None,
 ) -> Servicio:
     """6.5-03 La solicitud (problema de diseno 14): el servicio se queda en `solicitado` (Pendiente,
     6.10-01), sin fecha, con su canal y quien la registro. Si no es elegible, se registra igual con
-    los motivos de ese dia, y el equipo la programa cuando lo sea o la rechaza. La regla
-    `servicio_solicitado` le deja la tarea a Atencion."""
+    los motivos, y el equipo la programa cuando lo sea o la rechaza. La regla `servicio_solicitado`
+    le deja la tarea a Atencion. `fecha`, el dia para el que se pidio, si se eligio uno sin poder
+    agendarlo: los motivos son los de ese dia, y el equipo lo lee en las observaciones."""
+    if fecha is not None and fecha < hoy():
+        raise ReglaNegocio("Esa fecha ya pasó")
     if familia.dada_de_baja_en is not None:
         raise ReglaNegocio("La familia esta dada de baja")
     if mascota.familia_id != familia.id:
@@ -766,7 +772,11 @@ def solicitar(
         linea.mascota_id != mascota.id for linea in contratos.lineas(db, contrato)
     ):
         raise ReglaNegocio(f"{mascota.nombre} no esta afiliada: se afilia antes de pedir servicios")
-    motivos = elegibilidad(db, familia, mascota, tipo).motivos
+    para = fin_del_dia(fecha) if fecha else None
+    motivos = elegibilidad(db, familia, mascota, tipo, para).motivos
+    if fecha is not None:
+        para_cuando = f"La pidió para el {fecha_en_palabras(fecha)}."
+        observaciones = f"{para_cuando} {observaciones}" if observaciones else para_cuando
     servicio = _nuevo(familia, mascota, tipo, observaciones=observaciones)
     servicio.canal = canal
     servicio.solicitado_por_id = por_id

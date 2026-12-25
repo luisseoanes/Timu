@@ -2,7 +2,7 @@
 actualizacion de datos e ingreso con codigo por WhatsApp."""
 
 import re
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -14,13 +14,14 @@ from app.core.config import settings
 from app.core.database import ContextoDb, fijar_contexto
 from app.core.enums import EstadoEventoPreventivo, MedioAutorizacion, Rol, TipoPreventivo
 from app.core.security import hash_password
-from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, fecha_en_palabras, hoy, mes_en_palabras
 from app.modules.aliadas import service as aliadas
 from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada
 from app.modules.auth import service as auth_service
 from app.modules.auth.models import TokenUsoUnico, Usuario
 from app.modules.cartera import pasarela
 from app.modules.cartera.models import Contrato, Pago, PeriodoSinCobertura
+from app.modules.cartera.periodos import sumar_meses
 from app.modules.catalogos.models import TipoServicioCatalogo
 from app.modules.clinica import service as clinica
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
@@ -1364,6 +1365,65 @@ async def test_no_pregunta_por_el_peludo_de_otra_familia(client, portal):
         headers=portal["headers"],
     )
     assert resp.status_code in (403, 404, 422)
+
+
+@pytest.fixture
+async def con_una_consulta(db, portal):
+    """El plan del peludo da una consulta al mes."""
+    p = await db.run_sync(
+        fabricas.plan,
+        "una_al_mes",
+        beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": 1, "periodo_cupo": "mensual"}],
+    )
+    await db.execute(
+        text("UPDATE afiliaciones_mascota SET plan_id = :p WHERE mascota_id = :m"),
+        {"p": p.id, "m": portal["mascota_id"]},
+    )
+    await db.commit()
+    return portal
+
+
+async def _gasta(db, portal, cuando: datetime) -> None:
+    db.add(
+        Servicio(
+            familia_id=portal["familia_id"],
+            mascota_id=portal["mascota_id"],
+            tipo_codigo="consulta_domiciliaria",
+            tipo="domiciliario",
+            estado="agendado",
+            ciudad="Cali",
+            programado_para=cuando,
+        )
+    )
+    await db.commit()
+
+
+def _en_meses(n: int) -> date:
+    """El dia 10 de dentro de `n` meses."""
+    return sumar_meses(hoy().replace(day=10), n)
+
+
+@pytest.mark.obligacion("6.5-03", parte="los motivos, del dia que se pidio")
+async def test_la_familia_pide_un_dia_sin_cupo_y_el_equipo_lee_cual_y_por_que(
+    client, db, con_una_consulta
+):
+    dia = _en_meses(1)
+    await _gasta(db, con_una_consulta, datetime.combine(dia, time(9), ZONA_NEGOCIO))
+    pedida = await client.post(
+        "/api/v1/portal/solicitudes",
+        json={
+            "mascota_id": str(con_una_consulta["mascota_id"]),
+            "tipo_codigo": "consulta_domiciliaria",
+            "fecha": dia.isoformat(),
+        },
+        headers=con_una_consulta["headers"],
+    )
+    assert pedida.status_code == 201, pedida.text
+    servicio = await db.get(Servicio, UUID(pedida.json()["id"]))
+    assert servicio.programado_para is None
+    assert servicio.observaciones == f"La pidió para el {fecha_en_palabras(dia)}."
+    [motivo] = servicio.motivos_solicitud
+    assert f"en {mes_en_palabras(dia)}" in motivo
 
 
 @pytest.mark.obligacion("6.10-01")
