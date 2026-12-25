@@ -1,4 +1,4 @@
-"""El editor de los aliados, los datos y la API (docs/portada-publica.md, «El editor de aliados, lo
+"""El editor de los aliados, los datos y la API (docs/aliados.md, «El editor de aliados, lo
 decidido»): varios telefonos y tipos, el horario por dias y donde atiende."""
 
 import pytest

@@ -11,7 +11,7 @@ import type { ClinicaRead, ConvenioRead } from '@/types'
 
 const API = '*/api/v1'
 
-/** Corregir y terminar un convenio (docs/portada-publica.md, parte 5 del editor de aliados). */
+/** Corregir y terminar un convenio (docs/aliados.md, parte 5 del editor de aliados). */
 describe('los convenios de un aliado', () => {
   let aliado: ClinicaRead
   let convenios: ConvenioRead[]

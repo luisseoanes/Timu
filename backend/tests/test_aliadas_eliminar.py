@@ -1,4 +1,4 @@
-"""El editor de los aliados, parte 2 (docs/portada-publica.md, «El editor de aliados, lo decidido»):
+"""El editor de los aliados, parte 2 (docs/aliados.md, «El editor de aliados, lo decidido»):
 eliminar un aliado, quien puede entrar y a quien se remite."""
 
 from datetime import timedelta

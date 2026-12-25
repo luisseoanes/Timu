@@ -1,4 +1,4 @@
-"""El editor de los aliados, parte 5 (docs/portada-publica.md, «El editor de aliados, lo decidido»):
+"""El editor de los aliados, parte 5 (docs/aliados.md, «El editor de aliados, lo decidido»):
 corregir y terminar un convenio, y con cual se remite."""
 
 from datetime import timedelta

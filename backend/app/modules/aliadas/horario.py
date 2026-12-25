@@ -1,4 +1,4 @@
-"""El horario de un aliado por dias, y su texto, que se arma solo (docs/portada-publica.md, «El
+"""El horario de un aliado por dias, y su texto, que se arma solo (docs/aliados.md, «El
 editor de aliados, lo decidido»). Se guarda como JSON en la aliada: nada lo consulta por partes."""
 
 from typing import Annotated, Any, Literal, Self

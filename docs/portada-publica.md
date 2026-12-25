@@ -111,7 +111,7 @@ a sur, y al final los que no tienen sede abierta. La columna «Siembra» dice c�
 - **El fijo lleva el 604**, que el mensaje omite en La Vete y LIVET. La Vete lo trae en la web, y el de
   LIVET se completa por estar en Sabaneta.
 - **Lo que antes no cabía** (el segundo teléfono de tres, la tienda de Amascotas y cómo llegar) lo trae la
-  siembra desde la parte 1 del [editor de aliados](#el-editor-de-aliados-lo-decidido). En las bases ya
+  siembra desde la parte 1 del [editor de aliados](aliados.md). En las bases ya
   sembradas, local y staging, se escribe en el editor.
 - **`datos_demo` siembra la red solo si no hay ninguna aliada en la portada** (2026-12-23). Hasta entonces
   creaba las que faltaban por su nombre, y habría duplicado la que se renombra y devuelto la que se elimina.
@@ -131,74 +131,7 @@ aliados. El que no tenga logo sale con su nombre.
 | Centro Veterinario Agrosanti | En muy mala resolución, hace falta uno mejor |
 | Amascotas | En muy mala calidad. Google Maps lo daba por cerrado el 2026-12-20, y TIMU lo confirmó como aliado el 2026-12-21 |
 
-## El editor de aliados, lo decidido
-
-Aprobado por el usuario el 2026-12-21, y el plan por partes el 2026-12-23. **Construidas las cinco partes.** Va antes de la unidad 13. Existe para que TIMU administre sus aliados sin pasar por nosotros, así que contempla
-todos los casos de cada campo. Cuando esté, el usuario lo prueba y se ajusta lo que haga falta.
-
-| Qué | Lo decidido |
-| --- | --- |
-| Quién | El perfil Administración, que ya lleva los convenios (`redAliadas`), y no el Administrador de la plataforma |
-| Dónde | Una sola ventana «Editar aliado» con apartados. Sustituye a «Editar cómo sale en la portada» |
-| Todos los campos | También los que hoy no se corrigen en el panel (nombre, dirección, teléfono, correo y servicios) ni en la API (ciudad y NIT) |
-| Teléfonos | Varios, con la marca de WhatsApp y una nota («Urgencias»). Si es fijo o celular lo dice el número (2026-12-23) |
-| Horario | Por días, con varias franjas, cerrado, 24 horas, festivos y una nota. El texto se arma solo |
-| Qué es | Varios tipos a la vez, con «tienda» incluida |
-| Dónde atiende | Dos casillas, «Tiene sede» y «Va a domicilio», porque una clínica puede hacer las dos (2026-12-23) |
-| Dirección | El barrio y cómo llegar, aparte |
-| Logo | Subir, cambiar y quitar, como hoy, y un aviso si la imagen es pequeña |
-| Eliminar | Sale de todas las listas, se cierra el acceso de su usuario y se conserva el historial (la base no borra datos de negocio). Con remisiones por usar no deja, y dice cuántas. **Antes, una ventana advierte de lo que va a pasar** y pide confirmarlo |
-| Partes | Primero los datos y la API, después la pantalla |
-
-La portada sigue como está hasta el rediseño, y la API entrega los datos separados.
-
-**Lo que se precisó el 2026-12-23**, con el plan.
-
-- **En el panel se llaman «Aliados»** (el menú, la pestaña y los botones), porque hay peluquerías y farmacias.
-  A la familia se le sigue diciendo «clínica aliada».
-- **La ventana es una sola para crear y editar**, se recorre hacia abajo y pregunta antes de cerrarse con
-  cambios sin guardar. Apartados, Qué es, Dónde atiende, Contacto, Horario y En la portada.
-- **El horario** lleva una fila por día y otra de festivos, con «Copiar a otros días». Un día sin horario no se
-  nombra, y uno cerrado sí. El texto une con comas, no con punto y coma.
-- **Cómo llegar** sale junto a la dirección, en la portada de hoy y en la cita de la familia.
-- **El logo avisa** si su lado mayor mide menos de 400 px, y deja guardar.
-- **Eliminar es definitivo**, y el Administrador no puede reactivar a su usuario. Las remisiones por usar que lo
-  impiden incluyen las vencidas que la clínica aún puede reportar. Desactivar no cierra el acceso, por lo mismo.
-- **Al remitir** (6.22-08) solo se ofrecen aliados con convenio vigente, la consulta a clínicas y la atención a
-  clínicas o especialistas, y la API también lo exige.
-- **Se ofrece todo el Valle de Aburrá** (2026-12-24). Una familia ve los aliados de su departamento, primero los
-  de su municipio y con el municipio a la vista. Antes solo los de su municipio, y una de Copacabana no veía
-  ninguno. TIMU no lo dijo expresamente. Afilia en los diez municipios (respuesta 53) y los atiende como una sola
-  zona (respuesta 67). Bogotá es otra red. La consulta que el portal ofrece en una aliada
-  (`hay_clinica_aliada`) sigue mirando solo la ciudad de la familia.
-- **Los convenios** se corrigen y se terminan. Lo ya remitido conserva su cobertura.
-- **Lo que se precisó el 2026-12-24**, aprobado por el usuario. Se corrige todo. Terminar es inmediato y no se
-  deshace, y para un fin futuro está «Vigente hasta», opcional. No puede haber dos iguales a la vez. La tarifa es
-  opcional e informativa, hasta que TIMU diga si hay una máxima (6.22-10). Con varios que valgan para el plan hay
-  que elegir al remitir, y el del plan sustituye al general del mismo beneficio. A quien no recibe remisiones no
-  se le ofrece «Nuevo convenio».
-
-| Parte | Qué | Estado |
-| --- | --- | --- |
-| 1 | Los datos y la API, con la conversión de lo que hay (migración 0106) | Construida el 2026-12-23 |
-| 2 | La API de eliminar, los accesos y a quién se remite. El Administrador vuelve a ver los aliados al crear un usuario (migración 0107) | Construida el 2026-12-24 |
-| 3 | La ventana de crear y editar, y la ficha con todos los datos | Construida el 2026-12-24 |
-| 4 | Eliminar y el selector, en pantalla | Construida el 2026-12-24 |
-| 5 | Corregir y terminar un convenio. Con ella se borran las columnas viejas (migración 0109) | Construida el 2026-12-24 |
-
-**Cómo se elimina.** `POST /aliadas/{id}/eliminacion` pone `eliminada_en` y la desactiva. `GET` de la misma
-ruta dice antes cuántas remisiones lo impiden (`por_usar` y `por_reportar`) y a cuántas personas se les cierra
-el acceso. Administración no ve las remisiones, así que la ventana dice que las anula Atención al Afiliado. Como Administración no escribe usuarios, los cierra una función de la base
-(`cerrar_acceso_aliada`), que solo actúa sobre un aliado ya eliminado. Su NIT queda libre. Quien remite a la vez
-que otra persona elimina no deja una remisión suelta, porque una de las dos espera a la otra.
-
-**Cómo se guarda.** En la aliada, `tipos` (lo principal primero), `telefonos` y `horario_semanal` (JSON, en
-`aliadas/horario.py`, que también arma el texto), `tiene_sede`, `a_domicilio` y `como_llegar`. Las columnas
-`tipo`, `telefono`, `horario` y `atiende_24h` se dejaron de usar en la 0108 y se borran en la 0109, en dos
-despliegues, porque la migración corre con la versión anterior aún sirviendo. El texto del horario que se lee mientras se
-escribe lo da la API (`POST /aliadas/horario/describir`), para no copiarlo en el panel.
-
-### Para el rediseño, los aliados cambian solos
+## Para el rediseño, los aliados cambian solos
 
 **Lo que hay que mirar al aplicar el diseño de la diseñadora** (pedido por el usuario el 2026-12-21). La
 lista ya no es fija. Administración agrega, quita y edita aliados cuando quiera, y el diseño tiene que
@@ -214,13 +147,10 @@ aguantarlo sin romperse.
 - **Vitest**: `frontend/src/features/publico/portada.test.tsx` (la red, los precios, «Arma tu plan»,
   el contacto y la página del plan), `registro.test.tsx` (el registro con la manada de la portada),
   `src/routes/WebVieja.test.tsx` y `src/api/client.test.ts` (`/` y `/planes` públicas). En
-  Administración, `planes-adicionales.test.tsx`, `datos-timu.test.tsx` y
-  `aliadas-en-portada.test.tsx` (la ficha del aliado) y `editor-aliado.test.tsx` (la ventana).
+  Administración, `planes-adicionales.test.tsx`, `datos-timu.test.tsx` y `aliadas-en-portada.test.tsx`.
 - **Backend**: `test_institucional.py`, `test_aliadas.py` (las públicas y el logo),
-  `test_aliadas_editor.py` (los datos de cada aliado, su horario y la siembra), `test_aliadas_convenios.py`
-  (corregir y terminar un convenio, y con cuál se remite, con `convenios.test.tsx` en el panel), `test_aliadas_eliminar.py`
-  (eliminar, los accesos y a quién se remite, con `eliminar-aliado.test.tsx` y `AliadasPage.secciones.test.tsx` en el panel), la 0106 y la 0107 en `test_migraciones.py` y
-  `test_comercial.py` (el contacto de la web).
+  `test_aliadas_editor.py` (los datos de cada aliado y la siembra) y `test_comercial.py` (el contacto de la
+  web). Lo demás de los aliados, en [los aliados](aliados.md#dónde-vive-cada-cosa).
 - **Contra el stack**: el barrido responsive mide `/` y `/planes/:plan`, y un recorrido va de la
   portada al registro con la manada armada y de la dirección vieja de un plan a su página
   (`e2e-stack/recorridos.spec.ts`).

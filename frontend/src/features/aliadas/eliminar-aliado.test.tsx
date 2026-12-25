@@ -12,7 +12,7 @@ import type { AntesDeEliminar, ClinicaRead } from '@/types'
 const API = '*/api/v1'
 const NADA: AntesDeEliminar = { por_usar: 0, por_reportar: 0, usuarios: 0, dias_para_reportar: 7 }
 
-/** Eliminar un aliado (docs/portada-publica.md, parte 4 del editor): la ventana dice antes qué va a pasar. */
+/** Eliminar un aliado (docs/aliados.md, parte 4 del editor): la ventana dice antes qué va a pasar. */
 describe('eliminar un aliado', () => {
   let red: ClinicaRead[]
   let antes: AntesDeEliminar

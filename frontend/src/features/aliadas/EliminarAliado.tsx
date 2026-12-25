@@ -14,7 +14,7 @@ function abiertas({ por_usar, por_reportar }: AntesDeEliminar): string | null {
   return partes.length ? partes.join(' y ').replace(/^(\d+)/, (n) => `${n} ${n === '1' ? 'remisión' : 'remisiones'}`) : null
 }
 
-/** Eliminar un aliado es definitivo (docs/portada-publica.md): antes dice qué pasa, y si le quedan
+/** Eliminar un aliado es definitivo (docs/aliados.md): antes dice qué pasa, y si le quedan
  * remisiones abiertas, cuántas son y quién las cierra, porque quien elimina no las ve. */
 export function EliminarAliado({ aliado, onCerrar, onEliminado }: { aliado: ClinicaRead; onCerrar: () => void; onEliminado: () => void }) {
   const id = useId()
