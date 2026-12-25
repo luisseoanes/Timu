@@ -288,11 +288,14 @@ Lista compacta: icono cuadrado, cuerpo con título y subtítulo, y un dato o ins
 derecha (próximos servicios, movimientos de cartera). La fecha de la derecha se parte en dos
 líneas antes de apretar el texto.
 
-## Avisos — `.aviso`, `.aviso-error`, `.aviso-ok`, `.aviso-alerta`
+## Avisos — `.aviso`, `.aviso-error`, `.aviso-ok`, `.aviso-info`, `.aviso-alerta`
 
 Bloque informativo dentro de una tarjeta, o resultado de una acción en las páginas de acceso.
 `.aviso-alerta` es lo que pide actuar sin ser un error (en la encuesta: qué hacer si es urgente).
-Una condición que exige acción va con su botón. El texto de un aviso y el de `.error` no pasan de `60ch` (unos 70 caracteres por línea); una lista
+`.aviso-info` es una consecuencia que conviene saber antes de seguir (qué cupo gasta una cita al moverla),
+con la misma caja que los otros tres, porque se alternan en el mismo sitio.
+Una condición que exige acción va con su botón, bajo el texto (`.aviso-con-accion`), y varias, en
+`.aviso-acciones`. El texto de un aviso y el de `.error` no pasan de `60ch` (unos 70 caracteres por línea); una lista
 de fallos dice cada motivo una vez, con lo que falló por él (`agruparPorMotivo`, en Administración). El icono no encoge (`flex-shrink: 0`) y el texto va
 en un solo elemento: el aviso es flex, y un `span` suelto (un teléfono con `.sin-cortes`) pasaría a
 ser otra columna.
@@ -380,6 +383,16 @@ dominio (consulta familias), así que no sube a `src/components/`. Buscar y eleg
 dentro de un formulario (servicios, tareas, remisiones, orientación virtual). Con `enfocar`, la
 búsqueda toma el foco al montarse (lo usa «Agendar servicio», donde la familia es lo primero que se
 llena). La familia elegida dice documento y ciudad en una sola línea (`.seleccion-dato`).
+
+## Día y franja de una cita — `SelectorFranja` y `AvisoDelPlan`
+
+`features/servicios/SelectorFranja.tsx`, en las tres ventanas del panel que ponen fecha (agendar, programar
+una solicitud y reprogramar). Entre el día y las franjas va lo que el plan dice de ese día
+(`AvisoDelPlan`), con el texto que escribe la API (`aviso`) y, si otro día sí se puede, «Ir al {día}». Un
+día que el plan no cubre no enseña franjas. La pregunta lleva la hora de la franja elegida o, sin ella,
+el final del día (`paraElPlan`), y al cambiar de día conserva la respuesta anterior hasta tener la nueva,
+con el botón apagado mientras tanto. El portal tiene el suyo, `SelectorCupo` (`features/portal/Agenda.tsx`),
+que cambia los horarios por el porqué.
 
 ## Franjas y opciones — `.cupo`
 

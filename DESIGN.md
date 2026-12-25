@@ -731,11 +731,16 @@ Firmes y planos; el color dice la jerarquía, no la forma.
   suave y azul de foco al enfocar; el campo sube a 48 px. Una acción dentro del campo (ver la
   contraseña, `CampoClave`) es un botón redondo de 36 px a la derecha, con `aria-pressed` y su
   nombre («Mostrar contraseña»).
-- **Avisos** (`aviso-ok`, `aviso-error`, `aviso-alerta`): recuadro tintado del tono de estado con
+- **Avisos** (`aviso-ok`, `aviso-error`, `aviso-info`, `aviso-alerta`): recuadro tintado del tono de estado con
   esquina de campo, 12 × 16 px de relleno, 13 px e icono de 16 px delante. El icono no encoge
   (`flex-shrink: 0`) y se alinea con la primera línea: con dos líneas de texto, un icono
   aplastado deja de leerse. `aviso-alerta` (tinte de aviso) es para lo que pide actuar sin ser un
-  error: en la encuesta, «Si es una urgencia, no esperes…» con el icono del mensaje.
+  error: en la encuesta, «Si es una urgencia, no esperes…» con el icono del mensaje. `aviso-info`
+  (tinte informativo) dice una consecuencia antes de seguir, «Gasta un cupo de enero y libera uno de
+  diciembre.».
+- **Lo que depende del día va con el día** (unidad 13): al poner fecha a una cita, si el plan la cubre se dice
+  entre el día y las horas, y cambia con él. Un día que no se puede no enseña horas que se van a rechazar.
+  Dice por qué y lleva al primero en que sí. Rojo solo si ninguna fecha lo arregla.
 - **Listas y fechas:** con la forma del sistema, no la del navegador. Una lista (`select`) no
   muestra el control nativo: su flecha son dos `linear-gradient` de 5 px que dibujan una «v» en
   el rol de texto suave (`--flecha-lista`), a 13–18 px del borde derecho, y el relleno derecho

@@ -4,6 +4,7 @@ import { api } from '@/api/client'
 import { hoyISO } from '@/lib/formato'
 import type {
   AvisoAlCancelarRead,
+  AvisoAlReprogramarRead,
   CupoRead,
   ElegibilidadRead,
   EstadoServicio,
@@ -169,6 +170,17 @@ export function useElegibilidad(params: PreguntaElegibilidad | null) {
   })
 }
 
+/** Lo que pasa con el cupo si una cita se mueve a esa fecha, antes de moverla (unidad 13). */
+export function useAvisoAlReprogramar(id: string, para: string | undefined) {
+  return useQuery({
+    queryKey: ['servicios', id, 'aviso-al-reprogramar', para],
+    enabled: Boolean(para),
+    queryFn: async () => (await api.get<AvisoAlReprogramarRead>(`/servicios/${id}/aviso-al-reprogramar`, { params: { para } })).data,
+    gcTime: 0,
+    placeholderData: (previa) => (para ? previa : undefined),
+  })
+}
+
 export function useDisponibilidad(params: { fecha: string; ciudad: string; tipo_codigo: string } | null) {
   return useQuery({
     queryKey: ['agenda', 'disponibilidad', params],
@@ -241,7 +253,7 @@ export function useCambiarEstadoServicio(id: string) {
 export function useReprogramar(id: string) {
   const invalidar = useInvalidar()
   return useMutation({
-    mutationFn: async (datos: { inicio: string; motivo: string }) =>
+    mutationFn: async (datos: { inicio: string; motivo: string; aunque_sin_cupo?: boolean }) =>
       (await api.post<ServicioRead>(`/servicios/${id}/reprogramar`, datos)).data,
     onSuccess: invalidar,
   })

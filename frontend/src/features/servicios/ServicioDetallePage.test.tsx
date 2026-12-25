@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router-dom'
@@ -39,13 +39,13 @@ const SERVICIO: ServicioRead = {
   created_at: '2026-10-20T15:00:00Z',
 }
 
-function abrir(cambios: Partial<ServicioRead> = {}, ruta = '/panel/servicios/s1') {
+function abrir(cambios: Partial<ServicioRead> = {}, ruta = '/panel/servicios/s1', conMemoria = false) {
   server.use(http.get(`${API}/servicios/s1`, () => HttpResponse.json({ ...SERVICIO, ...cambios })))
   renderizar(
     <Routes>
       <Route path="/panel/servicios/:id" element={<ServicioDetallePage />} />
     </Routes>,
-    { ruta },
+    { ruta, conMemoria },
   )
   return userEvent.setup()
 }
@@ -235,6 +235,123 @@ describe('autorización', () => {
 })
 
 describe('reprogramar', () => {
+  // Con la cita del 26 de octubre por delante, la ventana se abre en su día.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-20T15:00:00Z'))
+    server.use(franjasDeCadaDia)
+  })
+  afterEach(() => vi.useRealTimers())
+
+  // Unidad 13 (composición y textos decididos con el usuario el 2026-12-25): el equipo sabe qué cupo gasta
+  // antes de moverla, y a un mes gastado puede seguir, sabiéndolo.
+  async function moverA(dia: string, aviso: { puede: boolean; sin_cupo: boolean; aviso: string | null; desde: string | null }, conMemoria = false) {
+    const enviados: unknown[] = []
+    server.use(
+      http.get(`${API}/servicios/s1/aviso-al-reprogramar`, ({ request }) =>
+        HttpResponse.json(
+          new URL(request.url).searchParams.get('para')?.startsWith(dia) ? aviso : { puede: true, sin_cupo: false, aviso: null, desde: null },
+        ),
+      ),
+      http.post(`${API}/servicios/s1/reprogramar`, async ({ request }) => {
+        enviados.push(await request.json())
+        return HttpResponse.json(SERVICIO)
+      }),
+    )
+    const user = abrir({}, undefined, conMemoria)
+    await user.click(await screen.findByRole('button', { name: 'Reprogramar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Reprogramar servicio' })
+    // En su propio mes no gasta otro cupo: no dice nada.
+    expect(within(modal).getByLabelText('Día')).toHaveValue('2026-10-26')
+    expect(within(modal).queryByRole('status')).not.toBeInTheDocument()
+    fireEvent.change(within(modal).getByLabelText('Día'), { target: { value: dia } })
+    return { user, modal, enviados }
+  }
+
+  it('a otro mes con cupo dice cuál gasta y cuál libera', obligacion('6.5-06', 'lo que pasa con el cupo al mover una cita'), async () => {
+    const { user, modal, enviados } = await moverA('2026-11-03', { puede: true, sin_cupo: false, aviso: 'Gasta un cupo de noviembre y libera uno de octubre.', desde: null })
+    expect(await within(modal).findByRole('status')).toHaveTextContent('Gasta un cupo de noviembre y libera uno de octubre.')
+    await user.click(await within(modal).findByRole('button', { name: /9:00/ }))
+    await user.type(within(modal).getByLabelText('Motivo'), 'Lluvia')
+    await user.click(within(modal).getByRole('button', { name: 'Reprogramar' }))
+    await waitFor(() => expect(enviados).toEqual([{ inicio: '2026-11-03T14:00:00Z', motivo: 'Lluvia' }]))
+  })
+
+  it('a un mes gastado lo dice, y el botón también: se mueve sabiéndolo', obligacion('6.5-06', 'lo que pasa con el cupo al mover una cita'), async () => {
+    const aviso = 'Luna ya gastó el cupo de Consulta médica de noviembre (1 por mes). Si la mueves aquí, tendrá 2 ese mes.'
+    const { user, modal, enviados } = await moverA('2026-11-03', { puede: false, sin_cupo: true, aviso, desde: '2026-12-01' })
+    expect(await within(modal).findByText(aviso)).toBeInTheDocument()
+    expect(within(modal).getByRole('status')).toHaveClass('aviso-alerta')
+    await user.click(await within(modal).findByRole('button', { name: /9:00/ }))
+    await user.type(within(modal).getByLabelText('Motivo'), 'Lluvia')
+    await user.click(await within(modal).findByRole('button', { name: 'Reprogramar sin cupo' }))
+    await waitFor(() => expect(enviados).toEqual([{ inicio: '2026-11-03T14:00:00Z', motivo: 'Lluvia', aunque_sin_cupo: true }]))
+  })
+
+  it('movida, la ventana se abre otra vez en su día nuevo y no en el viejo', async () => {
+    const { user, modal } = await moverA('2026-11-03', { puede: true, sin_cupo: false, aviso: 'Gasta un cupo de noviembre y libera uno de octubre.', desde: null }, true)
+    await user.click(await within(modal).findByRole('button', { name: /9:00/ }))
+    await user.type(within(modal).getByLabelText('Motivo'), 'Lluvia')
+    server.use(
+      http.get(`${API}/servicios/s1`, () => HttpResponse.json({ ...SERVICIO, programado_para: '2026-11-03T14:00:00Z' })),
+      // Sin respuesta todavía: se ve lo que la ventana enseña mientras pregunta.
+      http.get(`${API}/servicios/s1/aviso-al-reprogramar`, () => new Promise<never>(() => {})),
+    )
+    await user.click(within(modal).getByRole('button', { name: 'Reprogramar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText(/3 nov/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reprogramar' }))
+    const otra = await screen.findByRole('dialog')
+    expect(within(otra).getByLabelText('Día')).toHaveValue('2026-11-03')
+    // Ni un instante lo que se dijo de ese día antes de moverla.
+    expect(within(otra).queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('si el cupo se gasta con la ventana abierta, el rechazo lo dice y deja seguir', obligacion('6.5-06', 'lo que pasa con el cupo al mover una cita'), async () => {
+    const { user, modal } = await moverA('2026-11-03', { puede: true, sin_cupo: false, aviso: 'Gasta un cupo de noviembre y libera uno de octubre.', desde: null })
+    await user.click(await within(modal).findByRole('button', { name: /9:00/ }))
+    await user.type(within(modal).getByLabelText('Motivo'), 'Lluvia')
+    await waitFor(() => expect(within(modal).getByRole('button', { name: 'Reprogramar' })).toBeEnabled())
+    server.use(
+      http.post(`${API}/servicios/s1/reprogramar`, () => HttpResponse.json({ detail: 'No se puede reprogramar' }, { status: 422 })),
+      http.get(`${API}/servicios/s1/aviso-al-reprogramar`, () => HttpResponse.json({ puede: false, sin_cupo: true, aviso: 'Luna ya gastó el cupo.', desde: null })),
+    )
+    await user.click(within(modal).getByRole('button', { name: 'Reprogramar' }))
+    expect(await within(modal).findByRole('button', { name: 'Reprogramar sin cupo' })).toBeEnabled()
+    expect(within(modal).getByText('Luna ya gastó el cupo.')).toBeInTheDocument()
+  })
+
+  it('si no se puede consultar el plan lo dice, y no la mueve a ciegas', obligacion('6.5-06', 'lo que pasa con el cupo al mover una cita'), async () => {
+    server.use(http.get(`${API}/servicios/s1/aviso-al-reprogramar`, () => new HttpResponse(null, { status: 503 })))
+    const user = abrir()
+    await user.click(await screen.findByRole('button', { name: 'Reprogramar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Reprogramar servicio' })
+    expect(await within(modal).findByRole('alert')).toHaveTextContent('No fue posible consultar el plan.')
+    expect(within(modal).getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+    await user.click(await within(modal).findByRole('button', { name: /9:00/ }))
+    await user.type(within(modal).getByLabelText('Motivo'), 'Lluvia')
+    expect(within(modal).getByRole('button', { name: 'Reprogramar' })).toBeDisabled()
+  })
+
+  it('congelada, ninguna fecha lo arregla: es un error y no lleva a otro día', obligacion('6.5-06', 'lo que pasa con el cupo al mover una cita'), async () => {
+    const aviso = 'La afiliación está congelada por mora, y la cobertura vuelve 24 horas hábiles después de ponerse al día.'
+    const { modal } = await moverA('2026-11-03', { puede: false, sin_cupo: false, aviso, desde: null })
+    expect((await within(modal).findByText(aviso)).closest('[role="status"]')).toHaveClass('aviso-error')
+    expect(within(modal).queryByRole('button', { name: /^Ir al/ })).not.toBeInTheDocument()
+  })
+
+  it('sin cobertura ese día no se mueve, y lleva al día en que vuelve', obligacion('6.5-06', 'lo que pasa con el cupo al mover una cita'), async () => {
+    const aviso = 'La cobertura vuelve el miércoles 4 de noviembre a las 3:00 p. m.: se puede agendar desde entonces.'
+    const { user, modal } = await moverA('2026-11-03', { puede: false, sin_cupo: false, aviso, desde: '2026-11-04' })
+    expect(await within(modal).findByText(aviso)).toBeInTheDocument()
+    expect(within(modal).queryByRole('group', { name: 'Franja' })).not.toBeInTheDocument()
+    await user.type(within(modal).getByLabelText('Motivo'), 'Lluvia')
+    expect(within(modal).getByRole('button', { name: 'Reprogramar' })).toBeDisabled()
+    await user.click(within(modal).getByRole('button', { name: 'Ir al 4 de noviembre' }))
+    expect(within(modal).getByLabelText('Día')).toHaveValue('2026-11-04')
+    expect(await within(modal).findByRole('group', { name: 'Franja' })).toBeInTheDocument()
+  })
+
   it('envía la nueva fecha en hora de Colombia con su motivo, sin prometer que la familia la recibe', obligacion('6.5-13', 'no promete un aviso que nada manda'), async () => {
     let enviado: unknown = null
     server.use(
@@ -248,10 +365,10 @@ describe('reprogramar', () => {
     const modal = await screen.findByRole('dialog')
     expect(modal).toHaveTextContent('Acuerda la nueva fecha con la familia antes de guardarla.')
     expect(modal).not.toHaveTextContent(/whatsapp/i)
-    await user.type(within(modal).getByLabelText('Nueva fecha y hora'), '2026-11-02T09:30')
+    await user.click(await within(modal).findByRole('button', { name: /9:00/ }))
     await user.type(within(modal).getByLabelText('Motivo'), ' Lluvia ')
     await user.click(within(modal).getByRole('button', { name: 'Reprogramar' }))
-    await waitFor(() => expect(enviado).toEqual({ inicio: '2026-11-02T09:30:00-05:00', motivo: 'Lluvia' }))
+    await waitFor(() => expect(enviado).toEqual({ inicio: '2026-10-26T14:00:00Z', motivo: 'Lluvia' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
@@ -263,7 +380,7 @@ describe('reprogramar', () => {
     const user = abrir()
     await user.click(await screen.findByRole('button', { name: 'Reprogramar' }))
     let modal = await screen.findByRole('dialog')
-    await user.type(within(modal).getByLabelText('Nueva fecha y hora'), '2026-11-02T09:30')
+    await user.click(await within(modal).findByRole('button', { name: /9:00/ }))
     await user.type(within(modal).getByLabelText('Motivo'), 'Lluvia')
     await user.click(within(modal).getByRole('button', { name: 'Reprogramar' }))
     expect(await within(modal).findByRole('alert')).toHaveTextContent('No hay cupo ese día')
@@ -863,31 +980,30 @@ describe('los motivos de la ficha', () => {
     expect(within(modal).getByRole('button', { name: 'Rechazar' })).toBeEnabled()
   })
 
-  it('reprogramar, con la fecha además del motivo', obligacion('6.10-07'), async () => {
+  it('reprogramar, con la franja además del motivo', obligacion('6.10-07'), async () => {
+    server.use(franjasDeCadaDia)
     const user = abrir()
     await user.click(await screen.findByRole('button', { name: 'Reprogramar' }))
     const modal = await comprobarMotivo(user, 'Reprogramar servicio', 'Motivo', 'Reprogramar')
-    // Con el motivo y sin la fecha, sigue apagado, y la fecha dice qué le falta (Chrome no da el valor
-    // hasta tener el día y la hora).
+    // Con el motivo y sin la franja, sigue apagado.
     expect(within(modal).getByRole('button', { name: 'Reprogramar' })).toBeDisabled()
-    expect(within(modal).getByLabelText('Nueva fecha y hora')).toHaveAccessibleDescription('Con el día y la hora.')
-    await user.type(within(modal).getByLabelText('Nueva fecha y hora'), '2026-11-02T09:30')
+    await user.click(await within(modal).findByRole('button', { name: /9:00/ }))
     expect(within(modal).getByRole('button', { name: 'Reprogramar' })).toBeEnabled()
   })
 
   it('al guardar se vacía: la siguiente vez el modal abre en blanco', obligacion('6.10-07'), async () => {
-    server.use(http.post(`${API}/servicios/s1/reprogramar`, () => HttpResponse.json({ ...SERVICIO, estado: 'agendado' })))
+    server.use(franjasDeCadaDia, http.post(`${API}/servicios/s1/reprogramar`, () => HttpResponse.json({ ...SERVICIO, estado: 'agendado' })))
     const user = abrir()
     await user.click(await screen.findByRole('button', { name: 'Reprogramar' }))
     let modal = await screen.findByRole('dialog', { name: 'Reprogramar servicio' })
-    await user.type(within(modal).getByLabelText('Nueva fecha y hora'), '2026-11-02T09:30')
+    await user.click(await within(modal).findByRole('button', { name: /9:00/ }))
     await user.type(within(modal).getByLabelText('Motivo'), 'Lluvia')
     await user.click(within(modal).getByRole('button', { name: 'Reprogramar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await user.click(screen.getByRole('button', { name: 'Reprogramar' }))
     modal = await screen.findByRole('dialog', { name: 'Reprogramar servicio' })
     expect(within(modal).getByLabelText('Motivo')).toHaveValue('')
-    expect(within(modal).getByLabelText('Nueva fecha y hora')).toHaveValue('')
+    expect(await within(modal).findByRole('button', { name: /9:00/ })).toHaveAttribute('aria-pressed', 'false')
     expect(within(modal).getByRole('button', { name: 'Reprogramar' })).toBeDisabled()
   })
 

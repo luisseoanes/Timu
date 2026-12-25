@@ -26,6 +26,7 @@ import {
   useAutorizacionFamilia,
   useAutorizar,
   useAvisoAlCancelar,
+  useAvisoAlReprogramar,
   useCambiarEstadoServicio,
   useCompletarPaso,
   useConfirmar,
@@ -175,7 +176,8 @@ function Ficha({ servicio: s }: { servicio: ServicioRead }) {
       )}
       <PendientesServicio servicio={s} />
 
-      <ReprogramarModal servicio={s} abierto={modal === 'reprogramar'} onCerrar={() => setModal(null)} />
+      {/* Solo mientras está abierta: se abre siempre en el día de la cita, también después de moverla. */}
+      {modal === 'reprogramar' && <ReprogramarModal servicio={s} onCerrar={() => setModal(null)} />}
       <ProgramarModal servicio={s} abierto={modal === 'programar'} onCerrar={() => setModal(null)} />
       <RechazarModal servicio={s} abierto={modal === 'rechazar'} onCerrar={() => setModal(null)} />
       <CancelarModal servicio={s} abierto={modal === 'cancelar'} onCerrar={() => setModal(null)} />
@@ -1104,57 +1106,83 @@ function RechazarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead
   )
 }
 
-function ReprogramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRead; abierto: boolean; onCerrar: () => void }) {
+/**
+ * Mover una cita a otra franja. Una cita gasta el cupo del mes en que cae: antes de moverla se dice cuál gasta y
+ * cuál libera, y a un mes gastado se mueve diciéndolo, porque si TIMU cambia la visita la familia no pierde su
+ * consulta (unidad 13, decidido con el usuario el 2026-12-25). Sin cobertura ese día, no se mueve.
+ */
+function ReprogramarModal({ servicio, onCerrar }: { servicio: ServicioRead; onCerrar: () => void }) {
   const reprogramar = useReprogramar(servicio.id)
-  const id = useId()
+  // Se abre en el día de la cita: hoy sería ya otro cupo, sin haber elegido nada.
+  const suDia = servicio.programado_para ? diaISO(servicio.programado_para) : ''
+  const [dia, setDia] = useState(suDia > hoyISO() ? suDia : hoyISO())
   const [inicio, setInicio] = useState('')
   const [motivo, setMotivo] = useState('')
-
-  function cerrar() {
-    reprogramar.reset()
-    setInicio('')
-    setMotivo('')
-    onCerrar()
-  }
+  const campoDia = useRef<HTMLInputElement>(null)
+  const mover = useAvisoAlReprogramar(servicio.id, paraElPlan(dia, inicio))
+  const sinCupo = mover.data?.sin_cupo ?? false
+  const noPuede = mover.data?.puede === false && !sinCupo
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    // datetime-local no lleva zona: se interpreta en hora de Colombia (-05:00).
-    reprogramar.mutate({ inicio: `${inicio}:00-05:00`, motivo: motivo.trim() }, { onSuccess: cerrar })
+    reprogramar.mutate(
+      { inicio, motivo: motivo.trim(), aunque_sin_cupo: sinCupo || undefined },
+      // Si no se pudo, puede que el cupo se gastara con la ventana abierta: el aviso lo dice y deja seguir.
+      { onSuccess: onCerrar, onError: () => void mover.refetch() },
+    )
   }
 
   return (
     <Modal
-      abierto={abierto}
-      onCambio={(v) => {
-        if (!v) cerrar()
-      }}
+      abierto
+      onCambio={(v) => !v && onCerrar()}
       titulo="Reprogramar servicio"
       descripcion="Acuerda la nueva fecha con la familia antes de guardarla."
       pie={
-        <button className="btn btn-primario" type="submit" form="reprogramar" disabled={!inicio || !motivoValido(motivo) || reprogramar.isPending}>
-          Reprogramar
+        <button
+          className="btn btn-primario"
+          type="submit"
+          form="reprogramar"
+          disabled={!inicio || !motivoValido(motivo) || !respondio(mover) || noPuede || reprogramar.isPending}
+        >
+          {sinCupo ? 'Reprogramar sin cupo' : 'Reprogramar'}
         </button>
       }
     >
       <form id="reprogramar" className="formulario" onSubmit={guardar}>
-        <div className="campo">
-          <label htmlFor={`${id}-inicio`}>Nueva fecha y hora</label>
-          <input
-            id={`${id}-inicio`}
-            className="input"
-            name="inicio"
-            type="datetime-local"
-            aria-required="true"
-            aria-describedby={`${id}-inicio-ayuda`}
-            value={inicio}
-            onChange={(e) => setInicio(e.target.value)}
-          />
-          {/* Chrome no da el valor hasta tener el día y la hora: sin esto, el botón apagado no dice por qué. */}
-          <small id={`${id}-inicio-ayuda`} className="campo-ayuda">
-            Con el día y la hora.
-          </small>
-        </div>
+        <SelectorFranja
+          ciudad={servicio.ciudad}
+          tipo={servicio.tipo_codigo}
+          dia={dia}
+          onDia={setDia}
+          inicio={inicio}
+          onInicio={setInicio}
+          sinFranjas={noPuede && !inicio}
+          campoDia={campoDia}
+          aviso={
+            mover.isError ? (
+              <PlanSinRespuesta
+                error={mover.error}
+                onReintentar={() => {
+                  void mover.refetch()
+                  campoDia.current?.focus()
+                }}
+              />
+            ) : mover.data?.aviso ? (
+              <AvisoDelPlan
+                tono={mover.data.puede ? 'info' : sinCupo || mover.data.desde ? 'alerta' : 'error'}
+                texto={mover.data.aviso}
+                dia={dia}
+                desde={sinCupo ? null : mover.data.desde}
+                onDesde={(nuevo) => {
+                  setDia(nuevo)
+                  setInicio('')
+                  campoDia.current?.focus()
+                }}
+              />
+            ) : null
+          }
+        />
         <CampoMotivo etiqueta="Motivo" valor={motivo} onCambio={setMotivo} />
         {reprogramar.isError && (
           <p className="error ancho" role="alert">

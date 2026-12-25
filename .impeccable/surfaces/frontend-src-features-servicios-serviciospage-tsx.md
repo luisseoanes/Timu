@@ -173,3 +173,28 @@ indicaciones al emitir, que la familia lee en su cita».
 ## Pendiente
 
 - Lo que quedó, en las notas de cierre del rediseño (`docs/rediseno/notas-de-cierre.md`, «Lo que quedó de Servicios y Tareas tras cerrar `R2-PAN-05`»).
+
+## Decisiones tomadas (2026-12-25, unidad 13 parte 2: el cupo, el día de la cita)
+
+Aprobadas por el usuario (seed: none, pinned): «Panel, al agendar y al reprogramar: A», «El aviso va bajo el día y
+cambia con él», con los textos de su tabla («Veo bien todos los textos, solo cuidado con las tildes y los
+textos»). Los textos los escribe la API (`aviso`).
+
+- **El aviso del plan va entre el día y las franjas** (`AvisoDelPlan`, en `SelectorFranja`), porque responde a ese
+  día. En verde, «El plan de Rocky lo cubre. Le queda 1 de 1 en enero.». En alerta si otro día sí, con «Ir al
+  1 de enero» y «Registrarla como solicitud». En rojo solo si ninguna fecha lo arregla.
+- **Un día que el plan no cubre no enseña franjas**, y el verde del pie se apaga. Ya no se descubre al guardar.
+- **Registrada como solicitud desde ese día**, lo lleva y el aviso sigue siendo el de ese día.
+- **«Toda la familia» desaparece.** Con un peludo sale elegido, y con varios dice «Elige la mascota».
+- **Programar una solicitud** lleva el mismo aviso.
+- **Reprogramar elige una franja**, como agendar, en vez de un campo libre de fecha y hora (deja de valer la
+  pista «Con el día y la hora.» de la 8b-2). Se abre en el día de la cita.
+- **A otro mes con cupo**, aviso informativo (`aviso-info`), «Gasta un cupo de enero y libera uno de
+  diciembre.». **A uno gastado**, en alerta, «… Si la mueves aquí, tendrá 2 ese mes.», y el verde dice
+  «Reprogramar sin cupo». Sin cobertura no se mueve, y lleva al día en que vuelve.
+- **El foco va al día** cuando desaparece el botón que lo cambió.
+- **Primera revisión (2026-12-25)**, `fix`. Reprogramar se monta al abrirse, así que reabre en el día nuevo. Sin la
+  respuesta del plan el botón no se enciende, y en el sitio del aviso va «No fue posible consultar el plan.» con
+  «Reintentar» (texto por confirmar con el usuario). Un envío rechazado vuelve a preguntar. «Ir al» no sale si es
+  el día puesto. En rojo también en Reprogramar si ninguna fecha lo arregla. De un día vacío o pasado no se
+  pregunta nada.

@@ -569,6 +569,16 @@ suyos o amplía los que ya están.
       las dos con un solo uso libre. Y reprogramar no miraba nada, tampoco con el plan congelado. Queda
       fuera un cambio de plan programado para el periodo siguiente ([lo que falta en el
       código](../pendiente-en-el-codigo.md)).
+      **La parte 2, hecha el 2026-12-25**, con la composición y los textos decididos con el usuario ese
+      día. El portal abre el calendario en el primer día con cupo y con horarios, y en un día sin cupo dice
+      por qué y deja pedir ese. «Pedir que TIMU lo revise» no es la salida principal, porque el equipo
+      tampoco puede programarla en un mes gastado (decidido el 2026-12-14). El panel dice lo que cubre el
+      plan bajo el día, al agendar, al programar una solicitud y al reprogramar. Al reproducirla aparecieron
+      cuatro fallos, que se arreglan en ella. La parte 1 había quitado el aviso del cupo a la consulta en
+      una aliada, que no tiene fecha. La solicitud guardaba los motivos de hoy y no los del día pedido.
+      «Toda la familia» se daba por no cubierta con varios peludos. Y una cita que TIMU pasa a otro mes
+      gasta el de ese mes, así que la familia puede quedarse sin la suya. El conteo no cambia, el equipo lo
+      lee antes de moverla, y a qué mes se cuenta es la pregunta 69.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).
