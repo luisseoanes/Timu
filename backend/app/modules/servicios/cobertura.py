@@ -60,13 +60,27 @@ class Cobertura:
     def en_curso(self) -> bool:
         return self.desde <= hoy() <= self.hasta
 
+    @property
+    def nombre_periodo(self) -> str:
+        """El mes o el ano por su nombre: «enero», «2027»."""
+        if self.periodo == PeriodoCupo.MENSUAL:
+            return mes_en_palabras(self.desde)
+        if settings.CUPO_ANUAL_EMPIEZA == "enero":
+            return str(self.desde.year)
+        return f"el año de su plan que empieza el {fecha_en_palabras(self.desde)}"
+
     def cuando(self) -> str:
         """El periodo dicho en una frase: «este mes», «en enero», «este año», «en 2027»."""
-        if self.periodo == PeriodoCupo.MENSUAL:
-            return "este mes" if self.en_curso else f"en {mes_en_palabras(self.desde)}"
-        if settings.CUPO_ANUAL_EMPIEZA == "enero":
-            return "este año" if self.en_curso else f"en {self.desde.year}"
-        return f"en el año de su plan que empieza el {fecha_en_palabras(self.desde)}"
+        por_afiliacion = self.periodo != PeriodoCupo.MENSUAL and (
+            settings.CUPO_ANUAL_EMPIEZA != "enero"
+        )
+        if self.en_curso and not por_afiliacion:
+            return "este mes" if self.periodo == PeriodoCupo.MENSUAL else "este año"
+        return f"en {self.nombre_periodo}"
+
+    def de_cuando(self) -> str:
+        """«de enero», «de 2027», «del año de su plan que empieza el…»."""
+        return f"de {self.nombre_periodo}".replace("de el ", "del ", 1)
 
 
 def del_tipo(
@@ -108,6 +122,18 @@ def _de(
         copago=beneficio.copago,
         tope_episodio=beneficio.tope_episodio,
     )
+
+
+def vuelve_a_haber(db: Session, contrato: Contrato, cubre: Cobertura) -> date | None:
+    """El primer dia del siguiente mes o ano con cupo libre, o None si nunca lo hay (cupo cero)."""
+    if not cubre.cupo:
+        return None
+    siguiente = cubre.hasta + timedelta(days=1)
+    while True:
+        desde, hasta = periodo_del_cupo(cubre.periodo, siguiente, contrato.fecha_inicio)
+        if _usos(db, cubre.mascota_id, cubre.beneficio_codigo, desde, hasta) < cubre.cupo:
+            return desde
+        siguiente = hasta + timedelta(days=1)
 
 
 def ya_cuenta(servicio: Servicio, cubre: Cobertura) -> bool:

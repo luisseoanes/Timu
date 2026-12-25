@@ -1423,7 +1423,7 @@ async def test_la_familia_pide_un_dia_sin_cupo_y_el_equipo_lee_cual_y_por_que(
     assert servicio.programado_para is None
     assert servicio.observaciones == f"La pidió para el {fecha_en_palabras(dia)}."
     [motivo] = servicio.motivos_solicitud
-    assert f"en {mes_en_palabras(dia)}" in motivo
+    assert f"de {mes_en_palabras(dia)} " in motivo
 
 
 @pytest.mark.obligacion("6.10-01")

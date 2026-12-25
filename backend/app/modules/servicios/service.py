@@ -29,6 +29,7 @@ from app.core.tiempo import (
     cita_en_palabras,
     con_punto,
     con_zona,
+    fecha_cercana_en_palabras,
     fecha_en_palabras,
     fin_del_dia,
     hoy,
@@ -142,6 +143,8 @@ class Motivo:
     familia: str
     # Lo que cambia con la fecha del servicio: la cobertura que vuelve o el cupo de ese mes o ano.
     por_fecha: Literal["cobertura", "cupo"] | None = None
+    # El primer dia en que ya no lo impide, si depende de la fecha.
+    desde: date | None = None
 
     def __post_init__(self) -> None:
         if not self.equipo.strip() or not self.familia.strip():
@@ -158,6 +161,8 @@ class Elegibilidad:
     en_su_lugar: TipoServicioCatalogo | None = None
     # Lo que da el plan del peludo para ese tipo en esa fecha (`cobertura.del_tipo`).
     cubre: Cobertura | None = None
+    # Si es elegible, que lo cubre y lo que queda en esa fecha.
+    cubierto: str = ""
 
     @property
     def motivos(self) -> list[str]:
@@ -167,6 +172,28 @@ class Elegibilidad:
     @property
     def para_la_familia(self) -> list[str]:
         return [m.familia for m in self.causas]
+
+    @property
+    def desde(self) -> date | None:
+        """El primer dia en que si se podria, o None si con otra fecha tampoco."""
+        fechas = [m.desde for m in self.causas if m.desde is not None]
+        return max(fechas) if fechas and len(fechas) == len(self.causas) else None
+
+    @property
+    def aviso(self) -> str:
+        """Lo que lee quien agenda en el panel: lo que queda o por que no y, si se gasto el cupo,
+        cuando vuelve a haber (textos decididos con el usuario el 2026-12-25)."""
+        if self.elegible:
+            return self.cubierto
+        motivos = " ".join(con_punto(m) for m in self.motivos)
+        if self.en_su_lugar is not None:
+            return motivos  # si lo cubre, con otro tipo
+        if self.desde is None:
+            return f"No está cubierto: {motivos}"
+        cupo = next((m.desde for m in self.causas if m.por_fecha == "cupo"), None)
+        if cupo is None:
+            return motivos
+        return f"{motivos} Vuelve a tener cupo el {fecha_cercana_en_palabras(cupo)}."
 
     def sin_las_de_fecha(self, *cuales: Literal["cobertura", "cupo"]) -> "Elegibilidad":
         """Lo que impide agendar aunque cambie eso con la fecha."""
@@ -345,7 +372,7 @@ def elegibilidad(
             )
         )
     elif cubre is not None and cubre.agotada:
-        motivos.append(_sin_cupo(cubre, peludo))
+        motivos.append(_sin_cupo(db, contrato, cubre, peludo))
 
     contexto = ServicioElegibilidad(
         familia=DeLaFamilia(ciudad=familia.ciudad, estado=familia.estado),
@@ -367,7 +394,14 @@ def elegibilidad(
     ):
         motivos.append(sin_clinica)
         en_su_lugar = consulta_en_aliada(db, familia.ciudad)
-    return Elegibilidad(not motivos, motivos, [aviso] if aviso else [], en_su_lugar, cubre)
+    return Elegibilidad(
+        not motivos,
+        motivos,
+        [aviso] if aviso else [],
+        en_su_lugar,
+        cubre,
+        "" if motivos else _lo_cubre(cubre, peludo),
+    )
 
 
 def _sin_cobertura(db: Session, contrato: Contrato, para: datetime | None) -> Motivo | None:
@@ -389,6 +423,7 @@ def _sin_cobertura(db: Session, contrato: Contrato, para: datetime | None) -> Mo
         f"La cobertura vuelve {cuando}: se puede agendar desde entonces",
         con_punto(f"Tu cobertura vuelve {cuando}") + " Elige una fecha desde entonces.",
         por_fecha="cobertura",
+        desde=_local(sin.vuelve).date(),
     )
 
 
@@ -411,16 +446,31 @@ def _nombre_del_peludo(db: Session, mascota_id: UUID) -> str:
     return mascota.nombre if mascota else "tu peludo"
 
 
-def _sin_cupo(cubre: Cobertura, peludo: str) -> Motivo:
-    """El cupo del mes o del ano de la cita se agoto: en otro periodo puede haber."""
-    por, por_equipo = ("mes", "mes") if cubre.periodo == PeriodoCupo.MENSUAL else ("año", "ano")
-    donde = "" if cubre.en_curso else f" {cubre.cuando()}"
+def _lo_cubre(cubre: Cobertura | None, peludo: str) -> str:
+    """Texto decidido con el usuario el 2026-12-25."""
+    if cubre is None:
+        return f"El plan de {peludo} lo cubre."
+    if cubre.disponibles is None:
+        return f"El plan de {peludo} lo cubre, sin tope de usos."
+    queda = "queda" if cubre.disponibles == 1 else "quedan"
+    return (
+        f"El plan de {peludo} lo cubre. Le {queda} {cubre.disponibles} de {cubre.cupo} "
+        f"{cubre.cuando()}."
+    )
+
+
+def _sin_cupo(db: Session, contrato: Contrato, cubre: Cobertura, peludo: str) -> Motivo:
+    """El cupo del mes o del ano de la cita se gasto: en otro periodo puede haber. Lo que lee el
+    equipo, decidido con el usuario el 2026-12-25."""
+    por = "mes" if cubre.periodo == PeriodoCupo.MENSUAL else "año"
     return Motivo(
-        f"Se agoto el cupo de {cubre.nombre}{donde} ({cubre.cupo} por {por_equipo})",
+        f"{peludo} ya gastó el cupo de {cubre.nombre} {cubre.de_cuando()} "
+        f"({cubre.cupo} por {por})",
         f"{peludo} ya usó lo que su plan incluye de {cubre.nombre} {cubre.cuando()} "
         f"({cubre.cupo} por {por}).",
         # Con un cupo de cero no lo hay en ninguna fecha.
         por_fecha="cupo" if cubre.cupo else None,
+        desde=cobertura.vuelve_a_haber(db, contrato, cubre),
     )
 
 
@@ -1062,7 +1112,7 @@ def _exigir_al_mover(
     if impide is None and not aunque_sin_cupo:
         cubre = cobertura.del_tipo(db, contrato, linea, tipo, _local(para).date())
         if cubre is not None and cubre.agotada and not cobertura.ya_cuenta(servicio, cubre):
-            impide = _sin_cupo(cubre, _nombre_del_peludo(db, linea.mascota_id))
+            impide = _sin_cupo(db, contrato, cubre, _nombre_del_peludo(db, linea.mascota_id))
     if impide is not None:
         raise NoElegible(f"No se puede reprogramar: {impide.equipo}", [impide.familia])
 

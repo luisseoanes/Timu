@@ -9,7 +9,7 @@ from httpx import AsyncClient
 from sqlalchemy import select, text, update
 
 from app.core.enums import Rol
-from app.core.tiempo import ZONA_NEGOCIO, hoy
+from app.core.tiempo import ZONA_NEGOCIO, hoy, mes_en_palabras
 from app.modules.catalogos import service as catalogos
 from app.modules.catalogos.models import TipoServicioCatalogo
 from app.modules.familias.models import Familia
@@ -22,6 +22,7 @@ from app.modules.servicios.models import Servicio
 from tests import fabricas
 from tests.conftest import login
 
+GASTADO = f" ya gastó el cupo de Consulta médica de {mes_en_palabras(hoy())} (1 por mes)"
 CONSULTAS = {
     "consulta_domiciliaria": "domiciliario",
     "consulta_clinica": "clinico",
@@ -77,9 +78,8 @@ async def test_cada_consulta_gasta_el_cupo_de_todas(db, usada: str):
         assert await _motivos(db, familia, codigo) == []
     await _usa(db, familia, usada)
     for codigo in CONSULTAS:
-        assert await _motivos(db, familia, codigo) == [
-            "Se agoto el cupo de Consulta médica (1 por mes)"
-        ]
+        [motivo] = await _motivos(db, familia, codigo)
+        assert motivo.endswith(GASTADO)
     # Lo demas de una aliada (la hospitalizacion) es otro beneficio.
     assert await _motivos(db, familia, "atencion_aliada") == []
 
@@ -177,9 +177,8 @@ async def test_el_administrador_cambia_lo_que_gasta_un_tipo_y_queda_en_la_audito
     )
     assert resp.status_code == 200, resp.text
     assert resp.json()["beneficio_codigo"] == "consulta_medica"
-    assert await _motivos(db, familia, "control_post") == [
-        "Se agoto el cupo de Consulta médica (1 por mes)"
-    ]
+    [motivo] = await _motivos(db, familia, "control_post")
+    assert motivo.endswith(GASTADO)
     cambio = (
         await db.execute(
             text(

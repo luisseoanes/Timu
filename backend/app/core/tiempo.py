@@ -66,6 +66,13 @@ def fecha_en_palabras(dia: date) -> str:
     return f"{dia.day} de {_MESES[dia.month - 1]} de {dia.year}"
 
 
+def fecha_cercana_en_palabras(dia: date) -> str:
+    """'1 de enero', y con su ano si faltan once meses o mas: sin el, no se sabria de cual."""
+    actual = hoy()
+    lejos = abs((dia.year - actual.year) * 12 + dia.month - actual.month) >= 11
+    return fecha_en_palabras(dia) if lejos else f"{dia.day} de {_MESES[dia.month - 1]}"
+
+
 def cita_en_palabras(dt: datetime) -> str:
     """'martes 22 de diciembre a las 4:20 de la tarde' en la hora de Colombia, para una plantilla
     que la pone tras «del» y cierra con punto: sin «el» delante y sin «a. m.» ni «p. m.», que

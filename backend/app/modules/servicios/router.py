@@ -280,6 +280,12 @@ class TipoEnSuLugar(BaseModel):
 class ElegibilidadRead(BaseModel):
     elegible: bool
     motivos: list[str]
+    desde: date | None = Field(
+        description="El primer dia en que si se podria; vacio si con otra fecha tampoco"
+    )
+    aviso: str = Field(
+        description="Lo que lee quien agenda: lo que queda ese dia, o por que no y desde cuando"
+    )
     # No impiden agendar: quien agenda los lee antes de confirmar (la zona centrica, unidad 70).
     avisos: list[str]
     # Con que tipo se pide lo mismo donde este no se presta (la consulta en una aliada, 6.5-10).

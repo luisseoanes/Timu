@@ -159,6 +159,8 @@ async def test_elegibilidad_explica_los_motivos(client: AsyncClient, db, headers
     assert resp.json() == {
         "elegible": False,
         "motivos": ["La familia no tiene un plan vigente"],
+        "desde": None,
+        "aviso": "No está cubierto: La familia no tiene un plan vigente.",
         "avisos": [],
         "en_su_lugar": None,
     }
@@ -196,7 +198,7 @@ async def test_en_la_espera_para_reactivar_se_agenda_despues_de_que_vuelve(
     assert consulta.json()["elegible"] is False
     params["para"] = _hora(10, 15)
     consulta = await client.get("/api/v1/servicios/elegibilidad", params=params, headers=headers)
-    assert consulta.json() == {"elegible": True, "motivos": [], "avisos": [], "en_su_lugar": None}
+    assert consulta.json()["elegible"] is True and consulta.json()["motivos"] == []
     despues = await _agendar(client, headers, en_espera, inicio=_hora(10, 15))
     assert despues.status_code == 201, despues.text
 
@@ -224,7 +226,7 @@ async def test_cupo_del_beneficio(client: AsyncClient, db, headers, agenda):
     await db.commit()
     assert (await _agendar(client, headers, familia)).status_code == 201
     segunda = await _agendar(client, headers, familia, inicio=_hora(10, 30))
-    assert "Se agoto el cupo" in segunda.json()["detail"]
+    assert "ya gastó el cupo" in segunda.json()["detail"]
     no_incluido = await _agendar(client, headers, familia, tipo="vacunacion", inicio=_hora(11))
     assert "no incluye" in no_incluido.json()["detail"]
 
@@ -1581,7 +1583,7 @@ async def test_la_elegibilidad_y_el_cupo_son_los_del_plan_de_cada_peludo(db):
     )
     await db.flush()
     agotado = await db.run_sync(service.elegibilidad, familia, luna, tipo)
-    assert any("Se agoto el cupo" in m for m in agotado.motivos)
+    assert any("ya gastó el cupo" in m for m in agotado.motivos)
 
 
 # --- 6.5-14 y 8-16 La historia de estados (problema de diseno 7, unidad 6b) ------------------
@@ -1887,13 +1889,13 @@ async def test_la_solicitud_de_quien_no_es_elegible_guarda_sus_motivos(
     assert resp.status_code == 201, resp.text
     s = resp.json()
     assert s["estado"] == "solicitado"
-    assert any("Se agoto el cupo" in m for m in s["motivos_solicitud"])
+    assert any("ya gastó el cupo" in m for m in s["motivos_solicitud"])
 
     programar = await client.post(
         f"/api/v1/servicios/{s['id']}/programar", json={"inicio": _hora(10, 30)}, headers=headers
     )
     assert programar.status_code == 422
-    assert "Se agoto el cupo" in programar.json()["detail"]
+    assert "ya gastó el cupo" in programar.json()["detail"]
 
 
 @pytest.mark.obligacion("6.5-03", parte="la solicitud en la API")
@@ -2050,7 +2052,7 @@ async def test_el_cupo_cuenta_desde_que_se_programa(client: AsyncClient, db, hea
         json={"inicio": _hora(11)},
         headers=headers,
     )
-    assert "Se agoto el cupo" in tarde.json()["detail"]
+    assert "ya gastó el cupo" in tarde.json()["detail"]
 
 
 @pytest.mark.obligacion("6.5-07", parte="lo que no se programo no gasta el cupo")
@@ -2085,7 +2087,7 @@ async def test_al_autorizar_sin_cupo_del_plan_queda_autorizado_con_tarea(
             Tarea.estado == "abierta",
         )
     )
-    assert tarea is not None and "Se agoto el cupo" in tarea.descripcion
+    assert tarea is not None and "ya gastó el cupo" in tarea.descripcion
     # Cancelado, ya no hay fecha que acordar: su tarea se cierra sola (revisor de diseno de la
     # 8d-3, 2026-12-17). Antes quedaba abierta y Atencion buscaba fecha a algo cancelado.
     tarea_id = tarea.id

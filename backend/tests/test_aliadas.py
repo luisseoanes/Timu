@@ -10,7 +10,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, text, update
 
 from app.core.enums import EstadoServicio, Rol
-from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy, mes_en_palabras
 from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada, RemisionAliada
 from app.modules.cartera.models import Contrato, PeriodoSinCobertura
 from app.modules.catalogos.models import TipoServicioCatalogo
@@ -169,7 +169,8 @@ async def test_la_consulta_en_una_aliada_gasta_la_consulta_medica_y_la_cubre_el_
     # La consulta del mes ya no esta, por ningun canal; lo demas de la aliada, si, con su convenio.
     otra = await _remitir(client, headers, escenario, tipo_codigo="consulta_aliada")
     assert otra.status_code == 422
-    assert "Se agoto el cupo de Consulta médica (1 por mes)" in otra.json()["detail"]
+    gastado = f"ya gastó el cupo de Consulta médica de {mes_en_palabras(hoy())} (1 por mes)"
+    assert gastado in otra.json()["detail"]
     en_casa = await client.get(
         "/api/v1/servicios/elegibilidad",
         params={
@@ -179,7 +180,8 @@ async def test_la_consulta_en_una_aliada_gasta_la_consulta_medica_y_la_cubre_el_
         },
         headers=headers,
     )
-    assert en_casa.json()["motivos"] == ["Se agoto el cupo de Consulta médica (1 por mes)"]
+    [motivo] = en_casa.json()["motivos"]
+    assert motivo.endswith(gastado)
     ecografia = await _remitir(client, headers, escenario)
     assert ecografia.status_code == 201, ecografia.text
     assert (ecografia.json()["beneficio_aplicado"], ecografia.json()["cobertura_pct"]) == (

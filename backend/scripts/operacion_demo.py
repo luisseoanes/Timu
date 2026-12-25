@@ -583,7 +583,7 @@ def le_queda(c: Cliente, familia: dict[str, Any], mascota: dict[str, Any], tipo:
         mascota_id=mascota["id"],
         tipo_codigo=tipo,
     )
-    return not any("Se agoto el cupo" in m for m in respuesta["motivos"])
+    return not any("ya gastó el cupo" in m for m in respuesta["motivos"])
 
 
 def operar_dias(c: Cliente, medicos: dict[str, tuple[Cliente, str]], hoy: date) -> Operacion:

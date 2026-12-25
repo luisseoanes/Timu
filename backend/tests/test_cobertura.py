@@ -57,13 +57,23 @@ async def agenda(db):
     await db.flush()
 
 
-async def _afiliada(db, cupo: int = 1, periodo: str = "mensual", **kwargs):
+async def _afiliada(db, cupo: int | None = 1, periodo: str = "mensual", **kwargs):
     plan = await db.run_sync(
         fabricas.plan,
         "con_cupo",
         beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": cupo, "periodo_cupo": periodo}],
     )
     return await fabricas.afiliada(db, hoy(), plan, **kwargs)
+
+
+async def _afiliada_otra(db):
+    """Otra familia con el mismo plan que `_afiliada`, de una consulta al mes."""
+    plan = await db.run_sync(
+        fabricas.plan,
+        "otro_con_cupo",
+        beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": 1, "periodo_cupo": "mensual"}],
+    )
+    return await fabricas.afiliada(db, hoy(), plan, telefono="+573109990031")
 
 
 async def _usa(db, familia, cuando: datetime, estado: str = "agendado") -> Servicio:
@@ -88,6 +98,11 @@ async def _motivos(db, familia, cuando: datetime | None = None) -> list[str]:
         servicios.elegibilidad, familia, familia.mascotas[0], tipo, cuando
     )
     return resultado.motivos
+
+
+def _gastado(familia, periodo: str, por: str) -> str:
+    peludo = familia if isinstance(familia, str) else familia.mascotas[0].nombre
+    return f"{peludo} ya gastó el cupo de Consulta médica de {periodo} (1 por {por})"
 
 
 async def _agenda(db, familia, cuando: datetime, mascota="la suya") -> Servicio:
@@ -115,10 +130,10 @@ async def test_una_cita_gasta_el_cupo_de_su_mes_y_no_el_de_otro(db, agenda, orde
     for n in orden:
         await _agenda(db, familia, _a_las(_mes(n)))
     for n in orden:
-        with pytest.raises(servicios.NoElegible, match="Se agoto el cupo") as error:
+        with pytest.raises(servicios.NoElegible, match="ya gastó el cupo") as error:
             await _agenda(db, familia, _a_las(_mes(n) + timedelta(days=5)))
         mes = _MESES[_mes(n).month - 1]
-        assert f"de Consulta médica en {mes}" in str(error.value)
+        assert f"ya gastó el cupo de Consulta médica de {mes} (1 por mes)" in str(error.value)
         assert f"de Consulta médica en {mes}" in error.value.para_la_familia
 
 
@@ -126,7 +141,7 @@ async def test_una_cita_gasta_el_cupo_de_su_mes_y_no_el_de_otro(db, agenda, orde
 async def test_lo_de_este_mes_no_gasta_el_siguiente_ni_al_reves(db):
     familia, _ = await _afiliada(db)
     gastada = await _usa(db, familia, _a_las(hoy()), "completado")
-    assert await _motivos(db, familia) == ["Se agoto el cupo de Consulta médica (1 por mes)"]
+    assert await _motivos(db, familia) == [_gastado(familia, _MESES[hoy().month - 1], "mes")]
     assert await _motivos(db, familia, _a_las(_mes(1))) == []
     # Al reves: la del mes siguiente deja libre la de este.
     gastada.programado_para = _a_las(_mes(1))
@@ -140,12 +155,10 @@ async def test_un_cupo_anual_se_cuenta_en_el_ano_de_la_cita(db):
     familia, _ = await _afiliada(db, periodo="anual")
     await _usa(db, familia, _a_las(hoy()), "completado")
     siguiente = _a_las(date(hoy().year + 1, 1, 15))
-    assert await _motivos(db, familia) == ["Se agoto el cupo de Consulta médica (1 por ano)"]
+    assert await _motivos(db, familia) == [_gastado(familia, str(hoy().year), "año")]
     assert await _motivos(db, familia, siguiente) == []
     await _usa(db, familia, siguiente)
-    assert await _motivos(db, familia, siguiente) == [
-        f"Se agoto el cupo de Consulta médica en {siguiente.year} (1 por ano)"
-    ]
+    assert await _motivos(db, familia, siguiente) == [_gastado(familia, str(siguiente.year), "año")]
 
 
 @pytest.mark.obligacion("6.5-07")
@@ -208,12 +221,107 @@ async def test_con_el_ano_de_la_afiliacion_cambia_lo_que_cuenta_y_lo_que_dice(db
     dentro = _a_las(_mes(11))  # de este ano de afiliacion, sea o no el calendario
     siguiente = _a_las(_mes(13))
     await _usa(db, familia, dentro)
-    assert await _motivos(db, familia) == ["Se agoto el cupo de Consulta médica (1 por ano)"]
-    assert await _motivos(db, familia, siguiente) == []
-    await _usa(db, familia, siguiente)
-    [motivo] = await _motivos(db, familia, siguiente)
-    otro = sumar_meses(contrato.fecha_inicio, 12)
-    assert f"que empieza el {otro.day} de {_MESES[otro.month - 1]} de {otro.year}" in motivo
+    este, otro = contrato.fecha_inicio, sumar_meses(contrato.fecha_inicio, 12)
+    for cuando, empieza in ((None, este), (siguiente, otro)):
+        [motivo] = await _motivos(db, familia, cuando)
+        assert (
+            f"de Consulta médica del año de su plan que empieza el {empieza.day} de "
+            f"{_MESES[empieza.month - 1]} de {empieza.year} (1 por año)"
+        ) in motivo
+        await _usa(db, familia, siguiente)
+
+
+# --- Lo que lee quien agenda: lo que queda, o desde cuando vuelve a haber ------------------
+
+
+async def _pregunta(client, headers, familia, cuando: datetime | None = None) -> dict:
+    params = {
+        "familia_id": str(familia.id),
+        "mascota_id": str(familia.mascotas[0].id),
+        "tipo_codigo": CONSULTA,
+    }
+    if cuando is not None:
+        params["para"] = cuando.isoformat()
+    resp = await client.get("/api/v1/servicios/elegibilidad", params=params, headers=headers)
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+@pytest.mark.obligacion("6.5-06", parte="lo que queda en la fecha de la cita")
+async def test_dice_desde_cuando_vuelve_a_haber_cupo(client, db, headers):
+    """El primer mes que no este gastado, aunque no sea el siguiente."""
+    familia, _ = await _afiliada(db)
+    peludo = familia.mascotas[0].nombre
+    libre = await _pregunta(client, headers, familia)
+    assert (libre["elegible"], libre["desde"]) == (True, None)
+    assert libre["aviso"] == f"El plan de {peludo} lo cubre. Le queda 1 de 1 este mes."
+    await _usa(db, familia, _a_las(hoy()), "completado")
+    gastado = await _pregunta(client, headers, familia)
+    assert (gastado["elegible"], gastado["desde"]) == (
+        False,
+        _mes(1).replace(day=1).isoformat(),
+    )
+    assert gastado["aviso"] == (
+        f"{_gastado(peludo, _MESES[hoy().month - 1], 'mes')}. "
+        f"Vuelve a tener cupo el 1 de {_MESES[_mes(1).month - 1]}."
+    )
+    await _usa(db, familia, _a_las(_mes(1)))
+    assert (await _pregunta(client, headers, familia))["desde"] == (
+        _mes(2).replace(day=1).isoformat()
+    )
+    en_dos_meses = await _pregunta(client, headers, familia, _a_las(_mes(2)))
+    assert en_dos_meses["aviso"] == (
+        f"El plan de {peludo} lo cubre. Le queda 1 de 1 en {_MESES[_mes(2).month - 1]}."
+    )
+
+
+@pytest.mark.obligacion("6.5-06", parte="lo que queda en la fecha de la cita")
+@pytest.mark.parametrize(
+    ("cupo", "dice"),
+    [
+        (3, "El plan de {peludo} lo cubre. Le quedan 3 de 3 este año."),
+        (None, "El plan de {peludo} lo cubre, sin tope de usos."),
+    ],
+)
+async def test_lo_que_queda_se_dice_en_palabras(client, db, headers, cupo, dice):
+    familia, _ = await _afiliada(db, cupo=cupo, periodo="anual")
+    respuesta = await _pregunta(client, headers, familia)
+    assert respuesta["aviso"] == dice.format(peludo=familia.mascotas[0].nombre)
+
+
+@pytest.mark.obligacion("6.5-06", parte="lo que queda en la fecha de la cita")
+async def test_si_otra_fecha_no_lo_arregla_no_propone_ninguna(client, db, headers):
+    """Un cupo de cero no vuelve, y con otro motivo que no depende de la fecha tampoco."""
+    familia, contrato = await _afiliada(db, cupo=0)
+    assert (await _pregunta(client, headers, familia))["desde"] is None
+    con_cupo, contrato = await _afiliada_otra(db)
+    await _usa(db, con_cupo, _a_las(hoy()), "completado")
+    contrato.estado = "congelada"
+    await db.flush()
+    congelada = await _pregunta(client, headers, con_cupo)
+    assert len(congelada["motivos"]) == 2 and congelada["desde"] is None
+    assert congelada["aviso"] == f"No está cubierto: {'. '.join(congelada['motivos'])}."
+
+
+@pytest.mark.obligacion("6.5-06", parte="lo que queda en la fecha de la cita")
+async def test_en_la_espera_propone_el_dia_en_que_vuelve_la_cobertura(client, db, headers):
+    """Respuesta 48 de TIMU."""
+    familia, contrato = await _afiliada(db)
+    vuelve = _a_las(hoy() + timedelta(days=2), 15)
+    db.add(
+        PeriodoSinCobertura(
+            contrato_id=contrato.id,
+            familia_id=familia.id,
+            desde=ahora() - timedelta(days=1),
+            hasta=vuelve,
+        )
+    )
+    await db.flush()
+    respuesta = await _pregunta(client, headers, familia)
+    assert respuesta["desde"] == vuelve.date().isoformat()
+    # Dice cuando vuelve la cobertura, no un cupo que no se ha gastado.
+    assert respuesta["aviso"].startswith("La cobertura vuelve el ")
+    assert respuesta["aviso"].endswith("se puede agendar desde entonces.")
 
 
 # --- Cada uso cuenta, y una sola vez --------------------------------------------------------
@@ -242,7 +350,7 @@ async def test_sin_decir_el_peludo_la_cita_es_del_unico_y_gasta_su_cupo(
         headers=headers,
     )
     assert segunda.status_code == 422
-    assert "Se agoto el cupo" in segunda.json()["detail"]
+    assert "ya gastó el cupo" in segunda.json()["detail"]
 
 
 async def _turnos(db) -> int:
@@ -340,7 +448,7 @@ async def test_la_solicitud_guarda_los_motivos_del_dia_que_se_pidio(client, db, 
     )
     assert con_dia.status_code == 201, con_dia.text
     [motivo] = con_dia.json()["motivos_solicitud"]
-    assert f"en {_MESES[pedida_para.month - 1]}" in motivo
+    assert f"de {_MESES[pedida_para.month - 1]} " in motivo
     assert con_dia.json()["observaciones"] == (
         f"La pidió para el {pedida_para.day} de {_MESES[pedida_para.month - 1]} de "
         f"{pedida_para.year}. Por la tarde"
@@ -378,14 +486,14 @@ async def _mover(client, headers, servicio_id, cuando: datetime, **extra):
 async def test_a_un_mes_gastado_no_se_reprograma_sin_decirlo(client, db, headers, llena):
     """El equipo puede seguir si lo dice: si TIMU mueve la visita del 31 al 1, la familia no
     pierde su consulta."""
-    _, _, servicio = llena
+    familia, _, servicio = llena
+    familia_nombre = familia.mascotas[0].nombre
     servicio_id, otro_dia = servicio.id, _a_las(_mes(2) + timedelta(days=3))
     await db.commit()
     negada = await _mover(client, headers, servicio_id, otro_dia)
     assert negada.status_code == 422
     assert negada.json()["detail"] == (
-        "No se puede reprogramar: Se agoto el cupo de Consulta médica en "
-        f"{_MESES[_mes(2).month - 1]} (1 por mes)"
+        "No se puede reprogramar: " + _gastado(familia_nombre, _MESES[_mes(2).month - 1], "mes")
     )
     movida = await _mover(client, headers, servicio_id, otro_dia, aunque_sin_cupo=True)
     assert movida.status_code == 200, movida.text

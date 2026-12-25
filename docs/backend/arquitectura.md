@@ -153,7 +153,8 @@ Reglas que atraviesan todo el backend:
 - **La cobertura del plan se pregunta en un solo sitio** (unidad 13). `servicios/cobertura.py` da, por
   peludo, beneficio y fecha, el periodo de su cupo, lo usado y lo que queda, con el porcentaje, el copago
   y el tope. El periodo es el mes o el año **de la fecha de la cita**, no el de hoy. Contando desde hoy, una
-  cita de enero gastaba diciembre y una de diciembre cerraba enero. Lo usan agendar y reprogramar, las
+  cita de enero gastaba diciembre y una de diciembre cerraba enero. Dice también desde cuándo vuelve a
+  haber cupo (`vuelve_a_haber`, el primer periodo sin gastar, aunque no sea el siguiente). Lo usan agendar y reprogramar, las
   remisiones, el portal y la ficha, y nadie más cuenta usos. Al reprogramar, sin cobertura ese día no se
   mueve. A un periodo sin cupo la familia no la mueve, y el equipo sí con `aunque_sin_cupo` (decidido con
   el usuario el 2026-12-25). Dentro del mismo periodo no se mira, porque ya contaba en él. **Quien gasta
@@ -163,12 +164,13 @@ Reglas que atraviesan todo el backend:
 - **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (unidad 8c, decidido con el
   usuario el 2026-12-15). Cada causa se construye con `Motivo(equipo, familia)`, que no admite uno sin
   el otro, y `Elegibilidad` da los dos (`motivos` para el panel y `para_la_familia` para el portal). La
-  familia no lee el texto del equipo, que va sin tildes y en su jerga («Se agoto el cupo de…»), y antes
-  solo lo veía como error al final de agendar. Lo que el portal ya le dice del plan (`PLAN_VENCIDO`,
+  familia no lee el texto del equipo, que va en su jerga («Rocky ya gastó el cupo de Consulta médica de
+  diciembre»), y antes solo lo veía como error al final de agendar. Los dos llevan sus tildes. Lo que el portal ya le dice del plan (`PLAN_VENCIDO`,
   `PLAN_EN_PAUSA`) y del municipio (`catalogos.atencion_en_casa_de`) se reutiliza, para que no se
   separen. Una regla de Administración que impide agendar pide también «Lo que ve la familia»
   (`AccionNoAgendar`), y una guardada antes, sin ese campo, dice un texto genérico. El motivo que depende
-  de la fecha (`por_fecha`, la cobertura que vuelve) no impide pedir el servicio antes de elegirla.
+  de la fecha dice de qué (`por_fecha`, la cobertura que vuelve o el cupo de ese mes) y desde qué día ya no
+  lo impide (`desde`). Si todos dependen de ella, `Elegibilidad.desde` es el primer día en que se puede.
   Cambiar el texto del equipo de una causa obliga a revisar el de la familia, que se mantiene al día.
 - **Un texto que promete algo entra en el registro de promesas** (unidad 8d-2, decidido con el usuario el
   2026-12-15, problema de diseño 16). El inventario de ese día encontró 38 promesas falsas y 38 que

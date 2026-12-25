@@ -607,6 +607,8 @@ export interface TipoEnSuLugar {
 export interface ElegibilidadRead {
   elegible: boolean
   motivos: string[]
+  desde: string | null
+  aviso: string
   avisos: string[]
   en_su_lugar: TipoEnSuLugar | null
 }

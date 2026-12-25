@@ -189,7 +189,7 @@ async def test_la_regla_de_administracion_dice_lo_que_ve_la_familia(db):
 @pytest.mark.obligacion("6.5-03", parte="el porqué dicho a la familia")
 def test_un_motivo_no_se_da_sin_su_texto_para_la_familia():
     with pytest.raises(ValueError):
-        servicios.Motivo("Se agoto el cupo", "")
+        servicios.Motivo("ya gastó el cupo", "")
     with pytest.raises(ValueError):
         servicios.Motivo("", "Ya usó su cupo.")
 

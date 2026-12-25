@@ -315,7 +315,7 @@ describe('ServicioDetallePage', () => {
 
 describe('la solicitud sin fecha (unidad 8b)', () => {
   /** Familia, mascota y tipo en el modal de agendar, con la elegibilidad que se le pase. */
-  async function abrirModal(elegibilidad: ElegibilidadRead = { elegible: true, motivos: [], avisos: [], en_su_lugar: null }) {
+  async function abrirModal(elegibilidad: ElegibilidadRead = { elegible: true, motivos: [], desde: null, aviso: 'El plan de Luna lo cubre. Le queda 1 de 1 este mes.', avisos: [], en_su_lugar: null }) {
     server.use(
       http.get(`${API}/servicios/elegibilidad`, () => HttpResponse.json(elegibilidad)),
       http.get(`${API}/agenda/disponibilidad`, () => HttpResponse.json([])),
@@ -388,6 +388,8 @@ describe('la solicitud sin fecha (unidad 8b)', () => {
     server.use(http.get(`${API}/catalogos/tipos-servicio`, () => HttpResponse.json([...TIPOS_SERVICIO, aliada])))
     const { user, modal } = await abrirModal({
       elegible: false,
+      desde: null,
+      aviso: 'En Bogotá, la consulta en clínica es en una clínica aliada. Regístrala como Consulta en clínica aliada.',
       motivos: ['En Bogotá, la consulta en clínica es en una clínica aliada. Regístrala como Consulta en clínica aliada'],
       avisos: [],
       en_su_lugar: { codigo: 'consulta_aliada', nombre: 'Consulta en clínica aliada' },
@@ -404,8 +406,8 @@ describe('la solicitud sin fecha (unidad 8b)', () => {
   })
 
   it('si el plan no lo cubre, ofrece registrarla como solicitud', obligacion('6.5-03'), async () => {
-    const { user, modal } = await abrirModal({ elegible: false, motivos: ['Se agotó el cupo de Consulta domiciliaria (1 por mes)'], avisos: [], en_su_lugar: null })
-    expect(await within(modal).findByText(/No está cubierto: Se agotó el cupo/)).toBeInTheDocument()
+    const { user, modal } = await abrirModal({ elegible: false, motivos: ['El plan Mi Amigo Fiel no incluye Consulta domiciliaria'], desde: null, aviso: 'No está cubierto: El plan Mi Amigo Fiel no incluye Consulta domiciliaria.', avisos: [], en_su_lugar: null })
+    expect(await within(modal).findByText(/No está cubierto: El plan Mi Amigo Fiel no incluye/)).toBeInTheDocument()
     await user.click(within(modal).getByRole('button', { name: 'Registrarla como solicitud' }))
     expect(within(modal).getByRole('button', { name: 'Sin fecha todavía' })).toHaveAttribute('aria-pressed', 'true')
     // El botón pulsado ya no está: el foco va al siguiente dato que falta, no al principio (WCAG 2.4.3).
