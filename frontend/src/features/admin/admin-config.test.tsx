@@ -71,6 +71,18 @@ describe('Administración: planes', () => {
     expect(within(condiciones).getByRole('link', { name: 'https://timu.com.co/terminos' })).toBeInTheDocument()
   })
 
+  it('dice la carencia de un beneficio como la leen las familias', async () => {
+    // Un día son 24 horas, no «los 1 días»: el mismo texto que la portada y que los adicionales.
+    const beneficios = [1, 30, 0, null].map((dias, i) => ({ ...PLAN.beneficios[0]!, id: `b${i}`, beneficio_codigo: `b${i}`, nombre: `Beneficio ${i}`, carencia_dias: dias }))
+    server.use(...base, http.get(`${API}/planes`, () => HttpResponse.json([{ ...PLAN, beneficios }])))
+    const { ficha } = await abrirFicha('/panel/admin?plan=p1', 'Plan abierto', 'Colita Feliz')
+    const fila = (n: number) => within(ficha).getByRole('row', { name: new RegExp(`Beneficio ${n}`) })
+    expect(fila(0)).toHaveTextContent('100 % · desde las 24 horas')
+    expect(fila(1)).toHaveTextContent('100 % · desde los 30 días')
+    expect(fila(2)).toHaveTextContent('100 % · desde el primer día')
+    expect(fila(3)).toHaveTextContent(/100 %$/)
+  })
+
   it('un cupo de cero no es «Sin tope»', async () => {
     const beneficios = [{ ...PLAN.beneficios[0]!, cupo: 0 }, { ...PLAN.beneficios[0]!, id: 'b2', beneficio_codigo: 'vacunacion', nombre: 'Vacunación', cupo: null }]
     server.use(...base, http.get(`${API}/planes`, () => HttpResponse.json([{ ...PLAN, beneficios }])))

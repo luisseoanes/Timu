@@ -13,7 +13,7 @@ import type { PlanRead } from '@/types'
 import { useActualizarPlan, usePlanesAdmin } from './api'
 import { BloqueAdicionales } from './PlanAdicionales'
 import { EditarPlan, NuevoPlan } from './PlanFormularios'
-import { COLORES, ETIQUETA_PELUDOS, PERIODOS, tarifa } from './planes'
+import { COLORES, desde, ETIQUETA_PELUDOS, PERIODOS, tarifa } from './planes'
 
 /** Planes en listado con ficha (R2-PAN-10): el plan abierto vive en la URL (`?plan=`), con lo que
  * paga cada peludo, el descuento por pagar un periodo largo, sus beneficios y dónde se vende. */
@@ -235,7 +235,7 @@ function Ficha({ plan: p }: { plan: PlanRead }) {
                     <td data-etiqueta="Cobertura">
                       <span className="numero">
                         {b.cobertura_pct} %{b.tope_episodio ? ` · hasta ${moneda(b.tope_episodio)} por episodio` : ''}
-                        {b.carencia_dias ? ` · desde los ${b.carencia_dias} días` : ''}
+                        {b.carencia_dias != null ? ` · ${desde(b.carencia_dias)!.toLowerCase()}` : ''}
                       </span>
                     </td>
                   </tr>

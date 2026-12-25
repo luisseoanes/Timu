@@ -6,18 +6,11 @@ import { mensajeError } from '@/lib/errores'
 import type { PlanRead } from '@/types'
 
 import { useGuardarAdicionales, type Adicional } from './api'
+import { desde } from './planes'
 
 // Los beneficios adicionales de un plan (R3-PUB-04): lo que da sin ser un tipo de servicio que se
 // agenda (el servicio fúnebre, el desparasitante externo, lo de terceros). Un bloque de la ficha
 // con su propia ventana, decidido con el usuario: la de «Editar plan» no crece.
-
-/** «Desde los 30 días», como lo dice la portada. */
-function desde(dias: number | null): string | null {
-  if (dias === null) return null
-  if (dias === 0) return 'Desde el primer día'
-  if (dias === 1) return 'Desde las 24 horas'
-  return `Desde los ${dias} días`
-}
 
 export function BloqueAdicionales({ plan }: { plan: PlanRead }) {
   const [editando, setEditando] = useState(false)

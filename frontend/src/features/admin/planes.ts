@@ -16,3 +16,11 @@ export function valorLargo(plan: PlanRead | undefined, periodo: Periodicidad): n
 }
 
 export const COLORES: Record<ColorPlan, string> = { verde: 'Verde', naranja: 'Naranja', azul: 'Azul' }
+
+/** «Desde los 30 días», como lo dice la portada. */
+export function desde(dias: number | null): string | null {
+  if (dias === null) return null
+  if (dias === 0) return 'Desde el primer día'
+  if (dias === 1) return 'Desde las 24 horas'
+  return `Desde los ${dias} días`
+}
