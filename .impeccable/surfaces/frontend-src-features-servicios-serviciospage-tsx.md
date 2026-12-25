@@ -198,3 +198,4 @@ textos»). Los textos los escribe la API (`aviso`).
   «Reintentar» (texto por confirmar con el usuario). Un envío rechazado vuelve a preguntar. «Ir al» no sale si es
   el día puesto. En rojo también en Reprogramar si ninguna fecha lo arregla. De un día vacío o pasado no se
   pregunta nada.
+- **Revisión final (2026-12-25)**, `ship` tras esa pasada. Al reintentar, el foco va al día.

@@ -101,3 +101,9 @@ son relativas a `frontend/`. Una trampa nueva se añade aquí.
 - En `e2e/`, el comodín que responde `[]` revienta una pantalla que espera un objeto (`items`, un
   estado de cuenta): simula esas rutas con su forma. Un patrón con `?` no captura una URL con
   parámetros (`/familias?orden=…`): usa una función, `page.route((url) => url.pathname === …)`.
+- El cliente de las pruebas no guarda nada entre pantallas (`gcTime: 0`) y el del panel sí. Lo que se vería
+  un instante al volver a abrir una ventana (la respuesta de antes) solo falla con `conMemoria`
+  (`renderizar`) y reteniendo la respuesta nueva. Pasó con el aviso del cupo al reabrir «Reprogramar».
+- Un botón que depende de una consulta se enciende con `isSuccess` y sin `isPlaceholderData`
+  (`respondio`, en `servicios/api.ts`). Con «si no es que no», se enciende también cuando la consulta no
+  llegó o falló.
