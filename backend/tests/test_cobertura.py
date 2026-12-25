@@ -1,0 +1,207 @@
+"""6.5-06 y 6.5-07 La cobertura del plan (problema de diseno 12, unidad 13): una sola respuesta por
+peludo, beneficio y fecha. El cupo se cuenta en el mes o en el ano de la cita, no en el de hoy, y lo
+dicen igual el agendamiento, el portal y la ficha de la familia."""
+
+from datetime import date, datetime, time, timedelta
+
+import pytest
+
+from app.core.config import settings
+from app.core.tiempo import ZONA_NEGOCIO, hoy
+from app.modules.cartera.periodos import sumar_meses
+from app.modules.portal import service as portal
+from app.modules.servicios import cobertura
+from app.modules.servicios import service as servicios
+from app.modules.servicios.models import Franja, Servicio
+from tests import fabricas
+
+CONSULTA = "consulta_domiciliaria"
+_MESES = (
+    "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre"
+).split()
+
+
+def _mes(n: int) -> date:
+    """El dia 10 de dentro de `n` meses: siempre futuro y nunca del mes en curso."""
+    total = hoy().year * 12 + hoy().month - 1 + n
+    return date(total // 12, total % 12 + 1, 10)
+
+
+def _a_las(dia: date, hora: int = 9) -> datetime:
+    return datetime.combine(dia, time(hora), ZONA_NEGOCIO)
+
+
+@pytest.fixture
+async def agenda(db):
+    """Franjas todos los dias: las citas de estas pruebas caen en meses distintos."""
+    for dia_semana in range(7):
+        db.add(
+            Franja(
+                ciudad="Cali",
+                modalidad="domiciliario",
+                dia_semana=dia_semana,
+                hora_inicio=time(8),
+                hora_fin=time(18),
+                capacidad=5,
+            )
+        )
+    await db.flush()
+
+
+async def _afiliada(db, cupo: int = 1, periodo: str = "mensual", **kwargs):
+    plan = await db.run_sync(
+        fabricas.plan,
+        "con_cupo",
+        beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": cupo, "periodo_cupo": periodo}],
+    )
+    return await fabricas.afiliada(db, hoy(), plan, **kwargs)
+
+
+async def _usa(db, familia, cuando: datetime, estado: str = "agendado") -> Servicio:
+    """Una consulta ya registrada en esa fecha, sin pasar por la agenda."""
+    servicio = Servicio(
+        familia_id=familia.id,
+        mascota_id=familia.mascotas[0].id,
+        tipo_codigo=CONSULTA,
+        tipo="domiciliario",
+        estado=estado,
+        ciudad=familia.ciudad,
+        programado_para=cuando,
+    )
+    db.add(servicio)
+    await db.flush()
+    return servicio
+
+
+async def _motivos(db, familia, cuando: datetime | None = None) -> list[str]:
+    tipo = await db.run_sync(servicios.tipo_servicio, CONSULTA)
+    resultado = await db.run_sync(
+        servicios.elegibilidad, familia, familia.mascotas[0], tipo, cuando
+    )
+    return resultado.motivos
+
+
+async def _agenda(db, familia, cuando: datetime, mascota="la suya") -> Servicio:
+    tipo = await db.run_sync(servicios.tipo_servicio, CONSULTA)
+    return await db.run_sync(
+        lambda s: servicios.agendar(
+            s,
+            familia=familia,
+            mascota=familia.mascotas[0] if mascota == "la suya" else mascota,
+            tipo=tipo,
+            inicio=cuando,
+        )
+    )
+
+
+# --- El cupo, en el periodo de la cita ------------------------------------------------------
+
+
+@pytest.mark.obligacion("6.5-07")
+@pytest.mark.parametrize("orden", [(1, 2), (2, 1)], ids=["antes_y_despues", "despues_y_antes"])
+async def test_una_cita_gasta_el_cupo_de_su_mes_y_no_el_de_otro(db, agenda, orden):
+    """Con una consulta al mes, la de un mes no bloquea la de otro, se agende la que se agende
+    primero. La segunda del mismo mes si se rechaza, y dice de que mes es."""
+    familia, _ = await _afiliada(db)
+    for n in orden:
+        await _agenda(db, familia, _a_las(_mes(n)))
+    for n in orden:
+        with pytest.raises(servicios.NoElegible, match="Se agoto el cupo") as error:
+            await _agenda(db, familia, _a_las(_mes(n) + timedelta(days=5)))
+        mes = _MESES[_mes(n).month - 1]
+        assert f"de Consulta médica en {mes}" in str(error.value)
+        assert f"de Consulta médica en {mes}" in error.value.para_la_familia
+
+
+@pytest.mark.obligacion("6.5-07")
+async def test_lo_de_este_mes_no_gasta_el_siguiente_ni_al_reves(db):
+    familia, _ = await _afiliada(db)
+    gastada = await _usa(db, familia, _a_las(hoy()), "completado")
+    assert await _motivos(db, familia) == ["Se agoto el cupo de Consulta médica (1 por mes)"]
+    assert await _motivos(db, familia, _a_las(_mes(1))) == []
+    # Al reves: la del mes siguiente deja libre la de este.
+    gastada.programado_para = _a_las(_mes(1))
+    await db.flush()
+    assert await _motivos(db, familia) == []
+
+
+@pytest.mark.obligacion("6.5-07")
+async def test_un_cupo_anual_se_cuenta_en_el_ano_de_la_cita(db):
+    """El ano calendario, provisional hasta la respuesta 11 de TIMU."""
+    familia, _ = await _afiliada(db, periodo="anual")
+    await _usa(db, familia, _a_las(hoy()), "completado")
+    siguiente = _a_las(date(hoy().year + 1, 1, 15))
+    assert await _motivos(db, familia) == ["Se agoto el cupo de Consulta médica (1 por ano)"]
+    assert await _motivos(db, familia, siguiente) == []
+    await _usa(db, familia, siguiente)
+    assert await _motivos(db, familia, siguiente) == [
+        f"Se agoto el cupo de Consulta médica en {siguiente.year} (1 por ano)"
+    ]
+
+
+@pytest.mark.obligacion("6.5-07")
+async def test_el_mes_es_el_de_colombia_hasta_su_ultimo_minuto(db):
+    """Las 23:30 del ultimo dia ya son del mes siguiente en UTC."""
+    familia, _ = await _afiliada(db)
+    primero = _mes(2).replace(day=1)
+    ultimo = primero - timedelta(days=1)
+    await _usa(db, familia, datetime.combine(ultimo, time(23, 30), ZONA_NEGOCIO))
+    assert await _motivos(db, familia, _a_las(ultimo)) != []
+    assert await _motivos(db, familia, datetime.combine(primero, time(0, 10), ZONA_NEGOCIO)) == []
+
+
+@pytest.mark.obligacion("6.5-07")
+async def test_el_portal_y_la_ficha_cuentan_solo_el_periodo_en_curso(db):
+    familia, _ = await _afiliada(db, cupo=2)
+    await _usa(db, familia, _a_las(hoy()))
+    await _usa(db, familia, _a_las(_mes(1)))
+    [beneficio] = (await db.run_sync(portal.plan, familia))["mascotas"][0]["beneficios"]
+    assert (beneficio["usados"], beneficio["disponibles"]) == (1, 1)
+    [cupo] = (await db.run_sync(servicios.resumen, familia, hoy(), hoy())).cupos
+    assert (cupo.usados, cupo.cupo, cupo.periodo) == (1, 2, "mensual")
+
+
+@pytest.mark.obligacion("6.5-07")
+@pytest.mark.parametrize(
+    ("periodo", "dia", "desde", "hasta"),
+    [
+        ("mensual", date(2027, 2, 14), date(2027, 2, 1), date(2027, 2, 28)),
+        ("mensual", date(2026, 12, 31), date(2026, 12, 1), date(2026, 12, 31)),
+        ("anual", date(2026, 12, 31), date(2026, 1, 1), date(2026, 12, 31)),
+        ("anual", date(2027, 1, 1), date(2027, 1, 1), date(2027, 12, 31)),
+    ],
+)
+def test_el_periodo_de_un_cupo_tiene_principio_y_fin(periodo, dia, desde, hasta):
+    assert cobertura.periodo_del_cupo(periodo, dia, date(2026, 11, 20)) == (desde, hasta)
+
+
+@pytest.mark.obligacion("6.5-07")
+@pytest.mark.parametrize(
+    ("dia", "afiliacion", "desde", "hasta"),
+    [
+        (date(2026, 11, 20), date(2026, 11, 20), date(2026, 11, 20), date(2027, 11, 19)),
+        (date(2027, 11, 19), date(2026, 11, 20), date(2026, 11, 20), date(2027, 11, 19)),
+        (date(2027, 11, 20), date(2026, 11, 20), date(2027, 11, 20), date(2028, 11, 19)),
+        (date(2029, 3, 1), date(2028, 2, 29), date(2029, 2, 28), date(2030, 2, 27)),
+    ],
+)
+def test_el_ano_puede_empezar_en_la_afiliacion(monkeypatch, dia, afiliacion, desde, hasta):
+    """Un solo valor lo cambia si TIMU lo responde asi (la 11). El mes no cambia."""
+    monkeypatch.setattr(settings, "CUPO_ANUAL_EMPIEZA", "afiliacion")
+    assert cobertura.periodo_del_cupo("anual", dia, afiliacion) == (desde, hasta)
+    assert cobertura.periodo_del_cupo("mensual", dia, afiliacion)[0] == dia.replace(day=1)
+
+
+@pytest.mark.obligacion("6.5-07")
+async def test_con_el_ano_de_la_afiliacion_cambia_lo_que_cuenta_y_lo_que_dice(db, monkeypatch):
+    monkeypatch.setattr(settings, "CUPO_ANUAL_EMPIEZA", "afiliacion")
+    familia, contrato = await _afiliada(db, periodo="anual")
+    dentro = _a_las(_mes(11))  # de este ano de afiliacion, sea o no el calendario
+    siguiente = _a_las(_mes(13))
+    await _usa(db, familia, dentro)
+    assert await _motivos(db, familia) == ["Se agoto el cupo de Consulta médica (1 por ano)"]
+    assert await _motivos(db, familia, siguiente) == []
+    await _usa(db, familia, siguiente)
+    [motivo] = await _motivos(db, familia, siguiente)
+    otro = sumar_meses(contrato.fecha_inicio, 12)
+    assert f"que empieza el {otro.day} de {_MESES[otro.month - 1]} de {otro.year}" in motivo

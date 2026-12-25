@@ -22,6 +22,7 @@ from app.modules.catalogos.models import TipoServicioCatalogo
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
 from app.modules.familias.models import Familia, Mascota
 from app.modules.reglas.models import Regla
+from app.modules.servicios import cobertura
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import (
     EstadoDelServicio,
@@ -402,7 +403,7 @@ def test_todo_grupo_de_estados_con_lo_programado_lleva_lo_confirmado():
     tres de estos grupos la olvidaban y nada avisaba, porque nada pasaba aun a `confirmado`."""
     grupos = {
         nombre: set(valor)
-        for nombre, valor in vars(servicios).items()
+        for nombre, valor in (vars(servicios) | vars(cobertura)).items()
         if isinstance(valor, tuple | set | frozenset)
         and EstadoServicio.AGENDADO in valor
         and all(isinstance(e, EstadoServicio) for e in valor)
@@ -1866,9 +1867,21 @@ async def test_la_solicitud_de_quien_no_es_elegible_guarda_sus_motivos(
         beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": 1}],
     )
     familia, _ = await fabricas.afiliada(db, hoy(), p)
+    # Gastada hoy y el dia en que se intenta programar: a fin de ano, cada una es de un ano.
+    for dia, estado in ((hoy(), "completado"), (DIA, "agendado")):
+        db.add(
+            Servicio(
+                familia_id=familia.id,
+                mascota_id=familia.mascotas[0].id,
+                tipo_codigo="consulta_domiciliaria",
+                tipo="domiciliario",
+                estado=estado,
+                ciudad=familia.ciudad,
+                programado_para=datetime.combine(dia, time(9), ZONA_NEGOCIO),
+            )
+        )
     familia = ids(familia)
     await db.commit()
-    assert (await _agendar(client, headers, familia)).status_code == 201
 
     resp = await _solicitar(client, headers, familia, canal="llamada")
     assert resp.status_code == 201, resp.text

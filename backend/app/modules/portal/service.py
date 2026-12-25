@@ -39,6 +39,7 @@ from app.modules.familias.schemas import FamiliaUpdate
 from app.modules.institucional import service as institucional
 from app.modules.planes import service as planes
 from app.modules.portal import documento
+from app.modules.servicios import cobertura
 from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Servicio
 
@@ -125,20 +126,18 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
         p = planes.obtener(db, linea.plan_id)
         mascota = db.get(Mascota, linea.mascota_id)
         assert mascota is not None
-        beneficios = []
-        for b in p.beneficios:
-            usados = servicios._usos(db, linea.mascota_id, b)
-            beneficios.append(
-                {
-                    "beneficio_codigo": b.beneficio_codigo,
-                    "nombre": b.nombre,
-                    "cupo": b.cupo,
-                    "periodo": b.periodo_cupo,
-                    "usados": usados,
-                    "disponibles": None if b.cupo is None else max(b.cupo - usados, 0),
-                    "cobertura_pct": b.cobertura_pct,
-                }
-            )
+        beneficios = [
+            {
+                "beneficio_codigo": c.beneficio_codigo,
+                "nombre": c.nombre,
+                "cupo": c.cupo,
+                "periodo": c.periodo,
+                "usados": c.usados,
+                "disponibles": c.disponibles,
+                "cobertura_pct": c.cobertura_pct,
+            }
+            for c in cobertura.del_plan(db, contrato, linea, hoy())
+        ]
         peludos.append(
             {
                 "mascota_id": linea.mascota_id,
@@ -319,10 +318,11 @@ def elegibilidad(
     db: Session, familia: Familia, mascota_id: UUID, tipo_codigo: str
 ) -> dict[str, Any]:
     """Unidad 8c (problema de diseno 14): al elegir peludo y servicio, si puede agendarlo y, si
-    no, por que, con sus palabras. Lo que depende de la fecha (la cobertura que vuelve) se mira al
-    agendar. Puede pedir que TIMU lo revise salvo con el plan en pausa o vencido, que tienen su
-    aviso, y salvo un preventivo, que se agenda desde su preventivo. La consulta en una aliada se
-    pide siempre, tambien si puede: no tiene franjas de TIMU (unidad 72b, parte 4b)."""
+    no, por que, con sus palabras. Lo que depende de la fecha (la cobertura que vuelve, el cupo de
+    ese mes) se mira al agendar. Puede pedir que TIMU lo revise salvo con el plan en pausa o
+    vencido, que tienen su aviso, y salvo un preventivo, que se agenda desde su preventivo. La
+    consulta en una aliada se pide siempre, tambien si puede: no tiene franjas de TIMU (unidad 72b,
+    parte 4b)."""
     mascota = mascota_propia(db, familia, mascota_id)
     tipo = _tipo_autogestionable(db, familia, tipo_codigo)
     resultado = servicios.elegibilidad(db, familia, mascota, tipo).sin_las_de_fecha()

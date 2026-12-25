@@ -16,6 +16,7 @@ from app.core.enums import (
     EstadoServicio,
     MedioAutorizacion,
     ModoAtencion,
+    PeriodoCupo,
     TipoServicio,
 )
 from app.core.errores import Conflicto, NoEncontrado, ReglaNegocio
@@ -40,7 +41,6 @@ from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias.models import Familia, Mascota
 from app.modules.institucional import service as institucional
 from app.modules.planes import service as planes
-from app.modules.planes.models import Beneficio
 from app.modules.reglas import motor
 from app.modules.reglas import service as reglas
 from app.modules.reglas.contextos import (
@@ -51,6 +51,8 @@ from app.modules.reglas.contextos import (
     ServicioElegibilidad,
     ServicioTransicion,
 )
+from app.modules.servicios import cobertura
+from app.modules.servicios.cobertura import Cobertura
 from app.modules.servicios.models import (
     BloqueoAgenda,
     EstadoPendiente,
@@ -71,17 +73,6 @@ OCUPAN_CUPO = (
     EstadoServicio.EN_RUTA,
     EstadoServicio.EN_ATENCION,
 )
-
-# Estados que gastan el cupo del beneficio del plan: desde que se programa (problema de diseno 14,
-# unidad 8a). Lo pedido, lo que espera autorizacion, lo autorizado sin fecha y lo no autorizado no.
-GASTAN_BENEFICIO = (
-    *PROGRAMADOS,
-    EstadoServicio.EN_RUTA,
-    EstadoServicio.EN_ATENCION,
-    EstadoServicio.COMPLETADO,
-    EstadoServicio.REPROGRAMADO,
-)
-
 
 # La consulta que TIMU gestiona con una aliada (respuestas 67 y 68).
 CONSULTA_ALIADA = "consulta_aliada"
@@ -147,7 +138,8 @@ class Motivo:
 
     equipo: str
     familia: str
-    # Depende de cuando seria el servicio (la cobertura vuelve): sin fecha, no impide pedirlo.
+    # Depende de cuando seria el servicio (la cobertura vuelve, el cupo de ese mes): sin fecha, no
+    # impide pedirlo.
     por_fecha: bool = False
 
     def __post_init__(self) -> None:
@@ -163,6 +155,8 @@ class Elegibilidad:
     avisos: list[str] = field(default_factory=list)
     # El tipo con que si se puede: donde la consulta en la clinica es en una aliada (6.5-10).
     en_su_lugar: TipoServicioCatalogo | None = None
+    # Lo que da el plan del peludo para ese tipo en esa fecha (`cobertura.del_tipo`).
+    cubre: Cobertura | None = None
 
     @property
     def motivos(self) -> list[str]:
@@ -287,9 +281,10 @@ def elegibilidad(
     los motivos, no solo el primero, para que quien agenda sepa que resolver, y los avisos que
     no impiden agendar.
 
-    `para` es cuando seria el servicio: en la espera para reactivar se puede agendar para despues
-    de que vuelva la cobertura (respuesta 48 de TIMU: lo que cae dentro, se reprograma). Sin
-    `para` (una remision, que sirve desde que se emite), cuenta ahora.
+    `para` es cuando seria el servicio: el cupo que se mira es el del mes o el ano de ese dia
+    (`cobertura`, 6.5-07), y en la espera para reactivar se puede agendar para despues de que vuelva
+    la cobertura (respuesta 48 de TIMU: lo que cae dentro, se reprograma). Sin `para` (una remision,
+    que sirve desde que se emite), cuenta ahora.
 
     El beneficio y su cupo son los del plan del peludo que recibe el servicio (6.3): cada
     uno tiene el suyo. Sin mascota, se toma el unico peludo del contrato; con varios hay que
@@ -365,30 +360,18 @@ def elegibilidad(
         linea = afiliada
 
     plan = planes.obtener(db, linea.plan_id)
-    beneficio = next(
-        (b for b in plan.beneficios if b.beneficio_codigo == tipo.beneficio_codigo), None
-    )
+    dia = _local(para).date() if para is not None else hoy()
+    cubre = cobertura.del_tipo(db, contrato, linea, tipo, dia)
     peludo = mascota.nombre if mascota else _nombre_del_peludo(db, linea.mascota_id)
-    if plan.beneficios and beneficio is None:
+    if plan.beneficios and cubre is None:
         motivos.append(
             Motivo(
                 f"El plan {plan.nombre} no incluye {tipo.nombre}",
                 f"El plan {plan.nombre} de {peludo} no incluye {tipo.nombre}.",
             )
         )
-    elif beneficio is not None and beneficio.cupo is not None:
-        usados = _usos(db, linea.mascota_id, beneficio)
-        if usados >= beneficio.cupo:
-            mensual = beneficio.periodo_cupo == "mensual"
-            periodo = "mes" if mensual else "ano"
-            motivos.append(
-                Motivo(
-                    f"Se agoto el cupo de {beneficio.nombre} ({beneficio.cupo} por {periodo})",
-                    f"{peludo} ya usó lo que su plan incluye de {beneficio.nombre} "
-                    f"{'este mes' if mensual else 'este año'} "
-                    f"({beneficio.cupo} por {'mes' if mensual else 'año'}).",
-                )
-            )
+    elif cubre is not None and cubre.agotada:
+        motivos.append(_sin_cupo(cubre, peludo))
 
     contexto = ServicioElegibilidad(
         familia=DeLaFamilia(ciudad=familia.ciudad, estado=familia.estado),
@@ -410,7 +393,7 @@ def elegibilidad(
     ):
         motivos.append(sin_clinica)
         en_su_lugar = consulta_en_aliada(db, familia.ciudad)
-    return Elegibilidad(not motivos, motivos, [aviso] if aviso else [], en_su_lugar)
+    return Elegibilidad(not motivos, motivos, [aviso] if aviso else [], en_su_lugar, cubre)
 
 
 def _nombre_del_peludo(db: Session, mascota_id: UUID) -> str:
@@ -418,30 +401,16 @@ def _nombre_del_peludo(db: Session, mascota_id: UUID) -> str:
     return mascota.nombre if mascota else "tu peludo"
 
 
-def _usos(db: Session, mascota_id: UUID, beneficio: Beneficio) -> int:
-    """Servicios del peludo que gastan ese beneficio en el periodo del cupo (mes o ano) en curso,
-    desde que se programan (`GASTAN_BENEFICIO`): los de todos los tipos que lo dicen en el catalogo.
-    La consulta es una sola del plan, en casa, en la clinica o en una aliada (respuesta 68)."""
-    dia = hoy()
-    mensual = beneficio.periodo_cupo == "mensual"
-    desde = dia.replace(day=1) if mensual else dia.replace(month=1, day=1)
-    inicio = datetime.combine(desde, time.min, ZONA_NEGOCIO)
-    return int(
-        db.scalar(
-            select(func.count())
-            .select_from(Servicio)
-            .where(
-                Servicio.mascota_id == mascota_id,
-                Servicio.tipo_codigo.in_(
-                    select(TipoServicioCatalogo.codigo).where(
-                        TipoServicioCatalogo.beneficio_codigo == beneficio.beneficio_codigo
-                    )
-                ),
-                Servicio.estado.in_(GASTAN_BENEFICIO),
-                Servicio.programado_para >= _utc(inicio),
-            )
-        )
-        or 0
+def _sin_cupo(cubre: Cobertura, peludo: str) -> Motivo:
+    """El cupo del mes o del ano de la cita se agoto: en otro periodo puede haber."""
+    por, por_equipo = ("mes", "mes") if cubre.periodo == PeriodoCupo.MENSUAL else ("año", "ano")
+    donde = "" if cubre.en_curso else f" {cubre.cuando()}"
+    return Motivo(
+        f"Se agoto el cupo de {cubre.nombre}{donde} ({cubre.cupo} por {por_equipo})",
+        f"{peludo} ya usó lo que su plan incluye de {cubre.nombre} {cubre.cuando()} "
+        f"({cubre.cupo} por {por}).",
+        # Con un cupo de cero no lo hay en ninguna fecha.
+        por_fecha=bool(cubre.cupo),
     )
 
 
@@ -466,16 +435,6 @@ PENDIENTES_ATENCION_ABIERTOS = (
 
 
 @dataclass
-class CupoBeneficio:
-    beneficio_codigo: str
-    nombre: str
-    cupo: int | None  # None: sin limite
-    usados: int
-    periodo: str  # mensual | anual: el del beneficio, en curso
-    mascota_id: UUID | None = None  # cada peludo tiene su plan y su cupo
-
-
-@dataclass
 class ResumenServicios:
     desde: date
     hasta: date
@@ -483,7 +442,7 @@ class ResumenServicios:
     pendientes: list[Servicio]
     cancelados: list[Servicio]
     pendientes_atencion: list[Pendiente]
-    cupos: list[CupoBeneficio]
+    cupos: list[Cobertura]
 
 
 def resumen(
@@ -522,23 +481,12 @@ def resumen(
     if mascota_id is not None:
         abiertos = abiertos.where(Servicio.mascota_id == mascota_id)
 
-    cupos: list[CupoBeneficio] = []
+    cupos: list[Cobertura] = []
     contrato = contratos.contrato_vigente(db, familia.id)
     if contrato is not None:
         for linea in contratos.lineas(db, contrato):
-            if mascota_id is not None and linea.mascota_id != mascota_id:
-                continue
-            for b in planes.obtener(db, linea.plan_id).beneficios:
-                cupos.append(
-                    CupoBeneficio(
-                        b.beneficio_codigo,
-                        b.nombre,
-                        b.cupo,
-                        _usos(db, linea.mascota_id, b),
-                        b.periodo_cupo,
-                        linea.mascota_id,
-                    )
-                )
+            if mascota_id is None or linea.mascota_id == mascota_id:
+                cupos += cobertura.del_plan(db, contrato, linea, hoy())
     return ResumenServicios(
         desde=desde,
         hasta=hasta,

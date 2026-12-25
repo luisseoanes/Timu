@@ -121,6 +121,10 @@ class Settings(BaseSettings):
 
     GOOGLE_MAPS_API_KEY: str = ""
 
+    # Cobertura (6.5-07): cuando empieza el ano de un cupo «al año», en enero o en el aniversario de
+    # la afiliacion. Provisional hasta la respuesta 11 de TIMU (docs/pendientes-externos.md).
+    CUPO_ANUAL_EMPIEZA: Literal["enero", "afiliacion"] = "enero"
+
     # Preventivos (6.8): con cuantos dias se avisa a la familia que se acerca la fecha.
     PREVENTIVO_ANTICIPACION_DIAS: int = 7
 

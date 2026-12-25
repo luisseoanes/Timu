@@ -69,7 +69,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   (portal, web pública, bot y contrato), con la ciudad de la clínica que el llamador lee de
   `institucional` (catalogos no puede: cerraría un ciclo): nunca escrito en el panel ni en un documento.
 - **El cupo del plan se cuenta por beneficio, nunca por tipo de servicio**: el tipo dice cuál gasta
-  (`TipoServicioCatalogo.beneficio_codigo`), y la consulta médica la gastan tres (unidad 72b).
+  (`TipoServicioCatalogo.beneficio_codigo`), y la consulta médica la gastan tres (unidad 72b). **Y en el mes o
+  el año de la fecha de la cita, no en el de hoy**: solo lo cuenta `servicios/cobertura.py` (unidad 13).
 - **La fecha de un servicio de una clínica aliada es la de emitir su remisión** (con ella se cuenta el cupo),
   no la de una cita. Lo que lea `programado_para` como agenda deja fuera `TipoServicio.ALIADA` o usa la
   remisión (`vence_en`, `fecha_atencion`). Salía vencido al día siguiente en cuatro sitios (unidad 72b).

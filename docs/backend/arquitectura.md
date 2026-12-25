@@ -147,9 +147,14 @@ Reglas que atraviesan todo el backend:
   (`tipos_beneficio`: la consulta médica, las vacunas, la atención en clínica aliada) es una cosa
   distinta del tipo de servicio, que dice cuál gasta en `TipoServicioCatalogo.beneficio_codigo`. La
   consulta en casa, en la clínica y en una aliada gastan la misma, así que el cupo se cuenta por
-  beneficio (`servicios._usos`) y nunca por el código del tipo. Con un cupo por tipo, el plan prometía
+  beneficio (`servicios/cobertura.py`) y nunca por el código del tipo. Con un cupo por tipo, el plan prometía
   más consultas de las que da. Lo que gasta un tipo lo decide el Administrador de la plataforma en
   Configuración (`PATCH /catalogos/tipos-servicio/{codigo}/beneficio`, auditado), y por eso la recarga del catálogo de cada despliegue no lo pisa (`SOLO_AL_CREAR`).
+- **La cobertura del plan se pregunta en un solo sitio** (unidad 13). `servicios/cobertura.py` da, por
+  peludo, beneficio y fecha, el periodo de su cupo, lo usado y lo que queda, con el porcentaje, el copago
+  y el tope. El periodo es el mes o el año **de la fecha de la cita**, no el de hoy. Contando desde hoy, una
+  cita de enero gastaba diciembre y una de diciembre cerraba enero. Lo usan agendar, las remisiones, el
+  portal y la ficha, y nadie más cuenta usos.
 - **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (unidad 8c, decidido con el
   usuario el 2026-12-15). Cada causa se construye con `Motivo(equipo, familia)`, que no admite uno sin
   el otro, y `Elegibilidad` da los dos (`motivos` para el panel y `para_la_familia` para el portal). La

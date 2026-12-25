@@ -116,8 +116,10 @@ remisiones. Por eso:
    Cada día de operación se agenda y se recorre en un **día de reserva** futuro, el mismo día de
    la semana (las franjas van por día de la semana).
 2. Al terminar ese día, sus fechas **se corren al pasado**, al día que le tocaba. Se hace día a
-   día porque el cupo del mes cuenta los servicios futuros: corriéndolos enseguida, el cupo
-   queda como si la visita hubiera sido en su fecha.
+   día porque el cupo se cuenta en el mes o el año de la cita. Antes de agendar se pregunta si al
+   peludo le queda cupo este mes y este año (`le_queda`), porque el día de reserva puede ser de otro
+   mes y ahí siempre hay. Los meses anteriores no se limitan, porque con el cupo de cada uno no se
+   llenan ocho semanas (el 2026-12-25 quedó corta, con 6 consultas en la clínica de las 10 que exige).
 3. Al final se recalculan las marcas que la operación puso con la hora real (la llegada a una
    parada, la firma de la consulta, cuándo se agendó) a partir de la hora de cada visita.
 

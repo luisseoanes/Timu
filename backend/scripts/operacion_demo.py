@@ -572,6 +572,20 @@ def candidatas(c: Cliente, ciudad: str) -> list[tuple[dict[str, Any], dict[str, 
     return pares
 
 
+def le_queda(c: Cliente, familia: dict[str, Any], mascota: dict[str, Any], tipo: str) -> bool:
+    """Si al peludo le queda cupo este mes y este ano, que es lo que dicen el portal y la ficha. El
+    cupo se cuenta en la fecha de la cita (6.5-07), y se agenda en un dia de reserva que puede ser
+    de otro mes, donde siempre hay. Lo de los meses anteriores no se limita: con el cupo de cada
+    uno no se llenan ocho semanas de operacion."""
+    respuesta = c.get(
+        "/servicios/elegibilidad",
+        familia_id=familia["id"],
+        mascota_id=mascota["id"],
+        tipo_codigo=tipo,
+    )
+    return not any("Se agoto el cupo" in m for m in respuesta["motivos"])
+
+
 def operar_dias(c: Cliente, medicos: dict[str, tuple[Cliente, str]], hoy: date) -> Operacion:
     op = Operacion()
     pendientes_por_ciudad = {ciudad: candidatas(c, ciudad) for ciudad in set(DIAS_RUTA.values())}
@@ -621,7 +635,9 @@ def operar_dias(c: Cliente, medicos: dict[str, tuple[Cliente, str]], hoy: date) 
             familia, mascota = pares[turno[ciudad] % len(pares)]
             turno[ciudad] += 1
             intentos += 1
-            if familia["afiliada_desde"] > dia:
+            if familia["afiliada_desde"] > dia or not le_queda(
+                c, familia, mascota, "consulta_domiciliaria"
+            ):
                 continue
             # La API dice si se puede (plan vigente, cartera al dia, cupo): si no, la siguiente.
             # Para la hora de la cita: quien pago estando congelada espera 24 horas habiles a que
@@ -710,6 +726,7 @@ def agendar_preventivo(
         ]
         if (
             not eventos
+            or not le_queda(c, familia, mascota, tipo)
             or not c.get(
                 "/servicios/elegibilidad",
                 familia_id=familia["id"],
@@ -787,6 +804,7 @@ def citas_en_clinica(
         for familia, mascota in azar.sample(pares, min(len(pares), 6)):
             if (
                 familia["afiliada_desde"] > dia
+                or not le_queda(c, familia, mascota, tipo)
                 or not c.get(
                     "/servicios/elegibilidad",
                     familia_id=familia["id"],

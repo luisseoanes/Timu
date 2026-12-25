@@ -422,15 +422,9 @@ def emitir(
     convenio = vigentes[0]
     # Quien cubre: el convenio, lo que no es la consulta; el plan, la consulta. Un plan sin ningun
     # beneficio cargado pasa la elegibilidad (hasta la unidad 13), y no la cubre el convenio por el.
-    del_plan = None
-    if tipo.codigo != TIPO_SERVICIO_ALIADA:
-        del_plan = next(
-            (b for b in plan.beneficios if b.beneficio_codigo == tipo.beneficio_codigo), None
-        )
-        if del_plan is None:
-            raise ReglaNegocio(
-                f"No se puede remitir: el plan {plan.nombre} no incluye {tipo.nombre}"
-            )
+    del_plan = elegibilidad.cubre if tipo.codigo != TIPO_SERVICIO_ALIADA else None
+    if tipo.codigo != TIPO_SERVICIO_ALIADA and del_plan is None:
+        raise ReglaNegocio(f"No se puede remitir: el plan {plan.nombre} no incluye {tipo.nombre}")
 
     servicio = solicitud or Servicio(
         familia_id=familia.id,

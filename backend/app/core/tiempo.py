@@ -49,6 +49,18 @@ def momento_en_palabras(dt: datetime) -> str:
     return f"{dia} a las {hora}"
 
 
+def mes_en_palabras(dia: date) -> str:
+    """'enero', y con su ano ('enero de 2028') si esta a un ano o mas: solo, no se sabria cual."""
+    actual = hoy()
+    lejos = abs((dia.year - actual.year) * 12 + dia.month - actual.month) >= 12
+    return _MESES[dia.month - 1] + (f" de {dia.year}" if lejos else "")
+
+
+def fecha_en_palabras(dia: date) -> str:
+    """'8 de enero de 2027', sin articulo: la frase pone «el» o «del»."""
+    return f"{dia.day} de {_MESES[dia.month - 1]} de {dia.year}"
+
+
 def cita_en_palabras(dt: datetime) -> str:
     """'martes 22 de diciembre a las 4:20 de la tarde' en la hora de Colombia, para una plantilla
     que la pone tras «del» y cierra con punto: sin «el» delante y sin «a. m.» ni «p. m.», que
