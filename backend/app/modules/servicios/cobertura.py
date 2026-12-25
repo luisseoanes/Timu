@@ -1,5 +1,6 @@
 """6.5-06 y 6.5-07 Lo que cubre el plan de un peludo en una fecha: una sola respuesta, con el
-beneficio, el periodo de su cupo, lo usado y lo que le queda (problema de diseno 12, unidad 13).
+beneficio, desde cuando lo cubre, el periodo de su cupo, lo usado y lo que le queda (problema de
+diseno 12, unidad 13).
 
 La usan agendar y reprogramar, las remisiones, el portal y la ficha de la familia. Nadie mas cuenta
 usos ni calcula lo que queda."""
@@ -47,6 +48,20 @@ class Cobertura:
     cobertura_pct: int
     copago: Decimal
     tope_episodio: Decimal | None
+    # La fecha por la que se pregunta y el primer dia que cubre: el de la afiliacion del peludo mas
+    # los dias de carencia del beneficio.
+    dia: date
+    afiliado_desde: date
+    carencia_dias: int
+
+    @property
+    def cubre_desde(self) -> date:
+        return self.afiliado_desde + timedelta(days=self.carencia_dias)
+
+    @property
+    def empieza(self) -> date | None:
+        """El primer dia que lo cubre, si en la fecha preguntada aun no. Sin cupo nunca lo cubre."""
+        return self.cubre_desde if self.dia < self.cubre_desde and self.cupo != 0 else None
 
     @property
     def disponibles(self) -> int | None:
@@ -121,7 +136,26 @@ def _de(
         cobertura_pct=beneficio.cobertura_pct,
         copago=beneficio.copago,
         tope_episodio=beneficio.tope_episodio,
+        dia=dia,
+        afiliado_desde=linea.afiliado_desde,
+        carencia_dias=beneficio.carencia_dias or 0,
     )
+
+
+def primer_dia(
+    db: Session,
+    contrato: Contrato,
+    linea: AfiliacionMascota,
+    tipo: TipoServicioCatalogo,
+    dia: date,
+    mover: Servicio | None = None,
+) -> date | None:
+    """El primer dia con cupo desde ese, en que acaba la carencia. `mover`, la cita que se mueve:
+    dentro de su propio mes o ano no gasta otro."""
+    cubre = del_tipo(db, contrato, linea, tipo, dia)
+    if cubre is None or not cubre.agotada or (mover is not None and ya_cuenta(mover, cubre)):
+        return dia
+    return vuelve_a_haber(db, contrato, cubre, mover)
 
 
 def vuelve_a_haber(

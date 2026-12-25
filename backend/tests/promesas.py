@@ -214,6 +214,19 @@ PROMESAS: list[Promesa] = [
         prueba="backend/tests/test_registro.py::test_el_pago_deja_el_registro_pagado_y_envia_el_enlace",
     ),
     Promesa(
+        "backend/app/modules/portal/service.py",
+        "Si la necesita antes, puedes pedirla por WhatsApp como servicio particular, con su costo.",
+        "depende",
+        fila="IG-3",
+        dice=True,
+    ),
+    Promesa(
+        "backend/app/modules/portal/service.py",
+        "Podrás pedirla desde ese día. ",
+        "verdad",
+        prueba="backend/tests/test_portal.py::test_en_carencia_la_consulta_en_la_aliada_se_pide_desde_ese_dia",
+    ),
+    Promesa(
         "backend/app/modules/afiliaciones/registro.py",
         "Aun no recibimos la confirmacion de tu pago",
         "no_es_promesa",

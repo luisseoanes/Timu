@@ -76,6 +76,9 @@ class ElegibilidadPortal(BaseModel):
     puede_pedir: bool
     # Ya hay una solicitud abierta del mismo peludo y servicio: no se pide otra.
     ya_pedida: bool
+    si_antes: str | None = Field(
+        default=None, description="En carencia, lo que puede hacer si no puede esperar"
+    )
 
 
 class CambioPortal(BaseModel):

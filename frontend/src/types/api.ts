@@ -519,6 +519,7 @@ export interface ElegibilidadPortal {
   desde: string | null
   puede_pedir: boolean
   ya_pedida: boolean
+  si_antes?: string | null
 }
 
 export interface CambioPortal {
@@ -587,6 +588,7 @@ export interface CupoBeneficioRead {
   cupo: number | null
   usados: number
   periodo: string
+  empieza?: string | null
   mascota_id: string | null
 }
 

@@ -141,8 +141,9 @@ class Motivo:
 
     equipo: str
     familia: str
-    # Lo que cambia con la fecha del servicio: la cobertura que vuelve o el cupo de ese mes o ano.
-    por_fecha: Literal["cobertura", "cupo"] | None = None
+    # Lo que cambia con la fecha del servicio: la cobertura que vuelve, la carencia que acaba o el
+    # cupo de ese mes o ano.
+    por_fecha: Literal["cobertura", "carencia", "cupo"] | None = None
     # El primer dia en que ya no lo impide, si depende de la fecha.
     desde: date | None = None
 
@@ -194,6 +195,18 @@ class Elegibilidad:
         if cupo is None:
             return motivos
         return f"{motivos} Vuelve a tener cupo el {fecha_cercana_en_palabras(cupo)}."
+
+    @property
+    def en_carencia(self) -> bool:
+        return any(m.por_fecha == "carencia" for m in self.causas)
+
+    @property
+    def acaba_sola(self) -> bool:
+        """Lo impide solo lo que acaba con los dias, la espera para reactivar o la carencia: nadie
+        lo puede adelantar, asi que no hay nada que revisar."""
+        return not self.elegible and all(
+            m.por_fecha in ("cobertura", "carencia") for m in self.causas
+        )
 
     def sin_la_espera(self) -> "Elegibilidad":
         """Lo que lo impide aparte de la espera para reactivar, que acaba sola."""
@@ -304,15 +317,15 @@ def elegibilidad(
     para: datetime | None = None,
 ) -> Elegibilidad:
     """Plan vigente, con cobertura (en mora, los dias de gracia, si; congelada o en la espera
-    para reactivar, no), mascota valida, beneficio con cupo, reglas adicionales
+    para reactivar, no), mascota valida, beneficio sin carencia y con cupo, reglas adicionales
     `servicio.elegibilidad` y, si va a casa, el modo del municipio (unidad 70). Devuelve todos
     los motivos, no solo el primero, para que quien agenda sepa que resolver, y los avisos que
     no impiden agendar.
 
-    `para` es cuando seria el servicio: el cupo que se mira es el del mes o el ano de ese dia
-    (`cobertura`, 6.5-07), y en la espera para reactivar se puede agendar para despues de que vuelva
-    la cobertura (respuesta 48 de TIMU: lo que cae dentro, se reprograma). Sin `para` (una remision,
-    que sirve desde que se emite), cuenta ahora.
+    `para` es cuando seria el servicio: la carencia tiene que haber acabado ese dia, el cupo que se
+    mira es el de su mes o su ano (`cobertura`, 6.5-07), y en la espera para reactivar se puede
+    agendar para despues de que vuelva la cobertura (respuesta 48 de TIMU: lo que cae dentro, se
+    reprograma). Sin `para` (una remision, que sirve desde que se emite), cuenta ahora.
 
     El beneficio y su cupo son los del plan del peludo que recibe el servicio (6.3): cada
     uno tiene el suyo. Sin mascota, se toma el unico peludo del contrato; con varios hay que
@@ -371,6 +384,8 @@ def elegibilidad(
                 f"El plan {plan.nombre} de {peludo} no incluye {tipo.nombre}.",
             )
         )
+    elif cubre.empieza is not None:
+        motivos.append(_en_carencia(db, contrato, linea, tipo, cubre, peludo))
     elif cubre.agotada:
         motivos.append(_sin_cupo(db, contrato, cubre, peludo))
 
@@ -454,6 +469,36 @@ def _lo_cubre(cubre: Cobertura, peludo: str) -> str:
     return (
         f"El plan de {peludo} lo cubre. Le {queda} {cubre.disponibles} de {cubre.cupo} "
         f"{cubre.cuando()}."
+    )
+
+
+def _en_carencia(
+    db: Session,
+    contrato: Contrato,
+    linea: AfiliacionMascota,
+    tipo: TipoServicioCatalogo,
+    cubre: Cobertura,
+    peludo: str,
+    mover: Servicio | None = None,
+) -> Motivo:
+    """Ese dia el beneficio aun no lo cubre: cuentan los dias desde que el peludo se afilio
+    (decidido con el usuario el 2026-12-25, provisional hasta la respuesta 12). Sin carencia, es que
+    el contrato aun no empieza. `mover`, si es una cita que ya existe."""
+    empieza = fecha_cercana_en_palabras(cubre.cubre_desde)
+    if cubre.carencia_dias == 0:
+        equipo = f"El plan de {peludo} empieza el {empieza}"
+        familia = f"{equipo}."
+    else:
+        dias = "24 horas" if cubre.carencia_dias == 1 else f"{cubre.carencia_dias} días"
+        cuando = f"cubre {cubre.nombre} desde el {empieza}, {dias} después de afiliarse"
+        afiliado = fecha_cercana_en_palabras(cubre.afiliado_desde)
+        equipo = f"{peludo} está en carencia. Su plan {cuando} ({afiliado})"
+        familia = f"El plan de {peludo} {cuando}."
+    return Motivo(
+        equipo,
+        familia,
+        por_fecha="carencia",
+        desde=cobertura.primer_dia(db, contrato, linea, tipo, cubre.cubre_desde, mover),
     )
 
 
@@ -1149,8 +1194,9 @@ class AlMover:
 
 
 def al_mover(db: Session, servicio: Servicio, para: datetime) -> AlMover:
-    """Sin cobertura ese dia no se mueve. A otro mes u otro ano sin cupo, la familia no la mueve y
-    el equipo si, diciendolo. Dentro del mismo periodo no gasta otro uso, y no se mira."""
+    """Sin cobertura ese dia, o en carencia, no se mueve. A otro mes u otro ano sin cupo, la familia
+    no la mueve y el equipo si, diciendolo. Dentro del mismo periodo no gasta otro uso, y el cupo no
+    se mira."""
     contrato = contratos.contrato_vigente(db, servicio.familia_id)
     linea = _linea(db, contrato, servicio.mascota_id) if contrato else None
     if contrato is None or linea is None:
@@ -1159,6 +1205,9 @@ def al_mover(db: Session, servicio: Servicio, para: datetime) -> AlMover:
         return AlMover(impide=sin_cobertura)
     tipo = tipo_servicio(db, servicio.tipo_codigo)
     gasta = cobertura.del_tipo(db, contrato, linea, tipo, _local(para).date())
+    if gasta is not None and gasta.empieza is not None:
+        peludo = _nombre_del_peludo(db, linea.mascota_id)
+        return AlMover(impide=_en_carencia(db, contrato, linea, tipo, gasta, peludo, servicio))
     if gasta is None or gasta.cupo is None or cobertura.ya_cuenta(servicio, gasta):
         return AlMover()
     if gasta.agotada:

@@ -10,9 +10,9 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, text, update
 
 from app.core.enums import EstadoServicio, Rol
-from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy, mes_en_palabras
+from app.core.tiempo import ZONA_NEGOCIO, ahora, fecha_cercana_en_palabras, hoy, mes_en_palabras
 from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada, RemisionAliada
-from app.modules.cartera.models import Contrato, PeriodoSinCobertura
+from app.modules.cartera.models import AfiliacionMascota, Contrato, PeriodoSinCobertura
 from app.modules.catalogos.models import TipoServicioCatalogo
 from app.modules.familias.models import Familia
 from app.modules.planes import service as planes
@@ -229,6 +229,26 @@ async def test_con_un_plan_sin_beneficios_no_se_remite_nada(client, db, headers,
     assert resp.status_code == 422, resp.text
     assert "no incluye" in resp.json()["detail"]
     assert await db.scalar(text("SELECT count(*) FROM remisiones_aliadas")) == 0
+
+
+@pytest.mark.obligacion("6.22-08", parte="la carencia del beneficio")
+async def test_en_carencia_no_se_remite(client, db, headers, escenario):
+    """Con 60 dias de carencia se remitia el dia de la afiliacion (auditoria, 2026-11-29)."""
+    plan = await db.get(Plan, escenario["plan_id"])
+    atencion = {"beneficio_codigo": "atencion_aliada", "cupo": 1, "carencia_dias": 60}
+    await db.run_sync(planes.reemplazar_beneficios, plan, [atencion])
+    await db.commit()
+    resp = await _remitir(client, headers, escenario)
+    assert resp.status_code == 422, resp.text
+    empieza = fecha_cercana_en_palabras(HOY + timedelta(days=60))
+    assert (
+        f"No se puede remitir: Mascota0 está en carencia. Su plan cubre Atención en clínica"
+        f" aliada desde el {empieza}, 60 días después de afiliarse"
+    ) in resp.json()["detail"]
+    linea = await db.scalar(select(AfiliacionMascota))
+    linea.afiliado_desde = HOY - timedelta(days=60)
+    await db.commit()
+    assert (await _remitir(client, headers, escenario)).status_code == 201
 
 
 async def test_la_remision_dice_que_se_remite_y_solo_lo_de_una_aliada(

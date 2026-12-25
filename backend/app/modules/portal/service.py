@@ -135,6 +135,8 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
                 "usados": c.usados,
                 "disponibles": c.disponibles,
                 "cobertura_pct": c.cobertura_pct,
+                # El primer dia que lo cubre, si esta en carencia: antes salia como disponible.
+                "empieza": c.empieza,
             }
             for c in cobertura.del_plan(db, contrato, linea, hoy())
         ]
@@ -146,6 +148,7 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
                 # El color del catalogo (manual de marca, regla 5): el portal no lo deduce.
                 "color": p.color,
                 "valor_mensual": dinero(linea.valor_mensual),
+                "afiliado_desde": linea.afiliado_desde,
                 "beneficios": beneficios,
             }
         )
@@ -348,10 +351,11 @@ def elegibilidad(
     """Unidad 8c (problema de diseno 14): si puede agendarlo ese dia (hoy, si no lo dice) y, si
     no, por que, con sus palabras, y el primer dia con horarios en que si, donde el portal abre el
     calendario (unidad 13). Puede pedir que TIMU lo revise salvo con el plan en pausa o vencido,
-    que tienen su aviso, en la espera para reactivar, que acaba sola, y en un preventivo, que se
-    agenda desde su preventivo. La consulta en una aliada se pide siempre, tambien si puede: no
-    tiene franjas de TIMU (unidad 72b, parte 4b) ni fecha que elegir, asi que su cupo es el de
-    hoy."""
+    que tienen su aviso, en la espera para reactivar y en carencia, que acaban solas y el equipo
+    tampoco puede adelantar, y en un preventivo, que se agenda desde su preventivo. La consulta en
+    una aliada se pide siempre, tambien si puede: no tiene franjas de TIMU (unidad 72b, parte 4b) ni
+    fecha que elegir, asi que su cupo y su carencia son los de hoy. `si_antes`, lo que puede hacer
+    en carencia si no puede esperar."""
     mascota = mascota_propia(db, familia, mascota_id)
     tipo = _tipo_autogestionable(db, familia, tipo_codigo)
     en_aliada = tipo.modalidad == TipoServicio.ALIADA
@@ -359,12 +363,11 @@ def elegibilidad(
     resultado = servicios.elegibilidad(db, familia, mascota, tipo, para or fin_del_dia(hoy()))
     if en_aliada:
         resultado = resultado.sin_la_espera()
-    solo_la_espera = not resultado.elegible and resultado.sin_la_espera().elegible
     contrato = contratos.contrato_vigente(db, familia.id)
     ya_pedida = _solicitud_abierta(db, familia, mascota.id, tipo.codigo) is not None
     puede_pedir = (
         (not resultado.elegible or en_aliada)
-        and not solo_la_espera
+        and not resultado.acaba_sola
         and not ya_pedida
         and contrato is not None
         and _motivo_sin_agendar(contrato) is None
@@ -376,7 +379,23 @@ def elegibilidad(
         "desde": None if en_aliada else _con_horarios(db, familia, tipo, resultado.desde),
         "puede_pedir": puede_pedir,
         "ya_pedida": ya_pedida,
+        "si_antes": _si_antes(resultado, en_aliada),
     }
+
+
+# TIMU lo dice de quien esta sin cobertura: puede «solicitar el servicio como particular y asumir su
+# costo» (respuesta 48). De la carencia no dice nada: es lectura nuestra, decidida con el usuario el
+# 2026-12-25 y pendiente de confirmar con la 12. La plataforma aun no los agenda (AD-02).
+COMO_PARTICULAR = (
+    "Si la necesita antes, puedes pedirla por WhatsApp como servicio particular, con su costo."
+)
+
+
+def _si_antes(resultado: servicios.Elegibilidad, en_aliada: bool) -> str | None:
+    if not (resultado.en_carencia and resultado.acaba_sola):
+        return None
+    # Sin calendario que abrir en ese dia, se dice.
+    return f"Podrás pedirla desde ese día. {COMO_PARTICULAR}" if en_aliada else COMO_PARTICULAR
 
 
 YA_PEDIDA = "Ya le pediste a TIMU que revise esta cita. Verás la respuesta en «Tus citas»."

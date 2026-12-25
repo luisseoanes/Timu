@@ -253,6 +253,14 @@ hace TIMU.
 - **69.** Cuando TIMU mueve una visita de un mes a otro, ¿la consulta se le cuenta al mes en que estaba o
   al mes en que se hace? ¿Es igual si el cambio lo pide la familia?
 
+**Pregunta 70, sin enviar.** Se hace cuando TIMU responda la 12, que dice si hay carencia y de cuántos días
+(decidido con el usuario el 2026-12-25). Buscado ese día en todo lo recibido y lo entregado. De la carencia
+solo habla la 66, y el servicio particular lo ofrece la 48 a quien está sin cobertura.
+
+- **70.** Durante la carencia de una mascota, ¿la familia puede pedir el servicio como particular y pagarlo,
+  como nos dijeron para un plan congelado? ¿TIMU hace excepciones? Y si la familia cambia a un plan mayor,
+  ¿cuenta el tiempo que ya lleva afiliada, o empieza otra vez para lo que antes no tenía?
+
 | N.º | De qué depende |
 | ---: | --- |
 | 1 | 6.2 (política de mora) |
@@ -324,3 +332,4 @@ hace TIMU.
 | 67 | 6.5-10, 6.5-12, pendientes externos |
 | 68 | 6.5-10, 6.22-08, pendientes externos |
 | 69 | 6.5-06, 6.5-07, pendientes externos |
+| 70 | 6.5-06, 6.22-08, pendientes externos |

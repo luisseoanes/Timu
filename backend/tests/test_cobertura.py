@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import nuevo_id
 from app.core.enums import Rol
-from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, fecha_cercana_en_palabras, hoy
 from app.modules.afiliaciones import ciclo
 from app.modules.cartera import contratos
 from app.modules.cartera import service as cartera
@@ -126,7 +126,7 @@ async def _agenda(db, familia, cuando: datetime, mascota="la suya") -> Servicio:
 # --- Un plan sin beneficios no cubre nada ---------------------------------------------------
 
 
-@pytest.mark.obligacion("6.5-06", parte="un plan sin beneficios no cubre nada")
+@pytest.mark.obligacion("6.5-06")
 async def test_un_plan_sin_beneficios_no_cubre_nada(client, db, headers, agenda):
     """Antes lo cubria todo y sin cupo: con el se agendaban las consultas que se quisieran. Una
     familia puede tenerlo si se le quitan los beneficios despues de apagarlo."""
@@ -187,6 +187,168 @@ async def test_quien_vuelve_despues_de_cancelar_empieza_de_nuevo(db):
     nuevo, _ = await db.run_sync(cartera.crear_contrato, familia, planes)
     [linea] = await db.run_sync(contratos.lineas, nuevo)
     assert linea.afiliado_desde == hoy()
+
+
+# --- La carencia ---------------------------------------------------------------------------
+
+
+async def _con_carencia(db, dias: int | None, desde: date | None = None, cupo: int = 1):
+    """Una familia afiliada `desde` ese dia (hoy) con `cupo` consultas al mes y esa carencia."""
+    consulta = {"beneficio_codigo": "consulta_medica", "cupo": cupo, "periodo_cupo": "mensual"}
+    plan = await db.run_sync(
+        fabricas.plan, "con_carencia", beneficios=[{**consulta, "carencia_dias": dias}]
+    )
+    return await fabricas.afiliada(db, desde or hoy(), plan)
+
+
+def _dia(dia: date) -> str:
+    return fecha_cercana_en_palabras(dia)
+
+
+@pytest.mark.obligacion("6.5-06")
+@pytest.mark.parametrize(("dias", "dicho"), [(30, "30 días"), (1, "24 horas")])
+async def test_en_carencia_no_se_agenda_y_dice_desde_cuando(
+    client, db, headers, agenda, dias, dicho
+):
+    """El primer dia que se cubre es el de la afiliacion mas los de carencia, y el anterior no."""
+    familia, _ = await _con_carencia(db, dias)
+    empieza = hoy() + timedelta(days=dias)
+    vispera = _a_las(empieza - timedelta(days=1), 17)
+    assert await _pregunta(client, headers, familia, vispera) == {
+        "elegible": False,
+        "motivos": [
+            f"Mascota0 está en carencia. Su plan cubre Consulta médica desde el {_dia(empieza)},"
+            f" {dicho} después de afiliarse ({_dia(hoy())})"
+        ],
+        "desde": empieza.isoformat(),
+        "aviso": (
+            f"Mascota0 está en carencia. Su plan cubre Consulta médica desde el {_dia(empieza)},"
+            f" {dicho} después de afiliarse ({_dia(hoy())})."
+        ),
+        "avisos": [],
+        "en_su_lugar": None,
+    }
+    if vispera > ahora():
+        with pytest.raises(servicios.NoElegible, match="está en carencia") as error:
+            await _agenda(db, familia, vispera)
+        assert error.value.para_la_familia == (
+            f"El plan de Mascota0 cubre Consulta médica desde el {_dia(empieza)}, {dicho} después"
+            " de afiliarse."
+        )
+    assert (await _pregunta(client, headers, familia, _a_las(empieza)))["elegible"]
+    assert (await _agenda(db, familia, _a_las(empieza))).estado == "agendado"
+
+
+@pytest.mark.obligacion("6.5-06", parte="la carencia del beneficio")
+@pytest.mark.parametrize("dias", [None, 0])
+async def test_sin_carencia_cubre_desde_el_primer_dia(db, dias):
+    familia, _ = await _con_carencia(db, dias)
+    assert await _motivos(db, familia) == []
+
+
+@pytest.mark.obligacion("6.5-06", parte="la carencia del beneficio")
+async def test_la_carencia_es_de_cada_peludo_y_no_vuelve_al_cambiar_de_plan(db):
+    """El que se agrega a un plan que ya esta activo empieza la suya ese dia. Cambiar de plan cuenta
+    el tiempo que ya lleva afiliado."""
+    familia, contrato = await _con_carencia(db, 30, hoy() - timedelta(days=40))
+    datos = MascotaCreate(
+        nombre="Nueva", especie="canino", fecha_nacimiento=hoy() - timedelta(days=900), peso_kg=9
+    )
+    plan_id = (await db.run_sync(contratos.lineas, contrato))[0].plan_id
+    nueva = await db.run_sync(ciclo.agregar_mascota, familia, datos, plan_id)
+    tipo = await db.run_sync(servicios.tipo_servicio, CONSULTA)
+
+    async def motivos(mascota):
+        return (await db.run_sync(servicios.elegibilidad, familia, mascota, tipo)).motivos
+
+    vieja = familia.mascotas[0]
+    assert await motivos(vieja) == []
+    [motivo] = await motivos(nueva)
+    assert motivo.startswith("Nueva está en carencia.")
+    consulta = {"beneficio_codigo": "consulta_medica", "carencia_dias": 35}
+    otro = await db.run_sync(fabricas.plan, "mejor", 60_000, beneficios=[consulta])
+    await db.run_sync(contratos.cambiar_plan, contrato, vieja.id, otro, None)
+    assert await motivos(vieja) == []
+    # Y si el plan nuevo pide mas dias de los que lleva, los que le faltan.
+    consulta["carencia_dias"] = 60
+    largo = await db.run_sync(fabricas.plan, "largo", 70_000, beneficios=[consulta])
+    await db.run_sync(contratos.cambiar_plan, contrato, vieja.id, largo, None)
+    [motivo] = await motivos(vieja)
+    assert f"desde el {_dia(hoy() + timedelta(days=20))}, 60 días después" in motivo
+
+
+@pytest.mark.obligacion("6.5-06", parte="la carencia del beneficio")
+async def test_antes_de_que_empiece_el_contrato_no_cubre_nada(db):
+    """Uno registrado para dentro de dos meses cubria una cita de manana."""
+    familia, _ = await _con_carencia(db, None, hoy() + timedelta(days=60))
+    tipo = await db.run_sync(servicios.tipo_servicio, CONSULTA)
+    resultado = await db.run_sync(servicios.elegibilidad, familia, familia.mascotas[0], tipo)
+    empieza = hoy() + timedelta(days=60)
+    assert resultado.motivos == [f"El plan de Mascota0 empieza el {_dia(empieza)}"]
+    assert resultado.para_la_familia == [f"El plan de Mascota0 empieza el {_dia(empieza)}."]
+    assert resultado.desde == empieza
+    assert await _motivos(db, familia, _a_las(empieza)) == []
+
+
+@pytest.mark.obligacion("6.5-06", parte="la carencia del beneficio")
+async def test_al_acabar_la_carencia_con_el_mes_gastado_propone_el_siguiente(db):
+    """Solo pasa si la carencia se carga con citas ya puestas: el dia en que acaba, el mes de esa
+    cita ya no tiene cupo."""
+    familia, _ = await _con_carencia(db, (_mes(1) - hoy()).days)
+    await _usa(db, familia, _a_las(_mes(1) + timedelta(days=3)))
+    tipo = await db.run_sync(servicios.tipo_servicio, CONSULTA)
+    resultado = await db.run_sync(servicios.elegibilidad, familia, familia.mascotas[0], tipo)
+    assert resultado.desde == _mes(2).replace(day=1)
+
+
+@pytest.mark.obligacion("6.5-06", parte="la carencia del beneficio")
+async def test_en_carencia_no_la_mueve_nadie(client, db, headers, agenda):
+    """Ni la familia ni el equipo, que a un mes sin cupo si puede (decision d de la unidad 13).
+    Tampoco dentro del mes en que ya esta, que no gasta otro cupo."""
+    familia, _ = await _con_carencia(db, (_mes(1) - hoy()).days)
+    servicio = await _agenda(db, familia, _a_las(_mes(1) + timedelta(days=5)))
+    servicio_id, antes = servicio.id, _a_las(_mes(1) - timedelta(days=2))
+    portal_dice = await db.run_sync(
+        portal.al_reprogramar, familia, servicio_id, _mes(1) - timedelta(days=2)
+    )
+    assert (portal_dice["puede"], portal_dice["desde"]) == (False, _mes(1))
+    assert portal_dice["motivo"].startswith("El plan de Mascota0 cubre Consulta médica desde el")
+    await db.commit()
+    aviso = await client.get(
+        f"/api/v1/servicios/{servicio_id}/aviso-al-reprogramar",
+        params={"para": antes.isoformat()},
+        headers=headers,
+    )
+    assert (aviso.json()["puede"], aviso.json()["sin_cupo"]) == (False, False)
+    assert aviso.json()["desde"] == _mes(1).isoformat()
+    for extra in ({}, {"aunque_sin_cupo": True}):
+        negada = await _mover(client, headers, servicio_id, antes, **extra)
+        assert negada.status_code == 422
+        assert "No se puede reprogramar: Mascota0 está en carencia." in negada.json()["detail"]
+    despues = await _mover(client, headers, servicio_id, _a_las(_mes(1) + timedelta(days=1)))
+    assert despues.status_code == 200, despues.text
+
+
+@pytest.mark.obligacion("6.5-06", parte="la carencia del beneficio")
+async def test_el_portal_y_la_ficha_dicen_desde_cuando_empieza(client, db, headers):
+    """Con el visto verde y «le queda 1 de 1», la familia creia que ya podia usarlo."""
+    familia, _ = await _con_carencia(db, 30)
+    empieza = hoy() + timedelta(days=30)
+    [peludo] = (await db.run_sync(portal.plan, familia))["mascotas"]
+    familia_id = familia.id
+    assert peludo["afiliado_desde"] == hoy()
+    assert peludo["beneficios"][0]["empieza"] == empieza
+    await db.commit()
+    resumen = await client.get(
+        f"/api/v1/servicios/resumen?familia_id={familia_id}", headers=headers
+    )
+    assert resumen.json()["cupos"][0]["empieza"] == empieza.isoformat()
+
+
+async def test_acabada_la_carencia_el_beneficio_ya_no_dice_cuando_empieza(db):
+    familia, _ = await _con_carencia(db, 30, hoy() - timedelta(days=30))
+    [peludo] = (await db.run_sync(portal.plan, familia))["mascotas"]
+    assert peludo["beneficios"][0]["empieza"] is None
 
 
 # --- El cupo, en el periodo de la cita ------------------------------------------------------

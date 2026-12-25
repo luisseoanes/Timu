@@ -11,8 +11,8 @@
    ajuste del periodo en curso.
 4. `cerrar_sin_pago` (beat): a las 48 horas sin pago, el alta se cancela.
 
-Decision de TIMU pendiente: no hay periodo de carencia para el peludo nuevo; con el contrato
-en mora o congelado no se agrega (docs/pendientes-externos.md, valores provisionales).
+Decision de TIMU pendiente: la carencia del peludo nuevo cuenta desde el dia en que entra, y con el
+contrato en mora o congelado no se agrega (docs/pendientes-externos.md, valores provisionales).
 """
 
 from dataclasses import dataclass

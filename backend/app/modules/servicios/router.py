@@ -163,6 +163,9 @@ class CupoBeneficioRead(BaseModel):
     cupo: int | None = Field(description="Vacio: sin limite")
     usados: int
     periodo: str = Field(description="mensual o anual, en curso")
+    empieza: date | None = Field(
+        default=None, description="El primer dia que lo cubre, mientras esta en carencia"
+    )
     mascota_id: UUID | None = Field(description="El peludo: cada uno tiene su plan y su cupo")
 
 

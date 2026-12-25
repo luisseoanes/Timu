@@ -1464,6 +1464,7 @@ async def test_el_resumen_por_defecto_es_el_mes_en_curso_con_lo_abierto_de_una_a
             "cupo": 5,
             "usados": 2,
             "periodo": "mensual",
+            "empieza": None,
             "mascota_id": str(luna_id),
         },
         {
@@ -1472,6 +1473,7 @@ async def test_el_resumen_por_defecto_es_el_mes_en_curso_con_lo_abierto_de_una_a
             "cupo": 5,
             "usados": 1,
             "periodo": "mensual",
+            "empieza": None,
             "mascota_id": str(max_id),
         },
     ]

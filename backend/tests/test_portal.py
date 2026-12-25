@@ -14,19 +14,27 @@ from app.core.config import settings
 from app.core.database import ContextoDb, fijar_contexto
 from app.core.enums import EstadoEventoPreventivo, MedioAutorizacion, Rol, TipoPreventivo
 from app.core.security import hash_password
-from app.core.tiempo import ZONA_NEGOCIO, ahora, fecha_en_palabras, hoy, mes_en_palabras
+from app.core.tiempo import (
+    ZONA_NEGOCIO,
+    ahora,
+    fecha_cercana_en_palabras,
+    fecha_en_palabras,
+    hoy,
+    mes_en_palabras,
+)
 from app.modules.aliadas import service as aliadas
 from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada
 from app.modules.auth import service as auth_service
 from app.modules.auth.models import TokenUsoUnico, Usuario
-from app.modules.cartera import pasarela
-from app.modules.cartera.models import Contrato, Pago, PeriodoSinCobertura
+from app.modules.cartera import contratos, pasarela
+from app.modules.cartera.models import AfiliacionMascota, Contrato, Pago, PeriodoSinCobertura
 from app.modules.cartera.periodos import sumar_meses
 from app.modules.catalogos.models import TipoServicioCatalogo
 from app.modules.clinica import service as clinica
 from app.modules.comunicaciones.models import Mensaje, PlantillaWhatsApp
 from app.modules.familias.models import Familia, Mascota
 from app.modules.institucional.models import DatosTimu
+from app.modules.planes import service as planes
 from app.modules.portal import service as servicio_portal
 from app.modules.preventivos.models import EventoPreventivo
 from app.modules.reglas.models import Regla
@@ -1284,6 +1292,7 @@ async def test_antes_de_elegir_la_fecha_sabe_si_puede_y_por_que(client, db, port
         "desde": None,
         "puede_pedir": False,
         "ya_pedida": False,
+        "si_antes": None,
     }
     _regla_en_cali(db)
     await db.commit()
@@ -1293,6 +1302,7 @@ async def test_antes_de_elegir_la_fecha_sabe_si_puede_y_por_que(client, db, port
         "desde": None,
         "puede_pedir": True,
         "ya_pedida": False,
+        "si_antes": None,
     }
     # Al agendar igual, el porque con sus palabras, no con las del equipo.
     resp = await client.post(
@@ -1427,6 +1437,7 @@ async def test_con_el_mes_gastado_dice_por_que_y_desde_cuando(client, db, con_un
         "desde": siguiente.isoformat(),
         "puede_pedir": True,
         "ya_pedida": False,
+        "si_antes": None,
     }
     assert (await _puede(client, con_una_consulta, fecha=siguiente))["elegible"] is True
     # Un dia de otro mes gastado, con este libre.
@@ -1577,6 +1588,7 @@ async def test_no_pide_dos_veces_la_misma_revision(client, db, portal):
         "desde": None,
         "puede_pedir": False,
         "ya_pedida": True,
+        "si_antes": None,
     }
     segunda = await client.post(
         "/api/v1/portal/solicitudes", json=cuerpo, headers=portal["headers"]
@@ -1800,6 +1812,7 @@ async def test_la_familia_de_bogota_pide_la_consulta_en_la_aliada(client, db, en
         "desde": None,
         "puede_pedir": True,
         "ya_pedida": False,
+        "si_antes": None,
     }
     # No tiene franjas de TIMU ni se agenda con fecha.
     cupos = await client.get(
@@ -1854,7 +1867,87 @@ async def test_sin_cupo_la_consulta_en_la_aliada_dice_por_que_y_deja_pedirla(cli
     [motivo] = puede.pop("motivos")
     assert "ya usó lo que su plan incluye de Consulta médica este año (1 por año)." in motivo
     # No hay calendario que abrir en otra fecha: la cita la da la aliada.
-    assert puede == {"elegible": False, "desde": None, "puede_pedir": True, "ya_pedida": False}
+    assert puede == {
+        "elegible": False,
+        "desde": None,
+        "puede_pedir": True,
+        "ya_pedida": False,
+        "si_antes": None,
+    }
+
+
+PARTICULAR = (
+    "Si la necesita antes, puedes pedirla por WhatsApp como servicio particular, con su costo."
+)
+
+
+async def _en_carencia(db, familia, dias: int) -> date:
+    """Le pone esa carencia a la consulta de su plan. Devuelve el primer dia que la cubre."""
+    plan = await db.run_sync(contratos.plan_de_mascota, familia["mascota_id"])
+    consulta = {"beneficio_codigo": "consulta_medica", "cupo": 1, "carencia_dias": dias}
+    await db.run_sync(planes.reemplazar_beneficios, plan, [consulta])
+    desde = await db.scalar(
+        select(AfiliacionMascota.afiliado_desde).where(
+            AfiliacionMascota.mascota_id == familia["mascota_id"]
+        )
+    )
+    await db.commit()
+    return desde + timedelta(days=dias)
+
+
+@pytest.mark.obligacion("6.5-06", parte="la carencia del beneficio")
+async def test_en_carencia_el_portal_abre_el_primer_dia_y_dice_que_hacer_si_urge(
+    client, db, portal
+):
+    """No ofrece pedir que TIMU lo revise, porque el equipo tampoco la puede programar: acaba sola.
+    La salida es el servicio particular, como dice TIMU de quien esta sin cobertura (respuesta
+    48)."""
+    dias = (DIA - hoy()).days + 1
+    empieza = await _en_carencia(db, portal, dias)
+    params = {
+        "mascota_id": str(portal["mascota_id"]),
+        "tipo_codigo": "consulta_domiciliaria",
+        "fecha": str(hoy()),
+    }
+    resp = await client.get("/api/v1/portal/elegibilidad", params=params, headers=portal["headers"])
+    puede = resp.json()
+    [motivo] = puede.pop("motivos")
+    dicho = "24 horas" if dias == 1 else f"{dias} días"
+    assert motivo == (
+        f"El plan de Mascota0 cubre Consulta médica desde el {fecha_cercana_en_palabras(empieza)},"
+        f" {dicho} después de afiliarse."
+    )
+    con_horarios = date.fromisoformat(puede.pop("desde"))
+    assert con_horarios >= empieza
+    assert puede == {
+        "elegible": False,
+        "puede_pedir": False,
+        "ya_pedida": False,
+        "si_antes": PARTICULAR,
+    }
+
+
+@pytest.mark.obligacion("6.5-06", parte="la carencia del beneficio")
+async def test_en_carencia_la_consulta_en_la_aliada_se_pide_desde_ese_dia(client, db, en_bogota):
+    """No tiene fecha que elegir. Pedida antes, la solicitud esperaria semanas sin que nadie la
+    pudiera remitir."""
+    empieza = await _en_carencia(db, en_bogota, 30)
+    assert await _puede_en_aliada(client, en_bogota) == {
+        "elegible": False,
+        "motivos": [
+            "El plan de Mascota0 cubre Consulta médica desde el"
+            f" {fecha_cercana_en_palabras(empieza)}, 30 días después de afiliarse."
+        ],
+        "desde": None,
+        "puede_pedir": False,
+        "ya_pedida": False,
+        "si_antes": f"Podrás pedirla desde ese día. {PARTICULAR}",
+    }
+    # Y ese dia, si.
+    await db.execute(update(AfiliacionMascota).values(afiliado_desde=hoy() - timedelta(days=30)))
+    await db.commit()
+    puede = await _puede_en_aliada(client, en_bogota)
+    assert (puede["elegible"], puede["puede_pedir"], puede["si_antes"]) == (True, True, None)
 
 
 @pytest.mark.obligacion("6.5-10")
@@ -1878,6 +1971,7 @@ async def test_en_la_espera_para_reactivar_la_consulta_en_la_aliada_se_pide_igua
         "desde": None,
         "puede_pedir": True,
         "ya_pedida": False,
+        "si_antes": None,
     }
 
 
