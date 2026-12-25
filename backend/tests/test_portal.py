@@ -1642,6 +1642,61 @@ async def test_la_familia_de_bogota_pide_la_consulta_en_la_aliada(client, db, en
     assert (await _pedir(client, en_bogota)).status_code == 422
 
 
+async def _puede_en_aliada(client, familia):
+    resp = await client.get(
+        "/api/v1/portal/elegibilidad",
+        params={"mascota_id": str(familia["mascota_id"]), "tipo_codigo": "consulta_aliada"},
+        headers=familia["headers"],
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+@pytest.mark.obligacion("6.5-10")
+async def test_sin_cupo_la_consulta_en_la_aliada_dice_por_que_y_deja_pedirla(client, db, en_bogota):
+    """No se elige fecha, asi que cuenta el cupo de hoy. Con el cupo contado en la fecha de la cita
+    el portal dejo de avisarlo y ofrecia pedirla como si le quedara (2026-12-25)."""
+    db.add(
+        Servicio(
+            familia_id=en_bogota["familia_id"],
+            mascota_id=en_bogota["mascota_id"],
+            tipo_codigo="consulta_domiciliaria",
+            tipo="domiciliario",
+            estado="completado",
+            ciudad="Bogotá",
+            programado_para=ahora(),
+        )
+    )
+    await db.commit()
+    puede = await _puede_en_aliada(client, en_bogota)
+    [motivo] = puede.pop("motivos")
+    assert "ya usó lo que su plan incluye de Consulta médica este año (1 por año)." in motivo
+    assert puede == {"elegible": False, "puede_pedir": True, "ya_pedida": False}
+
+
+@pytest.mark.obligacion("6.5-10")
+async def test_en_la_espera_para_reactivar_la_consulta_en_la_aliada_se_pide_igual(
+    client, db, en_bogota
+):
+    """La espera acaba sola en 24 horas habiles y TIMU la gestiona despues: no hay fecha que
+    elegir que lo arregle."""
+    db.add(
+        PeriodoSinCobertura(
+            contrato_id=en_bogota["contrato_id"],
+            familia_id=en_bogota["familia_id"],
+            desde=ahora() - timedelta(days=1),
+            hasta=ahora() + timedelta(days=1),
+        )
+    )
+    await db.commit()
+    assert await _puede_en_aliada(client, en_bogota) == {
+        "elegible": True,
+        "motivos": [],
+        "puede_pedir": True,
+        "ya_pedida": False,
+    }
+
+
 @pytest.mark.obligacion("6.5-10")
 @pytest.mark.parametrize("por_que", ["sin_aliada", "va_a_la_clinica"])
 async def test_solo_se_ofrece_donde_hay_una_aliada_y_no_la_clinica(client, db, en_bogota, por_que):

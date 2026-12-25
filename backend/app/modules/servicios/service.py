@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 import structlog
@@ -138,9 +138,8 @@ class Motivo:
 
     equipo: str
     familia: str
-    # Depende de cuando seria el servicio (la cobertura vuelve, el cupo de ese mes): sin fecha, no
-    # impide pedirlo.
-    por_fecha: bool = False
+    # Lo que cambia con la fecha del servicio: la cobertura que vuelve o el cupo de ese mes o ano.
+    por_fecha: Literal["cobertura", "cupo"] | None = None
 
     def __post_init__(self) -> None:
         if not self.equipo.strip() or not self.familia.strip():
@@ -167,9 +166,9 @@ class Elegibilidad:
     def para_la_familia(self) -> list[str]:
         return [m.familia for m in self.causas]
 
-    def sin_las_de_fecha(self) -> "Elegibilidad":
-        """Lo que impide agendar sea cuando sea: el portal lo pregunta antes de elegir la fecha."""
-        causas = [m for m in self.causas if not m.por_fecha]
+    def sin_las_de_fecha(self, *cuales: Literal["cobertura", "cupo"]) -> "Elegibilidad":
+        """Lo que impide agendar aunque cambie eso con la fecha."""
+        causas = [m for m in self.causas if m.por_fecha not in cuales]
         return Elegibilidad(not causas, causas, self.avisos)
 
 
@@ -387,7 +386,7 @@ def _sin_cobertura(db: Session, contrato: Contrato, para: datetime | None) -> Mo
     return Motivo(
         f"La cobertura vuelve {cuando}: se puede agendar desde entonces",
         con_punto(f"Tu cobertura vuelve {cuando}") + " Elige una fecha desde entonces.",
-        por_fecha=True,
+        por_fecha="cobertura",
     )
 
 
@@ -419,7 +418,7 @@ def _sin_cupo(cubre: Cobertura, peludo: str) -> Motivo:
         f"{peludo} ya usó lo que su plan incluye de {cubre.nombre} {cubre.cuando()} "
         f"({cubre.cupo} por {por}).",
         # Con un cupo de cero no lo hay en ninguna fecha.
-        por_fecha=bool(cubre.cupo),
+        por_fecha="cupo" if cubre.cupo else None,
     )
 
 

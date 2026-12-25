@@ -322,10 +322,14 @@ def elegibilidad(
     ese mes) se mira al agendar. Puede pedir que TIMU lo revise salvo con el plan en pausa o
     vencido, que tienen su aviso, y salvo un preventivo, que se agenda desde su preventivo. La
     consulta en una aliada se pide siempre, tambien si puede: no tiene franjas de TIMU (unidad 72b,
-    parte 4b)."""
+    parte 4b). Tampoco tiene fecha que elegir, asi que su cupo es el de hoy."""
     mascota = mascota_propia(db, familia, mascota_id)
     tipo = _tipo_autogestionable(db, familia, tipo_codigo)
-    resultado = servicios.elegibilidad(db, familia, mascota, tipo).sin_las_de_fecha()
+    resultado = servicios.elegibilidad(db, familia, mascota, tipo)
+    if tipo.modalidad == TipoServicio.ALIADA:
+        resultado = resultado.sin_las_de_fecha("cobertura")
+    else:
+        resultado = resultado.sin_las_de_fecha("cobertura", "cupo")
     contrato = contratos.contrato_vigente(db, familia.id)
     ya_pedida = _solicitud_abierta(db, familia, mascota.id, tipo.codigo) is not None
     puede_pedir = (
