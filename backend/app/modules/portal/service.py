@@ -22,7 +22,7 @@ from app.core.enums import (
     TipoServicio,
 )
 from app.core.errores import Conflicto, NoEncontrado, ReglaNegocio
-from app.core.tiempo import ahora, con_punto, con_zona, hoy, momento_en_palabras
+from app.core.tiempo import ahora, con_punto, con_zona, fin_del_dia, hoy, momento_en_palabras
 from app.integrations.payments import construir_link_pago
 from app.modules.afiliaciones import altas
 from app.modules.cartera import contratos
@@ -251,7 +251,32 @@ def disponibilidad(db: Session, familia: Familia, fecha: date, tipo_codigo: str)
     tipo = _tipo_autogestionable(db, familia, tipo_codigo)
     if tipo.modalidad == TipoServicio.ALIADA:
         return []  # la cita la da la aliada
-    return servicios.disponibilidad(db, fecha, familia.ciudad, tipo)
+    return _horarios(db, familia, tipo, fecha)
+
+
+def _horarios(db: Session, familia: Familia, tipo: Any, fecha: date) -> list[Any]:
+    cupos = servicios.disponibilidad(db, fecha, familia.ciudad, tipo)
+    contrato = contratos.contrato_vigente(db, familia.id)
+    sin = contratos.sin_cobertura(db, contrato) if contrato is not None else None
+    if sin is None or (vuelve := sin.vuelve) is None:
+        return cupos
+    # En la espera para reactivar, del dia en que vuelve la cobertura solo las horas que ya cubre.
+    return [c for c in cupos if c.inicio >= vuelve]
+
+
+# Hasta donde se busca un dia con horarios: mas alla no se propone ninguno.
+DIAS_POR_DELANTE = 31
+
+
+def _con_horarios(db: Session, familia: Familia, tipo: Any, desde: date | None) -> date | None:
+    """El primer dia desde ese en que ademas queda algun horario: el portal abre ahi el calendario
+    y lo dice, y el primero de enero puede estar bloqueado."""
+    if desde is None:
+        return None
+    dias = (desde + timedelta(days=n) for n in range(DIAS_POR_DELANTE))
+    return next(
+        (d for d in dias if any(c.disponibles > 0 for c in _horarios(db, familia, tipo, d))), None
+    )
 
 
 def agendar(
@@ -318,25 +343,28 @@ def solicitar(
 
 
 def elegibilidad(
-    db: Session, familia: Familia, mascota_id: UUID, tipo_codigo: str
+    db: Session, familia: Familia, mascota_id: UUID, tipo_codigo: str, fecha: date | None = None
 ) -> dict[str, Any]:
-    """Unidad 8c (problema de diseno 14): al elegir peludo y servicio, si puede agendarlo y, si
-    no, por que, con sus palabras. Lo que depende de la fecha (la cobertura que vuelve, el cupo de
-    ese mes) se mira al agendar. Puede pedir que TIMU lo revise salvo con el plan en pausa o
-    vencido, que tienen su aviso, y salvo un preventivo, que se agenda desde su preventivo. La
-    consulta en una aliada se pide siempre, tambien si puede: no tiene franjas de TIMU (unidad 72b,
-    parte 4b). Tampoco tiene fecha que elegir, asi que su cupo es el de hoy."""
+    """Unidad 8c (problema de diseno 14): si puede agendarlo ese dia (hoy, si no lo dice) y, si
+    no, por que, con sus palabras, y el primer dia con horarios en que si, donde el portal abre el
+    calendario (unidad 13). Puede pedir que TIMU lo revise salvo con el plan en pausa o vencido,
+    que tienen su aviso, en la espera para reactivar, que acaba sola, y en un preventivo, que se
+    agenda desde su preventivo. La consulta en una aliada se pide siempre, tambien si puede: no
+    tiene franjas de TIMU (unidad 72b, parte 4b) ni fecha que elegir, asi que su cupo es el de
+    hoy."""
     mascota = mascota_propia(db, familia, mascota_id)
     tipo = _tipo_autogestionable(db, familia, tipo_codigo)
-    resultado = servicios.elegibilidad(db, familia, mascota, tipo)
-    if tipo.modalidad == TipoServicio.ALIADA:
-        resultado = resultado.sin_las_de_fecha("cobertura")
-    else:
-        resultado = resultado.sin_las_de_fecha("cobertura", "cupo")
+    en_aliada = tipo.modalidad == TipoServicio.ALIADA
+    para = fin_del_dia(fecha) if fecha is not None and not en_aliada else None
+    resultado = servicios.elegibilidad(db, familia, mascota, tipo, para or fin_del_dia(hoy()))
+    if en_aliada:
+        resultado = resultado.sin_la_espera()
+    solo_la_espera = not resultado.elegible and resultado.sin_la_espera().elegible
     contrato = contratos.contrato_vigente(db, familia.id)
     ya_pedida = _solicitud_abierta(db, familia, mascota.id, tipo.codigo) is not None
     puede_pedir = (
-        (not resultado.elegible or tipo.modalidad == TipoServicio.ALIADA)
+        (not resultado.elegible or en_aliada)
+        and not solo_la_espera
         and not ya_pedida
         and contrato is not None
         and _motivo_sin_agendar(contrato) is None
@@ -345,6 +373,7 @@ def elegibilidad(
     return {
         "elegible": resultado.elegible,
         "motivos": resultado.para_la_familia,
+        "desde": None if en_aliada else _con_horarios(db, familia, tipo, resultado.desde),
         "puede_pedir": puede_pedir,
         "ya_pedida": ya_pedida,
     }
@@ -409,15 +438,35 @@ def que_puede(servicio: Servicio) -> dict[str, Any]:
     return {"puede_cambiar": cambiar, "puede_cancelar": cancelar, "sin_cambios": motivo}
 
 
+def al_reprogramar(db: Session, familia: Familia, servicio_id: UUID, fecha: date) -> dict[str, Any]:
+    """Si puede cambiar esa cita a ese dia y, si no, por que y desde cual si. A un mes o un ano sin
+    cupo la mueve el equipo, y se le dice que escriba (textos decididos con el usuario el
+    2026-12-25)."""
+    servicio = _servicio_propio(db, familia, servicio_id)
+    puede = que_puede(servicio)
+    if not puede["puede_cambiar"]:
+        return {"puede": False, "motivo": puede["sin_cambios"] or SIN_CAMBIOS, "desde": None}
+    mover = servicios.al_mover(db, servicio, fin_del_dia(fecha))
+    if mover.impide is None:
+        return {"puede": True, "motivo": None, "desde": None}
+    motivo = mover.impide.familia
+    if mover.sin_cupo:
+        motivo += " Elige otra fecha o, si tiene que ser esta, escríbenos por WhatsApp."
+    tipo = servicios.tipo_servicio(db, servicio.tipo_codigo)
+    desde = _con_horarios(db, familia, tipo, mover.impide.desde)
+    return {"puede": False, "motivo": motivo, "desde": desde}
+
+
+SIN_CAMBIOS = "Esa cita ya no se puede cambiar desde el portal"
+
+
 def reprogramar(
     db: Session, familia: Familia, servicio_id: UUID, inicio: datetime, motivo: str
 ) -> Servicio:
     servicio = _servicio_propio(db, familia, servicio_id)
     puede = que_puede(servicio)
     if not puede["puede_cambiar"]:
-        raise ReglaNegocio(
-            puede["sin_cambios"] or "Esa cita ya no se puede cambiar desde el portal"
-        )
+        raise ReglaNegocio(puede["sin_cambios"] or SIN_CAMBIOS)
     return servicios.reprogramar(db, servicio, inicio, f"[portal] {motivo}")
 
 

@@ -85,6 +85,16 @@ export function fechaLarga(valor: string): string {
   return FECHA_LARGA.format(new Date(anio, mes - 1, dia))
 }
 
+const DIA_Y_MES = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long' })
+
+/** «1 de enero», y «1 de enero de 2028» si faltan once meses o más: el mes solo no diría de qué año. */
+export function fechaEnPalabras(valor: string, hoy = hoyISO()): string {
+  const [anio, mes, dia] = valor.slice(0, 10).split('-').map(Number)
+  const [anioHoy, mesHoy] = hoy.split('-').map(Number)
+  const lejos = Math.abs((anio - anioHoy) * 12 + mes - mesHoy) >= 11
+  return DIA_Y_MES.format(new Date(anio, mes - 1, dia)) + (lejos ? ` de ${anio}` : '')
+}
+
 const DIA_SEMANA = new Intl.DateTimeFormat('es-CO', { weekday: 'short' })
 
 /** «sáb 14 nov»: una fecha de calendario corta, con su día de la semana. */

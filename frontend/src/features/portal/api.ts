@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
+import { hoyISO } from '@/lib/formato'
 import type {
+  CambioPortal,
   ElegibilidadPortal,
   AltaIniciada,
   AltaPeludoRead,
@@ -246,19 +248,31 @@ export function useAgendarPortal() {
 }
 
 /** Unidad 8c: si puede agendar ese servicio para ese peludo y, si no, por qué (antes de la fecha). */
-export function useElegibilidadPortal(mascotaId: string, tipo: string, activo: boolean) {
+export function useElegibilidadPortal(mascotaId: string, tipo: string, fecha: string, activo: boolean) {
   return useQuery({
-    queryKey: ['portal', 'elegibilidad', mascotaId, tipo],
-    enabled: activo && Boolean(mascotaId && tipo),
+    queryKey: ['portal', 'elegibilidad', mascotaId, tipo, fecha],
+    enabled: activo && Boolean(mascotaId && tipo && fecha),
+    // Agendar o cambiar una cita cambia lo que queda: al volver a preguntar no se enseña lo de antes.
+    gcTime: 0,
     queryFn: async () =>
-      (await api.get<ElegibilidadPortal>('/portal/elegibilidad', { params: { mascota_id: mascotaId, tipo_codigo: tipo } })).data,
+      (await api.get<ElegibilidadPortal>('/portal/elegibilidad', { params: { mascota_id: mascotaId, tipo_codigo: tipo, fecha } })).data,
+  })
+}
+
+/** Si su cita se puede cambiar a ese día y, si no, por qué y desde cuál sí (unidad 13). */
+export function useAlReprogramarPortal(id: string, fecha: string) {
+  return useQuery({
+    queryKey: ['portal', 'reprogramacion', id, fecha],
+    enabled: fecha >= hoyISO(),
+    gcTime: 0,
+    queryFn: async () => (await api.get<CambioPortal>(`/portal/servicios/${id}/reprogramacion`, { params: { fecha } })).data,
   })
 }
 
 /** «Pedir que TIMU lo revise»: la solicitud sin fecha (problema de diseño 14). */
 export function useSolicitarPortal() {
   return useMutacion(
-    async (datos: { mascota_id: string; tipo_codigo: string; observaciones?: string }) =>
+    async (datos: { mascota_id: string; tipo_codigo: string; observaciones?: string; fecha?: string }) =>
       (await api.post<ServicioPortalRead>('/portal/solicitudes', datos)).data,
   )
 }

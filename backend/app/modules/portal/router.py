@@ -65,14 +65,25 @@ class SolicitudPortalIn(BaseModel):
 
 
 class ElegibilidadPortal(BaseModel):
-    """Si la familia puede agendar ese servicio para ese peludo y, si no, por que, con sus
+    """Si la familia puede agendar ese servicio para ese peludo ese dia y, si no, por que, con sus
     palabras, y si puede pedir que TIMU lo revise (unidad 8c)."""
 
     elegible: bool
     motivos: list[str]
+    desde: date | None = Field(
+        description="El primer dia con horarios en que si se podria; vacio si no lo hay"
+    )
     puede_pedir: bool
     # Ya hay una solicitud abierta del mismo peludo y servicio: no se pide otra.
     ya_pedida: bool
+
+
+class CambioPortal(BaseModel):
+    """Si la familia puede cambiar su cita a un dia y, si no, por que y desde cual si."""
+
+    puede: bool
+    motivo: str | None
+    desde: date | None
 
 
 class ReprogramacionIn(BaseModel):
@@ -336,10 +347,14 @@ async def disponibilidad(
 
 @router.get("/elegibilidad", response_model=ElegibilidadPortal)
 async def elegibilidad(
-    db: DbSession, familia: FamiliaActual, mascota_id: UUID, tipo_codigo: str
+    db: DbSession,
+    familia: FamiliaActual,
+    mascota_id: UUID,
+    tipo_codigo: str,
+    fecha: date | None = None,
 ) -> dict[str, Any]:
-    """6.5-03 Al elegir peludo y servicio, antes de la fecha (problema de diseno 14)."""
-    return await db.run_sync(service.elegibilidad, familia, mascota_id, tipo_codigo)
+    """6.5-03 Al elegir peludo y servicio, y con cada dia (problemas de diseno 12 y 14)."""
+    return await db.run_sync(service.elegibilidad, familia, mascota_id, tipo_codigo, fecha)
 
 
 @router.get("/servicios", response_model=list[ServicioPortalRead])
@@ -388,6 +403,14 @@ async def solicitar(db: DbSession, familia: FamiliaActual, data: SolicitudPortal
             fecha=data.fecha,
         )
     )
+
+
+@router.get("/servicios/{servicio_id}/reprogramacion", response_model=CambioPortal)
+async def al_reprogramar(
+    db: DbSession, familia: FamiliaActual, servicio_id: UUID, fecha: date
+) -> dict[str, Any]:
+    """6.5-06 Antes de cambiar la fecha, si ese dia se puede."""
+    return await db.run_sync(service.al_reprogramar, familia, servicio_id, fecha)
 
 
 @router.post("/servicios/{servicio_id}/reprogramacion", response_model=ServicioPortalRead)

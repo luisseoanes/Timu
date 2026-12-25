@@ -3874,6 +3874,10 @@
  "/api/v1/portal/elegibilidad": {
   "GET": {
    "consulta": {
+    "fecha": {
+     "nulo": true,
+     "tipo": "string"
+    },
     "mascota_id": {
      "tipo": "string"
     },
@@ -4184,6 +4188,13 @@
   }
  },
  "/api/v1/portal/servicios/{servicio_id}/reprogramacion": {
+  "GET": {
+   "consulta": {
+    "fecha": {
+     "tipo": "string"
+    }
+   }
+  },
   "POST": {
    "consulta": {},
    "cuerpo": {

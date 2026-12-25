@@ -195,9 +195,9 @@ class Elegibilidad:
             return motivos
         return f"{motivos} Vuelve a tener cupo el {fecha_cercana_en_palabras(cupo)}."
 
-    def sin_las_de_fecha(self, *cuales: Literal["cobertura", "cupo"]) -> "Elegibilidad":
-        """Lo que impide agendar aunque cambie eso con la fecha."""
-        causas = [m for m in self.causas if m.por_fecha not in cuales]
+    def sin_la_espera(self) -> "Elegibilidad":
+        """Lo que lo impide aparte de la espera para reactivar, que acaba sola."""
+        causas = [m for m in self.causas if m.por_fecha != "cobertura"]
         return Elegibilidad(not causas, causas, self.avisos)
 
 

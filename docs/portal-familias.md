@@ -38,12 +38,14 @@ El portal no ofrece lo que el backend va a rechazar, y no lo deduce: se lo pregu
 | Si una cita se cambia o se cancela, y por qué no | `puede_cambiar`, `puede_cancelar` y `sin_cambios` de cada cita (`portal.service.que_puede`: estado, ruta y `PORTAL_ANTELACION_HORAS`), lo mismo que comprueban `reprogramar` y `cancelar`. Una solicitud sin fecha se cancela siempre y no se cambia (unidad 8d-1). Lo ya remitido a una aliada ni se cambia ni se cancela, porque el equipo tiene que anular su código (unidad 72b) | `puedeCambiar` y `puedeCancelar` en `citas.ts`, y la nota de la cita |
 | Si puede confirmar una cita | `puede_confirmar` de cada cita (`portal.service.puede_confirmar`), en la clínica desde que se programa y en casa cuando ya tiene ruta. `POST /portal/servicios/{id}/confirmacion` lleva la fecha que la familia vio, y si TIMU la movió mientras tanto no confirma la otra (unidad 9b) | «Confirmar cita» en `CitasPortal.tsx` |
 | Entre qué horas llega TIMU, quién va y qué tener en cuenta | `llegada_desde`, `llegada_hasta` y `atiende_nombre`, en casa y con ruta, e `indicaciones`, escritas para la familia y aparte de las observaciones del equipo (unidad 9c) | la cita en `CitasPortal.tsx` |
-| Si puede agendar lo que eligió, por qué no, y si puede pedir que TIMU lo revise | `GET /portal/elegibilidad`, al elegir peludo y servicio y antes de la fecha (unidad 8c). Da `elegible`, los motivos con las palabras de la familia, `puede_pedir` (no con el plan en pausa o vencido, ni en un preventivo, y siempre en la consulta en una aliada) y `ya_pedida` (una solicitud abierta del mismo peludo y servicio) | `AgendarModal` en `Agenda.tsx`, que cambia las franjas por el porqué y «Pedir que TIMU lo revise» |
+| Si puede agendar lo que eligió, por qué no, desde cuándo sí, y si puede pedir que TIMU lo revise | `GET /portal/elegibilidad`, al elegir peludo y servicio (unidad 8c) y con cada día (`fecha`, unidad 13). Da `elegible`, los motivos con las palabras de la familia, `desde` (el primer día con horarios en que sí, buscado hasta 31 días después de que vuelva a haber cupo, o vacío si no lo hay), `puede_pedir` (no con el plan en pausa o vencido, ni en la espera para reactivar, ni en un preventivo, y siempre en la consulta en una aliada) y `ya_pedida` (una solicitud abierta del mismo peludo y servicio) | `AgendarModal` en `Agenda.tsx`. Con `desde`, abre el calendario en ese día y lo dice. En un día que no, cambia los horarios por el porqué y ofrece «Pedir que TIMU lo revise», que manda ese día con la solicitud. Sin `desde`, no hay calendario. «Cambiar la fecha» se abre en el día de la cita, que dentro de su mes se mueve siempre |
+| Si puede cambiar su cita a un día, por qué no y desde cuándo sí | `GET /portal/servicios/{id}/reprogramacion`, con el día (unidad 13). A un mes o un año sin cupo no la mueve la familia, y le dice que escriba, porque el equipo sí puede | `ReprogramarModal` en `CitasPortal.tsx` |
 
 Cada motivo de `servicios.elegibilidad` tiene su texto para el equipo y su texto para la familia
-(`Motivo`), y el portal solo ve el de la familia. Lo que depende de la fecha (la cobertura que vuelve)
-no cuenta en la pregunta previa y se mira al agendar, y el error de agendar también sale con el texto
-para la familia (`NoElegible`, en `portal/router.py`).
+(`Motivo`), y el portal solo ve el de la familia. Lo que depende de la fecha (la cobertura que vuelve y
+el cupo de ese mes o ese año) se pregunta con cada día, y del día en que vuelve la cobertura solo se
+ofrecen las horas que ya cubre. El error de agendar también sale con el texto para la familia
+(`NoElegible`, en `portal/router.py`).
 
 ## Pagar
 

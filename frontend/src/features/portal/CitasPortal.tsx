@@ -8,11 +8,11 @@ import { Modal } from '@/components/Modal'
 import { Pestanas } from '@/components/Pestanas'
 import { useNombreTipoServicio } from '@/features/catalogos'
 import { esConflicto, mensajeError } from '@/lib/errores'
-import { diaISO, fechaCorta, fechaCortaConDia, hora, telefono } from '@/lib/formato'
+import { diaISO, fechaCorta, fechaCortaConDia, hora, hoyISO, telefono } from '@/lib/formato'
 import type { RemisionPortal, ServicioPortalRead } from '@/types'
 
 import { AgendarModal, SelectorCupo } from './Agenda'
-import { useCancelarPortal, useConfirmarPortal, useMiFamilia, useMiPlan, useMisServicios, useReprogramarPortal } from './api'
+import { useAlReprogramarPortal, useCancelarPortal, useConfirmarPortal, useMiFamilia, useMiPlan, useMisServicios, useReprogramarPortal } from './api'
 import { ConWhatsApp } from './Contacto'
 import { estadoDe, estaCerrada, fechaQueVale, pasadas, proximas, puedeCambiar, puedeCancelar } from './citas'
 import { AvisoSinActivar } from './AvisoAfiliacion'
@@ -251,7 +251,11 @@ function EnLaAliada({ cita, remision: r }: { cita: ServicioPortalRead; remision:
 
 function ReprogramarModal({ cita, onCerrar }: { cita: ServicioPortalRead; onCerrar: () => void }) {
   const reprogramar = useReprogramarPortal()
+  // En el día de la cita, que en su mes se mueve siempre: hoy podría ser de uno gastado.
+  const [dia, setDia] = useState(cita.programado_para ? diaISO(cita.programado_para) : hoyISO())
   const [inicio, setInicio] = useState('')
+  // A un mes sin cupo la mueve el equipo, no la familia (unidad 13): se dice al elegir el día.
+  const cambio = useAlReprogramarPortal(cita.id, dia)
   return (
     <Modal
       abierto
@@ -270,15 +274,23 @@ function ReprogramarModal({ cita, onCerrar }: { cita: ServicioPortalRead; onCerr
         onSubmit={(e) => {
           e.preventDefault()
           const motivo = String(new FormData(e.currentTarget).get('motivo')).trim()
-          reprogramar.mutate({ id: cita.id, inicio, motivo }, { onSuccess: onCerrar })
+          reprogramar.mutate({ id: cita.id, inicio, motivo }, { onSuccess: onCerrar, onError: () => void cambio.refetch() })
         }}
       >
-        <SelectorCupo tipo={cita.tipo_codigo} valor={inicio} onCambio={setInicio} />
+        <SelectorCupo
+          tipo={cita.tipo_codigo}
+          dia={dia}
+          onDia={setDia}
+          valor={inicio}
+          onCambio={setInicio}
+          preguntando={cambio.isLoading}
+          impide={cambio.data?.motivo ? { motivos: [cambio.data.motivo], desde: cambio.data.desde } : null}
+        />
         <label className="campo ancho">
           <span>¿Por qué la cambias?</span>
           <input className="input" name="motivo" required minLength={3} />
         </label>
-        {reprogramar.isError && (
+        {reprogramar.isError && !cambio.data?.motivo && (
           <p className="error ancho" role="alert">
             {mensajeError(reprogramar.error, 'No pudimos cambiar la fecha.')}
           </p>

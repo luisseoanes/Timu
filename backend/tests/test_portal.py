@@ -32,7 +32,7 @@ from app.modules.preventivos.models import EventoPreventivo
 from app.modules.reglas.models import Regla
 from app.modules.rutas.models import Ruta
 from app.modules.servicios import service as servicios
-from app.modules.servicios.models import Franja, Servicio
+from app.modules.servicios.models import BloqueoAgenda, Franja, Servicio
 from app.modules.tareas import service as tareas
 from app.modules.tareas.models import Tarea
 from tests import fabricas
@@ -1275,12 +1275,13 @@ def _regla_en_cali(db) -> None:
     )
 
 
-async def _puede(client, portal, mascota_id=None) -> dict:
+async def _puede(client, portal, mascota_id=None, fecha: date | None = None) -> dict:
     resp = await client.get(
         "/api/v1/portal/elegibilidad",
         params={
             "mascota_id": str(mascota_id or portal["mascota_id"]),
             "tipo_codigo": "consulta_domiciliaria",
+            **({"fecha": fecha.isoformat()} if fecha else {}),
         },
         headers=portal["headers"],
     )
@@ -1293,6 +1294,7 @@ async def test_antes_de_elegir_la_fecha_sabe_si_puede_y_por_que(client, db, port
     assert await _puede(client, portal) == {
         "elegible": True,
         "motivos": [],
+        "desde": None,
         "puede_pedir": False,
         "ya_pedida": False,
     }
@@ -1301,6 +1303,7 @@ async def test_antes_de_elegir_la_fecha_sabe_si_puede_y_por_que(client, db, port
     assert await _puede(client, portal) == {
         "elegible": False,
         "motivos": ["Esta semana no tenemos médicos a domicilio en Cali."],
+        "desde": None,
         "puede_pedir": True,
         "ya_pedida": False,
     }
@@ -1340,7 +1343,20 @@ async def test_en_la_espera_para_reactivar_puede_elegir_fecha(client, db, portal
         )
     )
     await db.commit()
-    assert (await _puede(client, portal))["elegible"] is True
+    # Hoy no, y dice desde que dia si: el calendario se abre ahi. No se pide que TIMU lo revise,
+    # porque la espera acaba sola.
+    hoy_no = await _puede(client, portal)
+    assert (hoy_no["elegible"], hoy_no["puede_pedir"]) == (False, False)
+    assert hoy_no["desde"] == DIA.isoformat()
+    assert (await _puede(client, portal, fecha=DIA))["elegible"] is True
+    # De ese dia, solo las horas en que ya cubre.
+    cupos = await client.get(
+        "/api/v1/portal/disponibilidad",
+        params={"fecha": str(DIA), "tipo_codigo": "consulta_domiciliaria"},
+        headers=portal["headers"],
+    )
+    horas = [datetime.fromisoformat(c["inicio"]).astimezone(ZONA_NEGOCIO) for c in cupos.json()]
+    assert horas and min(horas).time() >= time(10)
     antes = await client.post(
         "/api/v1/portal/servicios",
         json={
@@ -1403,6 +1419,107 @@ def _en_meses(n: int) -> date:
     return sumar_meses(hoy().replace(day=10), n)
 
 
+def _con_franja(desde: date) -> date:
+    """El primer dia con horarios desde ese: la agenda de `portal` abre un dia a la semana."""
+    return desde + timedelta(days=(DIA.weekday() - desde.weekday()) % 7)
+
+
+@pytest.mark.obligacion("6.5-10")
+async def test_con_el_mes_gastado_dice_por_que_y_desde_cuando(client, db, con_una_consulta):
+    """Decidido con el usuario el 2026-12-25: el calendario se abre en el primer dia con cupo, y
+    la familia puede pedir que TIMU revise uno sin el. Antes el portal ensenaba las franjas y el
+    porque salia como error al agendar."""
+    await _gasta(db, con_una_consulta, ahora())
+    peludo = (await db.get(Mascota, con_una_consulta["mascota_id"])).nombre
+    siguiente = _con_franja(_en_meses(1).replace(day=1))
+    assert await _puede(client, con_una_consulta) == {
+        "elegible": False,
+        "motivos": [
+            f"{peludo} ya usó lo que su plan incluye de Consulta médica este mes (1 por mes)."
+        ],
+        "desde": siguiente.isoformat(),
+        "puede_pedir": True,
+        "ya_pedida": False,
+    }
+    assert (await _puede(client, con_una_consulta, fecha=siguiente))["elegible"] is True
+    # Un dia de otro mes gastado, con este libre.
+    await _gasta(db, con_una_consulta, datetime.combine(_en_meses(2), time(9), ZONA_NEGOCIO))
+    otro = await _puede(client, con_una_consulta, fecha=_en_meses(2))
+    assert f"en {mes_en_palabras(_en_meses(2))}" in otro["motivos"][0]
+    assert otro["desde"] == _con_franja(_en_meses(3).replace(day=1)).isoformat()
+
+
+@pytest.mark.obligacion("6.5-10")
+async def test_el_dia_que_propone_tiene_horarios(client, db, con_una_consulta):
+    """El primero de enero, festivo, puede estar bloqueado: la familia leia «Estos horarios son
+    desde el 1 de enero» sobre un dia sin ninguno."""
+    await _gasta(db, con_una_consulta, ahora())
+    primero = _con_franja(_en_meses(1).replace(day=1))
+    db.add(BloqueoAgenda(fecha=primero, ciudad="Cali", modalidad="domiciliario", motivo="Festivo"))
+    await db.commit()
+    siguiente = primero + timedelta(days=7)
+    assert (await _puede(client, con_una_consulta))["desde"] == siguiente.isoformat()
+    # Sin ninguno en un mes no propone fecha: solo queda pedir que TIMU lo revise.
+    await db.execute(update(Franja).values(activa=False))
+    await db.commit()
+    sin_agenda = await _puede(client, con_una_consulta)
+    assert (sin_agenda["desde"], sin_agenda["puede_pedir"]) == (None, True)
+
+
+async def _al_cambiar(client, portal, servicio_id, fecha: date) -> dict:
+    resp = await client.get(
+        f"/api/v1/portal/servicios/{servicio_id}/reprogramacion",
+        params={"fecha": fecha.isoformat()},
+        headers=portal["headers"],
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+@pytest.mark.obligacion("6.5-06", parte="lo que pasa con el cupo al mover una cita")
+async def test_al_cambiar_la_fecha_sabe_antes_si_ese_mes_esta_gastado(client, db, con_una_consulta):
+    """La familia no la mueve a un mes gastado, y el equipo si (decidido con el usuario el
+    2026-12-25): por eso le dice que escriba."""
+    for n in (1, 2):
+        await _gasta(db, con_una_consulta, datetime.combine(_en_meses(n), time(9), ZONA_NEGOCIO))
+    cita = await db.scalar(
+        select(Servicio.id)
+        .where(Servicio.familia_id == con_una_consulta["familia_id"])
+        .order_by(Servicio.programado_para)
+        .limit(1)
+    )
+    libre = {"puede": True, "motivo": None, "desde": None}
+    assert await _al_cambiar(client, con_una_consulta, cita, _en_meses(1)) == libre
+    assert await _al_cambiar(client, con_una_consulta, cita, _en_meses(3)) == libre
+    gastado = await _al_cambiar(client, con_una_consulta, cita, _en_meses(2))
+    assert (gastado["puede"], gastado["desde"]) == (
+        False,
+        _con_franja(_en_meses(3).replace(day=1)).isoformat(),
+    )
+    assert gastado["motivo"].endswith(
+        f"en {mes_en_palabras(_en_meses(2))} (1 por mes). Elige otra fecha o, si tiene que ser "
+        "esta, escríbenos por WhatsApp."
+    )
+
+
+async def test_no_pregunta_por_cambiar_la_cita_de_otra_familia(client, db, portal):
+    ajeno = Servicio(
+        familia_id=portal["ajena_id"],
+        mascota_id=portal["mascota_ajena_id"],
+        tipo_codigo="consulta_domiciliaria",
+        tipo="domiciliario",
+        estado="agendado",
+        ciudad="Cali",
+        programado_para=ahora() + timedelta(days=5),
+    )
+    db.add(ajeno)
+    await db.flush()
+    url = f"/api/v1/portal/servicios/{ajeno.id}/reprogramacion"
+    await db.commit()
+    resp = await client.get(url, params={"fecha": str(DIA)}, headers=portal["headers"])
+    assert resp.status_code == 404
+
+
 @pytest.mark.obligacion("6.5-03", parte="los motivos, del dia que se pidio")
 async def test_la_familia_pide_un_dia_sin_cupo_y_el_equipo_lee_cual_y_por_que(
     client, db, con_una_consulta
@@ -1454,6 +1571,7 @@ async def test_no_pide_dos_veces_la_misma_revision(client, db, portal):
     assert await _puede(client, portal) == {
         "elegible": False,
         "motivos": ["Esta semana no tenemos médicos a domicilio en Cali."],
+        "desde": None,
         "puede_pedir": False,
         "ya_pedida": True,
     }
@@ -1676,6 +1794,7 @@ async def test_la_familia_de_bogota_pide_la_consulta_en_la_aliada(client, db, en
     assert puede.json() == {
         "elegible": True,
         "motivos": [],
+        "desde": None,
         "puede_pedir": True,
         "ya_pedida": False,
     }
@@ -1731,7 +1850,8 @@ async def test_sin_cupo_la_consulta_en_la_aliada_dice_por_que_y_deja_pedirla(cli
     puede = await _puede_en_aliada(client, en_bogota)
     [motivo] = puede.pop("motivos")
     assert "ya usó lo que su plan incluye de Consulta médica este año (1 por año)." in motivo
-    assert puede == {"elegible": False, "puede_pedir": True, "ya_pedida": False}
+    # No hay calendario que abrir en otra fecha: la cita la da la aliada.
+    assert puede == {"elegible": False, "desde": None, "puede_pedir": True, "ya_pedida": False}
 
 
 @pytest.mark.obligacion("6.5-10")
@@ -1752,6 +1872,7 @@ async def test_en_la_espera_para_reactivar_la_consulta_en_la_aliada_se_pide_igua
     assert await _puede_en_aliada(client, en_bogota) == {
         "elegible": True,
         "motivos": [],
+        "desde": None,
         "puede_pedir": True,
         "ya_pedida": False,
     }

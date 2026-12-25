@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { type RefObject, useRef, useState } from 'react'
 
 import { Modal } from '@/components/Modal'
 import { esErrorPasajero, mensajeError } from '@/lib/errores'
-import { fechaCortaConDia, fechaHora, hora, hoyISO } from '@/lib/formato'
+import { fechaCortaConDia, fechaEnPalabras, fechaHora, hora, hoyISO } from '@/lib/formato'
 
 import { ConWhatsApp, Urgencias } from './Contacto'
 import {
@@ -21,46 +21,115 @@ import {
 
 const YA_PEDIDA = 'Ya le pediste a TIMU que revise esta cita. Verás la respuesta en «Tus citas».'
 
-export function SelectorCupo({ tipo, valor, onCambio }: { tipo: string; valor: string; onCambio: (inicio: string) => void }) {
-  const [dia, setDia] = useState(hoyISO())
+/** El día y sus horarios. Un día que el plan no cubre no enseña horarios que se van a rechazar: en su sitio
+ * dice por qué, desde qué día sí y, si se puede, deja pedir ese (unidad 13). */
+export function SelectorCupo({
+  tipo,
+  dia,
+  onDia,
+  valor,
+  onCambio,
+  preguntando = false,
+  impide = null,
+  campo,
+}: {
+  tipo: string
+  dia: string
+  onDia: (dia: string) => void
+  valor: string
+  onCambio: (inicio: string) => void
+  /** Mientras no se sabe si ese día se puede, no se enseñan horarios. */
+  preguntando?: boolean
+  impide?: { motivos: string[]; desde: string | null; nota?: string } | null
+  /** El campo del día, para quien le lleve el foco desde fuera. */
+  campo?: RefObject<HTMLInputElement>
+}) {
   const cupos = useDisponibilidadPortal(dia, tipo)
+  const propio = useRef<HTMLInputElement>(null)
+  const campoDia = campo ?? propio
+  function elegir(nuevo: string) {
+    onDia(nuevo)
+    onCambio('')
+  }
   return (
     <>
       <label className="campo">
         <span>Día</span>
-        <input className="input" type="date" min={hoyISO()} value={dia} onChange={(e) => { setDia(e.target.value); onCambio('') }} />
+        <input ref={campoDia} className="input" type="date" min={hoyISO()} value={dia} onChange={(e) => elegir(e.target.value)} />
       </label>
-      <div className="ancho">
-        {!tipo ? (
-          <p className="apagado">Elige el tipo de visita para ver los horarios.</p>
-        ) : cupos.isPending ? (
-          <p className="apagado">Buscando horarios…</p>
-        ) : cupos.isError ? (
-          <p className="error" role="alert">
-            {mensajeError(cupos.error, 'No pudimos consultar la agenda.')}
-          </p>
-        ) : cupos.data.filter((c) => c.disponibles > 0).length === 0 ? (
-          <p className="apagado">No hay horarios ese día. Prueba otra fecha.</p>
-        ) : (
-          <div className="cupos" role="group" aria-label="Horarios disponibles">
-            {cupos.data
-              .filter((c) => c.disponibles > 0)
-              .map((c) => (
-                <button key={c.inicio} type="button" className="cupo" aria-pressed={valor === c.inicio} onClick={() => onCambio(c.inicio)}>
-                  {hora(c.inicio)}
-                </button>
-              ))}
-          </div>
-        )}
-      </div>
+      {impide ? (
+        <div className="portal-aviso portal-aviso-alerta ancho" role="status">
+          <Motivos motivos={impide.motivos} />
+          {impide.nota && <p>{impide.nota}</p>}
+          {impide.desde && (
+            <button
+              className="btn btn-secundario"
+              type="button"
+              onClick={() => {
+                elegir(impide.desde!)
+                // El botón desaparece: el foco va al día, que acaba de cambiar (WCAG 2.4.3).
+                campoDia.current?.focus()
+              }}
+            >
+              Ver horarios desde el {fechaEnPalabras(impide.desde)}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="ancho">
+          {!tipo ? (
+            <p className="apagado">Elige el tipo de visita para ver los horarios.</p>
+          ) : !dia ? (
+            <p className="apagado">Elige el día para ver los horarios.</p>
+          ) : cupos.isPending || preguntando ? (
+            <p className="apagado">Buscando horarios…</p>
+          ) : cupos.isError ? (
+            <p className="error" role="alert">
+              {mensajeError(cupos.error, 'No pudimos consultar la agenda.')}
+            </p>
+          ) : cupos.data.filter((c) => c.disponibles > 0).length === 0 ? (
+            <p className="apagado">No hay horarios ese día. Prueba otra fecha.</p>
+          ) : (
+            <div className="cupos" role="group" aria-label="Horarios disponibles">
+              {cupos.data
+                .filter((c) => c.disponibles > 0)
+                .map((c) => (
+                  <button key={c.inicio} type="button" className="cupo" aria-pressed={valor === c.inicio} onClick={() => onCambio(c.inicio)}>
+                    {hora(c.inicio)}
+                  </button>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
     </>
+  )
+}
+
+/** Por qué no se puede, con las palabras que da la API para la familia, una por causa. */
+function Motivos({ motivos }: { motivos: string[] }) {
+  if (motivos.length === 1)
+    return (
+      <p>
+        <ConWhatsApp texto={motivos[0]!} />
+      </p>
+    )
+  return (
+    <ul>
+      {motivos.map((m) => (
+        <li key={m}>
+          <ConWhatsApp texto={m} />
+        </li>
+      ))}
+    </ul>
   )
 }
 
 /** Agendar una cita: lo que la familia puede agendar sola lo dice el plan (`tipos_agendables`),
  * en casa o en la clínica. Desde la ficha de un peludo llega con él elegido. Si su plan no lo
  * permite, dice por qué y, si se puede, ofrece pedir que TIMU lo revise en lugar de elegir horario
- * (unidad 8c, problema de diseño 14). La consulta en una clínica aliada no tiene horarios de TIMU: se pide, y
+ * (unidad 8c, problema de diseño 14). Si solo es cosa de la fecha, el calendario se abre en el primer día en
+ * que sí, y ese porqué va con el día que no (unidad 13, decidido con el usuario el 2026-12-25). La consulta en una clínica aliada no tiene horarios de TIMU: se pide, y
  * el equipo la gestiona (unidad 72b). */
 export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolean; onCerrar: () => void; mascotaId?: string }) {
   const familia = useMiFamilia()
@@ -79,10 +148,18 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
   const porAgendar = usePreventivosPorAgendar(abierto && esPreventivo)
   const deEsta = porAgendar.data?.filter((p) => p.mascota_id === mascotaElegida && p.tipo_servicio_codigo === tipo) ?? []
   const nombreMascota = activas.find((m) => m.id === mascotaElegida)?.nombre ?? 'Tu peludo'
-  // Un preventivo se agenda desde el suyo y tiene su propio camino: no se pregunta.
-  const elegibilidad = useElegibilidadPortal(mascotaElegida, tipo, abierto && !esPreventivo)
-  const noPuede = elegibilidad.data?.elegible === false ? elegibilidad.data : null
+  const hoy = hoyISO()
+  const elegibilidad = useElegibilidadPortal(mascotaElegida, tipo, hoy, abierto)
+  // Con otra fecha tampoco se puede: no hay calendario que enseñar.
+  const noPuede = elegibilidad.data?.elegible === false && !elegibilidad.data.desde ? elegibilidad.data : null
   const enAliada = elegido?.modalidad === 'aliada'
+  // Mientras la familia no elija un día, el primero en que se puede.
+  const [diaElegido, setDiaElegido] = useState<string | null>(null)
+  const desde = elegibilidad.data?.desde ?? null
+  const dia = diaElegido ?? desde ?? hoy
+  const delDia = useElegibilidadPortal(mascotaElegida, tipo, dia, abierto && elegibilidad.isSuccess && !noPuede && !enAliada && dia >= hoy)
+  const eseDiaNo = !noPuede && !enAliada && delDia.data?.elegible === false ? delDia.data : null
+  const campoDia = useRef<HTMLInputElement>(null)
   const yaPedida = elegibilidad.data?.ya_pedida ?? false
   const solicitar = useSolicitarPortal()
   const pedida = solicitar.isSuccess
@@ -92,6 +169,7 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
     solicitar.reset()
     setTipo('')
     setInicio('')
+    setDiaElegido(null)
     setPreventivo('')
     onCerrar()
   }
@@ -103,8 +181,8 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
       titulo="Agendar una cita"
       descripcion="Algunos servicios requieren autorización de TIMU antes de la atención."
       pie={
-        agendar.isSuccess || pedida ? null : noPuede ? (
-          noPuede.puede_pedir && (
+        agendar.isSuccess || pedida ? null : noPuede || eseDiaNo ? (
+          (noPuede ?? eseDiaNo)!.puede_pedir && (
             <button className="btn btn-primario" type="submit" form="agendar-portal" disabled={solicitar.isPending}>
               Pedir que TIMU lo revise
             </button>
@@ -145,17 +223,15 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
             e.preventDefault()
             const d = new FormData(e.currentTarget)
             const observaciones = String(d.get('observaciones') ?? '').trim() || undefined
-            if (noPuede || enAliada) {
-              solicitar.mutate({ mascota_id: mascotaElegida, tipo_codigo: tipo, observaciones })
+            if (noPuede || enAliada || eseDiaNo) {
+              solicitar.mutate({ mascota_id: mascotaElegida, tipo_codigo: tipo, observaciones, fecha: eseDiaNo ? dia : undefined })
               return
             }
-            agendar.mutate({
-              mascota_id: mascotaElegida,
-              tipo_codigo: tipo,
-              inicio,
-              observaciones: String(d.get('observaciones') ?? '').trim() || undefined,
-              preventivo_id: esPreventivo ? preventivo : undefined,
-            })
+            agendar.mutate(
+              { mascota_id: mascotaElegida, tipo_codigo: tipo, inicio, observaciones, preventivo_id: esPreventivo ? preventivo : undefined },
+              // Si no se pudo, puede que el cupo se gastara con la ventana abierta: el porqué va en su sitio.
+              { onError: () => void delDia.refetch() },
+            )
           }}
         >
           {/* Sin domicilio (unidad 70): por qué no hay visitas en casa, antes de elegir. */}
@@ -171,6 +247,8 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
               value={mascotaElegida}
               onChange={(e) => {
                 setMascota(e.target.value)
+                // Cada peludo tiene su cupo: el día en que se abre puede ser otro.
+                setInicio('')
                 setPreventivo('')
               }}
             >
@@ -220,19 +298,7 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
             // En lugar de las franjas, el porqué con sus palabras (lo dice la API, una por causa).
             // Llega tras preguntar y cambia el pie: se anuncia.
             <div className="portal-aviso portal-aviso-alerta ancho" role="status">
-              {noPuede.motivos.length === 1 ? (
-                <p>
-                  <ConWhatsApp texto={noPuede.motivos[0]!} />
-                </p>
-              ) : (
-                <ul>
-                  {noPuede.motivos.map((m) => (
-                    <li key={m}>
-                      <ConWhatsApp texto={m} />
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <Motivos motivos={noPuede.motivos} />
               {yaPedida && <p>{YA_PEDIDA}</p>}
             </div>
           ) : enAliada && elegibilidad.isError ? (
@@ -255,18 +321,49 @@ export function AgendarModal({ abierto, onCerrar, mascotaId }: { abierto: boolea
             <p className="portal-aviso portal-aviso-info ancho" role={yaPedida ? 'status' : undefined}>
               {yaPedida ? YA_PEDIDA : plan.data?.consulta_en_aliada}
             </p>
-          ) : tipo && !esPreventivo && elegibilidad.isPending ? (
+          ) : tipo && elegibilidad.isPending ? (
             <p className="apagado ancho">Buscando horarios…</p>
           ) : (
-            <SelectorCupo tipo={tipo} valor={inicio} onCambio={setInicio} />
+            <>
+              {desde && dia >= desde && !eseDiaNo && (
+                <div className="portal-aviso portal-aviso-info ancho" role="status">
+                  <p>
+                    {elegibilidad.data?.motivos.join(' ')} Estos horarios son desde el {fechaEnPalabras(desde)}.
+                  </p>
+                  {elegibilidad.data?.puede_pedir && (
+                    <button
+                      className="btn btn-secundario"
+                      type="button"
+                      onClick={() => {
+                        setDiaElegido(hoy)
+                        setInicio('')
+                        campoDia.current?.focus()
+                      }}
+                    >
+                      La necesito antes
+                    </button>
+                  )}
+                </div>
+              )}
+              <SelectorCupo
+                campo={campoDia}
+                tipo={tipo}
+                dia={dia}
+                onDia={setDiaElegido}
+                valor={inicio}
+                onCambio={setInicio}
+                preguntando={delDia.isLoading}
+                impide={eseDiaNo && { motivos: eseDiaNo.motivos, desde: eseDiaNo.desde, nota: eseDiaNo.ya_pedida ? YA_PEDIDA : undefined }}
+              />
+            </>
           )}
-          {(enAliada || noPuede ? !elegibilidad.isError && elegibilidad.data?.puede_pedir !== false : true) && (
+          {(enAliada || noPuede || eseDiaNo ? !elegibilidad.isError && (eseDiaNo ?? elegibilidad.data)?.puede_pedir !== false : true) && (
             <label className="campo ancho">
               <span>¿Algo que debamos saber? (opcional)</span>
               <textarea className="input" name="observaciones" rows={2} />
             </label>
           )}
-          {agendar.isError && (
+          {agendar.isError && !eseDiaNo && (
             <p className="error ancho" role="alert">
               {mensajeError(agendar.error, 'No pudimos agendar la cita.')}
             </p>

@@ -1107,6 +1107,8 @@ fieldset.segmento { margin: 0; min-inline-size: 0; }
    («ya la pediste») separado del porqué. */
 .portal-aviso ul { margin: 0; padding-inline-start: var(--e4); }
 .portal-aviso > :is(p, ul) + :is(p, ul) { margin-block-start: var(--e2); }
+/* Lo que se puede hacer con ese aviso, bajo su texto (unidad 13). */
+.portal-aviso > .btn { margin-block-start: var(--e3); }
 .portal-saldo { display: grid; gap: var(--e3); justify-items: start; }
 .portal-saldo > p { color: var(--texto); }
 .portal-saldo-cifra { font-size: var(--t-cifra); font-weight: 600; color: var(--texto-titulo); }

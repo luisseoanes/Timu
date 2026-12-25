@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { mensajeError } from './errores'
 import { estado } from './estados'
-import { diaISO, edad, fecha, fechaCompacta, telefono, fechaCorta, fechaCortaConDia, fechaHora, fechaLarga, moneda, peso, porcentaje, rangoHoras } from './formato'
+import { diaISO, edad, fecha, fechaCompacta, fechaEnPalabras, telefono, fechaCorta, fechaCortaConDia, fechaHora, fechaLarga, moneda, peso, porcentaje, rangoHoras } from './formato'
 
 describe('formato colombiano', () => {
   it('muestra pesos sin decimales y con punto de miles', () => {
@@ -42,6 +42,12 @@ describe('formato colombiano', () => {
   it('da el año solo cuando no es el actual', () => {
     expect(fechaCompacta('2026-11-21', '2026-11-14')).toBe('21 nov')
     expect(fechaCompacta('2027-08-21', '2026-11-14')).toBe('21 ago 2027')
+  })
+
+  it('dice una fecha en una frase, con el año solo si puede confundirse', () => {
+    expect(fechaEnPalabras('2027-01-01', '2026-12-25')).toBe('1 de enero')
+    expect(fechaEnPalabras('2027-12-01', '2026-12-25')).toBe('1 de diciembre de 2027')
+    expect(fechaEnPalabras('2028-01-01', '2026-12-25')).toBe('1 de enero de 2028')
   })
 
   it('nombra el día de la semana de una fecha de calendario', () => {

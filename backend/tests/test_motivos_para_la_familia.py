@@ -76,7 +76,7 @@ async def test_la_espera_para_reactivar_depende_de_la_fecha(db):
     assert motivo.por_fecha
     assert motivo.familia.startswith("Tu cobertura vuelve el ")
     assert motivo.familia.endswith(" a las 10:00 a. m. Elige una fecha desde entonces.")
-    assert resultado.sin_las_de_fecha("cobertura").elegible
+    assert resultado.sin_la_espera().elegible
 
 
 @pytest.mark.obligacion("6.5-03", parte="el porqué dicho a la familia")

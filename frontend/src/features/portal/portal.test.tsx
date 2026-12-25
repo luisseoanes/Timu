@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -7,6 +7,7 @@ import { PortalInicio } from './InicioPortal'
 import { PortalCitas } from './CitasPortal'
 import { PortalDatos } from './DatosPortal'
 import { PortalPagos } from './PagosPortal'
+import { fechaEnPalabras, hoyISO } from '@/lib/formato'
 import { FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
 import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
@@ -14,6 +15,7 @@ import { renderizar } from '@/test/utils'
 import type { EstacionRead, LineaFamiliaRead } from '@/types'
 
 const API = '*/api/v1'
+const YA_PEDIDA = 'Ya le pediste a TIMU que revise esta cita. Verás la respuesta en «Tus citas».'
 
 const LUNA_ID = FAMILIA.mascotas![0]!.id
 
@@ -412,7 +414,7 @@ describe('pedir que TIMU lo revise', () => {
       http.get(`${API}/portal/disponibilidad`, () => HttpResponse.json([{ inicio: '2026-12-20T14:00:00Z', fin: '2026-12-20T14:45:00Z', disponibles: 1 }])),
       http.get(`${API}/portal/elegibilidad`, ({ request }) => {
         preguntada = new URL(request.url).searchParams
-        return HttpResponse.json({ ya_pedida: false, ...respuesta })
+        return HttpResponse.json({ desde: null, ya_pedida: false, ...respuesta })
       }),
       http.post(`${API}/portal/solicitudes`, async ({ request }) => {
         pedida = await request.json()
@@ -463,6 +465,134 @@ describe('pedir que TIMU lo revise', () => {
     expect(await within(modal).findByRole('group', { name: 'Horarios disponibles' })).toBeInTheDocument()
     expect(within(modal).getByRole('button', { name: 'Agendar' })).toBeInTheDocument()
     expect(within(modal).queryByRole('button', { name: 'Pedir que TIMU lo revise' })).not.toBeInTheDocument()
+  })
+
+  // Unidad 13 (composición y textos decididos con el usuario el 2026-12-25): si otro mes sí tiene cupo, el
+  // calendario se abre en él, y el porqué solo ocupa el sitio de las franjas en un día que no lo tiene.
+  describe('con el mes gastado y otro con cupo', () => {
+    const desde = dentroDe(20)
+    const DESDE = fechaEnPalabras(desde)
+
+    async function abrirGastado({ tipo = 'consulta_domiciliaria', ...extra }: { tipo?: string; puede_pedir?: boolean; ya_pedida?: boolean } = {}) {
+      const pedidas: unknown[] = []
+      const agendadas: unknown[] = []
+      const dias: (string | null)[] = []
+      server.use(
+        ...comoFamilia,
+        http.get(`${API}/portal/plan`, () => HttpResponse.json(plan('activa'))),
+        http.get(`${API}/portal/preventivos`, () => HttpResponse.json([])),
+        http.get(`${API}/portal/disponibilidad`, ({ request }) => {
+          const fecha = new URL(request.url).searchParams.get('fecha')
+          return HttpResponse.json([{ inicio: `${fecha}T14:00:00Z`, fin: `${fecha}T14:45:00Z`, disponibles: 1 }])
+        }),
+        http.get(`${API}/portal/elegibilidad`, ({ request }) => {
+          const fecha = new URL(request.url).searchParams.get('fecha')
+          dias.push(fecha)
+          return HttpResponse.json(
+            fecha && fecha >= desde
+              ? { elegible: true, motivos: [], desde: null, puede_pedir: false, ya_pedida: false }
+              : { elegible: false, motivos: [MOTIVO], desde, puede_pedir: true, ya_pedida: false, ...extra },
+          )
+        }),
+        http.post(`${API}/portal/solicitudes`, async ({ request }) => {
+          pedidas.push(await request.json())
+          return HttpResponse.json({ id: 'sol1', mascota_id: LUNA_ID, tipo_codigo: tipo, estado: 'solicitado', programado_para: null, termina_en: null }, { status: 201 })
+        }),
+        http.post(`${API}/portal/servicios`, async ({ request }) => {
+          agendadas.push(await request.json())
+          return HttpResponse.json({ id: 's1', programado_para: `${desde}T14:00:00Z` }, { status: 201 })
+        }),
+      )
+      const user = userEvent.setup()
+      renderizar(<PortalCitas />)
+      await user.click(await screen.findByRole('button', { name: /agendar una cita/i }))
+      const modal = await screen.findByRole('dialog', { name: 'Agendar una cita' })
+      await waitFor(() => expect(within(modal).getByRole('option', { name: 'Consulta domiciliaria · en casa' })).toBeInTheDocument())
+      await user.selectOptions(within(modal).getByLabelText('Qué necesitas'), tipo)
+      return { user, modal, pedidas, agendadas, dias }
+    }
+
+    it('abre el calendario en el primer día con cupo, dice por qué y se agenda', obligacion('6.5-10', 'el portal abre donde hay cupo'), async () => {
+      const { user, modal, agendadas } = await abrirGastado()
+      const aviso = await within(modal).findByRole('status')
+      expect(aviso).toHaveTextContent(`${MOTIVO} Estos horarios son desde el ${DESDE}.`)
+      expect(within(modal).getByLabelText('Día')).toHaveValue(desde)
+      const horarios = await within(modal).findByRole('group', { name: 'Horarios disponibles' })
+      await user.click(within(horarios).getByRole('button'))
+      await user.click(within(modal).getByRole('button', { name: 'Agendar' }))
+      await waitFor(() =>
+        expect(agendadas).toEqual([{ mascota_id: LUNA_ID, tipo_codigo: 'consulta_domiciliaria', inicio: `${desde}T14:00:00Z` }]),
+      )
+    })
+
+    it('si la necesita antes, el porqué ocupa el sitio de los horarios y puede pedirla para ese día', obligacion('6.5-03', 'pedir un día sin cupo'), async () => {
+      const { user, modal, pedidas } = await abrirGastado()
+      await user.click(await within(modal).findByRole('button', { name: 'La necesito antes' }))
+      const dia = within(modal).getByLabelText('Día')
+      expect(dia).toHaveValue(hoyISO())
+      // El botón que se pulsó desaparece: el foco va al día, que es lo que se elige ahora (WCAG 2.4.3).
+      expect(dia).toHaveFocus()
+      const pedir = await within(modal).findByRole('button', { name: 'Pedir que TIMU lo revise' })
+      expect(pedir).toHaveClass('btn-primario')
+      expect(within(modal).getByRole('status')).toHaveTextContent(MOTIVO)
+      expect(within(modal).getByRole('status')).not.toHaveTextContent('Estos horarios')
+      expect(within(modal).queryByRole('group', { name: 'Horarios disponibles' })).not.toBeInTheDocument()
+      expect(within(modal).queryByRole('button', { name: 'Agendar' })).not.toBeInTheDocument()
+      fireEvent.change(dia, { target: { value: dentroDe(3) } })
+      await user.click(await within(modal).findByRole('button', { name: 'Pedir que TIMU lo revise' }))
+      await waitFor(() => expect(pedidas).toEqual([{ mascota_id: LUNA_ID, tipo_codigo: 'consulta_domiciliaria', fecha: dentroDe(3) }]))
+    })
+
+    it('desde un día sin cupo vuelve a los horarios que sí hay', obligacion('6.5-10', 'el portal abre donde hay cupo'), async () => {
+      const { user, modal } = await abrirGastado()
+      const dia = await within(modal).findByLabelText('Día')
+      await waitFor(() => expect(dia).toHaveValue(desde))
+      fireEvent.change(dia, { target: { value: dentroDe(5) } })
+      await user.click(await within(modal).findByRole('button', { name: `Ver horarios desde el ${DESDE}` }))
+      expect(dia).toHaveValue(desde)
+      expect(dia).toHaveFocus()
+      expect(await within(modal).findByRole('group', { name: 'Horarios disponibles' })).toBeInTheDocument()
+    })
+
+    it('si ya la pidió, lo dice en ese día y no la pide otra vez', obligacion('6.5-03', 'pedir un día sin cupo'), async () => {
+      const { modal } = await abrirGastado({ puede_pedir: false, ya_pedida: true })
+      const dia = await within(modal).findByLabelText('Día')
+      await waitFor(() => expect(dia).toHaveValue(desde))
+      expect(within(modal).queryByRole('button', { name: 'La necesito antes' })).not.toBeInTheDocument()
+      fireEvent.change(dia, { target: { value: dentroDe(5) } })
+      expect(await within(modal).findByText(YA_PEDIDA)).toBeInTheDocument()
+      expect(within(modal).queryByRole('button', { name: 'Pedir que TIMU lo revise' })).not.toBeInTheDocument()
+    })
+
+    it('de un día pasado no pregunta ni dice nada del plan', async () => {
+      const { modal, dias } = await abrirGastado()
+      const dia = await within(modal).findByLabelText('Día')
+      await waitFor(() => expect(dia).toHaveValue(desde))
+      const antes = dias.length
+      fireEvent.change(dia, { target: { value: '2020-01-15' } })
+      await waitFor(() => expect(within(modal).queryByText(new RegExp('Estos horarios son'))).not.toBeInTheDocument())
+      expect(within(modal).queryByRole('button', { name: 'Pedir que TIMU lo revise' })).not.toBeInTheDocument()
+      expect(dias).toHaveLength(antes)
+    })
+
+    it('si el cupo se gasta con la ventana abierta, el rechazo deja pedir que lo revisen', obligacion('6.5-03', 'pedir un día sin cupo'), async () => {
+      const { user, modal } = await abrirGastado()
+      const horarios = await within(modal).findByRole('group', { name: 'Horarios disponibles' })
+      await user.click(within(horarios).getByRole('button'))
+      server.use(
+        http.post(`${API}/portal/servicios`, () => HttpResponse.json({ detail: MOTIVO }, { status: 422 })),
+        http.get(`${API}/portal/elegibilidad`, () => HttpResponse.json({ elegible: false, motivos: [MOTIVO], desde: dentroDe(60), puede_pedir: true, ya_pedida: false })),
+      )
+      await user.click(within(modal).getByRole('button', { name: 'Agendar' }))
+      expect(await within(modal).findByRole('button', { name: 'Pedir que TIMU lo revise' })).toBeInTheDocument()
+    })
+
+    it('un preventivo también se abre donde hay cupo, y no se pide que lo revisen', obligacion('6.5-10', 'el portal abre donde hay cupo'), async () => {
+      const { modal } = await abrirGastado({ tipo: 'vacunacion', puede_pedir: false })
+      await waitFor(() => expect(within(modal).getByLabelText('Día')).toHaveValue(desde))
+      expect(within(modal).getByRole('status')).toHaveTextContent(MOTIVO)
+      expect(within(modal).queryByRole('button', { name: 'La necesito antes' })).not.toBeInTheDocument()
+    })
   })
 
   it('la solicitud sale en las próximas, por confirmar y recibida', obligacion('6.10-01'), async () => {

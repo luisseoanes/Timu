@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router-dom'
@@ -10,6 +10,7 @@ import { PortalMascota, PortalMascotas } from './PeludosPortal'
 import { PortalCitas } from './CitasPortal'
 import { PortalDatos } from './DatosPortal'
 import { PortalPagos } from './PagosPortal'
+import { fechaEnPalabras, hoyISO } from '@/lib/formato'
 import { FAMILIA, USUARIO_ADMIN } from '@/test/handlers'
 import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
@@ -17,6 +18,8 @@ import { renderizar } from '@/test/utils'
 import type { FamiliaRead, ServicioPortalRead } from '@/types'
 
 const API = '*/api/v1'
+/** `YYYY-MM-DD` a tantos días de hoy, en Colombia. */
+const dentroDe = (dias: number) => new Date(Date.parse(hoyISO()) + dias * 86_400_000).toISOString().slice(0, 10)
 const LUNA = FAMILIA.mascotas![0]!
 const FAMILIA_CON_BAJA: FamiliaRead = {
   ...FAMILIA,
@@ -481,6 +484,42 @@ describe('citas', () => {
     await user.click(screen.getByRole('button', { name: 'Cambiar la fecha' }))
     // Con la ventana abierta el resto queda oculto a los lectores: se mira el texto, no el rol.
     expect(screen.queryByText('Listo. Tu cita quedó confirmada.')).not.toBeInTheDocument()
+  })
+
+  // Unidad 13 (decidido con el usuario el 2026-12-25): la familia no la mueve a un mes gastado, y lo sabe al
+  // elegir el día, no después de escribir por qué la cambia. Ese cambio lo hace el equipo.
+  it('al cambiar la fecha a un mes sin cupo dice por qué y desde cuándo sí', obligacion('6.5-06', 'lo que pasa con el cupo al mover una cita'), async () => {
+    const motivo =
+      'Luna ya usó lo que su plan incluye de Consulta médica en enero (1 por mes). Elige otra fecha o, si tiene que ser esta, escríbenos por WhatsApp.'
+    const [gastado, desde] = [dentroDe(20), dentroDe(40)]
+    server.use(
+      http.get(`${API}/portal/servicios`, () => HttpResponse.json([cita({ id: 'a', puede_cambiar: true })])),
+      http.get(`${API}/portal/disponibilidad`, () => HttpResponse.json([{ inicio: `${desde}T14:00:00Z`, fin: `${desde}T14:45:00Z`, disponibles: 1 }])),
+      http.get(`${API}/portal/servicios/a/reprogramacion`, ({ request }) =>
+        HttpResponse.json(
+          new URL(request.url).searchParams.get('fecha') === gastado ? { puede: false, motivo, desde } : { puede: true, motivo: null, desde: null },
+        ),
+      ),
+    )
+    const user = userEvent.setup()
+    renderizar(<PortalCitas />)
+    await user.click(await screen.findByRole('button', { name: 'Cambiar la fecha' }))
+    const modal = await screen.findByRole('dialog', { name: 'Cambiar la fecha' })
+    expect(await within(modal).findByRole('group', { name: 'Horarios disponibles' })).toBeInTheDocument()
+    const dia = within(modal).getByLabelText('Día')
+    // Se abre en el día de la cita: hoy podría ser de un mes gastado, y diría que no antes de elegir nada.
+    expect(dia).toHaveValue('2099-01-10')
+    // Sin día no hay nada que buscar.
+    fireEvent.change(dia, { target: { value: '' } })
+    expect(within(modal).getByText('Elige el día para ver los horarios.')).toBeInTheDocument()
+    fireEvent.change(dia, { target: { value: gastado } })
+    expect(await within(modal).findByRole('status')).toHaveTextContent(motivo)
+    expect(await within(modal).findByRole('link', { name: 'escríbenos por WhatsApp' })).toBeInTheDocument()
+    expect(within(modal).queryByRole('group', { name: 'Horarios disponibles' })).not.toBeInTheDocument()
+    expect(within(modal).getByRole('button', { name: 'Cambiar la fecha' })).toBeDisabled()
+    await user.click(within(modal).getByRole('button', { name: `Ver horarios desde el ${fechaEnPalabras(desde)}` }))
+    expect(dia).toHaveValue(desde)
+    expect(await within(modal).findByRole('group', { name: 'Horarios disponibles' })).toBeInTheDocument()
   })
 
   it('si TIMU movió la cita mientras la miraba, no la confirma y lo dice', obligacion('6.10-05', 'la familia confirma en el portal'), async () => {

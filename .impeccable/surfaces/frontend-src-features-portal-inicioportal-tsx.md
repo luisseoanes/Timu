@@ -119,3 +119,26 @@ Muestra el código {código}"».
 - **No se cancela sola**, con «Para cancelarla, escríbenos por WhatsApp.». Ese aviso (`sin_cambios`) lleva ahora
   su enlace en todas las citas, que era lo que quedaba anotado de la 8c.
 - **En la línea del inicio** va en su último día, «Último día de la consulta en clínica aliada», con «Aprobada».
+
+## Decisiones tomadas (2026-12-25, unidad 13 parte 2: el mes gastado)
+
+Aprobadas por el usuario (seed: none, pinned): «Portal con el mes gastado: A», «El calendario se abre donde hay
+cupo», con los textos de su tabla («Veo bien todos los textos, solo cuidado con las tildes y los textos»).
+
+- **En «Agendar una cita»**, si hoy el plan no lo cubre y otro mes o año sí, el calendario se abre en el
+  primer día con cupo. Encima del día, un aviso informativo dice el porqué y «Estos horarios son desde el 1 de
+  enero.», con «La necesito antes», que lleva el día a hoy.
+- **En un día sin cupo**, el porqué ocupa el sitio de los horarios, en alerta, con «Ver horarios desde el 1 de
+  enero», y el verde del pie pasa a «Pedir que TIMU lo revise». La solicitud lleva ese día. No es la salida
+  principal, porque el equipo tampoco puede programarla en un mes gastado.
+- **Las dos acciones del aviso son secundarias, bajo su texto**, y al desaparecer dejan el foco en el día.
+- **Un preventivo sigue el mismo camino**, sin «La necesito antes» ni «Pedir que TIMU lo revise».
+- **En «Cambiar la fecha»**, a un mes gastado dice por qué al elegir el día, con «Elige otra fecha o, si tiene
+  que ser esta, escríbenos por WhatsApp.», porque ese cambio lo hace el equipo.
+- **Primera revisión (2026-12-25)**, `fix`. «Cambiar la fecha» se abre en el día de la cita y no en hoy, que podía
+  ser de un mes gastado. El día que se propone tiene horarios de verdad (el 1 de enero puede estar bloqueado).
+  Y al buscarlo no cuenta la propia cita, que dentro de su mes se mueve siempre.
+- **En la consulta en una aliada** no hay fecha que elegir. Con el cupo gastado, el porqué y «Pedir que TIMU lo
+  revise», como se decidió en la 72b.
+- **Revisión final (2026-12-25)**, `ship` tras una pasada de arreglos. Queda anotado que un preventivo con el mes
+  gastado y sin horarios en 31 días solo enseña el porqué, sin salida.

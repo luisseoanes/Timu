@@ -271,7 +271,8 @@ export const handlers = [
   http.get(`${API}/portal/estado-cuenta`, () => HttpResponse.json({ detail: 'Sin contrato' }, { status: 404 })),
   http.get(`${API}/portal/servicios`, () => HttpResponse.json([])),
   // Unidad 8c: por defecto, lo que se elige se puede agendar.
-  http.get(`${API}/portal/elegibilidad`, () => HttpResponse.json({ elegible: true, motivos: [], puede_pedir: false })),
+  http.get(`${API}/portal/elegibilidad`, () => HttpResponse.json({ elegible: true, motivos: [], desde: null, puede_pedir: false, ya_pedida: false })),
+  http.get(`${API}/portal/servicios/:id/reprogramacion`, () => HttpResponse.json({ puede: true, motivo: null, desde: null })),
   http.get(`${API}/tareas`, () => HttpResponse.json(vacia)),
   http.get(`${API}/preventivos`, () => HttpResponse.json(vacia)),
   http.get(`${API}/preventivos/bandeja/recuentos`, () =>

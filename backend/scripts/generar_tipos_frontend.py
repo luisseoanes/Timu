@@ -85,6 +85,7 @@ ESQUEMAS = [
     "AvisoAlCancelarRead",
     "AvisoAlReprogramarRead",
     "ElegibilidadPortal",
+    "CambioPortal",
     "ServicioListado",
     "FamiliaDeServicio",
     "MascotaDeServicio",

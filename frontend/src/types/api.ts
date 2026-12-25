@@ -516,8 +516,15 @@ export interface AvisoAlReprogramarRead {
 export interface ElegibilidadPortal {
   elegible: boolean
   motivos: string[]
+  desde: string | null
   puede_pedir: boolean
   ya_pedida: boolean
+}
+
+export interface CambioPortal {
+  puede: boolean
+  motivo: string | null
+  desde: string | null
 }
 
 export interface ServicioListado {
