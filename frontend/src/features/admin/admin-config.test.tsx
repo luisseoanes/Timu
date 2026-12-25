@@ -407,6 +407,24 @@ describe('Administración: qué gasta cada tipo de servicio', () => {
     expect(ventana).toHaveTextContent('Ningún otro tipo gasta Consulta médica: los planes que lo dan lo siguen mostrando a las familias, pero nada lo usa.')
   })
 
+  it('dice cuáles de los planes que dejan de cubrir no se venden', obligacion('6.5-06', 'qué beneficio gasta cada tipo'), async () => {
+    // Sus familias también pierden la cobertura, así que se nombra. Inactivo puede ser uno que se dejó de
+    // vender o uno nuevo, que nace así (unidad 13, parte 3).
+    conCatalogo([TIPO, OTRO], () => {})
+    server.use(
+      http.get(`${API}/planes`, () =>
+        HttpResponse.json([plan('p1', 'Colita Feliz', ['consulta_medica']), { ...plan('p9', 'Familiar 2024', ['consulta_medica']), activo: false }]),
+      ),
+    )
+    const user = await abrirPestana('Catálogos')
+    await user.click(await screen.findByRole('button', { name: 'Cambiar lo que gasta Consulta clínica' }))
+    const ventana = await screen.findByRole('dialog', { name: 'Qué gasta Consulta clínica' })
+    await user.selectOptions(within(ventana).getByLabelText('Beneficio del plan'), 'Control post atención')
+    expect(await within(ventana).findByRole('status')).toHaveTextContent(
+      'Colita Feliz y Familiar 2024 (no se vende) no dan Control post atención, así que dejan de cubrir Consulta clínica.',
+    )
+  })
+
   it('no nombra un plan que ya no cubría el tipo, ni da por sin uso un beneficio que gasta un tipo apagado', async () => {
     // Revisor de diseño de la 72b, parte 2: el plan que no da ni el beneficio actual ni el elegido ya
     // no cubría el tipo; y lo programado de un tipo apagado sigue contando en el cupo.

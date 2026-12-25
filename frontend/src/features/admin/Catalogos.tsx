@@ -51,7 +51,8 @@ function efectosDeGastar(
   const dan = (p: PlanRead, codigo: string) => p.beneficios.some((b) => b.beneficio_codigo === codigo)
   const actual = tipo.beneficio_codigo
   const otros = ['El cupo se cuenta así desde que guardes, también con lo ya agendado este periodo.']
-  const pierden = planes.filter((p) => dan(p, actual) && !dan(p, elegido)).map((p) => p.nombre)
+  // Uno inactivo también se nombra, porque sus familias pierden la cobertura, y se dice que no se vende (2026-12-25).
+  const pierden = planes.filter((p) => dan(p, actual) && !dan(p, elegido)).map((p) => (p.activo ? p.nombre : `${p.nombre} (no se vende)`))
   const uno = pierden.length === 1
   const cobertura =
     pierden.length > 0 ? `${enFrase(pierden)} no ${uno ? 'da' : 'dan'} ${nombre(elegido)}, así que ${uno ? 'deja' : 'dejan'} de cubrir ${tipo.nombre}.` : null
