@@ -5272,6 +5272,9 @@
    "cuerpo": {
     "abierto": false,
     "campos": {
+     "aunque_sin_cupo": {
+      "tipo": "boolean"
+     },
      "inicio": {
       "tipo": "string"
      },

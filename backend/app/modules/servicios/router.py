@@ -209,6 +209,10 @@ class AvisoAlCancelarRead(BaseModel):
 class Reprogramacion(BaseModel):
     inicio: datetime
     motivo: Motivo
+    aunque_sin_cupo: bool = Field(
+        default=False,
+        description="A un mes o un ano sin cupo del plan: el equipo la mueve sabiendolo",
+    )
 
 
 class AutorizacionDeLaFamilia(BaseModel):
@@ -655,6 +659,7 @@ async def reprogramar(db: DbSession, servicio_id: UUID, data: Reprogramacion) ->
         await db.run_sync(service.obtener, servicio_id),
         data.inicio,
         data.motivo,
+        aunque_sin_cupo=data.aunque_sin_cupo,
     )
 
 

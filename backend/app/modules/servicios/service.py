@@ -302,27 +302,8 @@ def elegibilidad(
                 PLAN_VENCIDO,
             )
         )
-    # Respuesta 47 de TIMU (2026-12-02): en mora (los cinco dias de gracia) la familia conserva
-    # todos los servicios del plan; congelada, no, ni hasta 24 horas habiles despues de pagar.
-    sin_cobertura = contratos.sin_cobertura(db, contrato)
-    vuelve = sin_cobertura.vuelve if sin_cobertura else None
-    if sin_cobertura is not None and vuelve is None:
-        motivos.append(
-            Motivo(
-                "La afiliacion esta congelada por mora: la cobertura vuelve 24 horas habiles "
-                "despues de ponerse al dia",
-                PLAN_EN_PAUSA,
-            )
-        )
-    elif vuelve is not None and (para is None or para < vuelve):
-        cuando = momento_en_palabras(vuelve)
-        motivos.append(
-            Motivo(
-                f"La cobertura vuelve {cuando}: se puede agendar desde entonces",
-                con_punto(f"Tu cobertura vuelve {cuando}") + " Elige una fecha desde entonces.",
-                por_fecha=True,
-            )
-        )
+    if (sin_cobertura := _sin_cobertura(db, contrato, para)) is not None:
+        motivos.append(sin_cobertura)
     if mascota is not None:
         if mascota.familia_id != familia.id:
             motivos.append(
@@ -386,6 +367,28 @@ def elegibilidad(
         motivos.append(sin_clinica)
         en_su_lugar = consulta_en_aliada(db, familia.ciudad)
     return Elegibilidad(not motivos, motivos, [aviso] if aviso else [], en_su_lugar, cubre)
+
+
+def _sin_cobertura(db: Session, contrato: Contrato, para: datetime | None) -> Motivo | None:
+    """Respuesta 47 de TIMU (2026-12-02): en mora (los cinco dias de gracia) la familia conserva
+    todos los servicios del plan. Congelada, no, ni hasta 24 horas habiles despues de pagar."""
+    sin = contratos.sin_cobertura(db, contrato)
+    if sin is None:
+        return None
+    if sin.vuelve is None:
+        return Motivo(
+            "La afiliacion esta congelada por mora: la cobertura vuelve 24 horas habiles "
+            "despues de ponerse al dia",
+            PLAN_EN_PAUSA,
+        )
+    if para is not None and para >= sin.vuelve:
+        return None
+    cuando = momento_en_palabras(sin.vuelve)
+    return Motivo(
+        f"La cobertura vuelve {cuando}: se puede agendar desde entonces",
+        con_punto(f"Tu cobertura vuelve {cuando}") + " Elige una fecha desde entonces.",
+        por_fecha=True,
+    )
 
 
 def _linea(db: Session, contrato: Contrato, mascota_id: UUID | None) -> AfiliacionMascota | None:
@@ -994,9 +997,18 @@ def poner_indicaciones(db: Session, servicio: Servicio, indicaciones: str | None
     return servicio
 
 
-def reprogramar(db: Session, servicio: Servicio, nuevo_inicio: datetime, motivo: str) -> Servicio:
+def reprogramar(
+    db: Session,
+    servicio: Servicio,
+    nuevo_inicio: datetime,
+    motivo: str,
+    *,
+    aunque_sin_cupo: bool = False,
+) -> Servicio:
+    """La cita, en otra fecha que su plan cubra (`_exigir_al_mover`)."""
     nuevo_inicio = _entrada(nuevo_inicio)
     tipo = tipo_servicio(db, servicio.tipo_codigo)
+    _exigir_al_mover(db, servicio, tipo, _utc(nuevo_inicio), aunque_sin_cupo=aunque_sin_cupo)
     franja, fin = _reservar(db, servicio.ciudad, tipo, nuevo_inicio, excluir=servicio.id)
     cambiar_estado(db, servicio, EstadoServicio.REPROGRAMADO, motivo)
     # Lo que la familia confirmo era la fecha anterior: la nueva se confirma otra vez (unidad 9b).
@@ -1011,6 +1023,31 @@ def reprogramar(db: Session, servicio: Servicio, nuevo_inicio: datetime, motivo:
     # 7 que la sigue esperando), se sigue exigiendo antes de pasar a ruta o atencion.
     cambiar_estado(db, servicio, EstadoServicio.AGENDADO)
     return servicio
+
+
+def _exigir_al_mover(
+    db: Session,
+    servicio: Servicio,
+    tipo: TipoServicioCatalogo,
+    para: datetime,
+    *,
+    aunque_sin_cupo: bool,
+) -> None:
+    """6.5-06 Lo que se mira del plan al mover una cita (decidido con el usuario el 2026-12-25).
+    Sin cobertura ese dia no se mueve. A otro mes u otro ano sin cupo, la familia no la mueve y el
+    equipo si, diciendolo (`aunque_sin_cupo`): si TIMU pasa la visita del 31 al 1, la familia no
+    pierde su consulta. Dentro del mismo periodo no gasta otro uso, y no se mira."""
+    contrato = contratos.contrato_vigente(db, servicio.familia_id)
+    linea = _linea(db, contrato, servicio.mascota_id) if contrato else None
+    if contrato is None or linea is None:
+        return  # sin plan no quedan citas: la baja y el retiro las cancelan
+    impide = _sin_cobertura(db, contrato, para)
+    if impide is None and not aunque_sin_cupo:
+        cubre = cobertura.del_tipo(db, contrato, linea, tipo, _local(para).date())
+        if cubre is not None and cubre.agotada and not cobertura.ya_cuenta(servicio, cubre):
+            impide = _sin_cupo(cubre, _nombre_del_peludo(db, linea.mascota_id))
+    if impide is not None:
+        raise NoElegible(f"No se puede reprogramar: {impide.equipo}", [impide.familia])
 
 
 # --- 6.10 Estados con disparadores -------------------------------------------------------

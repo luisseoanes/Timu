@@ -390,7 +390,12 @@ async def solicitar(db: DbSession, familia: FamiliaActual, data: SolicitudPortal
 async def reprogramar(
     db: DbSession, familia: FamiliaActual, servicio_id: UUID, data: ReprogramacionIn
 ) -> Servicio:
-    return await db.run_sync(service.reprogramar, familia, servicio_id, data.inicio, data.motivo)
+    try:
+        return await db.run_sync(
+            service.reprogramar, familia, servicio_id, data.inicio, data.motivo
+        )
+    except NoElegible as e:
+        raise ReglaNegocio(e.para_la_familia) from e
 
 
 @router.post("/servicios/{servicio_id}/confirmacion", response_model=ServicioPortalRead)

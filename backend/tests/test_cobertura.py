@@ -1,15 +1,17 @@
 """6.5-06 y 6.5-07 La cobertura del plan (problema de diseno 12, unidad 13): una sola respuesta por
 peludo, beneficio y fecha. El cupo se cuenta en el mes o en el ano de la cita, no en el de hoy, y lo
-dicen igual el agendamiento, el portal y la ficha de la familia."""
+dicen igual el agendamiento, la reprogramacion, el portal y la ficha de la familia."""
 
 from datetime import date, datetime, time, timedelta
 from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from app.core.config import settings
-from app.core.tiempo import ZONA_NEGOCIO, hoy
+from app.core.tiempo import ZONA_NEGOCIO, ahora, hoy
+from app.modules.cartera.models import PeriodoSinCobertura
 from app.modules.cartera.periodos import sumar_meses
 from app.modules.portal import service as portal
 from app.modules.servicios import cobertura
@@ -236,3 +238,102 @@ async def test_sin_decir_el_peludo_la_cita_es_del_unico_y_gasta_su_cupo(
     )
     assert segunda.status_code == 422
     assert "Se agoto el cupo" in segunda.json()["detail"]
+
+
+# --- Reprogramar (decidido con el usuario el 2026-12-25) ------------------------------------
+
+
+@pytest.fixture
+async def llena(db, agenda):
+    """Una cita dentro de un mes y el mes siguiente ya gastado, con una consulta al mes."""
+    familia, contrato = await _afiliada(db)
+    servicio = await _usa(db, familia, _a_las(_mes(1)))
+    await _usa(db, familia, _a_las(_mes(2)))
+    return familia, contrato, servicio
+
+
+async def _mover(client, headers, servicio_id, cuando: datetime, **extra):
+    return await client.post(
+        f"/api/v1/servicios/{servicio_id}/reprogramar",
+        json={"inicio": cuando.isoformat(), "motivo": "Llueve en la ruta", **extra},
+        headers=headers,
+    )
+
+
+@pytest.mark.obligacion("6.5-06", parte="reprogramar mira el cupo del mes nuevo")
+async def test_a_un_mes_gastado_no_se_reprograma_sin_decirlo(client, db, headers, llena):
+    """El equipo puede seguir si lo dice: si TIMU mueve la visita del 31 al 1, la familia no
+    pierde su consulta."""
+    _, _, servicio = llena
+    servicio_id, otro_dia = servicio.id, _a_las(_mes(2) + timedelta(days=3))
+    await db.commit()
+    negada = await _mover(client, headers, servicio_id, otro_dia)
+    assert negada.status_code == 422
+    assert negada.json()["detail"] == (
+        "No se puede reprogramar: Se agoto el cupo de Consulta médica en "
+        f"{_MESES[_mes(2).month - 1]} (1 por mes)"
+    )
+    movida = await _mover(client, headers, servicio_id, otro_dia, aunque_sin_cupo=True)
+    assert movida.status_code == 200, movida.text
+    assert datetime.fromisoformat(movida.json()["programado_para"]) == otro_dia
+
+
+@pytest.mark.obligacion("6.5-06", parte="reprogramar mira el cupo del mes nuevo")
+async def test_dentro_del_mismo_mes_se_mueve_aunque_este_gastado(db, llena):
+    """No gasta otro uso: ya contaba en ese mes. Tampoco si el mes tiene mas de los suyos."""
+    familia, _, servicio = llena
+    await _usa(db, familia, _a_las(_mes(1), 15))
+    nueva = _a_las(_mes(1) + timedelta(days=3))
+    await db.run_sync(servicios.reprogramar, servicio, nueva, "La familia viaja")
+    assert servicio.programado_para == nueva
+
+
+@pytest.mark.obligacion("6.5-06", parte="reprogramar mira el cupo del mes nuevo")
+async def test_la_familia_no_la_mueve_a_un_mes_gastado(db, llena):
+    familia, _, servicio = llena
+    with pytest.raises(servicios.NoElegible) as error:
+        await db.run_sync(
+            portal.reprogramar, familia, servicio.id, _a_las(_mes(2), 11), "Me voy de viaje"
+        )
+    assert error.value.para_la_familia == (
+        f"{familia.mascotas[0].nombre} ya usó lo que su plan incluye de Consulta médica en "
+        f"{_MESES[_mes(2).month - 1]} (1 por mes)."
+    )
+
+
+@pytest.mark.obligacion("6.5-06", parte="reprogramar mira la cobertura")
+async def test_congelada_no_se_reprograma_ni_diciendolo(client, db, headers, llena):
+    """Respuesta 47 y del 2026-12-04 de TIMU: congelada no hay ningun servicio del plan."""
+    _, contrato, servicio = llena
+    contrato.estado = "congelada"
+    servicio_id = servicio.id
+    await db.commit()
+    resp = await _mover(
+        client, headers, servicio_id, _a_las(_mes(1) + timedelta(days=3)), aunque_sin_cupo=True
+    )
+    assert resp.status_code == 422
+    assert "congelada por mora" in resp.json()["detail"]
+
+
+@pytest.mark.obligacion("6.5-06", parte="reprogramar mira la cobertura")
+async def test_en_la_espera_se_reprograma_para_despues_de_que_vuelve(db, llena):
+    """Respuesta 48 de TIMU: la familia espera a que se reactive la cobertura y reprograma."""
+    familia, contrato, servicio = llena
+    vuelve = _a_las(_mes(1), 10)
+    db.add(
+        PeriodoSinCobertura(
+            contrato_id=contrato.id,
+            familia_id=familia.id,
+            desde=ahora() - timedelta(days=3),
+            hasta=vuelve,
+        )
+    )
+    await db.flush()
+    with pytest.raises(servicios.NoElegible, match="La cobertura vuelve"):
+        await db.run_sync(
+            servicios.reprogramar, servicio, vuelve - timedelta(hours=1), "La familia viaja"
+        )
+    despues = vuelve + timedelta(hours=2)
+    await db.run_sync(servicios.reprogramar, servicio, despues, "La familia viaja")
+    fila = await db.scalar(select(Servicio.programado_para).where(Servicio.id == servicio.id))
+    assert fila == despues

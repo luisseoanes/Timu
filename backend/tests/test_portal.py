@@ -362,6 +362,43 @@ async def test_agenda_reprograma_y_cancela_dentro_de_las_reglas(client, portal):
     assert cancelado.json()["estado"] == "cancelado"
 
 
+@pytest.mark.obligacion("6.5-06", parte="reprogramar mira el cupo del mes nuevo")
+async def test_no_la_cambia_a_un_mes_gastado_y_lo_dice_con_sus_palabras(client, db, portal):
+    """Con una consulta al mes y la del mes siguiente ya programada (unidad 13)."""
+    plan = await db.run_sync(
+        fabricas.plan,
+        "una_al_mes",
+        beneficios=[{"beneficio_codigo": "consulta_medica", "cupo": 1, "periodo_cupo": "mensual"}],
+    )
+    await db.execute(
+        text("UPDATE afiliaciones_mascota SET plan_id = :p WHERE mascota_id = :m"),
+        {"p": plan.id, "m": portal["mascota_id"]},
+    )
+    citas = [
+        Servicio(
+            familia_id=portal["familia_id"],
+            mascota_id=portal["mascota_id"],
+            tipo_codigo="consulta_domiciliaria",
+            tipo="domiciliario",
+            estado="agendado",
+            ciudad="Cali",
+            programado_para=datetime.combine(dia, time(9), ZONA_NEGOCIO),
+        )
+        for dia in (DIA, DIA + timedelta(days=35))
+    ]
+    db.add_all(citas)
+    await db.flush()
+    cita = citas[0].id
+    await db.commit()
+    resp = await client.post(
+        f"/api/v1/portal/servicios/{cita}/reprogramacion",
+        json={"inicio": _hora(10, DIA + timedelta(days=35)), "motivo": "Me voy de viaje"},
+        headers=portal["headers"],
+    )
+    assert resp.status_code == 422
+    assert "ya usó lo que su plan incluye de Consulta médica en " in resp.json()["detail"]
+
+
 @pytest.mark.obligacion("14-04")
 @pytest.mark.obligacion("6.5-10", parte="los huecos de la agenda de TIMU")
 async def test_no_agenda_lo_que_no_es_autogestionable(client, portal):

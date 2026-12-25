@@ -1,7 +1,7 @@
 """6.5-06 y 6.5-07 Lo que cubre el plan de un peludo en una fecha: una sola respuesta, con el
 beneficio, el periodo de su cupo, lo usado y lo que le queda (problema de diseno 12, unidad 13).
 
-La usan agendar, las remisiones, el portal y la ficha de la familia. Nadie mas cuenta
+La usan agendar y reprogramar, las remisiones, el portal y la ficha de la familia. Nadie mas cuenta
 usos ni calcula lo que queda."""
 
 from dataclasses import dataclass
@@ -108,6 +108,14 @@ def _de(
         copago=beneficio.copago,
         tope_episodio=beneficio.tope_episodio,
     )
+
+
+def ya_cuenta(servicio: Servicio, cubre: Cobertura) -> bool:
+    """Si ese servicio es uno de los usos de ese periodo."""
+    if servicio.estado not in GASTAN_BENEFICIO or servicio.programado_para is None:
+        return False
+    dia = con_zona(servicio.programado_para).astimezone(ZONA_NEGOCIO).date()
+    return cubre.desde <= dia <= cubre.hasta
 
 
 def periodo_del_cupo(periodo: str, dia: date, afiliacion: date) -> tuple[date, date]:
