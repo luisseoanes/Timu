@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { rutaDemo } from './datos'
-import { conCupo, sesion } from './sesiones'
+import { conCupo, leer, sesion } from './sesiones'
 
 /**
  * Recorridos contra el stack real, con los usuarios de `scripts.datos_demo`. Nada se
@@ -412,12 +412,11 @@ test.describe('médico en clínica', () => {
   // Solo lectura también: la consulta nace al dejar el motivo, y avanzar dejaría un borrador en
   // cada pasada. Que la plantilla llena los demás apartados lo prueba clinica.test.tsx.
   test('una consulta nueva parte de una plantilla de datos_demo y la usa de punto de partida', async ({ page, playwright, baseURL }) => {
+    test.setTimeout(100_000)
     await page.goto('/panel/clinica')
     // El médico no ve Familias (Sección 12): la mascota se busca con la sesión de Atención.
     const atencion = await playwright.request.newContext({ baseURL, storageState: sesion('atencion') })
-    const familias = await atencion.get('/api/v1/familias', { params: { q: 'Ana Ruiz', limit: 5 } })
-    expect(familias.ok(), `GET /familias respondió ${familias.status()}`).toBeTruthy()
-    const { items } = (await familias.json()) as { items: { titular_nombre: string; mascotas: { id: string; nombre: string }[] }[] }
+    const { items } = await leer<{ items: { titular_nombre: string; mascotas: { id: string; nombre: string }[] }[] }>(atencion, '/familias', { q: 'Ana Ruiz', limit: '5' })
     const michi = items.find((f) => f.titular_nombre === 'Ana Ruiz')?.mascotas.find((m) => m.nombre === 'Michi')
     expect(michi, 'datos_demo no dejó a Michi, de Ana Ruiz').toBeTruthy()
     await atencion.dispose()
@@ -477,17 +476,16 @@ test.describe('clínica aliada', () => {
   test.use({ storageState: sesion('aliada') })
 
   test('valida una remisión emitida sin consumirla', async ({ page, playwright, baseURL }) => {
+    test.setTimeout(100_000)
     // El código lo consulta el equipo, como haría quien emite la remisión.
     const equipo = await playwright.request.newContext({ baseURL, storageState: sesion('atencion') })
-    const remisiones = await (await equipo.get('/api/v1/aliadas/remisiones', { params: { estado: 'emitida' } })).json()
+    const remisiones = await leer<{ codigo: string; motivo: string; vencida: boolean }[]>(equipo, '/aliadas/remisiones', { estado: 'emitida' })
     await equipo.dispose()
     // La de datos_demo, por su motivo: con la operación sembrada hay otras emitidas, y la primera
     // del listado (la que vence antes) puede ser una ya vencida, que la clínica no valida.
-    const vigente = remisiones.find(
-      (r: { motivo: string; vencida: boolean }) => r.motivo === 'Radiografía de cadera por cojera' && !r.vencida,
-    )
+    const vigente = remisiones.find((r) => r.motivo === 'Radiografía de cadera por cojera' && !r.vencida)
     expect(vigente, 'datos_demo debe dejar una remisión emitida y vigente').toBeTruthy()
-    const codigo: string = vigente.codigo
+    const codigo = vigente!.codigo
 
     await page.goto('/panel')
     await expect(page).toHaveURL(/\/aliada/)

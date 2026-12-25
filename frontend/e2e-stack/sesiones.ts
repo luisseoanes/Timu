@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 /**
  * Usuarios de `scripts.datos_demo` y dónde queda guardada la sesión de cada uno.
@@ -53,4 +53,16 @@ export async function conCupo(page: Page, recorrido: () => Promise<void>) {
     await new Promise((listo) => setTimeout(listo, (espera + 1) * 1000))
     await recorrido()
   }
+}
+
+/** Lee de la API con una sesión, sin navegador. Con el cupo gastado (429) espera a que se renueve, como `conCupo`. */
+export async function leer<T>(pide: APIRequestContext, ruta: string, params: Record<string, string>): Promise<T> {
+  let respuesta = await pide.get(`/api/v1${ruta}`, { params })
+  if (respuesta.status() === 429) {
+    const espera = Number(respuesta.headers()['retry-after'] ?? 60)
+    await new Promise((listo) => setTimeout(listo, (espera + 1) * 1000))
+    respuesta = await pide.get(`/api/v1${ruta}`, { params })
+  }
+  expect(respuesta.ok(), `GET ${ruta} respondió ${respuesta.status()}`).toBeTruthy()
+  return (await respuesta.json()) as T
 }
