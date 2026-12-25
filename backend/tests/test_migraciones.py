@@ -11,8 +11,9 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import create_engine, make_url, text
+from sqlalchemy import create_engine, make_url, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError, SAWarning
+from sqlalchemy.orm import Session
 
 from alembic import command
 from alembic.autogenerate import compare_metadata
@@ -20,6 +21,7 @@ from alembic.migration import MigrationContext
 from app.core.database import Base
 from app.modules.aliadas.horario import en_palabras
 from app.modules.comercial.conversacion import ARBOL_POR_DEFECTO
+from app.modules.planes.models import Beneficio, Plan
 from tests.conftest import URL_ASYNC, URL_SYNC, config_alembic
 
 pytestmark = pytest.mark.integration
@@ -2296,3 +2298,26 @@ def test_0112_rellena_desde_cuando_esta_afiliado_cada_peludo(base_en_0111):
         )
         assert dict(filas.tuples().all()) == {"primero": "2026-03-05", "despues": "2026-08-20"}
     command.downgrade(cfg, "0111")
+
+
+@pytest.fixture
+def base_en_0112():
+    yield from _base_en("0112")
+
+
+def test_los_planes_funcionan_sin_la_columna_que_se_borra_en_el_despliegue_siguiente(base_en_0112):
+    """`beneficios_plan.tipo_servicio_codigo`: se borrara con esta version aun sirviendo, asi que no
+    puede ni leerla ni escribirla."""
+    _, engine = base_en_0112
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO tipos_beneficio (codigo, nombre) VALUES ('v', 'V')"))
+        conn.execute(text("ALTER TABLE beneficios_plan DROP COLUMN tipo_servicio_codigo"))
+    with Session(engine) as db:
+        plan = Plan(codigo="p", nombre="P", especies=[])
+        plan.beneficios = [Beneficio(beneficio_codigo="v")]
+        db.add(plan)
+        db.commit()
+        [beneficio] = db.scalars(select(Plan)).one().beneficios
+        beneficio.cupo = 3
+        db.commit()
+        assert db.scalar(select(Beneficio.cupo)) == 3
