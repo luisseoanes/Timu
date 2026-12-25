@@ -46,7 +46,7 @@ condicionan cómo se escribe un recorrido. Las rutas son relativas a `frontend/`
   sembró otro día, en local fallan con «datos_demo no dejó ninguna ruta en la próxima semana»:
   vuelve a correr `docker compose exec -T api python -m scripts.datos_demo`. Si al hacerlo avisa
   «Se agoto el cupo de Consulta médica», la base local está gastada (cada siembra en otro día
-  agenda más visitas a las mismas familias, y el cupo es anual): `docker compose down -v`, `docker
+  agenda más visitas a las mismas familias, y el cupo es del mes o del año, según el plan): `docker compose down -v`, `docker
   compose up -d` y vuelve a sembrar `datos_demo` y `operacion_demo` (2026-12-09), o corre la suite en
   el proyecto de verificación del [`CLAUDE.md` de la raíz](../../CLAUDE.md).
 

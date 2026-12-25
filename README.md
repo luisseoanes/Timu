@@ -60,7 +60,7 @@ Datos de demostración (local y staging, nunca producción) y migraciones nuevas
 
 ```bash
 docker compose exec api python -m scripts.datos_demo       # lo que piden las pruebas, ~1 min
-docker compose exec api python -m scripts.operacion_demo   # ocho semanas de operación, ~5 min
+docker compose exec api python -m scripts.operacion_demo   # ocho semanas de operación, ~10 min
 docker compose run --rm inicializar
 ```
 

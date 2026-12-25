@@ -25,11 +25,11 @@ Todas las cuentas quedan a nombre de TIMU: si algún día cambia de proveedor de
 | Integración | Para qué | Estado | Siguiente paso |
 | --- | --- | --- | --- |
 | WhatsApp | Avisos, recordatorios, encuestas, bot comercial y campañas | **Decidida** (360dialog, con el número de Atención al Afiliado; ver 3.1) | TIMU: abrir la cuenta de 360dialog y conectar el número (pasos enviados el 5 de diciembre) |
-| Pagos con Wompi | Afiliación en línea, pagos del portal y cobro automático de cuotas | **Decidida** | TIMU: llaves de pruebas y pedir el cobro recurrente |
-| Correo con Google Workspace | Enlaces de acceso y reportes por correo | **Decidida** | TIMU: cuenta de envío y registros del dominio |
-| Google Maps (direcciones y rutas) | Ubicar direcciones y ordenar las rutas | **Decidida** | TIMU: cuenta de Google Cloud |
-| Inteligencia artificial (Gemini) | Bot comercial y borradores de orientación virtual | **Decidida** | TIMU: misma cuenta de Google Cloud |
-| Mapa visual de las rutas | Ver servicios y recorrido en un mapa | **Decidida** (Google Maps, sección 4.1) | TIMU: activar Maps JavaScript API en la misma cuenta de Google Cloud |
+| Pagos con Wompi | Afiliación en línea, pagos del portal y cobro automático de cuotas | **Decidida** | TIMU: la captura de cómo sale nuestro usuario en «Roles y Usuarios». Después, nosotros sacamos las llaves de pruebas y probamos los cobros |
+| Correo con Google Workspace | Enlaces de acceso y reportes por correo | **Decidida** | TIMU: el registro DMARC. La cuenta de envío, el SPF y el DKIM ya están |
+| Google Maps (direcciones y rutas) | Ubicar direcciones y ordenar las rutas | **Decidida** | TIMU: nuestra cuenta en timu.com.co con los dos roles. El proyecto y su facturación ya están |
+| Inteligencia artificial (Gemini) | Bot comercial y borradores de orientación virtual | **Decidida** | TIMU: ese mismo acceso. Comprar el saldo, cuando les avisemos |
+| Mapa visual de las rutas | Ver servicios y recorrido en un mapa | **Decidida** (Google Maps, sección 4.1) | TIMU: ese mismo acceso. La API y su clave las ponemos nosotros |
 | Calendario | Agenda del equipo y confirmaciones | **Decidida** el 4 de diciembre: A y C (sección 4.2) | Nosotros: construirla |
 | Portada pública en timu.com.co | La web de TIMU, con los planes y la afiliación | **Decidida** el 14 de diciembre, la A (sección 4.3) | Aplicar nosotros el diseño definitivo, y TIMU revisarla y entregar lo que falta |
 | Hojas de cálculo | Exportar, importar y migrar datos | **Decidida** el 4 de diciembre: A (sección 4.4) | TIMU: una muestra de lo que exporta de Notarius y de Excel |
@@ -45,7 +45,8 @@ Google Maps, el mapa visual de las rutas y Gemini cuelgan de una misma cuenta de
 
 **Cómo compartirnos los accesos**
 
-- Lo mejor es **darnos un rol** (administrador o desarrollador) en cada plataforma: Meta, Wompi y Google. Así no hace falta enviar contraseñas, y TIMU puede retirar el acceso cuando quiera.
+- Lo mejor es **darnos un rol** en Wompi y en Google. Así no hace falta enviar contraseñas, y TIMU puede retirar el acceso cuando quiera.
+- **En Meta, ninguno** (corregido el 1 de diciembre de 2026). Con 360dialog la conexión la hace TIMU, y agregar al portafolio usuarios que no son de la empresa puede hacer que lo bloqueen.
 - Si hay que pasar una llave o una contraseña, por un canal seguro (un gestor de contraseñas o un enlace que caduca), **nunca por WhatsApp ni por correo** en texto plano.
 
 **El dominio timu.com.co**
@@ -572,24 +573,25 @@ Lo que la plataforma ya hace (por ejemplo, las tareas de cobro del 6.2) se deja 
 **Empezar ya (son los trámites más lentos)**
 
 - La empresa ya está verificada en Meta (2 de diciembre de 2026). Falta ver qué pide el aviso «WhatsApp needs more information».
-- Confirmar con qué número se conecta WhatsApp (3.1).
+- La captura de cómo sale nuestro usuario de Wompi en «Roles y Usuarios».
+- El concepto del asesor jurídico sobre guardar los datos en Estados Unidos.
 
 **Esta semana**
 
-- Darnos acceso al portafolio de Meta.
-- Crear una cuenta para nosotros en timu.com.co y darle los dos roles en el proyecto de Google Cloud (Escritor y Administrador de IAM de proyecto), porque su organización no admite correos de otro dominio. Activar Geocoding API, Routes API y Maps JavaScript API, y Gemini en la capa de pago.
+- Crear una cuenta para nosotros en timu.com.co y darle los dos roles en el proyecto de Google Cloud (Escritor y Administrador de IAM de proyecto), porque su organización no admite correos de otro dominio. Las API de Maps y Gemini ya están activadas, y Maps JavaScript API la activamos nosotros con ese acceso.
+- Crear la cuenta de GitHub y, desde ella, la organización de TIMU.
 - Publicar el DMARC en el dominio, desde el 24 de diciembre. La cuenta de envío, su contraseña, el SPF y el DKIM ya están.
 - El dominio timu.com.co se administra en Hostinger (respondido el 14 de diciembre de 2026). El día del cambio, quien administra la cuenta apunta timu.com.co y www.timu.com.co a la plataforma sin tocar los registros del correo. El alojamiento de la web actual se cancela cuando les avisemos, después del cambio.
 
 **Para decidir**
 
-- Nada. La portada la decidió TIMU el 14 de diciembre de 2026 (4.3), y las demás el 4 de diciembre.
+- Las 34 preguntas del recordatorio del 25 de diciembre de 2026. De las integraciones, nada. La portada la decidió TIMU el 14 de diciembre de 2026 (4.3), y las demás el 4 de diciembre.
 
 **Para entregarnos**
 
 - El inventario de herramientas, formularios y hojas de cálculo que se usan hoy.
-- De dónde llegan hoy los interesados (WhatsApp, Instagram, Facebook, web, referidos…).
-- Los textos de las plantillas de WhatsApp, revisados.
+- Una muestra de lo que exportan de Notarius y de Excel.
+- Los 22 textos de los mensajes automáticos de WhatsApp, aprobados o corregidos (enviados el 25 de diciembre de 2026).
 - La política de tratamiento de datos en PDF. La misión, la visión, el ADN y los logos de los aliados llegaron el 19 de diciembre de 2026, los datos de los aliados se completaron el 21, y las fotos ya las tenemos.
 
 *Las tarifas de terceros son aproximadas, consultadas en noviembre de 2026, sin IVA. Las fija cada proveedor (Meta, Wompi, Google) y pueden cambiar.*

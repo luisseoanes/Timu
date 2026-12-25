@@ -149,7 +149,7 @@ ssh_api python -m scripts.vaciar_staging --confirmar staging   # esquema public 
 ssh_api python -m scripts.inicializar                          # migraciones desde la 0001, admin
 ssh_api sh -c "DEMO_API=$API python -m scripts.datos_demo"     # ~1 min
 ssh_api sh -c "DEMO_API=$API nohup python -m scripts.operacion_demo > /tmp/operacion.log 2>&1 &"
-ssh_api tail -n 3 /tmp/operacion.log   # ~5 min, hasta «Listo: … rutas, … visitas…» y sin «quedó corta»
+ssh_api tail -n 3 /tmp/operacion.log   # ~10 min, hasta «Listo: … rutas, … visitas…» y sin «quedó corta»
 ```
 
 - **`DEMO_API` va con la URL pública de la API, en HTTPS**: staging tiene `COOKIE_SECURE=true`, y

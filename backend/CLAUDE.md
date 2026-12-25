@@ -54,7 +54,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   WhatsApp) se declara `en_orden=True`: lo despacha `outbox.drenar_en_orden`, de uno en uno.
 - **Una plantilla de WhatsApp que envía el código se declara** con `declarar_plantilla(código, título,
   uso)` (`app/core/plantillas.py`) en el dominio que la envía, nunca escrita a mano en
-  `encolar_plantilla`: así el Inicio del administrador dice cuáles faltan y qué deja de salir.
+  `encolar_plantilla`: así el Inicio del administrador dice cuáles faltan y qué deja de salir. Su texto no
+  empieza ni termina en una variable, porque Meta la rechaza.
 - **Ningún dominio orquesta lo que no es suyo**: `familias` es la ficha; la baja, las altas y bajas de
   mascotas y la anonimización las orquesta `afiliaciones/ciclo.py`; la vida del contrato es de
   `cartera/contratos.py`.
@@ -266,6 +267,9 @@ servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, 
   la orden se encuentra a sí misma): el fixture `esquema` recrea el esquema al
   arrancar y la otra suite deja de valer. La suite entera va en dos mitades con dos bases, en la mitad
   de tiempo, con `scripts/suite_en_dos.sh`.
+- **Lo que cambia quién puede agendar (elegibilidad, cupo, carencia, franjas) se prueba también con
+  `operacion_demo` en un stack limpio.** `pytest` no la corre, y sale con 1 si se queda corta. El
+  2026-12-25 la suite pasó entera y el CI habría caído.
 - Una suite que cruza la medianoche falla en `test_dashboard` y `test_preventivos` (fijan «hoy» al
   empezar): se repiten solas antes de investigar, y la suite se relanza entera.
 - Para ver que una prueba de RLS falla sin el arreglo, quita la matriz **y** la migración: la base de

@@ -83,7 +83,7 @@ su respuesta 57 (2026-12-04), y cada proceso se acuerda antes de construirlo
 # host ocupados por otro proyecto → .env de la raíz (ver .env.example).
 docker compose up --build
 docker compose exec api python -m scripts.datos_demo   # usuarios, familias, ruta… de prueba (local y staging, nunca producción; solo crea lo que falta)
-docker compose exec api python -m scripts.operacion_demo   # después: ocho semanas de operación (~5 min; si ya sembró, nada)
+docker compose exec api python -m scripts.operacion_demo   # después: ocho semanas de operación (~10 min, en segundo plano; si ya sembró, nada)
                                       # Qué deja cada uno, cómo se amplían y sus límites: docs/datos-de-demostracion.md
 docker compose run --rm inicializar   # tras traer una migración nueva, sin reiniciar el stack
 docker compose up -d api              # tras cambiar backend/.env.example: el entorno se lee al crear el contenedor;
@@ -92,7 +92,8 @@ docker compose up -d --build -V       # tras traer dependencias nuevas: el códi
                                       # van en la imagen, y -V renueva el node_modules anónimo de `web`
 # `exec api` trabaja en /app, que es backend/ montado: un script de prueba copiado ahí aparece en el
 # repositorio. Va al /tmp del contenedor: `exec -T -w /app -e PYTHONPATH=/app api python /tmp/x.py`
-# (con `import app.models` arriba si usa el ORM; si no, falla con NoReferencedTableError)
+# (con `import app.models` arriba si usa el ORM; si no, falla con NoReferencedTableError). En local
+# imprime además todo el SQL: con `exec -e DEBUG=false` sale solo lo suyo
 
 # Backend sin Docker
 cd backend && pip install -r requirements-dev.txt

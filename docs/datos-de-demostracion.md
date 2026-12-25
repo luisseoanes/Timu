@@ -6,7 +6,7 @@ fuera de `ENVIRONMENT=local` o `staging` (en staging, como se vacía y se vuelve
 
 ```bash
 docker compose exec api python -m scripts.datos_demo       # lo mínimo: ~1 min
-docker compose exec api python -m scripts.operacion_demo   # ocho semanas de operación: ~5 min
+docker compose exec api python -m scripts.operacion_demo   # ocho semanas de operación: ~10 min
 ```
 
 ## `datos_demo`: lo que piden las pruebas
