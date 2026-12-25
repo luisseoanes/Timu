@@ -278,10 +278,14 @@ _ESPECIALISTA = {
 
 
 def _coberturas(
-    pct: int, cirugia: str | None = None, examenes: str | None = None
+    pct: int,
+    cirugia: str | None = None,
+    examenes: str | None = None,
+    pct_cirugia: int | None = None,
 ) -> list[dict[str, Any]]:
+    cubre = f"{pct_cirugia or pct} %"
     return [
-        {"nombre": "Cirugía", "cubre": f"{pct} %", "carencia_dias": 30, "detalle": cirugia},
+        {"nombre": "Cirugía", "cubre": cubre, "carencia_dias": 30, "detalle": cirugia},
         {"nombre": "Exámenes", "cubre": f"{pct} %", "carencia_dias": 30, "detalle": examenes},
         {"nombre": "Procedimientos no quirúrgicos", "cubre": f"{pct} %", "carencia_dias": 30},
         {"nombre": "Profilaxis", "cubre": f"{pct} %", "carencia_dias": 30},
@@ -289,11 +293,15 @@ def _coberturas(
 
 
 ADICIONALES: dict[str, list[dict[str, Any]]] = {
+    # El plegable pone todo esto al 30 %, y la cirugia no la nombra: sigue el 10 % de la web.
     "colita_feliz": [
         _FUNEBRE,
-        _DESPARASITANTE_EXTERNO,
-        _ESPECIALISTA,
-        *_coberturas(10),
+        {**_DESPARASITANTE_EXTERNO, "cubre": "30 %, cada 3 meses"},
+        {
+            **_ESPECIALISTA,
+            "detalle": "Una al año, en neurología, dermatología u oftalmología.",
+        },
+        *_coberturas(30, pct_cirugia=10),
         {
             "nombre": "Certificados de salud",
             "cubre": "20 % de descuento",

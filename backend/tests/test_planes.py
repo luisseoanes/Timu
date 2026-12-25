@@ -22,6 +22,7 @@ from app.modules.planes import service
 from app.modules.planes.models import CambioPlan, Plan
 from app.modules.reglas.models import Regla
 from scripts import seed
+from scripts.datos_portada import ADICIONALES
 from tests import fabricas
 from tests.conftest import crear_usuario, login
 
@@ -233,6 +234,32 @@ async def test_los_planes_que_siembra_el_seed_traen_sus_beneficios(db):
             (b["beneficio_codigo"], b["cupo"], b["cobertura_pct"])
             for b in seed.beneficios_de(plan.codigo)
         }
+
+
+def test_colita_feliz_dice_lo_del_plegable():
+    """Plegable 2026, «30% de descuento en», su lista entera. Tenia seis consultas al ano cubiertas
+    del todo, y lo demas al 10 % de la web, que no manda sobre el plegable."""
+    beneficios = {b["beneficio_codigo"]: b for b in seed.beneficios_de("colita_feliz")}
+    consulta = beneficios["consulta_medica"]
+    assert (consulta["cupo"], consulta["periodo_cupo"]) == (2, "mensual")
+    assert {c for c, b in beneficios.items() if b["cobertura_pct"] == 30} == {
+        "consulta_medica",
+        "vacunacion",
+        "atencion_aliada",
+    }
+    assert beneficios["desparasitacion"]["cobertura_pct"] == 100
+    assert beneficios["atencion_aliada"]["detalle"].startswith("Hospitalización hasta el segundo")
+    cubre = {a["nombre"]: a["cubre"] for a in ADICIONALES["colita_feliz"]}
+    for nombre in (
+        "Exámenes",
+        "Procedimientos no quirúrgicos",
+        "Profilaxis",
+        "Consulta con especialista",
+    ):
+        assert cubre[nombre] == "30 %", nombre
+    assert cubre["Desparasitante externo para perros"] == "30 %, cada 3 meses"
+    # La cirugia no esta en el plegable de ese plan: sigue lo de la web.
+    assert cubre["Cirugía"] == "10 %"
 
 
 async def test_el_seed_completa_un_plan_de_timu_que_quedo_vacio(db):

@@ -79,7 +79,19 @@ BENEFICIOS: list[dict[str, Any]] = [
         "detalle": "La consulta médica en una clínica aliada no va aquí, tiene su propio cupo.",
     },
 ]
+# En Colita Feliz el plegable pone al 30 % las consultas, las vacunas y la hospitalizacion.
 DEL_PLEGABLE: dict[str, dict[str, dict[str, Any]]] = {
+    "colita_feliz": {
+        "consulta_medica": {"cupo": 2, "periodo_cupo": "mensual", "cobertura_pct": 30},
+        "vacunacion": {"cobertura_pct": 30},
+        "atencion_aliada": {
+            "cobertura_pct": 30,
+            "detalle": (
+                "Hospitalización hasta el segundo día. La consulta médica en una clínica aliada no"
+                " va aquí, tiene su propio cupo."
+            ),
+        },
+    },
     "mi_amigo_fiel": {
         "consulta_medica": {"cupo": 1, "periodo_cupo": "mensual"},
         "atencion_aliada": {"cobertura_pct": 40},
