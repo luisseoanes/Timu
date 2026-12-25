@@ -71,6 +71,14 @@ describe('Administración: planes', () => {
     expect(within(condiciones).getByRole('link', { name: 'https://timu.com.co/terminos' })).toBeInTheDocument()
   })
 
+  it('un cupo de cero no es «Sin tope»', async () => {
+    const beneficios = [{ ...PLAN.beneficios[0]!, cupo: 0 }, { ...PLAN.beneficios[0]!, id: 'b2', beneficio_codigo: 'vacunacion', nombre: 'Vacunación', cupo: null }]
+    server.use(...base, http.get(`${API}/planes`, () => HttpResponse.json([{ ...PLAN, beneficios }])))
+    const { ficha } = await abrirFicha('/panel/admin?plan=p1', 'Plan abierto', 'Colita Feliz')
+    expect(within(ficha).getByRole('row', { name: /Consulta médica/ })).toHaveTextContent('0 al año')
+    expect(within(ficha).getByRole('row', { name: /Vacunación/ })).toHaveTextContent('Sin tope al año')
+  })
+
   it('con la misma tarifa para cualquier número de peludos, la dice en una frase', async () => {
     const iguales = PLAN.tarifas.map((t) => ({ ...t, valor: '45000.00' }))
     server.use(...base, http.get(`${API}/planes`, () => HttpResponse.json([{ ...PLAN, tarifas: iguales }])))

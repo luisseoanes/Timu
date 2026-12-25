@@ -230,7 +230,7 @@ function Ficha({ plan: p }: { plan: PlanRead }) {
                       {b.nombre}
                     </td>
                     <td data-etiqueta="Cupo">
-                      <span className="numero sin-cortes">{b.cupo ? `${b.cupo} al ${b.periodo_cupo === 'anual' ? 'año' : 'mes'}` : `Sin tope al ${b.periodo_cupo === 'anual' ? 'año' : 'mes'}`}</span>
+                      <span className="numero sin-cortes">{b.cupo != null ? `${b.cupo} al ${b.periodo_cupo === 'anual' ? 'año' : 'mes'}` : `Sin tope al ${b.periodo_cupo === 'anual' ? 'año' : 'mes'}`}</span>
                     </td>
                     <td data-etiqueta="Cobertura">
                       <span className="numero">
