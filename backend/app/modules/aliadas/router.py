@@ -33,6 +33,7 @@ from app.modules.aliadas.horario import HorarioAliada
 from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada, RemisionAliada
 from app.modules.archivos import service as archivos
 from app.modules.auth.models import Usuario
+from app.schemas.cambios import sin_vacios
 
 router = APIRouter(prefix="/aliadas", tags=["aliadas"])
 
@@ -120,13 +121,6 @@ _OBLIGATORIOS = (
 )
 
 
-def _sin_vacios[M: BaseModel](datos: M, obligatorios: tuple[str, ...]) -> M:
-    vacios = [c for c in obligatorios if c in datos.model_fields_set and getattr(datos, c) is None]
-    if vacios:
-        raise ValueError(f"No puede quedar vacío ({', '.join(vacios)})")
-    return datos
-
-
 class ClinicaUpdate(BaseModel):
     nombre: str | None = Field(default=None, min_length=3, max_length=160)
     nit: Nit = None
@@ -150,7 +144,7 @@ class ClinicaUpdate(BaseModel):
 
     @model_validator(mode="after")
     def _sin_borrar_lo_obligatorio(self) -> Self:
-        return _sin_vacios(self, _OBLIGATORIOS)
+        return sin_vacios(self, _OBLIGATORIOS)
 
 
 class ClinicaRead(BaseModel):
@@ -276,7 +270,7 @@ class ConvenioUpdate(BaseModel):
     @model_validator(mode="after")
     def _sin_borrar_lo_obligatorio(self) -> Self:
         obligatorios = ("beneficio", "cobertura_pct", "vigente_desde")
-        return _sin_vacios(self, obligatorios)
+        return sin_vacios(self, obligatorios)
 
 
 class ConvenioRead(BaseModel):
