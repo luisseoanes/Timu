@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Consulta } from '@/components/Consulta'
 import { Distintivo } from '@/components/Distintivo'
 import { useNombreTipoServicio } from '@/features/catalogos'
-import { diaISO, fechaCorta, fechaHora, mesEnCurso } from '@/lib/formato'
+import { diaISO, fechaCorta, fechaEnPalabras, fechaHora, mesEnCurso } from '@/lib/formato'
 import type { CupoBeneficioRead, FamiliaRead, PendienteRead, ServicioRead } from '@/types'
 
 import { useResumenServicios, type FiltrosResumen } from './api'
@@ -149,7 +149,8 @@ function CuposPorMascota({
                 <tr key={c.beneficio_codigo}>
                   <td data-etiqueta="Beneficio" className="principal">{c.nombre}</td>
                   <td data-etiqueta="Usados" className="numero">{c.cupo === null || c.cupo === undefined ? `${c.usados} (sin límite)` : `${c.usados} de ${c.cupo}`}</td>
-                  <td data-etiqueta="Periodo">{c.periodo === 'mensual' ? 'Este mes' : 'Este año'}</td>
+                  {/* En carencia todavía no cubre: decir «Este mes» daba el cupo por disponible (unidad 13). */}
+                  <td data-etiqueta="Periodo">{c.empieza ? `Empieza el ${fechaEnPalabras(c.empieza)}` : c.periodo === 'mensual' ? 'Este mes' : 'Este año'}</td>
                 </tr>
               ))}
             </tbody>

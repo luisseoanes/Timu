@@ -5,6 +5,7 @@ import { Link, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { FamiliaDetallePage, type GestionarPreventivoProps } from './FamiliaDetallePage'
+import { diaISO, fechaEnPalabras } from '@/lib/formato'
 import { FAMILIA, PLAN, sesionDe, USUARIO_ADMIN } from '@/test/handlers'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
@@ -566,6 +567,30 @@ describe('FamiliaDetallePage', () => {
     await user.click(await screen.findByRole('tab', { name: 'Servicios' }))
     expect(within(await screen.findByRole('table', { name: 'Cupo de Luna' })).getByText('1 de 4')).toBeInTheDocument()
     expect(within(screen.getByRole('table', { name: 'Cupo de Kira' })).getByText('3 de 4')).toBeInTheDocument()
+  })
+
+  it('un beneficio en carencia dice cuándo empieza, no que su cupo es de este mes', obligacion('6.5-06'), async () => {
+    const empieza = diaISO(new Date(Date.now() + 30 * 86_400_000).toISOString())
+    const cupo = (codigo: string, nombre: string, extra = {}) => ({ beneficio_codigo: codigo, nombre, cupo: 1, usados: 0, periodo: 'mensual', mascota_id: FAMILIA.mascotas![0]!.id, ...extra })
+    server.use(
+      http.get(`${API}/familias/:id`, () => HttpResponse.json(FAMILIA)),
+      http.get(`${API}/servicios/resumen`, () =>
+        HttpResponse.json({
+          desde: '2026-11-01',
+          hasta: '2026-11-30',
+          utilizados: [],
+          pendientes: [],
+          pendientes_atencion: [],
+          cupos: [cupo('consulta_medica', 'Consulta médica', { empieza }), cupo('vacunacion', 'Vacunación', { empieza: null })],
+        }),
+      ),
+    )
+    const user = userEvent.setup()
+    abrirFicha()
+    await user.click(await screen.findByRole('tab', { name: 'Servicios' }))
+    const tabla = await screen.findByRole('table', { name: /^Cupo de/ })
+    expect(within(tabla).getByRole('row', { name: /Consulta médica/ })).toHaveTextContent(`0 de 1Empieza el ${fechaEnPalabras(empieza)}`)
+    expect(within(tabla).getByRole('row', { name: /Vacunación/ })).toHaveTextContent('0 de 1Este mes')
   })
 
   it('lo remitido a una clínica aliada dice cuándo se remitió, no una hora de cita que nadie dio', async () => {
