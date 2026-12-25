@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/api/client'
+import { hoyISO } from '@/lib/formato'
 import type {
   AvisoAlCancelarRead,
   CupoRead,
@@ -47,6 +48,8 @@ export interface NuevaSolicitud {
   tipo_codigo: string
   canal: MedioDelEquipo
   observaciones?: string
+  /** El día para el que se pidió, si ese día no se podía agendar: sus motivos son los de ese mes. */
+  fecha?: string
 }
 
 /** Por dónde dio la familia su respuesta, cuando la registra el equipo (la API: `MedioDelEquipo`). */
@@ -134,11 +137,35 @@ export function usePendientes(filtros: { estado?: string; servicio_id?: string }
   })
 }
 
-export function useElegibilidad(params: { familia_id: string; tipo_codigo: string; mascota_id?: string } | null) {
+/** Lo que se pregunta de un día: con la franja elegida, esa hora (el día en que vuelve la cobertura, antes de
+ * ella no cubre); sin ella, el día entero. De un día vacío o pasado no hay nada que preguntar. */
+export const paraElPlan = (dia: string, inicio = '') => inicio || (dia >= hoyISO() ? `${dia}T23:59:00` : undefined)
+
+/** Si ya se sabe lo que dice el plan de lo que está puesto, y no de lo que había antes. */
+export const respondio = (consulta: { isSuccess: boolean; isPlaceholderData: boolean }) => consulta.isSuccess && !consulta.isPlaceholderData
+
+interface PreguntaElegibilidad {
+  familia_id: string
+  tipo_codigo: string
+  mascota_id?: string
+  /** Cuándo sería el servicio (`paraElPlan`): el cupo es el de ese mes o ese año. */
+  para?: string
+}
+
+/** Si el plan cubre ese servicio y, si no, por qué. Al cambiar de día conserva lo que decía hasta saber lo
+ * nuevo (`isPlaceholderData`), para que las franjas no salten; al cambiar de peludo o de servicio, no. */
+export function useElegibilidad(params: PreguntaElegibilidad | null) {
   return useQuery({
     queryKey: ['servicios', 'elegibilidad', params],
     enabled: Boolean(params?.familia_id && params.tipo_codigo),
     queryFn: async () => (await api.get<ElegibilidadRead>('/servicios/elegibilidad', { params })).data,
+    // Agendar o mover una cita cambia lo que queda: al volver a preguntar no se enseña lo de antes.
+    gcTime: 0,
+    placeholderData: (previa, consulta) => {
+      const antes = consulta?.queryKey[2] as PreguntaElegibilidad | null | undefined
+      const igual = antes?.familia_id === params?.familia_id && antes?.mascota_id === params?.mascota_id && antes?.tipo_codigo === params?.tipo_codigo
+      return igual ? previa : undefined
+    },
   })
 }
 

@@ -713,21 +713,23 @@ fieldset.segmento { margin: 0; min-inline-size: 0; }
 .btn-grande { min-height: 48px; font-size: var(--t-seccion); }
 .codigo-input { letter-spacing: .5em; font-size: var(--t-titulo); text-align: center; font-family: var(--fuente); }
 
-.aviso-error, .aviso-ok, .aviso-alerta {
+.aviso-error, .aviso-ok, .aviso-info, .aviso-alerta {
   display: flex; gap: var(--e2); align-items: flex-start;
   padding: var(--e3) var(--e4);
   border-radius: var(--r-campo);
   font-size: var(--t-menor);
 }
-.aviso-error > svg, .aviso-ok > svg, .aviso-alerta > svg { flex-shrink: 0; margin-top: 2px; }
+.aviso-error > svg, .aviso-ok > svg, .aviso-info > svg, .aviso-alerta > svg { flex-shrink: 0; margin-top: 2px; }
 /* El texto de un aviso no pasa de unos 70 caracteres por línea (DEU-73): 60ch en Inter. */
-.aviso-error > :not(svg), .aviso-ok > :not(svg), .aviso-alerta > :not(svg) { max-width: 60ch; }
+.aviso-error > :not(svg), .aviso-ok > :not(svg), .aviso-info > :not(svg), .aviso-alerta > :not(svg) { max-width: 60ch; }
 .aviso-error { background: var(--estado-peligro-fondo); color: var(--estado-peligro-texto); }
 .aviso-ok { background: var(--estado-ok-fondo); color: var(--estado-ok-texto); }
+.aviso-info { background: var(--estado-info-fondo); color: var(--estado-info-texto); }
 .aviso-alerta { background: var(--estado-alerta-fondo); color: var(--estado-alerta-texto); }
 /* Un aviso con su acción (registrar como solicitud lo que el plan no cubre, unidad 8b): el texto
    arriba y la acción debajo, para que a 390 px el texto no quede en una columna estrecha. */
 .aviso-con-accion { flex-direction: column; }
+.aviso-acciones { display: flex; flex-wrap: wrap; gap: var(--e2); }
 
 
 /* Registro en línea (R3-PUB-02, «Cada peludo, su plan»): la familia arma su manada, una ficha por

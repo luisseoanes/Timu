@@ -64,6 +64,8 @@ export function usuarioDe(rol: Rol, nombre = 'Admin', perfiles: Rol[] = [rol]): 
 export const sesionDe = (rol: Rol, nombre?: string, perfiles?: Rol[]) =>
   http.get(`${API}/auth/me`, () => HttpResponse.json(usuarioDe(rol, nombre, perfiles)))
 
+export const CUBIERTO = 'El plan de Luna lo cubre. Le queda 1 de 1 este mes.'
+
 export const FAMILIA: FamiliaRead = {
   id: '22222222-2222-2222-2222-222222222222',
   titular_nombre: 'Ana Ruiz',
@@ -215,6 +217,9 @@ export const handlers = [
   http.get(`${API}/pendientes`, () => HttpResponse.json([])),
   http.get(`${API}/servicios/:id/pasos`, () => HttpResponse.json([])),
   // Al cancelar, si se le puede avisar a la familia (unidad 8b-2): por defecto no aplica.
+  // Unidad 13: por defecto el plan lo cubre, y mover una cita no gasta otro cupo.
+  http.get(`${API}/servicios/elegibilidad`, () => HttpResponse.json({ elegible: true, motivos: [], desde: null, aviso: CUBIERTO, avisos: [], en_su_lugar: null })),
+  http.get(`${API}/servicios/:id/aviso-al-reprogramar`, () => HttpResponse.json({ puede: true, sin_cupo: false, aviso: null, desde: null })),
   http.get(`${API}/servicios/:id/aviso-al-cancelar`, () => HttpResponse.json({ aplica: false, puede: false, por_que: null })),
   http.get(`${API}/familias`, () =>
     HttpResponse.json({ items: [FAMILIA], total: 1, limit: 50, offset: 0 }),

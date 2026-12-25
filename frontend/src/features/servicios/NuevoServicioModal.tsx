@@ -9,12 +9,20 @@ import { mensajeError } from '@/lib/errores'
 import { hoyISO } from '@/lib/formato'
 import type { FamiliaRead } from '@/types'
 
-import { MEDIOS_DEL_EQUIPO, type MedioDelEquipo, useCrearServicio, useElegibilidad, useSolicitar } from './api'
+import { MEDIOS_DEL_EQUIPO, type MedioDelEquipo, paraElPlan, respondio, useCrearServicio, useElegibilidad, useSolicitar } from './api'
+import { AvisoDelPlan, PlanSinRespuesta } from './AvisoDelPlan'
 import { SelectorFranja } from './SelectorFranja'
 
+/** El peludo de una familia que solo tiene uno: cada peludo tiene su plan y su cupo, así que con varios hay
+ * que decir cuál. */
+function laUnica(familia: FamiliaRead | null): string {
+  const activas = familia?.mascotas?.filter((m) => m.activa) ?? []
+  return activas.length === 1 ? activas[0]!.id : ''
+}
+
 /**
- * Agendar un servicio: familia → mascota → tipo → día → franja con cupo. Antes de
- * guardar se muestra si el plan de la familia lo cubre (elegibilidad, 6.5). Sin fecha todavía,
+ * Agendar un servicio: familia → mascota → tipo → día → franja con cupo. Bajo el día se dice si el plan
+ * del peludo lo cubre en esa fecha y, si no, desde cuándo (elegibilidad, 6.5, unidad 13). Sin fecha todavía,
  * queda como solicitud con el canal por el que llegó (6.5-03, unidad 8b): también lo que el plan
  * no cubre, para que Atención la revise. Lo de una clínica aliada va siempre así: se resuelve con su
  * remisión (unidad 72b, parte 4).
@@ -30,13 +38,16 @@ export function NuevoServicioModal({
 }) {
   const navegar = useNavigate()
   const [familia, setFamilia] = useState<FamiliaRead | null>(familiaInicial)
-  const [mascotaId, setMascotaId] = useState('')
+  const [mascotaId, setMascotaId] = useState(laUnica(familiaInicial))
   const [tipo, setTipo] = useState('')
   const [pideSinFecha, setSinFecha] = useState(false)
+  // El día sin cupo desde el que se registró como solicitud: la lleva, y el porqué sigue siendo el suyo.
+  const [pedidaPara, setPedidaPara] = useState('')
   const [canal, setCanal] = useState<MedioDelEquipo | ''>('')
   // Al pasar a «Sin fecha todavía» desde el aviso, el botón que se pulsó desaparece: el foco va al
   // siguiente dato que falta, el canal, en vez de volver al principio del diálogo (WCAG 2.4.3).
   const canalRef = useRef<HTMLSelectElement>(null)
+  const campoDia = useRef<HTMLInputElement>(null)
   const [dia, setDia] = useState(hoyISO())
   const [inicio, setInicio] = useState('')
   const [observaciones, setObservaciones] = useState('')
@@ -52,15 +63,18 @@ export function NuevoServicioModal({
   const guardando = crear.isPending || solicitar.isPending
   const fallo = sinFecha ? solicitar : crear
 
+  const para = sinFecha ? paraElPlan(pedidaPara) : paraElPlan(dia, inicio)
   const elegibilidad = useElegibilidad(
-    familia && tipo ? { familia_id: familia.id, tipo_codigo: tipo, mascota_id: mascotaId || undefined } : null,
+    familia && mascotaId && tipo && (sinFecha || para) ? { familia_id: familia.id, tipo_codigo: tipo, mascota_id: mascotaId, para } : null,
   )
-  const enSuLugar = elegibilidad.data?.en_su_lugar
+  const plan = elegibilidad.data
+  const enSuLugar = plan?.en_su_lugar
+  const noPuede = plan?.elegible === false
   const mascotas = familia?.mascotas?.filter((m) => m.activa) ?? []
   const pideFamilia = tipos.data?.find((t) => t.codigo === tipo)?.autorizacion_familia ?? false
   const espera = pideFamilia && !autorizacion
-  // La solicitud es de un peludo y dice por dónde llegó; con fecha, hace falta la franja.
-  const listo = sinFecha ? Boolean(familia && mascotaId && tipo && canal) : Boolean(familia && tipo && inicio)
+  // La solicitud dice por dónde llegó; con fecha, hace falta la franja y que el plan lo cubra ese día.
+  const listo = Boolean(familia && mascotaId && tipo) && (sinFecha ? Boolean(canal) : Boolean(inicio) && respondio(elegibilidad) && !noPuede)
 
   function cerrar(v: boolean) {
     if (!v) {
@@ -85,7 +99,7 @@ export function NuevoServicioModal({
     const abrirServicio = { onSuccess: (s: { id: string }) => navegar(`/panel/servicios/${s.id}`) }
     if (sinFecha) {
       solicitar.mutate(
-        { familia_id: familia.id, mascota_id: mascotaId, tipo_codigo: tipo, canal: canal as MedioDelEquipo, observaciones: nota },
+        { familia_id: familia.id, mascota_id: mascotaId, tipo_codigo: tipo, canal: canal as MedioDelEquipo, observaciones: nota, fecha: pedidaPara || undefined },
         abrirServicio,
       )
       return
@@ -93,16 +107,68 @@ export function NuevoServicioModal({
     crear.mutate(
       {
         familia_id: familia.id,
-        mascota_id: mascotaId || undefined,
+        mascota_id: mascotaId,
         tipo_codigo: tipo,
         inicio,
         observaciones: nota,
         indicaciones: indicaciones.trim() || undefined,
         autorizacion_familia: pideFamilia && autorizacion ? { medio: autorizacion } : undefined,
       },
-      abrirServicio,
+      // Si no se pudo, puede que el cupo se gastara con la ventana abierta: se vuelve a preguntar.
+      { ...abrirServicio, onError: () => void elegibilidad.refetch() },
     )
   }
+
+  function irAlDia(nuevo: string) {
+    setDia(nuevo)
+    setInicio('')
+    campoDia.current?.focus()
+  }
+
+  // Lo que no se puede ese día no es un error si hay otro, o si ya se va a registrar como solicitud, que
+  // Atención revisa (problema 14): el rojo solo dice error, peligro o una acción destructiva.
+  const avisoDelPlan = elegibilidad.isError ? (
+    <PlanSinRespuesta
+      error={elegibilidad.error}
+      onReintentar={() => {
+        void elegibilidad.refetch()
+        ;(sinFecha ? canalRef : campoDia).current?.focus()
+      }}
+    />
+  ) : plan ? (
+    <AvisoDelPlan
+      tono={plan.elegible ? 'ok' : sinFecha || plan.desde ? 'alerta' : 'error'}
+      texto={plan.aviso}
+      dia={dia}
+      desde={sinFecha ? null : plan.desde}
+      onDesde={irAlDia}
+    >
+      {enSuLugar ? (
+        // Donde la consulta en la clínica es en una aliada: esta no la podría programar nadie (6.5-10).
+        <button className="btn btn-secundario" type="button" onClick={() => alCanal(() => setTipo(enSuLugar.codigo))}>
+          Pasar a {enSuLugar.nombre}
+        </button>
+      ) : (
+        noPuede &&
+        !sinFecha &&
+        // Desde otra hora de ese mismo día sí se puede: no hay nada que revisar.
+        plan.desde !== dia && (
+          <button
+            className="btn btn-secundario"
+            type="button"
+            onClick={() =>
+              alCanal(() => {
+                setSinFecha(true)
+                setPedidaPara(dia)
+              })
+            }
+          >
+            Registrarla como solicitud
+          </button>
+        )
+      )}
+    </AvisoDelPlan>
+  ) : null
 
   return (
     <Modal
@@ -133,8 +199,9 @@ export function NuevoServicioModal({
             valor={familia}
             onCambio={(f) => {
               setFamilia(f)
-              setMascotaId('')
+              setMascotaId(laUnica(f))
               setInicio('')
+              setPedidaPara('')
             }}
           />
         </div>
@@ -145,9 +212,9 @@ export function NuevoServicioModal({
             value={mascotaId}
             onChange={(e) => setMascotaId(e.target.value)}
             disabled={!familia}
-            required={sinFecha}
+            required
           >
-            {sinFecha ? <option value="" disabled>Elige la mascota</option> : <option value="">Toda la familia</option>}
+            <option value="" disabled>Elige la mascota</option>
             {mascotas.map((m) => (
               <option key={m.id} value={m.id}>{m.nombre}</option>
             ))}
@@ -193,7 +260,10 @@ export function NuevoServicioModal({
                 className="segmento-opcion"
                 data-state={sinFecha === o.valor ? 'active' : 'inactive'}
                 aria-pressed={sinFecha === o.valor}
-                onClick={() => setSinFecha(o.valor)}
+                onClick={() => {
+                  setSinFecha(o.valor)
+                  setPedidaPara('')
+                }}
               >
                 {o.label}
               </button>
@@ -201,34 +271,7 @@ export function NuevoServicioModal({
           </div>
         )}
 
-        {elegibilidad.data && (
-          // Sin fecha, lo no cubierto ya se puede registrar: deja de ser un error y pasa a alerta, como
-          // en la ficha de la solicitud (el rojo solo dice error, peligro o una acción destructiva).
-          <div
-            className={`ancho ${elegibilidad.data.elegible ? 'aviso-ok' : sinFecha ? `aviso-alerta${enSuLugar ? ' aviso-con-accion' : ''}` : 'aviso-error aviso-con-accion'}`}
-            role="status"
-          >
-            <p>
-              {elegibilidad.data.elegible
-                ? 'El plan de la familia cubre este servicio.'
-                : `${enSuLugar ? '' : 'No está cubierto: '}${elegibilidad.data.motivos.join('. ')}`}
-            </p>
-            {/* Lo que no se puede agendar se registra igual, para que Atención lo revise (problema 14). */}
-            {enSuLugar ? (
-              // Donde la consulta en la clínica es en una aliada: esta no la podría programar nadie (6.5-10).
-              <button className="btn btn-secundario" type="button" onClick={() => alCanal(() => setTipo(enSuLugar.codigo))}>
-                Pasar a {enSuLugar.nombre}
-              </button>
-            ) : (
-              !elegibilidad.data.elegible &&
-              !sinFecha && (
-                <button className="btn btn-secundario" type="button" onClick={() => alCanal(() => setSinFecha(true))}>
-                  Registrarla como solicitud
-                </button>
-              )
-            )}
-          </div>
-        )}
+        {sinFecha && avisoDelPlan}
         {/* La zona céntrica (unidad 70): no impide agendar, pero quien agenda lo comprueba. */}
         {elegibilidad.data?.avisos.map((aviso) => (
           <p key={aviso} className="ancho aviso-alerta">
@@ -252,7 +295,17 @@ export function NuevoServicioModal({
           </label>
         ) : (
           <>
-            <SelectorFranja ciudad={familia?.ciudad ?? null} tipo={tipo} dia={dia} onDia={setDia} inicio={inicio} onInicio={setInicio} />
+            <SelectorFranja
+              ciudad={familia?.ciudad ?? null}
+              tipo={tipo}
+              dia={dia}
+              onDia={setDia}
+              inicio={inicio}
+              onInicio={setInicio}
+              aviso={avisoDelPlan}
+              sinFranjas={noPuede && !inicio}
+              campoDia={campoDia}
+            />
             {pideFamilia && (
               <label className="campo ancho">
                 <span>Autorización de la familia</span>

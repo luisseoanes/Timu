@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { Consulta } from '@/components/Consulta'
@@ -21,6 +21,8 @@ import {
   type MedioDelEquipo,
   TRANSICIONES,
   medioEnPalabras,
+  paraElPlan,
+  respondio,
   useAutorizacionFamilia,
   useAutorizar,
   useAvisoAlCancelar,
@@ -28,6 +30,7 @@ import {
   useCompletarPaso,
   useConfirmar,
   useCrearPendiente,
+  useElegibilidad,
   useIndicaciones,
   usePasos,
   useNoAutorizar,
@@ -37,6 +40,7 @@ import {
   useReprogramar,
   useServicio,
 } from './api'
+import { AvisoDelPlan, PlanSinRespuesta } from './AvisoDelPlan'
 import { SelectorFranja } from './SelectorFranja'
 
 type ModalFicha = 'reprogramar' | 'cancelar' | 'programar' | 'rechazar' | 'remitir'
@@ -956,13 +960,21 @@ function ProgramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRea
   const [autorizacion, setAutorizacion] = useState<MedioDelEquipo | ''>('')
   const pideFamilia = servicio.pide_autorizacion_familia && !servicio.familia_autorizo_en
   const solicitud = servicio.estado === 'solicitado'
+  const campoDia = useRef<HTMLInputElement>(null)
+  // El plan tiene que cubrirla el día en que se programa, no el día en que se pidió (unidad 13).
+  const para = paraElPlan(dia, inicio)
+  const elegibilidad = useElegibilidad(
+    abierto && para ? { familia_id: servicio.familia_id, mascota_id: servicio.mascota_id ?? undefined, tipo_codigo: servicio.tipo_codigo, para } : null,
+  )
+  const plan = elegibilidad.data
+  const noPuede = plan?.elegible === false
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!inicio) return
     programar.mutate(
       { inicio, autorizacion_familia: pideFamilia && autorizacion ? { medio: autorizacion } : undefined },
-      { onSuccess: onCerrar },
+      { onSuccess: onCerrar, onError: () => void elegibilidad.refetch() },
     )
   }
 
@@ -983,13 +995,50 @@ function ProgramarModal({ servicio, abierto, onCerrar }: { servicio: ServicioRea
           : 'Su fecha propuesta ya no se podía. Acuerda otra con la familia: al guardarla queda programado y se cierra su tarea.'
       }
       pie={
-        <button className="btn btn-primario" type="submit" form="programar" disabled={!inicio || programar.isPending}>
+        <button
+          className="btn btn-primario"
+          type="submit"
+          form="programar"
+          disabled={!inicio || !respondio(elegibilidad) || noPuede || programar.isPending}
+        >
           Programar
         </button>
       }
     >
       <form id="programar" className="formulario" onSubmit={guardar}>
-        <SelectorFranja ciudad={servicio.ciudad} tipo={servicio.tipo_codigo} dia={dia} onDia={setDia} inicio={inicio} onInicio={setInicio} />
+        <SelectorFranja
+          ciudad={servicio.ciudad}
+          tipo={servicio.tipo_codigo}
+          dia={dia}
+          onDia={setDia}
+          inicio={inicio}
+          onInicio={setInicio}
+          sinFranjas={noPuede && !inicio}
+          campoDia={campoDia}
+          aviso={
+            elegibilidad.isError ? (
+              <PlanSinRespuesta
+                error={elegibilidad.error}
+                onReintentar={() => {
+                  void elegibilidad.refetch()
+                  campoDia.current?.focus()
+                }}
+              />
+            ) : plan ? (
+              <AvisoDelPlan
+                tono={plan.elegible ? 'ok' : plan.desde ? 'alerta' : 'error'}
+                texto={plan.aviso}
+                dia={dia}
+                desde={plan.desde}
+                onDesde={(nuevo) => {
+                  setDia(nuevo)
+                  setInicio('')
+                  campoDia.current?.focus()
+                }}
+              />
+            ) : null
+          }
+        />
         {solicitud && pideFamilia && (
           <label className="campo ancho">
             <span>Autorización de la familia</span>

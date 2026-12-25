@@ -5,7 +5,7 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ServicioDetallePage } from './ServicioDetallePage'
-import { FAMILIA, sesionDe, TIPOS_SERVICIO, USUARIO_ADMIN } from '@/test/handlers'
+import { CUBIERTO, FAMILIA, sesionDe, TIPOS_SERVICIO, USUARIO_ADMIN } from '@/test/handlers'
 import { obligacion } from '@/test/obligacion'
 import { server } from '@/test/server'
 import { renderizar } from '@/test/utils'
@@ -49,6 +49,12 @@ function abrir(cambios: Partial<ServicioRead> = {}, ruta = '/panel/servicios/s1'
   )
   return userEvent.setup()
 }
+
+/** A las 9, todos los días. */
+const franjasDeCadaDia = http.get(`${API}/agenda/disponibilidad`, ({ request }) => {
+  const fecha = new URL(request.url).searchParams.get('fecha')
+  return HttpResponse.json([{ inicio: `${fecha}T14:00:00Z`, fin: `${fecha}T14:45:00Z`, disponibles: 1 }])
+})
 
 const verdes = () => document.querySelectorAll('.ficha-abierta .btn-primario')
 
@@ -661,6 +667,30 @@ describe('la solicitud (unidad 8b)', () => {
     await user.selectOptions(within(modal).getByLabelText('Autorización de la familia'), 'whatsapp')
     await user.click(within(modal).getByRole('button', { name: 'Programar' }))
     await waitFor(() => expect(enviado).toEqual({ inicio: '2026-10-28T15:00:00Z', autorizacion_familia: { medio: 'whatsapp' } }))
+  })
+
+  it('en un mes gastado no la programa y lleva al día en que sí', obligacion('6.5-06', 'el panel pregunta por la fecha de la cita'), async () => {
+    const aviso = 'Luna ya gastó el cupo de Consulta médica de enero de 2099 (1 por mes). Vuelve a tener cupo el 1 de febrero de 2099.'
+    let preguntado: (string | null)[] = []
+    server.use(
+      sesionDe('atencion_cliente'),
+      franjasDeCadaDia,
+      http.get(`${API}/servicios/elegibilidad`, ({ request }) => {
+        const params = new URL(request.url).searchParams
+        preguntado = [params.get('familia_id'), params.get('mascota_id'), params.get('tipo_codigo')]
+        const puede = (params.get('para') ?? '') >= '2099-02'
+        return HttpResponse.json({ elegible: puede, motivos: [], desde: puede ? null : '2099-02-01', aviso: puede ? CUBIERTO : aviso, avisos: [], en_su_lugar: null })
+      }),
+    )
+    const user = abrir(SOLICITUD)
+    await user.click(await screen.findByRole('button', { name: 'Programar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Programar servicio' })
+    expect(await within(modal).findByText(aviso)).toBeInTheDocument()
+    expect(preguntado).toEqual([SERVICIO.familia_id, SERVICIO.mascota_id, SERVICIO.tipo_codigo])
+    expect(within(modal).queryByRole('group', { name: 'Franja' })).not.toBeInTheDocument()
+    await user.click(within(modal).getByRole('button', { name: 'Ir al 1 de febrero de 2099' }))
+    await user.click(await within(modal).findByRole('button', { name: /9:00/ }))
+    await waitFor(() => expect(within(modal).getByRole('button', { name: 'Programar' })).toBeEnabled())
   })
 
   it('se rechaza con su motivo y queda No autorizado', obligacion('6.5-03'), async () => {
