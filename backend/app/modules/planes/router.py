@@ -2,11 +2,18 @@
 esta en cartera/router.py (vive en el contrato), con la misma ruta bajo /planes."""
 
 from decimal import Decimal
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, Query, status
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import select
 
 from app.api.deps import INTERNOS, DbSession, requiere
@@ -22,6 +29,7 @@ from app.modules.planes.schemas import (
     TarifaRead,
     cotizacion_read,
 )
+from app.schemas.cambios import sin_vacios
 
 router = APIRouter(prefix="/planes", tags=["planes"])
 
@@ -131,6 +139,10 @@ class PlanUpdate(BaseModel):
     carencia: Texto2000 = None
     exclusiones: Texto2000 = None
     terminos_url: EnlaceTerminos = None
+
+    @model_validator(mode="after")
+    def _sin_borrar_lo_obligatorio(self) -> Self:
+        return sin_vacios(self, ("nombre", "activo", "color"))
 
 
 class PlanRead(BaseModel):

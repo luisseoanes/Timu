@@ -103,6 +103,15 @@ async def test_activarlo_y_vaciarlo_a_la_vez_esperan_turno(db):
         assert any("FROM planes" in c and "FOR UPDATE" in c for c in consultas)
 
 
+@pytest.mark.parametrize("campo", ["nombre", "activo", "color"])
+async def test_un_plan_no_se_queda_sin_un_dato_obligatorio(client: AsyncClient, headers, campo):
+    """Un null llegaba a la base, que respondia que el plan ya existe."""
+    plan = await _crear_vacio(client, headers)
+    resp = await client.patch(f"/api/v1/planes/{plan['id']}", json={campo: None}, headers=headers)
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["errores"][0]["mensaje"] == f"No puede quedar vacío ({campo})"
+
+
 async def test_un_plan_activo_no_pierde_su_ultimo_beneficio(client: AsyncClient, headers):
     plan = await _crear_vacio(client, headers)
     url = f"/api/v1/planes/{plan['id']}"
