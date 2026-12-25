@@ -5103,6 +5103,15 @@
    "consulta": {}
   }
  },
+ "/api/v1/servicios/{servicio_id}/aviso-al-reprogramar": {
+  "GET": {
+   "consulta": {
+    "para": {
+     "tipo": "string"
+    }
+   }
+  }
+ },
  "/api/v1/servicios/{servicio_id}/confirmar": {
   "POST": {
    "consulta": {},

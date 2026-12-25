@@ -218,6 +218,16 @@ class Reprogramacion(BaseModel):
     )
 
 
+class AvisoAlReprogramarRead(BaseModel):
+    """Lo que el equipo lee antes de mover una cita: si su plan la cubre en esa fecha y que cupo
+    gasta. Sin cupo se puede mover con `aunque_sin_cupo`; sin cobertura, no."""
+
+    puede: bool
+    sin_cupo: bool
+    aviso: str | None
+    desde: date | None = Field(description="El primer dia en que si se podria, si hay uno")
+
+
 class AutorizacionDeLaFamilia(BaseModel):
     aprobado: bool = True
     medio: MedioDelEquipo
@@ -656,6 +666,25 @@ async def aviso_al_cancelar(
         usuario, await db.run_sync(service.obtener, servicio_id), _ATENCION_ADMINISTRACION_Y_CAMPO
     )
     return await db.run_sync(service.aviso_al_cancelar, servicio)
+
+
+@router.get(
+    "/{servicio_id}/aviso-al-reprogramar",
+    response_model=AvisoAlReprogramarRead,
+    dependencies=[ATENCION_Y_ADMINISTRACION],
+)
+async def aviso_al_reprogramar(
+    db: DbSession, servicio_id: UUID, para: datetime
+) -> AvisoAlReprogramarRead:
+    """6.5-06 Lo que pasa con el cupo del plan si la cita se mueve a esa fecha, antes de moverla."""
+    servicio = await db.run_sync(service.obtener, servicio_id)
+    mover = await db.run_sync(service.al_mover, servicio, service.entrada_utc(para))
+    return AvisoAlReprogramarRead(
+        puede=mover.impide is None,
+        sin_cupo=mover.sin_cupo,
+        aviso=mover.aviso,
+        desde=mover.impide.desde if mover.impide else None,
+    )
 
 
 @router.post(

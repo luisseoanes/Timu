@@ -157,7 +157,9 @@ Reglas que atraviesan todo el backend:
   haber cupo (`vuelve_a_haber`, el primer periodo sin gastar, aunque no sea el siguiente). Lo usan agendar y reprogramar, las
   remisiones, el portal y la ficha, y nadie más cuenta usos. Al reprogramar, sin cobertura ese día no se
   mueve. A un periodo sin cupo la familia no la mueve, y el equipo sí con `aunque_sin_cupo` (decidido con
-  el usuario el 2026-12-25). Dentro del mismo periodo no se mira, porque ya contaba en él. **Quien gasta
+  el usuario el 2026-12-25). Movida así, la auditoría lo dice con el motivo. Dentro del mismo periodo no se
+  mira, porque ya contaba en él. `al_mover` responde lo mismo antes de moverla, con el mes que gasta y el
+  que libera, porque una cita que cambia de mes gasta el nuevo. **Quien gasta
   un uso toma antes el turno del peludo** (`tomar_turno`, un candado de la transacción por peludo, lo que
   admite PgBouncer). Sin él, dos citas a la vez veían el mismo uso libre y pasaban las dos. Va antes de
   bloquear la franja o la solicitud, siempre en ese orden, para que dos que se esperan no se bloqueen.

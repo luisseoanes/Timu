@@ -124,24 +124,32 @@ def _de(
     )
 
 
-def vuelve_a_haber(db: Session, contrato: Contrato, cubre: Cobertura) -> date | None:
-    """El primer dia del siguiente mes o ano con cupo libre, o None si nunca lo hay (cupo cero)."""
+def vuelve_a_haber(
+    db: Session, contrato: Contrato, cubre: Cobertura, mover: Servicio | None = None
+) -> date | None:
+    """El primer dia del siguiente mes o ano con cupo libre, o None si nunca lo hay (cupo cero).
+    `mover`, la cita que se mueve: dentro de su propio mes o ano se mueve aunque este gastado."""
     if not cubre.cupo:
         return None
     siguiente = cubre.hasta + timedelta(days=1)
     while True:
         desde, hasta = periodo_del_cupo(cubre.periodo, siguiente, contrato.fecha_inicio)
-        if _usos(db, cubre.mascota_id, cubre.beneficio_codigo, desde, hasta) < cubre.cupo:
+        suyo = mover is not None and _cuenta_entre(mover, desde, hasta)
+        usos = _usos(db, cubre.mascota_id, cubre.beneficio_codigo, desde, hasta)
+        if suyo or usos < cubre.cupo:
             return desde
         siguiente = hasta + timedelta(days=1)
 
 
 def ya_cuenta(servicio: Servicio, cubre: Cobertura) -> bool:
     """Si ese servicio es uno de los usos de ese periodo."""
+    return _cuenta_entre(servicio, cubre.desde, cubre.hasta)
+
+
+def _cuenta_entre(servicio: Servicio, desde: date, hasta: date) -> bool:
     if servicio.estado not in GASTAN_BENEFICIO or servicio.programado_para is None:
         return False
-    dia = con_zona(servicio.programado_para).astimezone(ZONA_NEGOCIO).date()
-    return cubre.desde <= dia <= cubre.hasta
+    return desde <= con_zona(servicio.programado_para).astimezone(ZONA_NEGOCIO).date() <= hasta
 
 
 def tomar_turno(db: Session, mascota_id: UUID) -> None:

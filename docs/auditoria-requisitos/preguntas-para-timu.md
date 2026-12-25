@@ -244,6 +244,15 @@ WhatsApp). Antes se leyó entero todo lo recibido. **Siguen abiertas 34**, y van
   llaves de Wompi (2026-12-24), el tope de la IA, que cambia Administración, ni los convenios reales con
   cada aliado, que esperan a la 15.
 
+**Pregunta 69**, preparada el 2026-12-25 al construir los avisos del cupo (unidad 13, parte 2), con su
+mensaje en `entregas-timu/mensajes/`, y **sin enviar todavía**. Se buscó antes en todo lo recibido y lo
+entregado, en su web y en el plegable. El documento 03 (1.8) dice quién acuerda la nueva fecha, no a qué
+mes se cuenta, y su nota legal dice que «los beneficios no se acumulan», pero no habla de un cambio que
+hace TIMU.
+
+- **69.** Cuando TIMU mueve una visita de un mes a otro, ¿la consulta se le cuenta al mes en que estaba o
+  al mes en que se hace? ¿Es igual si el cambio lo pide la familia?
+
 | N.º | De qué depende |
 | ---: | --- |
 | 1 | 6.2 (política de mora) |
@@ -314,3 +323,4 @@ WhatsApp). Antes se leyó entero todo lo recibido. **Siguen abiertas 34**, y van
 | 66 | 6.23-05 |
 | 67 | 6.5-10, 6.5-12, pendientes externos |
 | 68 | 6.5-10, 6.22-08, pendientes externos |
+| 69 | 6.5-06, 6.5-07, pendientes externos |

@@ -506,6 +506,13 @@ export interface AvisoAlCancelarRead {
   reglas?: string[]
 }
 
+export interface AvisoAlReprogramarRead {
+  puede: boolean
+  sin_cupo: boolean
+  aviso: string | null
+  desde: string | null
+}
+
 export interface ElegibilidadPortal {
   elegible: boolean
   motivos: string[]

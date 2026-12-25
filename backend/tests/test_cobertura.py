@@ -559,3 +559,129 @@ async def test_en_la_espera_se_reprograma_para_despues_de_que_vuelve(db, llena):
     await db.run_sync(servicios.reprogramar, servicio, despues, "La familia viaja")
     fila = await db.scalar(select(Servicio.programado_para).where(Servicio.id == servicio.id))
     assert fila == despues
+
+
+# Lo que lee el equipo antes de mover una cita (textos decididos con el usuario el 2026-12-25).
+
+
+async def _al_mover(client, headers, servicio_id, para: datetime) -> dict:
+    resp = await client.get(
+        f"/api/v1/servicios/{servicio_id}/aviso-al-reprogramar",
+        params={"para": para.isoformat()},
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+@pytest.mark.obligacion("6.5-06", parte="lo que pasa con el cupo al mover una cita")
+async def test_antes_de_mover_una_cita_dice_que_cupo_gasta(client, db, headers, agenda):
+    """Una cita gasta el mes en que cae: si TIMU pasa a enero la unica de diciembre, la familia ya
+    no puede pedir la de enero (reproducido el 2026-12-25; la pregunta 69 es para TIMU). El equipo
+    lo lee antes de moverla."""
+    familia, _ = await _afiliada(db)
+    servicio_id = (await _usa(db, familia, _a_las(_mes(1)))).id
+    await db.commit()
+    en_su_mes = await _al_mover(client, headers, servicio_id, _a_las(_mes(1) + timedelta(days=2)))
+    assert en_su_mes == {"puede": True, "sin_cupo": False, "aviso": None, "desde": None}
+    este, otro = (_MESES[_mes(n).month - 1] for n in (1, 2))
+    assert await _al_mover(client, headers, servicio_id, _a_las(_mes(2))) == {
+        "puede": True,
+        "sin_cupo": False,
+        "aviso": f"Gasta un cupo de {otro} y libera uno de {este}.",
+        "desde": None,
+    }
+
+
+@pytest.mark.obligacion("6.5-06", parte="lo que pasa con el cupo al mover una cita")
+async def test_a_un_mes_gastado_lo_dice_y_deja_seguir_al_equipo(client, db, headers, llena):
+    familia, _, servicio = llena
+    peludo, servicio_id = familia.mascotas[0].nombre, servicio.id
+    await db.commit()
+    assert await _al_mover(client, headers, servicio_id, _a_las(_mes(2), 11)) == {
+        "puede": False,
+        "sin_cupo": True,
+        "aviso": (
+            f"{_gastado(peludo, _MESES[_mes(2).month - 1], 'mes')}. "
+            "Si la mueves aquí, tendrá 2 ese mes."
+        ),
+        "desde": _mes(3).replace(day=1).isoformat(),
+    }
+
+
+@pytest.mark.obligacion("6.5-06", parte="lo que pasa con el cupo al mover una cita")
+async def test_el_mes_de_la_propia_cita_no_se_da_por_gastado(client, db, headers, agenda):
+    """Al buscar desde que dia se puede, la cita contaba como un uso de su mes y se proponia el
+    siguiente, cuando dentro del suyo se mueve siempre."""
+    familia, _ = await _afiliada(db)
+    await _usa(db, familia, _a_las(_mes(1)))
+    servicio_id = (await _usa(db, familia, _a_las(_mes(2)))).id
+    await db.commit()
+    respuesta = await _al_mover(client, headers, servicio_id, _a_las(_mes(1), 11))
+    assert (respuesta["puede"], respuesta["sin_cupo"]) == (False, True)
+    assert respuesta["desde"] == _mes(2).replace(day=1).isoformat()
+
+
+@pytest.mark.obligacion("6.5-06", parte="lo que pasa con el cupo al mover una cita")
+async def test_sin_cobertura_lo_dice_y_no_deja_seguir(client, db, headers, llena):
+    _, contrato, servicio = llena
+    contrato.estado = "congelada"
+    servicio_id = servicio.id
+    await db.commit()
+    respuesta = await _al_mover(client, headers, servicio_id, _a_las(_mes(2), 11))
+    assert (respuesta["puede"], respuesta["sin_cupo"], respuesta["desde"]) == (False, False, None)
+    assert respuesta["aviso"].startswith("La afiliación está congelada por mora")
+    assert respuesta["aviso"].endswith(".") and not respuesta["aviso"].endswith("..")
+
+
+@pytest.mark.obligacion("6.5-06", parte="lo que pasa con el cupo al mover una cita")
+async def test_sin_tope_de_usos_mover_no_gasta_nada(client, db, headers):
+    familia, _ = await _afiliada(db, cupo=None)
+    servicio_id = (await _usa(db, familia, _a_las(_mes(1)))).id
+    await db.commit()
+    respuesta = await _al_mover(client, headers, servicio_id, _a_las(_mes(2)))
+    assert (respuesta["puede"], respuesta["aviso"]) == (True, None)
+
+
+async def _motivos_en_la_auditoria(db, servicio_id) -> list[str]:
+    filas = await db.scalars(
+        text(
+            "SELECT cambios->'motivo_estado'->>1 FROM auditoria WHERE entidad = 'servicios'"
+            " AND entidad_id = :id AND cambios->'motivo_estado'->>1 IS NOT NULL ORDER BY id"
+        ),
+        {"id": str(servicio_id)},
+    )
+    return list(filas)
+
+
+@pytest.mark.obligacion("6.5-14", parte="una cita movida sin cupo queda escrita")
+async def test_moverla_sin_cupo_queda_en_la_auditoria(client, db, headers, llena):
+    """Mover la cita diciendolo no dejaba rastro de que ya no quedaba cupo. Si quedaba, no se
+    anota aunque se diga."""
+    _, _, servicio = llena
+    servicio_id = servicio.id
+    await db.commit()
+    en_su_mes = _a_las(_mes(1) + timedelta(days=2))
+    for cuando in (en_su_mes, _a_las(_mes(2), 11)):
+        movida = await _mover(client, headers, servicio_id, cuando, aunque_sin_cupo=True)
+        assert movida.status_code == 200, movida.text
+    assert await _motivos_en_la_auditoria(db, servicio_id) == [
+        "Llueve en la ruta",
+        f"Llueve en la ruta (sin cupo de {_MESES[_mes(2).month - 1]})",
+    ]
+
+
+@pytest.mark.obligacion("6.5-14", parte="una cita movida sin cupo queda escrita")
+async def test_con_el_motivo_mas_largo_tambien_cabe_la_nota(client, db, headers, llena):
+    _, _, servicio = llena
+    servicio_id = servicio.id
+    await db.commit()
+    movida = await client.post(
+        f"/api/v1/servicios/{servicio_id}/reprogramar",
+        json={"inicio": _a_las(_mes(2), 11).isoformat(), "motivo": "x" * 255}
+        | {"aunque_sin_cupo": True},
+        headers=headers,
+    )
+    assert movida.status_code == 200, movida.text
+    [motivo] = await _motivos_en_la_auditoria(db, servicio_id)
+    assert len(motivo) == 255 and motivo.endswith(f"(sin cupo de {_MESES[_mes(2).month - 1]})")

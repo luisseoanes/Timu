@@ -459,9 +459,15 @@ def _lo_cubre(cubre: Cobertura | None, peludo: str) -> str:
     )
 
 
-def _sin_cupo(db: Session, contrato: Contrato, cubre: Cobertura, peludo: str) -> Motivo:
-    """El cupo del mes o del ano de la cita se gasto: en otro periodo puede haber. Lo que lee el
-    equipo, decidido con el usuario el 2026-12-25."""
+def _sin_cupo(
+    db: Session,
+    contrato: Contrato,
+    cubre: Cobertura,
+    peludo: str,
+    mover: Servicio | None = None,
+) -> Motivo:
+    """El cupo del mes o del ano de la cita se gasto: en otro periodo puede haber (`mover`, si es
+    una cita que ya existe). Lo que lee el equipo, decidido con el usuario el 2026-12-25."""
     por = "mes" if cubre.periodo == PeriodoCupo.MENSUAL else "año"
     return Motivo(
         f"{peludo} ya gastó el cupo de {cubre.nombre} {cubre.de_cuando()} "
@@ -470,7 +476,7 @@ def _sin_cupo(db: Session, contrato: Contrato, cubre: Cobertura, peludo: str) ->
         f"({cubre.cupo} por {por}).",
         # Con un cupo de cero no lo hay en ninguna fecha.
         por_fecha="cupo" if cubre.cupo else None,
-        desde=cobertura.vuelve_a_haber(db, contrato, cubre),
+        desde=cobertura.vuelve_a_haber(db, contrato, cubre, mover),
     )
 
 
@@ -1063,6 +1069,17 @@ def poner_indicaciones(db: Session, servicio: Servicio, indicaciones: str | None
     return servicio
 
 
+# Lo que cabe en `servicios.motivo_estado`.
+_LARGO_MOTIVO = 255
+
+
+def _de_quien_gasta(db: Session, servicio: Servicio) -> UUID | None:
+    """El peludo de la cita o, si no lo dice, el unico de la familia."""
+    contrato = contratos.contrato_vigente(db, servicio.familia_id)
+    linea = _linea(db, contrato, servicio.mascota_id) if contrato else None
+    return linea.mascota_id if linea else None
+
+
 def reprogramar(
     db: Session,
     servicio: Servicio,
@@ -1071,10 +1088,21 @@ def reprogramar(
     *,
     aunque_sin_cupo: bool = False,
 ) -> Servicio:
-    """La cita, en otra fecha que su plan cubra (`_exigir_al_mover`)."""
+    """La cita, en otra fecha que su plan cubra (`al_mover`). Movida sin cupo, queda escrito con el
+    motivo en la auditoria."""
     nuevo_inicio = _entrada(nuevo_inicio)
     tipo = tipo_servicio(db, servicio.tipo_codigo)
-    _exigir_al_mover(db, servicio, tipo, _utc(nuevo_inicio), aunque_sin_cupo=aunque_sin_cupo)
+    if (peludo := _de_quien_gasta(db, servicio)) is not None:
+        cobertura.tomar_turno(db, peludo)
+    mover = al_mover(db, servicio, _utc(nuevo_inicio))
+    if mover.impide is not None:
+        if not (mover.sin_cupo and aunque_sin_cupo):
+            raise NoElegible(
+                f"No se puede reprogramar: {mover.impide.equipo}", [mover.impide.familia]
+            )
+        assert mover.gasta is not None
+        nota = f" (sin cupo {mover.gasta.de_cuando()})"
+        motivo = motivo[: _LARGO_MOTIVO - len(nota)] + nota
     franja, fin = _reservar(db, servicio.ciudad, tipo, nuevo_inicio, excluir=servicio.id)
     cambiar_estado(db, servicio, EstadoServicio.REPROGRAMADO, motivo)
     # Lo que la familia confirmo era la fecha anterior: la nueva se confirma otra vez (unidad 9b).
@@ -1091,30 +1119,60 @@ def reprogramar(
     return servicio
 
 
-def _exigir_al_mover(
-    db: Session,
-    servicio: Servicio,
-    tipo: TipoServicioCatalogo,
-    para: datetime,
-    *,
-    aunque_sin_cupo: bool,
-) -> None:
-    """6.5-06 Lo que se mira del plan al mover una cita (decidido con el usuario el 2026-12-25).
-    Sin cobertura ese dia no se mueve. A otro mes u otro ano sin cupo, la familia no la mueve y el
-    equipo si, diciendolo (`aunque_sin_cupo`): si TIMU pasa la visita del 31 al 1, la familia no
-    pierde su consulta. Dentro del mismo periodo no gasta otro uso, y no se mira."""
+@dataclass(frozen=True)
+class AlMover:
+    """6.5-06 Lo que pasa con el plan si una cita se mueve a otra fecha (decidido con el usuario el
+    2026-12-25)."""
+
+    # Por que ese dia no la cubre, si no la cubre.
+    impide: Motivo | None = None
+    # El mes o el ano en que gastaria un cupo, si no es el que ya gasta, y el que dejaria libre.
+    gasta: Cobertura | None = None
+    libera: Cobertura | None = None
+
+    @property
+    def sin_cupo(self) -> bool:
+        """Lo impide solo el cupo: el equipo puede moverla diciendolo."""
+        return self.impide is not None and self.gasta is not None
+
+    @property
+    def aviso(self) -> str | None:
+        """Lo que lee el equipo antes de moverla: una cita gasta el mes en que cae."""
+        if self.impide is not None:
+            aviso = con_punto(self.impide.equipo)
+            if self.gasta is not None:
+                periodo = "ese mes" if self.gasta.periodo == PeriodoCupo.MENSUAL else "ese año"
+                aviso += f" Si la mueves aquí, tendrá {self.gasta.usados + 1} {periodo}."
+            return aviso
+        if self.gasta is None:
+            return None
+        libera = f" y libera uno {self.libera.de_cuando()}" if self.libera else ""
+        return f"Gasta un cupo {self.gasta.de_cuando()}{libera}."
+
+
+def al_mover(db: Session, servicio: Servicio, para: datetime) -> AlMover:
+    """Sin cobertura ese dia no se mueve. A otro mes u otro ano sin cupo, la familia no la mueve y
+    el equipo si, diciendolo. Dentro del mismo periodo no gasta otro uso, y no se mira."""
     contrato = contratos.contrato_vigente(db, servicio.familia_id)
     linea = _linea(db, contrato, servicio.mascota_id) if contrato else None
     if contrato is None or linea is None:
-        return  # sin plan no quedan citas: la baja y el retiro las cancelan
-    cobertura.tomar_turno(db, linea.mascota_id)
-    impide = _sin_cobertura(db, contrato, para)
-    if impide is None and not aunque_sin_cupo:
-        cubre = cobertura.del_tipo(db, contrato, linea, tipo, _local(para).date())
-        if cubre is not None and cubre.agotada and not cobertura.ya_cuenta(servicio, cubre):
-            impide = _sin_cupo(db, contrato, cubre, _nombre_del_peludo(db, linea.mascota_id))
-    if impide is not None:
-        raise NoElegible(f"No se puede reprogramar: {impide.equipo}", [impide.familia])
+        return AlMover()  # sin plan no quedan citas: la baja y el retiro las cancelan
+    if (sin_cobertura := _sin_cobertura(db, contrato, para)) is not None:
+        return AlMover(impide=sin_cobertura)
+    tipo = tipo_servicio(db, servicio.tipo_codigo)
+    gasta = cobertura.del_tipo(db, contrato, linea, tipo, _local(para).date())
+    if gasta is None or gasta.cupo is None or cobertura.ya_cuenta(servicio, gasta):
+        return AlMover()
+    if gasta.agotada:
+        peludo = _nombre_del_peludo(db, linea.mascota_id)
+        return AlMover(impide=_sin_cupo(db, contrato, gasta, peludo, servicio), gasta=gasta)
+    libera = None
+    if servicio.programado_para is not None:
+        dia = _local(servicio.programado_para).date()
+        libera = cobertura.del_tipo(db, contrato, linea, tipo, dia)
+    if libera is not None and not cobertura.ya_cuenta(servicio, libera):
+        libera = None
+    return AlMover(gasta=gasta, libera=libera)
 
 
 # --- 6.10 Estados con disparadores -------------------------------------------------------

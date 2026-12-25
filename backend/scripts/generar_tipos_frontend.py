@@ -83,6 +83,7 @@ ESQUEMAS = [
     "ServicioDeTarea",
     "ServicioRead",
     "AvisoAlCancelarRead",
+    "AvisoAlReprogramarRead",
     "ElegibilidadPortal",
     "ServicioListado",
     "FamiliaDeServicio",

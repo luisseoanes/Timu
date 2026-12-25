@@ -357,6 +357,7 @@ MATRIZ = {
     "GET /servicios/{servicio_id}/pasos": "TDMX",
     "PUT /servicios/{servicio_id}/pasos/{paso_codigo}": "MX",
     "POST /servicios/{servicio_id}/pendientes": "M",
+    "GET /servicios/{servicio_id}/aviso-al-reprogramar": "TD",
     "POST /servicios/{servicio_id}/reprogramar": "TD",
     "POST /servicios/{servicio_id}/rechazar": "TD",
     "GET /tareas": "CTDM",
