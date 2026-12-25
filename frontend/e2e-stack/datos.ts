@@ -6,6 +6,13 @@ function dias(cuantos: number): string[] {
   return Array.from({ length: cuantos }, (_, n) => formato.format(new Date(Date.now() + n * 86_400_000)))
 }
 
+/** Hoy y el 15 del mes que viene: dos cupos distintos de un beneficio «al mes». */
+export function hoyYMesQueViene(): [string, string] {
+  const hoy = dias(1)[0]
+  const [anio, mes] = hoy.split('-').map(Number)
+  return [hoy, mes === 12 ? `${anio + 1}-01-15` : `${anio}-${String(mes + 1).padStart(2, '0')}-15`]
+}
+
 /**
  * El día de la ruta que deja `scripts.datos_demo` para la médica de prueba, y la dirección de
  * Rutas que lo abre. No siempre es hoy: datos_demo la pone en el primer día con cupo, y no se

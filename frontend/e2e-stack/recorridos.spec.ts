@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { rutaDemo } from './datos'
+import { hoyYMesQueViene, rutaDemo } from './datos'
 import { conCupo, leer, sesion } from './sesiones'
 
 /**
@@ -281,6 +281,36 @@ test.describe('atención en servicios', () => {
   })
 })
 
+test.describe('Administración al agendar', () => {
+  // Agendar es de Atención y de Administración (6.5): con esta, que en el CI va lejos de su cupo de peticiones.
+  test.use({ storageState: sesion('administracion') })
+
+  test('el aviso del plan va con el día elegido y dice lo mismo que la API', async ({ page }) => {
+    // Unidad 13: preguntaba sin la fecha, y con este mes gastado decía que no a una cita del siguiente.
+    await page.goto('/panel/servicios')
+    const familias = await leer<{ items: { id: string; mascotas: { id: string; nombre: string }[] }[] }>(page.request, '/familias', { q: 'Carlos Pérez' })
+    const toby = familias.items[0].mascotas.find((m) => m.nombre === 'Toby')!
+    await page.getByRole('button', { name: 'Agendar servicio' }).click()
+    const modal = page.getByRole('dialog', { name: 'Agendar servicio' })
+    await modal.getByRole('searchbox').fill('Carlos')
+    await modal.getByRole('button', { name: /Carlos Pérez/ }).click()
+    // Tiene un solo peludo: ya sale elegido.
+    await expect(modal.getByLabel('Mascota')).toHaveValue(toby.id)
+    await modal.getByLabel('Tipo de servicio').selectOption('consulta_domiciliaria')
+    for (const dia of hoyYMesQueViene()) {
+      const plan = await leer<{ elegible: boolean; aviso: string }>(page.request, '/servicios/elegibilidad', {
+        familia_id: familias.items[0].id,
+        mascota_id: toby.id,
+        tipo_codigo: 'consulta_domiciliaria',
+        para: `${dia}T23:59:00`,
+      })
+      await modal.getByLabel('Día').fill(dia)
+      await expect(modal.getByRole('status').getByText(plan.aviso, { exact: true })).toBeVisible()
+      await expect(modal.getByRole('group', { name: 'Franja' })).toHaveCount(plan.elegible ? 1 : 0)
+    }
+  })
+})
+
 test.describe('Administración en cartera', () => {
   // Administración cobra (6.2; unidad 59: la cartera es suya, como en TIMU).
   test.use({ storageState: sesion('administracion') })
@@ -469,6 +499,36 @@ test.describe('familia', () => {
     await expect(page.getByRole('button', { name: /^Pagar \$/ }).first()).toHaveClass(/btn-primario/)
     await page.goto('/panel/familias')
     await expect(page).toHaveURL(/\/portal/)
+  })
+
+  test('al agendar, el calendario se abre en el primer día que cubre su plan', async ({ page }) => {
+    await page.goto('/portal/citas')
+    await expect(page.getByRole('heading', { level: 1, name: 'Tus citas' })).toBeVisible()
+    const plan = await leer<{ motivo_sin_agendar: string | null; mascotas: { mascota_id: string; mascota: string }[] }>(page.request, '/portal/plan', {})
+    const agendar = page.getByRole('button', { name: 'Agendar una cita' })
+    if (plan.motivo_sin_agendar) {
+      // Una semana después de sembrar, la mora congela a Ana (`datos_demo`): no agenda, y dice por qué.
+      await expect(page.getByText(plan.motivo_sin_agendar)).toBeVisible()
+      await expect(agendar).toHaveCount(0)
+      return
+    }
+    const luna = plan.mascotas.find((m) => m.mascota === 'Luna')!.mascota_id
+    const [hoy] = hoyYMesQueViene()
+    const puede = await leer<{ elegible: boolean; motivos: string[]; desde: string | null }>(page.request, '/portal/elegibilidad', {
+      mascota_id: luna,
+      tipo_codigo: 'consulta_domiciliaria',
+      fecha: hoy,
+    })
+    await agendar.click()
+    const modal = page.getByRole('dialog', { name: 'Agendar una cita' })
+    await modal.getByLabel('Mascota').selectOption(luna)
+    await modal.getByLabel('Qué necesitas').selectOption('consulta_domiciliaria')
+    await expect(modal.getByLabel('Día')).toHaveValue(puede.desde ?? hoy)
+    await expect(modal.getByRole('status')).toHaveCount(puede.elegible ? 0 : 1)
+    if (!puede.elegible) {
+      await expect(modal.getByRole('status')).toContainText(puede.motivos[0])
+      await expect(modal.getByRole('group', { name: 'Horarios disponibles' })).toBeVisible()
+    }
   })
 })
 
