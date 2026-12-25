@@ -1502,6 +1502,22 @@ async def test_al_cambiar_la_fecha_sabe_antes_si_ese_mes_esta_gastado(client, db
     )
 
 
+@pytest.mark.parametrize("accion", ["reprogramacion", "cancelacion"])
+async def test_el_motivo_mas_largo_que_admite_el_portal_se_guarda(client, db, portal, accion):
+    """La API admite 255 y le antepone «[portal]»: no cabia en la columna y daba 500."""
+    await _gasta(db, portal, datetime.combine(DIA, time(9), ZONA_NEGOCIO))
+    cita = await db.scalar(
+        select(Servicio.id).where(Servicio.familia_id == portal["familia_id"]).limit(1)
+    )
+    cuerpo = {"inicio": _hora(11)} if accion == "reprogramacion" else {"estado": "agendado"}
+    resp = await client.post(
+        f"/api/v1/portal/servicios/{cita}/{accion}",
+        json={**cuerpo, "motivo": "x" * 255},
+        headers=portal["headers"],
+    )
+    assert resp.status_code == 200, resp.text
+
+
 async def test_no_pregunta_por_cambiar_la_cita_de_otra_familia(client, db, portal):
     ajeno = Servicio(
         familia_id=portal["ajena_id"],

@@ -460,6 +460,11 @@ def al_reprogramar(db: Session, familia: Familia, servicio_id: UUID, fecha: date
 SIN_CAMBIOS = "Esa cita ya no se puede cambiar desde el portal"
 
 
+def _del_portal(motivo: str) -> str:
+    """El motivo que escribio la familia, marcado para el equipo y sin pasarse de lo que cabe."""
+    return f"[portal] {motivo}"[: servicios.LARGO_MOTIVO]
+
+
 def reprogramar(
     db: Session, familia: Familia, servicio_id: UUID, inicio: datetime, motivo: str
 ) -> Servicio:
@@ -467,7 +472,7 @@ def reprogramar(
     puede = que_puede(servicio)
     if not puede["puede_cambiar"]:
         raise ReglaNegocio(puede["sin_cambios"] or SIN_CAMBIOS)
-    return servicios.reprogramar(db, servicio, inicio, f"[portal] {motivo}")
+    return servicios.reprogramar(db, servicio, inicio, _del_portal(motivo))
 
 
 def su_visita(servicio: Servicio) -> dict[str, Any]:
@@ -518,7 +523,7 @@ def cancelar(
         raise ReglaNegocio(
             puede["sin_cambios"] or "Esa cita ya no se puede cancelar desde el portal"
         )
-    return servicios.cambiar_estado(db, servicio, EstadoServicio.CANCELADO, f"[portal] {motivo}")
+    return servicios.cambiar_estado(db, servicio, EstadoServicio.CANCELADO, _del_portal(motivo))
 
 
 def servicios_de(db: Session, familia: Familia, incluir_pasados: bool) -> list[Servicio]:

@@ -1070,7 +1070,7 @@ def poner_indicaciones(db: Session, servicio: Servicio, indicaciones: str | None
 
 
 # Lo que cabe en `servicios.motivo_estado`.
-_LARGO_MOTIVO = 255
+LARGO_MOTIVO = 255
 
 
 def _de_quien_gasta(db: Session, servicio: Servicio) -> UUID | None:
@@ -1102,7 +1102,7 @@ def reprogramar(
             )
         assert mover.gasta is not None
         nota = f" (sin cupo {mover.gasta.de_cuando()})"
-        motivo = motivo[: _LARGO_MOTIVO - len(nota)] + nota
+        motivo = motivo[: LARGO_MOTIVO - len(nota)] + nota
     franja, fin = _reservar(db, servicio.ciudad, tipo, nuevo_inicio, excluir=servicio.id)
     cambiar_estado(db, servicio, EstadoServicio.REPROGRAMADO, motivo)
     # Lo que la familia confirmo era la fecha anterior: la nueva se confirma otra vez (unidad 9b).
