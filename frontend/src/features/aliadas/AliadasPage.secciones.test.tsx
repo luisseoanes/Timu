@@ -98,7 +98,7 @@ describe('remisiones', () => {
     const fila = (await screen.findByRole('link', { name: 'Ana Ruiz · Luna' })).closest('tr')!
     expect(within(fila).getByText('REM7K2Q')).toBeInTheDocument()
     expect(within(fila).getByText(/^Cubrió\s\$\s120\.000$/)).toBeInTheDocument()
-    expect(within(fila).getByText('30 oct')).toBeInTheDocument()
+    expect(within(fila).getByText(/^30 oct( 2026)?$/)).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Atendida' })).toBeInTheDocument()
     expect(within(fila).queryByRole('button', { name: /anular/i })).not.toBeInTheDocument()
   })
@@ -150,7 +150,7 @@ describe('remisiones', () => {
     renderizar(<AliadasPage />)
     const fila = (await screen.findByRole('link', { name: 'Ana Ruiz · Luna' })).closest('tr')!
     expect(within(fila).getByText('Venció el')).toBeInTheDocument()
-    expect(within(fila).getByText('10 nov')).toBeInTheDocument()
+    expect(within(fila).getByText(/^10 nov( 2026)?$/)).toBeInTheDocument()
   })
 
   it('anular confirma en rojo, y explica por qué no se pudo', async () => {
@@ -458,7 +458,7 @@ describe('aliados y convenios', () => {
     const convenio = (await within(ficha).findByText('Radiografía')).closest('tr')!
     expect(within(convenio).getByText(/^80 %\shasta\s\$\s200\.000$/)).toBeInTheDocument()
     expect(within(convenio).getByText('Todos los planes')).toBeInTheDocument()
-    expect(within(convenio).getByText('Desde el 1 ene')).toBeInTheDocument()
+    expect(within(convenio).getByText(/^Desde el 1\sene(\s2026)?$/)).toBeInTheDocument()
     // Las remisiones son de Atención al cliente: la ficha de Administración no las pide (Sección 12).
     expect(within(ficha).queryByRole('heading', { name: 'Remisiones' })).not.toBeInTheDocument()
   })

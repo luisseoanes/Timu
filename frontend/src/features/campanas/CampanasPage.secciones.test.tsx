@@ -153,7 +153,7 @@ describe('campañas', () => {
     expect(await within(modal).findByText('Respondidos')).toBeInTheDocument()
     expect(within(modal).getByText('36')).toBeInTheDocument()
     expect(within(modal).getByText('No se enviaron')).toBeInTheDocument()
-    expect(within(modal).getByText(/Ha salido/)).toHaveTextContent('Ha salido 2 veces; la última, el 1 nov a las 9:00 a. m.')
+    expect(within(modal).getByText(/Ha salido/)).toHaveTextContent(/Ha salido 2 veces; la última, el 1 nov( 2026)? a las 9:00 a\. m\./)
     expect(within(modal).queryByRole('button', { name: 'Enviar ahora' })).not.toBeInTheDocument()
     // Ya salió: hay destinatarios que descargar.
     expect(within(modal).getByRole('button', { name: /destinatarios en csv/i })).toBeInTheDocument()

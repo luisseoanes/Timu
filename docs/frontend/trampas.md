@@ -5,6 +5,9 @@ una. Las reglas están en el [`CLAUDE.md` del frontend](../../frontend/CLAUDE.md
 que más se tropiezan; las de la e2e contra el stack, en [e2e-stack.md](e2e-stack.md). Las rutas
 son relativas a `frontend/`. Una trampa nueva se añade aquí.
 
+- **El año en curso no se escribe** (`fechaCompacta`). Una prueba que espera «30 oct» de una fecha fija falla
+  sola el 1 de enero, así que se espera `/^30 oct( 2026)?$/`. Cuatro lo hacían, y se vio el 2026-12-24 corriendo
+  el panel con el reloj en enero de 2027.
 - La ficha vacía y la abierta de un listado con ficha comparten `aria-label` («Ruta abierta»): espera a un elemento de la ficha (su título), no a la región, o la prueba lee el marcador.
 - Si una prueba falla con «peticiones sin handler» que no son suyas, eran de la anterior: `setup.ts`
   ya espera la red al cerrar cada prueba (tope de 2 s); una consulta que se dispara más tarde (un
