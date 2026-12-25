@@ -293,7 +293,7 @@ suyos o amplía los que ya están.
    cuotas, cobros y avisos de mora. Como renovar no deja un registro propio, el dashboard tampoco
    puede contar las renovaciones hechas. Obligaciones: 6.4-03, 6.4-04, 6.4-06, 6.3-04 y 8-11.
    Visto al decidir (2026-11-30): cambiar una tarifa sobrescribe su valor
-   (`backend/app/modules/planes/service.py:92`), así que hoy no hay lista anterior que conservar.
+   (`backend/app/modules/planes/service.py:115`), así que hoy no hay lista anterior que conservar.
    **Decidido el 2026-11-30**, con el usuario:
    - **La lista de precios tiene vigencia**: cambiar un precio crea una lista nueva, y el contrato
      cotiza con la suya hasta que renueva. Un peludo nuevo entra con la del contrato (provisional).
