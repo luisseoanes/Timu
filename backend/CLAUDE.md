@@ -73,6 +73,11 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   (`TipoServicioCatalogo.beneficio_codigo`), y la consulta médica la gastan tres (unidad 72b). **Y en el mes o
   el año de la fecha de la cita, no en el de hoy**: solo lo cuenta `servicios/cobertura.py` (unidad 13).
   Quien va a gastarlo toma antes el turno del peludo (`cobertura.tomar_turno`), y después bloquea lo demás.
+- **La carencia cuenta desde `AfiliacionMascota.afiliado_desde`**, nunca desde `created_at`. Quien cree una línea
+  por fuera de `cartera/contratos.py` (una importación, la unidad 60) la pone. No se carga ningún valor hasta
+  cerrar la 14 y la 60 (unidad 13, parte 3).
+- **Un plan sin beneficios no cubre nada ni se vende**: `planes.crear` lo deja inactivo. Una prueba que crea un
+  plan le pone los suyos, y `fabricas.plan` da todos sin tope si no se dice nada (con `[]`, ninguno).
 - **La fecha de un servicio de una clínica aliada es la de emitir su remisión** (con ella se cuenta el cupo),
   no la de una cita. Lo que lea `programado_para` como agenda deja fuera `TipoServicio.ALIADA` o usa la
   remisión (`vence_en`, `fecha_atencion`). Salía vencido al día siguiente en cuatro sitios (unidad 72b).

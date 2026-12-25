@@ -579,6 +579,20 @@ suyos o amplía los que ya están.
       «Toda la familia» se daba por no cubierta con varios peludos. Y una cita que TIMU pasa a otro mes
       gasta el de ese mes, así que la familia puede quedarse sin la suya. El conteo no cambia, el equipo lo
       lee antes de moverla, y a qué mes se cuenta es la pregunta 69.
+      **La parte 3, hecha el 2026-12-25**, con las decisiones y los textos aprobados por el usuario ese día.
+      La carencia cuenta desde `afiliado_desde`, la fecha en que entró cada peludo. La toman del inicio del
+      contrato o de su alta, y no del día en que se creó la fila. En carencia no agenda, no mueve y no remite
+      nadie. La familia lee que puede pedirlo como particular, lo que TIMU respondió para quien está sin
+      cobertura (48), porque el equipo no puede hacer una excepción en la plataforma. Lo que no es suyo se
+      trasladó a la 14 (los preventivos y la orientación en carencia) y a la 60 (quien retoma el plan conserva
+      su fecha). **No se carga ningún valor de carencia hasta cerrar las dos y tener la respuesta 12.**
+      La web, que distingue casa y clínica y cubre el 44 % el primer mes, no es la fuente de la verdad (dicho por
+      el usuario ese día), así que el modelo no se cambia por ella. Que la decisión (b) valga también al subir de
+      plan se le pregunta a TIMU con la 70, porque la respuesta 66 habla del titular fallecido.
+      Al reproducirla aparecieron dos fallos más. Una familia que canceló no podía volver a afiliarse, porque sus
+      peludos seguían vigentes en el contrato viejo. Y si un plan nace inactivo, un clon limpio se quedaba sin
+      portada, así que `seed.py` crea los tres con sus beneficios. En «Qué gasta» se dice «(no se vende)» y no «ya
+      no se vende», porque ahora un plan nuevo también está inactivo.
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).
