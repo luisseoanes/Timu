@@ -100,7 +100,7 @@ Falta y dice qué basta con contarle.
   (`test_renovar_rota_el_refresh_token`, `backend/tests/test_auth.py:58`;
   `test_reusar_refresh_rotado_revoca_todas_las_sesiones`, `:67`), los perfiles cerrados en la API y
   en la base (Sección 12), la auditoría que escribe la base en cada cambio
-  (`test_cada_tabla_auditable_e_inmutable_tiene_su_trigger`, `backend/tests/test_persistencia.py:678`),
+  (`test_cada_tabla_auditable_e_inmutable_tiene_su_trigger`, `backend/tests/test_persistencia.py:680`),
   la supresión de datos de la Ley 1581 (`test_anonimizar_no_deja_datos_personales`,
   `backend/tests/test_familias.py:831`), las cabeceras de seguridad (`test_encabezados_de_seguridad`,
   `backend/tests/test_base_tecnica.py:263`), la auditoría de vulnerabilidades del CI
@@ -193,8 +193,8 @@ propuesta íntegra.
   y de escalabilidad vuelven a pasar.
 - **La escalabilidad se mide**: índices en toda clave foránea y ningún listado ni tarea del beat
   que recorra entera una tabla que crece (`test_toda_llave_foranea_tiene_indice`,
-  `backend/tests/test_persistencia.py:1236`; `test_los_caminos_calientes_no_recorren_tablas_enteras`,
-  `backend/tests/test_persistencia.py:1391`), listados paginados con un máximo (`test_listado_rechaza_limite_excesivo`,
+  `backend/tests/test_persistencia.py:1238`; `test_los_caminos_calientes_no_recorren_tablas_enteras`,
+  `backend/tests/test_persistencia.py:1393`), listados paginados con un máximo (`test_listado_rechaza_limite_excesivo`,
   `backend/tests/test_base_tecnica.py:356`), y una prueba de carga con el volumen a 12 meses: 5.000
   familias y 20 usuarios a la vez, con un p95 de 68 ms en su última corrida completa, del
   2026-11-16 ([prueba de carga](../prueba-de-carga.md)). El CI corre una versión reducida.
