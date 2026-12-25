@@ -222,6 +222,43 @@ def test_los_datos_de_demostracion_se_siembran_en_local_y_staging_pero_no_en_pro
             datos_demo.comprobar_ambiente(Settings(_env_file=None, **ambiente), "datos_demo")
 
 
+class _PlanesDeLaApi:
+    """`/planes` en memoria, para ver que pide `datos_demo` segun lo que ya haya."""
+
+    def __init__(self, *planes: dict):
+        self.planes = [{"id": p["codigo"], "activo": True, "beneficios": [], **p} for p in planes]
+        self.pedido: list[tuple[str, str]] = []
+
+    def get(self, ruta, incluir_inactivos=False):
+        return [p for p in self.planes if incluir_inactivos or p["activo"]]
+
+    def post(self, ruta, cuerpo):
+        self.pedido.append(("post", cuerpo["codigo"]))
+        self.planes.append({"id": cuerpo["codigo"], "activo": True, **cuerpo})
+        return self.planes[-1]
+
+    def put(self, ruta, cuerpo):
+        self.pedido.append(("put", ruta))
+
+    def patch(self, ruta, cuerpo):
+        self.pedido.append(("patch", ruta))
+
+
+def test_datos_demo_solo_crea_los_planes_de_timu_que_faltan():
+    """Desplegado no hay ninguno y nacen con sus beneficios. Uno de Administracion no se toca, ni
+    uno de TIMU que alguien apago: antes, a un plan suyo le ponia los beneficios de prueba."""
+    from scripts import datos_demo
+
+    c = _PlanesDeLaApi({"codigo": "familiar"}, {"codigo": "mi_amigo_fiel", "activo": False})
+    planes = datos_demo.planes_de_timu(c)
+    assert c.pedido == [("post", "colita_feliz"), ("post", "amigos_por_siempre")]
+    assert planes["colita_feliz"]["beneficios"] == datos_demo.beneficios_de("colita_feliz")
+    # Repetido no pide nada.
+    c.pedido.clear()
+    datos_demo.planes_de_timu(c)
+    assert c.pedido == []
+
+
 def test_los_scripts_de_demostracion_esperan_al_limite_de_la_api(monkeypatch):
     # Ingreso y restablecimiento comparten 10 por minuto: sobre una base vacia, datos_demo pasa de
     # 10 en el mismo minuto (el CI paso por caer en el minuto siguiente). Toda peticion a la API

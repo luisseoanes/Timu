@@ -73,7 +73,7 @@ def _ficheros_ts() -> list[Path]:
 
 def _ficheros_py() -> list[Path]:
     return sorted((RAIZ / "backend" / "app").rglob("*.py")) + [
-        RAIZ / "backend" / "scripts" / "datos_demo.py"
+        RAIZ / "backend" / "scripts" / nombre for nombre in ("datos_demo.py", "seed.py")
     ]
 
 

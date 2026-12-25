@@ -9,6 +9,7 @@ Uso: docker compose exec api python -m scripts.seed (despues de scripts.cargar_c
 
 import asyncio
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -55,6 +56,49 @@ PLANES_TIMU = [
 ]
 
 
+# Coberturas provisionales (docs/pendientes-externos.md, «Valores provisionales»): PENDIENTES
+# hasta que TIMU confirme las oficiales. Donde el plegable 2026 dice algo, lo del plegable (las
+# consultas al mes y la hospitalizacion, que se cubre como atencion en clinica aliada); lo que
+# no dice, estos cupos de prueba. La consulta medica es una sola, en casa, en la clinica o en una
+# aliada (respuesta 68).
+BENEFICIOS: list[dict[str, Any]] = [
+    {
+        "beneficio_codigo": "consulta_medica",
+        "cupo": 6,
+        "periodo_cupo": "anual",
+        "detalle": ("A domicilio, en nuestra clínica o en una clínica aliada, según tu municipio."),
+    },
+    {"beneficio_codigo": "vacunacion", "cupo": 4, "periodo_cupo": "anual"},
+    {"beneficio_codigo": "desparasitacion", "cupo": 4, "periodo_cupo": "anual"},
+    {"beneficio_codigo": "control_post", "cupo": 4, "periodo_cupo": "anual"},
+    {"beneficio_codigo": "orientacion_virtual", "cupo": None, "periodo_cupo": "anual"},
+    {
+        "beneficio_codigo": "atencion_aliada",
+        "cupo": 2,
+        "periodo_cupo": "anual",
+        "detalle": "La consulta médica en una clínica aliada no va aquí, tiene su propio cupo.",
+    },
+]
+DEL_PLEGABLE: dict[str, dict[str, dict[str, Any]]] = {
+    "mi_amigo_fiel": {
+        "consulta_medica": {"cupo": 1, "periodo_cupo": "mensual"},
+        "atencion_aliada": {"cobertura_pct": 40},
+    },
+    "amigos_por_siempre": {
+        "consulta_medica": {"cupo": 2, "periodo_cupo": "mensual"},
+        "atencion_aliada": {"cobertura_pct": 80},
+    },
+}
+
+
+def beneficios_de(plan: str) -> list[dict[str, Any]]:
+    """Los beneficios de un plan: los de prueba con lo que dice el plegable encima."""
+    propios = DEL_PLEGABLE.get(plan, {})
+    return [
+        {"cobertura_pct": 100, **b, **propios.get(b["beneficio_codigo"], {})} for b in BENEFICIOS
+    ]
+
+
 def clave_inicial(ajustes: Settings) -> str:
     """Clave del administrador que crea el seed. Desplegado, solo la que se configure."""
     if not ajustes.es_desplegado:
@@ -93,8 +137,8 @@ async def main() -> None:
 
 
 def crear_planes_timu(db: Session) -> list[Plan]:
-    """Por el mismo servicio que usa la API: con sus tarifas y sus ciudades, listos para
-    cotizar y afiliar."""
+    """Por el mismo servicio que usa la API: con sus tarifas, sus ciudades y sus beneficios, listos
+    para cotizar y afiliar."""
     return [
         planes.crear(
             db,
@@ -106,6 +150,7 @@ def crear_planes_timu(db: Session) -> list[Plan]:
                 "tarifas": [Decimal(v) for v in por_peludos],
                 "tarifas_periodicidad": {k: Decimal(v) for k, v in largos.items()},
                 "ciudades": ciudades,
+                "beneficios": beneficios_de(codigo),
             },
         )
         for codigo, nombre, color, ciudades, por_peludos, largos in PLANES_TIMU

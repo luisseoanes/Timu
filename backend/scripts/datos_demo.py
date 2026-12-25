@@ -33,7 +33,7 @@ from app.modules.comunicaciones import service as comunicaciones
 from app.modules.comunicaciones.models import Mensaje
 from app.workers.tasks import cartera as tareas_cartera
 from scripts.datos_portada import ADICIONALES, ALIADAS, DATOS_TIMU
-from scripts.seed import PLANES_TIMU, clave_inicial
+from scripts.seed import PLANES_TIMU, beneficios_de, clave_inicial
 
 API = os.environ.get("DEMO_API", "http://localhost:8000/api/v1")
 # Donde se siembran datos de demostracion: nunca en produccion, que tiene datos reales.
@@ -172,41 +172,6 @@ UBICACIONES = [
 
 FRANJAS_MEDELLIN = ("domiciliario", "preventivo", "clinico")
 
-# Coberturas provisionales (docs/pendientes-externos.md, «Valores provisionales»): PENDIENTES
-# hasta que TIMU confirme las oficiales. Donde el plegable 2026 dice algo, lo del plegable (las
-# consultas al mes y la hospitalizacion, que se cubre como atencion en clinica aliada); lo que
-# no dice, estos cupos de prueba. La consulta medica es una sola, en casa, en la clinica o en una
-# aliada (respuesta 68).
-BENEFICIOS: list[dict[str, Any]] = [
-    {
-        "beneficio_codigo": "consulta_medica",
-        "cupo": 6,
-        "periodo_cupo": "anual",
-        "detalle": ("A domicilio, en nuestra clínica o en una clínica aliada, según tu municipio."),
-    },
-    {"beneficio_codigo": "vacunacion", "cupo": 4, "periodo_cupo": "anual"},
-    {"beneficio_codigo": "desparasitacion", "cupo": 4, "periodo_cupo": "anual"},
-    {"beneficio_codigo": "control_post", "cupo": 4, "periodo_cupo": "anual"},
-    {"beneficio_codigo": "orientacion_virtual", "cupo": None, "periodo_cupo": "anual"},
-    {
-        "beneficio_codigo": "atencion_aliada",
-        "cupo": 2,
-        "periodo_cupo": "anual",
-        "detalle": "La consulta médica en una clínica aliada no va aquí, tiene su propio cupo.",
-    },
-]
-DEL_PLEGABLE: dict[str, dict[str, dict[str, Any]]] = {
-    "mi_amigo_fiel": {
-        "consulta_medica": {"cupo": 1, "periodo_cupo": "mensual"},
-        "atencion_aliada": {"cobertura_pct": 40},
-    },
-    "amigos_por_siempre": {
-        "consulta_medica": {"cupo": 2, "periodo_cupo": "mensual"},
-        "atencion_aliada": {"cobertura_pct": 80},
-    },
-}
-
-
 # Condiciones provisionales del plan (R3-PUB-02), PENDIENTES como las coberturas: las
 # exclusiones son la nota legal del manual de marca de TIMU; la carencia, la misma que rige al
 # agregar un peludo con el contrato vigente. Sin enlace de terminos: TIMU no tiene ese documento.
@@ -269,14 +234,6 @@ PLANTILLAS_CONSULTA: list[dict[str, Any]] = [
         },
     },
 ]
-
-
-def beneficios_de(plan: str) -> list[dict[str, Any]]:
-    """Los beneficios de un plan: los de prueba con lo que dice el plegable encima."""
-    propios = DEL_PLEGABLE.get(plan, {})
-    return [
-        {"cobertura_pct": 100, **b, **propios.get(b["beneficio_codigo"], {})} for b in BENEFICIOS
-    ]
 
 
 def _clave_beneficio(b: dict[str, Any]) -> tuple[Any, ...]:
@@ -881,18 +838,17 @@ def portada(c: Cliente) -> None:
             c.put(f"/planes/{plan['id']}/adicionales", deseados)
 
 
-def main() -> None:
-    comprobar_ambiente(settings, "datos_demo")
-    print("Equipo de prueba")
-    c = equipo()
-    hoy = datetime.now(BOGOTA).date()
-
-    if not c.get("/planes"):
-        # Desplegado, el seed no los crea (los da de alta Administracion): se crean por la API
-        # con los mismos valores provisionales que el seed pone en local.
-        print("Planes de TIMU")
-        for codigo, nombre, color, ciudades, por_peludos, largos in PLANES_TIMU:
-            c.post(
+def planes_de_timu(c: Cliente) -> dict[str, dict[str, Any]]:
+    """Los tres planes de TIMU con sus beneficios y condiciones provisionales, por su codigo. Crea
+    el que falta (desplegado, el seed no los crea) y deja como esten los demas y el que alguien
+    apago."""
+    print("Planes y beneficios")
+    existentes = {p["codigo"]: p for p in c.get("/planes", incluir_inactivos=True)}
+    for codigo, nombre, color, ciudades, por_peludos, largos in PLANES_TIMU:
+        deseados = beneficios_de(codigo)
+        plan = existentes.get(codigo)
+        if plan is None:
+            plan = c.post(
                 "/planes",
                 {
                     "codigo": codigo,
@@ -901,18 +857,30 @@ def main() -> None:
                     "especies": ["canino", "felino"],
                     "ciudades": ciudades,
                     "tarifas": {"por_peludos": por_peludos, **largos},
+                    "beneficios": deseados,
+                    **CONDICIONES,
                 },
             )
-    print("Planes y beneficios")
-    planes = {p["codigo"]: p for p in c.get("/planes")}
-    for plan in planes.values():
-        deseados = beneficios_de(plan["codigo"])
+            existentes[codigo] = plan
+            continue
+        if not plan["activo"]:
+            continue
         if {_clave_beneficio(b) for b in plan["beneficios"]} != {
             _clave_beneficio(b) for b in deseados
         }:
             c.put(f"/planes/{plan['id']}/beneficios", deseados)
         if any(plan[campo] != valor for campo, valor in CONDICIONES.items()):
             c.patch(f"/planes/{plan['id']}", CONDICIONES)
+    return existentes
+
+
+def main() -> None:
+    comprobar_ambiente(settings, "datos_demo")
+    print("Equipo de prueba")
+    c = equipo()
+    hoy = datetime.now(BOGOTA).date()
+
+    planes = planes_de_timu(c)
 
     print("Franjas de agenda")
     existentes = {(f["ciudad"], f["dia_semana"], f["modalidad"]) for f in c.get("/agenda/franjas")}

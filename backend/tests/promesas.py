@@ -102,7 +102,7 @@ PROMESAS: list[Promesa] = [
         prueba="backend/tests/test_aliadas.py::test_la_consulta_en_una_aliada_gasta_la_consulta_medica_y_la_cubre_el_plan",
     ),
     Promesa(
-        "backend/scripts/datos_demo.py",
+        "backend/scripts/seed.py",
         "La consulta médica en una clínica aliada no va aquí, tiene su propio cupo.",
         "verdad",
         prueba="backend/tests/test_aliadas.py::test_la_consulta_en_una_aliada_gasta_la_consulta_medica_y_la_cubre_el_plan",
@@ -183,7 +183,7 @@ PROMESAS: list[Promesa] = [
     ),
     # Unidad 72b: lo dice la pagina del plan, en el detalle que edita el administrador.
     Promesa(
-        "backend/scripts/datos_demo.py",
+        "backend/scripts/seed.py",
         "A domicilio, en nuestra clínica o en una clínica aliada, según tu municipio.",
         "verdad",
         prueba="backend/tests/test_consulta_medica.py::test_la_consulta_es_a_domicilio_o_en_la_clinica_segun_el_municipio",

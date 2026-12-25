@@ -137,6 +137,18 @@ async def test_los_planes_que_siembra_el_seed_se_pueden_cotizar(db):
         )
 
 
+async def test_los_planes_que_siembra_el_seed_traen_sus_beneficios(db):
+    """Un clon limpio, solo con `docker compose up`, publica los tres planes con lo que dan: sin
+    beneficios no cubren nada (unidad 13, parte 3). Son los mismos que pone `datos_demo`."""
+    creados = await db.run_sync(seed.crear_planes_timu)
+    for plan in creados:
+        assert plan.activo, plan.codigo
+        assert {(b.beneficio_codigo, b.cupo, b.cobertura_pct) for b in plan.beneficios} == {
+            (b["beneficio_codigo"], b["cupo"], b["cobertura_pct"])
+            for b in seed.beneficios_de(plan.codigo)
+        }
+
+
 async def test_los_planes_de_timu_llevan_el_color_del_manual_de_marca(db):
     """R1-PLA-01: la interfaz reconoce el plan por su color, que sale del catalogo y no de
     comparar nombres (docs/manual-de-marca.md, seccion 4)."""
