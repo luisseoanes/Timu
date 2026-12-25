@@ -4,6 +4,7 @@ import hashlib
 from contextlib import nullcontext
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
@@ -15,6 +16,7 @@ from app.core.tiempo import ZONA_NEGOCIO, hoy
 from app.integrations.payments import ErrorPasarela, TokensAceptacion
 from app.modules.cartera import contratos, pasarela, service
 from app.modules.cartera.models import (
+    AfiliacionMascota,
     AvisoCartera,
     Cuota,
     EventoPasarela,
@@ -78,6 +80,29 @@ async def test_no_hay_dos_contratos_vigentes(db):
 
     with pytest.raises(Conflicto):
         await db.run_sync(service.crear_contrato, familia, p)
+
+
+async def test_una_familia_que_cancelo_puede_volver(client, db, headers):
+    """Documento 03 de TIMU, I.1.10: «Si el usuario desea regresar posteriormente, puede hacerlo
+    como usuario nuevo». Sus peludos seguian vigentes en el contrato cancelado, y la base rechazaba
+    el nuevo con un «ya existe»."""
+    familia, anterior = await fabricas.afiliada(db, hoy() - timedelta(days=200), mascotas=2)
+    plan = await db.run_sync(fabricas.plan, "de_vuelta")
+    await db.run_sync(service.cancelar, anterior, "Se fue de la ciudad")
+    cuerpo = {
+        "familia_id": str(familia.id),
+        "peludos": [{"mascota_id": str(m.id), "plan_id": str(plan.id)} for m in familia.mascotas],
+    }
+    anterior_id = anterior.id
+    await db.commit()
+    resp = await client.post("/api/v1/cartera/contratos", json=cuerpo, headers=headers)
+    assert resp.status_code == 201, resp.text
+    lineas = await db.execute(
+        select(AfiliacionMascota.contrato_id, AfiliacionMascota.activa, func.count()).group_by(
+            AfiliacionMascota.contrato_id, AfiliacionMascota.activa
+        )
+    )
+    assert set(lineas.tuples()) == {(anterior_id, False, 2), (UUID(resp.json()["id"]), True, 2)}
 
 
 @pytest.mark.obligacion("6.2-14", "6.2-15")

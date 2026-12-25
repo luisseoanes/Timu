@@ -12,7 +12,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, or_, select
+from sqlalchemy import ColumnElement, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.enums import MESES_PERIODICIDAD, EstadoAfiliacion
@@ -217,7 +217,17 @@ def cotizar_afiliacion(
 
 
 def afiliar(db: Session, contrato: Contrato, afiliacion: Afiliacion) -> None:
-    """Crea la linea de cada peludo del contrato recien creado y fija sus valores."""
+    """Crea la linea de cada peludo del contrato recien creado y fija sus valores. La que siguiera
+    abierta en un contrato cancelado se cierra: quien vuelve empieza de nuevo (documento 03 de TIMU,
+    I.1.10), y un peludo solo tiene una vigente."""
+    db.execute(
+        update(AfiliacionMascota)
+        .where(
+            AfiliacionMascota.mascota_id.in_([m.id for m in afiliacion.mascotas]),
+            AfiliacionMascota.activa.is_(True),
+        )
+        .values(activa=False, dada_de_baja_en=ahora())
+    )
     nuevas = [
         AfiliacionMascota(
             familia_id=contrato.familia_id,
