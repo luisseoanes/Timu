@@ -178,7 +178,9 @@ CI de ese commit sale en verde («Wait for CI»). Configuración de cada servici
 - **Tras empujar se comprueba el despliegue** de los servicios que el cambio toca (`railway deployment
   list -p <proyecto> -s <servicio> -e staging --json`, con el id del proyecto de `despliegue-staging.md`:
   sin `-p` responde «No linked project found»; o el panel de Railway). Uno fallido deja staging en la
-  versión anterior sin que el CI lo diga. `api` y `web` pueden salir como `SLEEPING`: Railway las
+  versión anterior sin que el CI lo diga. **Si el último commit del empuje no toca `backend/`, `api` y `worker`
+  salen `SKIPPED` y se despliegan a mano** ([cómo](docs/despliegue-staging.md#cómo-llega-un-cambio-autodeploy-desde-main)),
+  con la migración incluida. `api` y `web` pueden salir como `SLEEPING`: Railway las
   duerme sin tráfico; están desplegadas, no fallidas.
 
 ## Estándares de calidad (Secciones 3 y 4)

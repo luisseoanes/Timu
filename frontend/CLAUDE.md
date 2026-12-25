@@ -126,6 +126,8 @@ Todas, en [`docs/frontend/trampas.md`](../docs/frontend/trampas.md); una nueva s
 - `npm run test:e2e` sirve `dist/` con `vite preview` y no recompila: tras cambiar el panel,
   `npx vite build` antes. Y dos Playwright a la vez se pisan (`test:e2e` y `test:e2e:stack`, uno detrás
   de otro).
+- Un recorrido nuevo de `e2e-stack/` con la sesión de Atención va en `conCupo`, y lo que pide sin navegador, con
+  `leer`: en el CI todos caben en el mismo minuto y pasan las 120 peticiones de la API. En local no se ve.
 - Una regla con `display:` le gana al atributo `hidden`, y jsdom no aplica el CSS: un pliegue que no
   pliega pasa en Vitest. Se prueba en `e2e/` con `toBeHidden()`.
 - `e2e/` y `e2e-stack/` no los revisa `tsc`. Al cambiar un schema o renombrar un texto que ve alguien, se

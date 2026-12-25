@@ -1200,12 +1200,23 @@ ella, suaves).
   cupo del beneficio vuelve a la familia. No se deshace»).
 - **Aliados** (no todos son clínicas; a la familia se le sigue diciendo «clínica aliada»): cada fila de la
   lista dice su ciudad y qué es. **La ficha** lleva el nombre a 34 px, qué es y en qué ciudad; «Nuevo
-  convenio» como verde, «Editar» como secundario y activar o desactivar en el menú de tres puntos (inactivo,
-  una nota, «no recibe remisiones nuevas ni sale en la portada», y el verde deshabilitado). Los tres caben en
+  convenio» como verde, «Editar» como secundario y, en el menú de tres puntos, activar o desactivar y, tras un
+  separador y en rojo, «Eliminar» (inactivo, una nota, «no recibe remisiones nuevas ni sale en la portada», y el
+  verde deshabilitado). A quien no recibe remisiones no se le ofrece «Nuevo convenio», y su ficha no lleva verde. Los tres caben en
   una fila también a 390 px. Debajo, como ficha de datos, dónde atiende, NIT, dirección con su barrio y cómo
   llegar, cada teléfono en su línea con su nota sin negrita, correo, horario y servicios; el bloque «En la
   portada» (lugar en la red, presentación y logo), que solo se lee; y los convenios (beneficio y plan, cubre,
   tarifa, vigencia) en tabla apilable.
+- **Los convenios** (`.convenios-tabla`): los vigentes y los que aún no empiezan, y debajo «Ya no valen (2)» en un
+  `details` con su triángulo, con las mismas columnas. La vigencia dice cómo está, sin otra columna («Desde el…»,
+  «Empieza el…», «Venció el…», «Terminó el…»), y ninguna fecha se parte. Tres puntos por fila, con «Corregir» y
+  «Terminar» en rojo; apilada, van junto al nombre y no en una línea para ellos solos.
+- **Eliminar un aliado** (`EliminarAliado`): se puede, y dice qué pasa, con «Conservarlo» y el rojo; o no se puede
+  todavía, dice cuántas remisiones lo impiden y quién las anula, y ofrece «Desactivar» en secundario, porque lo que
+  desactiva no se confirma en verde.
+- **«A quién se remite»**, en «Emitir remisión», se activa con la mascota y lo que se remite ya elegidos. Cada opción
+  lleva su municipio y, si no es una clínica, qué es. Sin nadie, el porqué va debajo. Con un solo convenio se dice
+  cuál es, y con varios se elige.
 - **La ventana de un aliado** es la misma para crear y editar (`EditorAliado`): cinco apartados en un solo
   recorrido (Qué es, Dónde atiende, Contacto, Horario, En la portada), con un hilo entre ellos porque sus
   títulos son la única orientación. La descripción dice qué es obligatorio, así ningún campo lleva

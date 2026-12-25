@@ -110,10 +110,12 @@ WhatsApp siguen en sus pestañas, cada una en su fichero (`CampanasPage.tsx` sol
 En Aliados (`/panel/aliadas?clinica=`) la pestaña Aliados y convenios es un listado con ficha. Cada fila dice
 la ciudad y qué es el aliado, porque no todos son clínicas. La ficha dice todos sus datos, cómo sale en la
 portada y sus convenios en tabla apilable (beneficio y plan, lo que cubre, la tarifa y la vigencia). «Nuevo
-convenio» es la verde, «Editar» va al lado en secundario, y activar o desactivar, en el menú. «Editar» y
+convenio» es la verde, «Editar» va al lado en secundario, y activar, desactivar y eliminar, en el menú. A quien no
+recibe remisiones no se le ofrece «Nuevo convenio», y su ficha no lleva verde. Los convenios que ya no valen van
+plegados bajo los vigentes (`Convenios.tsx`). «Editar» y
 «Nuevo aliado» abren la misma ventana (`EditorAliado.tsx`), de cinco apartados en un solo recorrido, y uno
 recién creado abre su ficha. Abrir uno del final de la lista trae su ficha a la vista (`useTraerALaVista`,
-como en Servicios).
+como en Servicios). Al eliminarlo se cierra la ficha y el aviso de la lista recibe el foco.
 Administración no lleva pestañas sino un índice (`.admin`, `AdminPage.tsx`): cuatro apartados a la
 izquierda desde 1180 px y, por debajo, un selector encima de la sección; cada sección se abre por
 `?pestana=`. En ella, Planes (`?plan=`) y Reglas (`?regla=`) siguen el mismo patrón. El plan dice lo que paga

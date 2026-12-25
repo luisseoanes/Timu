@@ -118,6 +118,15 @@ Una confirmación no lleva cuerpo: título, descripción con lo que pasa y, en e
 se deshace confirma con `btn-peligro`; lo que se deshace (activar, desactivar un plan) va en el menú de
 tres puntos y no confirma.
 
+**Lo que se aprendió al confirmar algo que no se deshace** (`EliminarAliado` y `TerminarConvenio`, 2026-12-24).
+- El botón rojo usa `aria-disabled` mientras espera, no `disabled`, que le quita el foco. Si falla, se repite desde
+  ahí. Y la ventana no se cierra a mitad, porque parecería que no se hizo.
+- Si lo que va a pasar lo dice la API, el rojo no sale hasta que responde bien (`isSuccess`, no `data`, que React
+  Query conserva tras un fallo). El texto va en una región `aria-live` y describe al botón.
+- Lo que la ventana dice de los demás se cuenta sin contar con el suyo (`x.id !== c.id`), porque la lista se recarga
+  con ella abierta.
+- Si hay dos con el mismo nombre, el título dice cuál.
+
 ## Capas — `--capa-*`
 
 Todo `z-index` sale de la escala de `tokens.css`: `--capa-elevada` (algo que pisa a sus

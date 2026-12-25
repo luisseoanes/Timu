@@ -32,9 +32,15 @@ del panel no reinicia la API.
   que no se desplegó antes. Si un commit que toca `frontend/` sale con el CI rojo y el siguiente
   verde solo toca `backend/`, `web` queda en `SKIPPED` y staging sirve el panel viejo contra la API
   nueva (pasó con `9c54fe6` y `b8332f5`). Tras un CI rojo, compara el commit del último despliegue
-  `SUCCESS` de cada servicio con `main` y despliega a mano el que se quedó atrás: en el panel de
-  Railway, el servicio → *Deployments* → *Deploy* del último commit, o la mutación
-  `serviceInstanceDeployV2(serviceId, environmentId, commitSha)` de la API de Railway.
+  `SUCCESS` de cada servicio con `main` y despliega a mano el que se quedó atrás.
+- **Pasa también con el CI en verde**, si el último commit del empuje no toca la carpeta del servicio. Un empuje
+  que termina en documentación o en pruebas del panel deja `api` y `worker` en `SKIPPED`, aunque los anteriores
+  traigan una migración (el 2026-12-22 y el 2026-12-24). Se despliegan a mano, primero `api`, que es quien migra:
+
+  ```bash
+  railway redeploy -p $P -s api -e staging --commit <sha completo> -y      # con el corto, «No commit found»
+  railway redeploy -p $P -s worker -e staging --commit <sha completo> -y   # cuando `api` esté en SUCCESS
+  ```
 
 | Servicio | Carpeta raíz | Imagen | Arranque | Se despliega si cambia |
 | --- | --- | --- | --- | --- |
@@ -161,6 +167,8 @@ ssh_api tail -n 3 /tmp/operacion.log   # ~5 min, hasta «Listo: … rutas, … v
   comprobar los mínimos; si alguno queda corto, después escribe «La operación quedó corta» y el
   script termina con error.
 - Todo comando `railway` lleva `-p $P`: este repositorio no tiene un proyecto enlazado.
+- **`railway ssh` puede quedarse abierto después de terminar** el comando (2026-12-24), y lo que va detrás no
+  corre. Va solo y con un tope, `timeout 90 railway ssh …`.
 - **Un script propio** (corregir un dato sin vaciar) se manda en base64, porque las comillas anidadas se
   pierden por SSH. Primero uno que solo mire, y después el que cambia:
 

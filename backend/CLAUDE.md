@@ -219,8 +219,9 @@ se corre desde `backend/` con el `.env` apuntando a la base; para lanzarlo contr
 distinta, `DATABASE_URL_PROPIETARIO_OVERRIDE` la sustituye sin tocar el `.env`.
 
 Una migración que borra o renombra columnas necesita dos despliegues si no se quiere
-cortar el servicio: primero el código que tolera las dos formas, después la migración
-destructiva. La primera migración no tiene ese problema porque parte de una base vacía.
+cortar el servicio, porque corre con la versión anterior aún sirviendo. En el primero, la columna
+sale del modelo (mientras esté en él, SQLAlchemy la lee en cada consulta) y, si es obligatoria, toma
+un valor por defecto en la base. En el segundo se borra (la 0108 y la 0109). La primera migración no tiene ese problema porque parte de una base vacía.
 
 - Editar una migración ya aplicada en la base del stack no la vuelve a aplicar. Antes de editarla,
   `docker compose exec api alembic downgrade -1`.
