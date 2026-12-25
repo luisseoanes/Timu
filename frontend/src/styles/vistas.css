@@ -1788,7 +1788,10 @@ fieldset.segmento { margin: 0; min-inline-size: 0; }
 /* Tarifas de un plan: iguales, una frase; distintas, en 2×2 (1 y 2 peludos arriba, 3 y 4 abajo). */
 .admin-tarifa-unica { color: var(--texto-titulo); }
 .ficha.plan-tarifas { grid-template-columns: repeat(2, minmax(0, 220px)); }
-.plan-beneficios td:last-child, .plan-beneficios th:last-child { text-align: right; }
+/* Apilada (menos de 640 px) alinea `tabla-apilable`. */
+@container (min-width: 640px) {
+  .plan-beneficios td:last-child, .plan-beneficios th:last-child { text-align: right; }
+}
 /* Los beneficios adicionales de un plan (R3-PUB-04): como los leerá la familia, con hilo entre
    ellos; en su ventana, cada uno es un bloque de campos con sus botones de orden al pie. */
 .plan-adicionales { list-style: none; margin: 0; padding: 0; display: grid; }
