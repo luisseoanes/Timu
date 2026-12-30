@@ -13,7 +13,8 @@ literal del PDF de TIMU, que no se edita; la
 [propuesta](docs/propuesta-timu-puntos-15-19.md) le responde. **Lo que TIMU responde a nuestras
 preguntas también es fuente de verdad** (decidido con el usuario el 2026-12-02): precisa o cambia lo que
 pide el documento y manda sobre lo provisional y lo decidido sin ella, y **una respuesta nueva manda sobre
-una anterior** que diga otra cosa (2026-12-04). La parte III de su documento 03 es alcance aprobado desde
+una anterior** que diga otra cosa (2026-12-04). **Su web y el plegable no lo son** (2026-12-25). Dan un
+valor provisional o una pregunta, nunca deciden el modelo. La parte III de su documento 03 es alcance aprobado desde
 su respuesta 57 (2026-12-04), y cada proceso se acuerda antes de construirlo
 ([alcance adicional](docs/alcance-adicional.md)).
 
@@ -21,6 +22,8 @@ su respuesta 57 (2026-12-04), y cada proceso se acuerda antes de construirlo
   requerimientos (la propuesta repite los `6.x` en su tabla B y los números 15 a 19 porque responde a
   esos puntos, pero lo que se pide está en el documento). Una sección por letra (`sección A` a `E`): la
   sección 15 de la propuesta.
+- **«Unidad 14» o «pregunta 14», nunca «la 14»**, al hablar con el usuario. Las unidades del plan de arreglos y
+  las preguntas a TIMU usan los mismos números.
 - **Al implementar, se parte del requisito del documento**, no de un resumen intermedio, y se cita su
   número en el código y en el commit.
 - **Lo que falta.** Dentro del código, [`docs/pendiente-en-el-codigo.md`](docs/pendiente-en-el-codigo.md),
@@ -85,7 +88,7 @@ docker compose up --build
 docker compose exec api python -m scripts.datos_demo   # usuarios, familias, ruta… de prueba (local y staging, nunca producción; solo crea lo que falta)
 docker compose exec api python -m scripts.operacion_demo   # después: ocho semanas de operación (~10 min, en segundo plano; si ya sembró, nada)
                                       # Qué deja cada uno, cómo se amplían y sus límites: docs/datos-de-demostracion.md
-docker compose run --rm inicializar   # tras traer una migración nueva, sin reiniciar el stack
+docker compose run --rm inicializar   # tras traer o escribir una migración, sin reiniciar el stack
 docker compose up -d api              # tras cambiar backend/.env.example: el entorno se lee al crear el contenedor;
                                       # --reload no lo recarga (worker y beat, si leen la variable)
 docker compose up -d --build -V       # tras traer dependencias nuevas: el código va montado, las librerías

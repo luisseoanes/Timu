@@ -14,7 +14,9 @@ docker compose exec api python -m scripts.operacion_demo   # ocho semanas de ope
 `backend/scripts/datos_demo.py` deja lo que recorren las pruebas contra el stack
 (`frontend/e2e-stack/`). El CI lo corre antes de esa suite. **Solo crea lo que falta**: no
 actualiza lo ya sembrado, así que un stack viejo conserva los datos de cuando se sembró (ver
-«Datos del día» en [la e2e contra el stack](frontend/e2e-stack.md)).
+«Datos del día» en [la e2e contra el stack](frontend/e2e-stack.md)). **La excepción son los tres planes de
+TIMU activos**, a los que devuelve sus beneficios, adicionales y condiciones de la siembra. En staging borra lo
+que TIMU haya editado en ellos.
 
 | Qué | Detalle |
 | --- | --- |

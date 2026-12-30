@@ -163,6 +163,12 @@ Reglas que atraviesan todo el backend:
   un uso toma antes el turno del peludo** (`tomar_turno`, un candado de la transacción por peludo, lo que
   admite PgBouncer). Sin él, dos citas a la vez veían el mismo uso libre y pasaban las dos. Va antes de
   bloquear la franja o la solicitud, siempre en ese orden, para que dos que se esperan no se bloqueen.
+- **La carencia es parte de esa misma respuesta** (unidad 13, parte 3). El primer día que cubre un beneficio
+  (`cubre_desde`) es `AfiliacionMascota.afiliado_desde` más sus `carencia_dias`, en días enteros. Antes de ese
+  día `empieza` lo dice, y no se agenda, no se remite y no la mueve nadie, tampoco el equipo. Pasada la
+  carencia, `primer_dia` busca además el primer día con cupo. `afiliado_desde` es el inicio del contrato o el día
+  del alta, y no cambia al cambiar de plan. Quien vuelve tras cancelar entra con una fecha nueva (documento 03
+  de TIMU, I.1.10).
 - **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (unidad 8c, decidido con el
   usuario el 2026-12-15). Cada causa se construye con `Motivo(equipo, familia)`, que no admite uno sin
   el otro, y `Elegibilidad` da los dos (`motivos` para el panel y `para_la_familia` para el portal). La
@@ -171,7 +177,7 @@ Reglas que atraviesan todo el backend:
   `PLAN_EN_PAUSA`) y del municipio (`catalogos.atencion_en_casa_de`) se reutiliza, para que no se
   separen. Una regla de Administración que impide agendar pide también «Lo que ve la familia»
   (`AccionNoAgendar`), y una guardada antes, sin ese campo, dice un texto genérico. El motivo que depende
-  de la fecha dice de qué (`por_fecha`, la cobertura que vuelve o el cupo de ese mes) y desde qué día ya no
+  de la fecha dice de qué (`por_fecha`, la cobertura que vuelve, la carencia que acaba o el cupo de ese mes) y desde qué día ya no
   lo impide (`desde`). Si todos dependen de ella, `Elegibilidad.desde` es el primer día en que se puede.
   Cambiar el texto del equipo de una causa obliga a revisar el de la familia, que se mantiene al día.
 - **Un texto que promete algo entra en el registro de promesas** (unidad 8d-2, decidido con el usuario el

@@ -43,8 +43,8 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   `app/core/errores.py`): en español, con tildes y diciendo qué dato es. La 422 trae la ruta de cada
   campo (`errores[].campo`), con la que el panel lo marca.
 - **Un PATCH con `exclude_unset` recibe también los `null` que se mandan**: un campo obligatorio no
-  admite `None` en su schema o el servicio lo ignora; si no, Python da 500 o la base un 409 que dice
-  «ya existe» (`editar_plantilla`).
+  admite `None` en su schema (`sin_vacios`, `app/schemas/cambios.py`) o el servicio lo ignora; si no,
+  Python da 500 o la base un 409 que dice «ya existe» (`editar_plantilla`).
 - **Toda consulta pasa por `restringir()`** (`app/core/scope.py`) con un `Alcance`; cada modelo
   visible desde el portal declara `__columna_familia__`. Se falla cerrado.
 - **Ningún `tarea.delay()` dentro de una transacción**: se publica con `app.core.outbox.publicar()`,
@@ -240,8 +240,9 @@ un valor por defecto en la base. En el segundo se borra (la 0108 y la 0109). La 
   el catálogo crea filas después de ella, también un segundo `upgrade` con esas filas (`test_0101_…`).
 - Una migración que redefine una función SQL (`anonimizar_familia`) copia la versión anterior
   de la migración previa con `runpy.run_path(...)["_ANONIMIZAR"]`: el `downgrade` queda exacto.
-- Columna `NOT NULL` nueva en una tabla con filas: `server_default` para rellenarlas y
-  `alter_column(..., server_default=None)` después; el valor por defecto lo declara el modelo.
+- Columna `NOT NULL` nueva en una tabla con filas: `server_default` para rellenarlas, que **se queda hasta el
+  despliegue siguiente** y lo declara el modelo (0112). La versión anterior sigue sirviendo mientras corre la
+  migración y no nombra la columna, así que quitarlo en la misma hace fallar cada alta.
 - Lo que corre dentro de una función plpgsql no lo ve la guarda de caminos calientes (analiza
   `SELECT f()`): dentro, filtra `auditoria` por `entidad` para usar `ix_auditoria_entidad`.
 - Una política de `SELECT` no lleva `WITH CHECK`: copia el `_alterar` de la `0049`, que admite `None`.
