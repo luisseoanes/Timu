@@ -57,7 +57,8 @@ su respuesta 57 (2026-12-04), y cada proceso se acuerda antes de construirlo
   respondió](docs/auditoria-requisitos/respuestas-de-timu.md): su obligación, el valor en pendientes
   externos (que sigue pendiente hasta que TIMU lo dé por oficial), la decisión de su problema de diseño,
   y una fila en lo que falta en el código. **Y ese día cambia su estado en la [tabla de
-  preguntas](docs/auditoria-requisitos/preguntas-para-timu.md#qué-está-respondido)**.
+  preguntas](docs/auditoria-requisitos/preguntas-para-timu.md#qué-está-respondido)**. Si cambia algo que se
+  le pide a TIMU, también [`docs/integraciones-timu.md`](docs/integraciones-timu.md) (su tabla y su sección 5).
 - **A TIMU no se le pregunta lo que ya respondió**, tampoco dentro de un adjunto (2027-01-01). Antes de
   cada envío, la tabla de preguntas y `backend/scripts/preguntas_timu.py` con el mensaje y sus adjuntos,
   que falla si alguna ya está respondida.

@@ -275,8 +275,9 @@ servicio necesita `del_medico(db, servicio_id, medico)`. Las trampas conocidas, 
   suelto con `-k` ni uno marcado `unit` mientras otra suite corre, también en un worktree
   (`ps -eo pid,args | grep '[.]venv/bin/pytest' | grep -v 'bash -c'` antes, porque sin el último filtro
   la orden se encuentra a sí misma): el fixture `esquema` recrea el esquema al
-  arrancar y la otra suite deja de valer. La suite entera va en dos mitades con dos bases, en la mitad
-  de tiempo, con `scripts/suite_en_dos.sh`.
+  arrancar y la otra suite deja de valer. Con base propia, `TEST_DATABASE_URL=… pytest` en la misma
+  orden, porque un `export` no pasa a la siguiente de Claude Code. La suite entera va en dos mitades con
+  dos bases, en la mitad de tiempo, con `scripts/suite_en_dos.sh`.
 - **Lo que cambia quién puede agendar (elegibilidad, cupo, carencia, franjas) se prueba también con
   `operacion_demo` en un stack limpio.** `pytest` no la corre, y sale con 1 si se queda corta. El
   2026-12-25 la suite pasó entera y el CI habría caído.
