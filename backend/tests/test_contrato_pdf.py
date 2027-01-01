@@ -209,6 +209,41 @@ def test_los_cupos_se_explican_una_vez_aunque_haya_dos_planes(escrito):
     assert dibujado.count("Cómo se cuentan los cupos") == 1
 
 
+def test_las_condiciones_dicen_lo_que_se_cobra_al_agregar_y_al_cambiar_de_plan():
+    """Decia que el valor se recalcula «desde la siguiente cuota» y nada mas. Agregar un peludo
+    desde el portal pidio $27.145 en el momento, y un cambio de plan cargo $53.790 (reproducido el
+    2026-12-30; `test_cotiza_el_valor_nuevo_y_lo_que_queda_del_periodo`, test_altas.py, y
+    `test_subir_de_plan_cobra_prorrateo` y `test_bajar_de_plan_deja_saldo_a_favor`,
+    test_planes.py)."""
+    [condicion] = [c for c in documento.CONDICIONES if c.startswith("Cada peludo paga")]
+    assert condicion == (
+        "Cada peludo paga la tarifa de su plan según el número de peludos afiliados. Si se agrega o"
+        " se retira uno, el valor de todos se recalcula desde la siguiente cuota. Al agregarlo"
+        " desde el portal se paga además, en ese momento, la diferencia de lo que queda del periodo"
+        " en curso. Al cambiar uno de plan, se cobra o se abona la diferencia de lo que queda del"
+        " periodo. El precio por pago trimestral, semestral o anual aplica solo con un peludo."
+    )
+
+
+def test_el_contrato_dice_que_no_se_actualiza_y_donde_esta_lo_vigente(escrito):
+    dibujado = _modelo(escrito, _plan("mi_amigo_fiel"))
+    assert (
+        "6. El contrato dice cómo queda la afiliación el día de su fecha. Si después entra o sale"
+        " un peludo, o uno cambia de plan, el contrato no se actualiza. El plan y el valor de cada"
+        " peludo al día están en el portal."
+    ) in dibujado
+
+
+def test_de_la_aceptacion_dice_lo_que_siempre_se_guarda(escrito):
+    """IB-54. Decia que queda con «los datos de la sesión», y una afiliacion asistida no los tiene:
+    guarda su fecha y su medio, como la de la web."""
+    dibujado = _modelo(escrito, _plan("mi_amigo_fiel"))
+    assert (
+        f"Versión {documento.TERMINOS_VERSION} de las condiciones. La aceptación queda registrada"
+        " en la plataforma con su fecha y su medio."
+    ) in dibujado
+
+
 def test_un_nombre_largo_baja_de_linea_y_no_pisa_la_columna_de_al_lado():
     """Administracion escribe el nombre de un beneficio adicional, de hasta 160 caracteres."""
     marca = documento.marca

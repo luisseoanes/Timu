@@ -1,5 +1,6 @@
 """6.1 Afiliacion: formulario -> pago -> contrato -> perfil."""
 
+from datetime import datetime
 from decimal import Decimal
 from urllib.parse import parse_qs, urlparse
 from uuid import UUID
@@ -9,7 +10,9 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 
 from app.core.config import settings
+from app.core.tiempo import hoy
 from app.modules.afiliaciones import service
+from app.modules.afiliaciones.documento import TERMINOS_VERSION
 from app.modules.afiliaciones.models import SolicitudAfiliacion
 from app.modules.cartera import pasarela
 from app.modules.cartera.models import Contrato, Cuota, Pago
@@ -150,6 +153,22 @@ async def test_asistida_con_pago_manual(client: AsyncClient, db, headers, catalo
     )
     assert resp.json()["estado"] == "completada"
     assert resp.json()["aceptacion"]["medio"] == "presencial"
+
+
+async def test_la_aceptacion_guarda_su_fecha_y_su_medio(
+    db, client, headers, catalogo_planes, almacenamiento
+):
+    """IB-54. Es lo que el contrato dice que queda. Los datos de la sesion solo los tiene quien se
+    afilia en la web (`test_la_aceptacion_en_la_web_guarda_su_fecha_y_su_medio`)."""
+    datos = await _asistida(client, db, headers)
+    await _pagar(db, datos["solicitud_id"])
+    contrato = await db.scalar(
+        select(Contrato).where(Contrato.familia_id == UUID(datos["familia_id"]))
+    )
+    evidencia = contrato.evidencia_aceptacion
+    assert evidencia["medio"] == contrato.medio_aceptacion == "whatsapp"
+    assert datetime.fromisoformat(evidencia["fecha"]).date() == hoy()
+    assert evidencia["version_terminos"] == TERMINOS_VERSION
 
 
 # --- 6.3 Cada peludo con su plan ---------------------------------------------------------------

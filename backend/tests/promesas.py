@@ -58,10 +58,9 @@ PROMESAS: list[Promesa] = [
     ),
     Promesa(
         "backend/app/modules/afiliaciones/documento.py",
-        "La aceptación queda registrada en la plataforma con su fecha, el medio y los datos de la sesión.",
-        "falsa",
-        fila="IB-54",
-        unidad="34",
+        " de las condiciones. La aceptación queda registrada en la plataforma con su fecha y su medio.",
+        "verdad",
+        prueba="backend/tests/test_afiliaciones.py::test_la_aceptacion_guarda_su_fecha_y_su_medio",
     ),
     Promesa(
         "backend/app/modules/afiliaciones/documento.py",
@@ -261,6 +260,24 @@ PROMESAS: list[Promesa] = [
         " La de la clínica aliada se pide antes a TIMU, que la gestiona.",
         "verdad",
         prueba="backend/tests/test_portal.py::test_la_familia_de_bogota_pide_la_consulta_en_la_aliada",
+    ),
+    Promesa(
+        "backend/app/modules/afiliaciones/documento.py",
+        "Al agregarlo desde el portal se paga además, en ese momento, la diferencia de lo que queda del periodo en curso.",
+        "verdad",
+        prueba="backend/tests/test_altas.py::test_cotiza_el_valor_nuevo_y_lo_que_queda_del_periodo",
+    ),
+    Promesa(
+        "backend/app/modules/afiliaciones/documento.py",
+        "Al cambiar uno de plan, se cobra o se abona la diferencia de lo que queda del periodo.",
+        "verdad",
+        prueba="backend/tests/test_planes.py::test_bajar_de_plan_deja_saldo_a_favor",
+    ),
+    Promesa(
+        "backend/app/modules/afiliaciones/documento.py",
+        "el contrato no se actualiza. El plan y el valor de cada peludo al día están en el portal.",
+        "verdad",
+        prueba="backend/tests/test_altas.py::test_el_contrato_no_cambia_y_el_portal_dice_el_plan_y_el_valor_al_dia",
     ),
     Promesa(
         "backend/app/modules/afiliaciones/enlaces.py",

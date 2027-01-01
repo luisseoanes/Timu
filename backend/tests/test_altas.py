@@ -4,6 +4,7 @@ en curso y el peludo entra al contrato cuando la pasarela aprueba el pago."""
 from datetime import timedelta
 from decimal import Decimal
 from urllib.parse import parse_qs, urlparse
+from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
@@ -13,12 +14,14 @@ from app.core.config import settings
 from app.core.enums import Rol
 from app.core.security import hash_password
 from app.core.tiempo import hoy
+from app.modules.afiliaciones import service as afiliaciones
 from app.modules.afiliaciones.models import AltaPeludo
 from app.modules.auth.models import Usuario
 from app.modules.cartera import contratos, pasarela
 from app.modules.cartera import service as cartera
 from app.modules.cartera.models import AfiliacionMascota, Contrato, Cuota, Pago
-from app.modules.familias.models import Mascota
+from app.modules.familias.models import Familia, Mascota
+from app.modules.planes import service as planes
 from app.modules.preventivos.models import EventoPreventivo
 from app.modules.tareas.models import Tarea
 from tests import fabricas
@@ -178,6 +181,33 @@ async def test_el_peludo_entra_al_contrato_cuando_se_aprueba_el_pago(
         select(Mascota.id).where(Mascota.familia_id == familia_id, Mascota.nombre == "Kira")
     )
     assert len(list(kiras)) == 1
+
+
+async def test_el_contrato_no_cambia_y_el_portal_dice_el_plan_y_el_valor_al_dia(
+    client: AsyncClient, db, portal, almacenamiento
+):
+    """Lo que dice el contrato desde el 2027-01-01. Su PDF sigue siendo el que se acepto, y el plan
+    y el valor de cada peludo estan en el portal, tras agregar uno y cambiar otro de plan."""
+    contrato = await db.get(Contrato, portal["contrato_id"])
+    familia = await db.get(Familia, portal["familia_id"])
+    plan = await db.run_sync(planes.obtener, UUID(portal["plan_id"]))
+    await db.run_sync(lambda s: afiliaciones._documento(s, contrato, familia, [plan]))
+    await db.commit()
+    h = portal["headers"]
+    aceptado = (await client.get("/api/v1/portal/contrato", headers=h)).json()["sha256"]
+
+    mejor = await db.run_sync(fabricas.plan, "mejor", tarifas=[90_000, 80_000, 70_000, 60_000])
+    primero = (await db.run_sync(contratos.lineas, contrato))[0].mascota_id
+    await db.run_sync(contratos.cambiar_plan, contrato, primero, mejor, None)
+    await db.commit()
+    inicio = (await client.post(API, json=_peludo(portal), headers=h)).json()
+    alta = await db.get(AltaPeludo, inicio["alta_id"])
+    await _aprobar(db, alta.referencia_pago, Decimal(inicio["valor"]))
+
+    assert (await client.get("/api/v1/portal/contrato", headers=h)).json()["sha256"] == aceptado
+    peludos = (await client.get("/api/v1/portal/plan", headers=h)).json()["mascotas"]
+    al_dia = {(p["mascota"] == "Kira", p["plan"], p["valor_mensual"]) for p in peludos}
+    assert al_dia == {(True, "Plan amigo", "35000.00"), (False, "Plan mejor", "80000.00")}
 
 
 async def test_en_mora_o_con_un_nombre_repetido_no_se_agrega(client: AsyncClient, db, portal):

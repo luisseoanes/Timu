@@ -158,6 +158,14 @@ async def test_el_modelo_del_contrato_en_girardota_dice_que_no_hay_domicilio(
     assert recibido["donde"].startswith("En Girardota no tenemos atención a domicilio")
 
 
+async def test_la_aceptacion_en_la_web_guarda_su_fecha_y_su_medio(client: AsyncClient, db, timu):
+    resp = await client.post(API, json=_registro(timu))
+    assert resp.status_code == 201, resp.text
+    solicitud = await db.scalar(select(SolicitudAfiliacion))
+    assert solicitud.aceptacion["medio"] == "formulario_web"
+    assert solicitud.aceptacion["fecha"][:10] and solicitud.aceptacion["version_terminos"]
+
+
 async def test_el_modelo_del_contrato_se_lee_antes_de_pagar_sin_guardar_nada(
     client: AsyncClient, db, timu
 ):

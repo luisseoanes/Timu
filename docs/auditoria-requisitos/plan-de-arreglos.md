@@ -62,7 +62,7 @@ qué incluye ([alcance adicional](../alcance-adicional.md)).
 | 31 | Lo preventivo en la afiliación | 6.12-06, 6.13-01 a 6.13-07 | 30 |
 | 32 | El formulario de autorización | 6.9-01 | 12 |
 | 33 | La revisión del equipo | 6.9-02 | 32 |
-| 34 | Del interesado a la familia. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-1, IP-2, IP-16, IF-26, IF-36, IB-43, IB-54. | 6.1-27, 13-05 | 2 |
+| 34 | Del interesado a la familia. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-1, IP-2, IP-16, IF-26, IF-36, IB-43. | 6.1-27, 13-05 | 2 |
 | 35 | La bandeja de conversaciones con colas. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-21, IP-22, IP-23, IF-43, IB-2, IB-20, IB-23, IB-28, IB-32. | 6.19 | 3, 59 |
 | 36 | La puerta del afiliado | 6.11-02 | 35 |
 | 37 | La orientación por WhatsApp y su seguimiento. Lleva también, del [inventario de promesas](../inventario-de-promesas.md), IP-4, IP-19, IP-20, IF-2, IF-3. | 6.17-01, 6.17-02, 6.17-06, 6.20-02 | 13, 36 |

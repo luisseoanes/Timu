@@ -23,7 +23,8 @@ from app.modules.servicios.cobertura import como_se_cuenta_el_ano
 
 # 2026-12-17: el modelo dice que el plan empieza al aprobarse la afiliacion y que el contrato se
 # genera si se aprueba, sin firma (IB-55 e IB-56, unidad 8d-3, decidido con el usuario).
-# 2027-01-01: los topes, el copago y el detalle de cada beneficio (unidad 13, parte 4).
+# 2027-01-01: los topes y el detalle de cada beneficio, como se cuentan los cupos, donde se atiende,
+# que se cobra al agregar o cambiar de plan y que el contrato no se actualiza (unidad 13, parte 4).
 TERMINOS_VERSION = "2027-01-01-provisional"
 
 CONDICIONES = [
@@ -38,11 +39,21 @@ CONDICIONES = [
     "Al confirmarse el pago, la cobertura vuelve 24 horas hábiles después (sábados, domingos y "
     "festivos no son hábiles). A los treinta días calendario sin pago, el plan se cancela.",
     "El contrato tiene vigencia de un año y se renueva previa gestión con la familia.",
-    "Cada peludo paga la tarifa de su plan según el número de peludos afiliados. Si se agregan "
-    "o se retiran peludos, el valor se recalcula desde la siguiente cuota. El precio por pago "
-    "trimestral, semestral o anual aplica solo con un peludo.",
+    # El alta desde el panel y la del portal no cobran igual (`afiliaciones/altas.py`), y el cambio
+    # de plan lo cobra la regla `plan.cambio`, que edita Administracion: si la cambia, este texto
+    # cambia de version. TIMU no ha dicho como debe ser (docs/pendientes-externos.md).
+    "Cada peludo paga la tarifa de su plan según el número de peludos afiliados. Si se agrega o se "
+    "retira uno, el valor de todos se recalcula desde la siguiente cuota. Al agregarlo desde el "
+    "portal se paga además, en ese momento, la diferencia de lo que queda del periodo en curso. Al "
+    "cambiar uno de plan, se cobra o se abona la diferencia de lo que queda del periodo. El precio "
+    "por pago trimestral, semestral o anual aplica solo con un peludo.",
     "Los datos personales se tratan conforme a la política de tratamiento de datos de TIMU "
     "(Ley 1581 de 2012).",
+    # El PDF es la prueba de lo que se acepto y no se rehace. El documento de cada cambio es la
+    # unidad 76.
+    "El contrato dice cómo queda la afiliación el día de su fecha. Si después entra o sale un "
+    "peludo, o uno cambia de plan, el contrato no se actualiza. El plan y el valor de cada peludo "
+    "al día están en el portal.",
 ]
 
 
@@ -221,8 +232,8 @@ def _peludos_planes_y_condiciones(
     pdf.ln(2)
     marca.parrafo(
         pdf,
-        f"Versión de las condiciones: {TERMINOS_VERSION}. La aceptación queda registrada en la "
-        "plataforma con su fecha, el medio y los datos de la sesión.",
+        f"Versión {TERMINOS_VERSION} de las condiciones. La aceptación queda registrada en la "
+        "plataforma con su fecha y su medio.",
         tamano=8,
         color=marca.SUAVE,
     )
