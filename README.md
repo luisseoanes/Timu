@@ -175,6 +175,7 @@ infra/carga/       escenario de k6 de la prueba de carga
 | [docs/flujo-de-la-visita.md](docs/flujo-de-la-visita.md) | Cómo se atiende una visita en casa: estados de la parada y del servicio, pasos de cada tipo y la consulta como registro |
 | [docs/portal-familias.md](docs/portal-familias.md) | Qué ve y qué hace la familia en el portal, de dónde sale cada dato y lo que dice la API para que el panel no copie reglas del backend |
 | [docs/aliados.md](docs/aliados.md) | La red de aliados: cómo se administra, a quién se remite, desactivar y eliminar, los convenios y dónde vive cada regla |
+| [docs/cobertura.md](docs/cobertura.md) | Qué cubre un plan, en qué periodo, desde cuándo, dónde y quién lo pregunta, cómo se dice y lo que todavía no lo mira. |
 | [docs/portada-publica.md](docs/portada-publica.md) | La portada y la página de cada plan: de dónde sale cada sección (lo que edita Administración), las reglas de la red de aliadas, del contacto a Comercial, las direcciones viejas y lo que falta de TIMU para publicarla |
 | [docs/registro-en-linea.md](docs/registro-en-linea.md) | Cómo se afilia una familia sola, de la ciudad al portal: pantallas, rutas de la API, estados, token y plazos, y lo que sigue provisional |
 | [docs/indicadores.md](docs/indicadores.md) | Definición de cada indicador del dashboard y de los exportables |

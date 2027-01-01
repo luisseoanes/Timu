@@ -81,9 +81,10 @@ Las palabras para la familia no son las del equipo. Viven en el portal, no en `l
 
 ## Datos de demostración
 
-`datos_demo` crea dos familias con portal, las dos con la clave `demo12345`. Ana Ruiz
+`datos_demo` crea tres familias con portal, con la clave `demo12345`. Ana Ruiz
 (`ana@example.com`) tiene el plan **en pausa** por cuotas vencidas, el estado más difícil, y Jorge
-(`jorge@example.com`) está al día. Otros estados se capturan interceptando la API ([`frontend/capturas-revisor.md`](frontend/capturas-revisor.md)).
+(`jorge@example.com`) está al día. Beatriz (`beatriz@example.com`) está recién afiliada y es la única con su
+contrato en PDF. Otros estados se capturan interceptando la API ([`frontend/capturas-revisor.md`](frontend/capturas-revisor.md)).
 
 ## Lo que queda abierto
 

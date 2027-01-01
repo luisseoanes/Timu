@@ -599,6 +599,15 @@ suyos o amplía los que ya están.
       peludos seguían vigentes en el contrato viejo. Y si un plan nace inactivo, un clon limpio se quedaba sin
       portada, así que `seed.py` crea los tres con sus beneficios. En «Qué gasta» se dice «(no se vende)» y no «ya
       no se vende», porque ahora un plan nuevo también está inactivo.
+      **La parte 4, hecha el 2027-01-01**, con la composición y los textos decididos con el usuario ese día. El
+      contrato no imprimía el detalle de ningún beneficio, así que prometía más que la página del plan («Cirugía,
+      40 %», sin sus $850.000 por episodio). Lleva ahora el detalle debajo de cada fila, cómo se cuentan los cupos,
+      dónde se atiende en el municipio de la familia y lo que se cobra al agregar un peludo o cambiar de plan.
+      Los ya generados no se tocan, porque son la prueba de lo aceptado. Del servicio particular en carencia y de
+      que cambiar de plan no la reinicia no dice nada, porque TIMU no lo ha confirmado (70). «Tu contrato» solo
+      sale en el portal si hay PDF, y el registro enseña lo que limita cada beneficio, porque ahí se acepta.
+      Quedan el porcentaje de una aliada (15), los beneficios de cada contrato firmado (19) y un documento por
+      cada cambio (76). Cómo queda todo, en [cobertura](../cobertura.md).
 13. **WhatsApp tiene una sola puerta, la de ventas.** Todo mensaje que entra, salvo la
     respuesta a una encuesta, lo atiende el bot comercial. Una familia afiliada que escribe por su
     mascota recibe el menú de planes y acaba en una tarea comercial (reproducido el 2026-11-27).

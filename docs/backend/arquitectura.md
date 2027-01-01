@@ -140,36 +140,21 @@ Reglas que atraviesan todo el backend:
   `catalogos.atencion_en_casa_de(db, ciudad, clinica_ciudad)` (unidad 70, respuesta 63): lo usan el plan
   del portal, la ruta pública del registro y el bot. El contrato y su modelo lo toman de
   `servicios.donde_se_atiende`, que en los demás municipios dice dónde es la consulta (en casa, en la clínica
-  o en una aliada, unidad 13, parte 4). Escrito aparte en el panel o en un PDF, los textos se separan; el panel lo recibe de la API. Sin domicilio, también ofrece
-  la consulta en la clínica si el municipio va a ella (unidad 72a, respuesta 67). La ciudad de la
+  o en una aliada, unidad 13, parte 4). Escrito aparte en el panel o en un PDF, los textos se separan; el
+  panel lo recibe de la API. Sin domicilio, también ofrece la consulta en la clínica si el municipio va a
+  ella (unidad 72a, respuesta 67). La ciudad de la
   clínica la pasa quien llama, desde `institucional.ciudad_de_la_clinica`: `catalogos` no puede leerla,
   porque `institucional` valida esa ciudad con el catálogo y la dependencia cerraría un ciclo.
-- **El plan da beneficios y el servicio los gasta** (unidad 72b, respuesta 68 de TIMU). Un beneficio
-  (`tipos_beneficio`: la consulta médica, las vacunas, la atención en clínica aliada) es una cosa
-  distinta del tipo de servicio, que dice cuál gasta en `TipoServicioCatalogo.beneficio_codigo`. La
-  consulta en casa, en la clínica y en una aliada gastan la misma, así que el cupo se cuenta por
-  beneficio (`servicios/cobertura.py`) y nunca por el código del tipo. Con un cupo por tipo, el plan prometía
-  más consultas de las que da. Lo que gasta un tipo lo decide el Administrador de la plataforma en
-  Configuración (`PATCH /catalogos/tipos-servicio/{codigo}/beneficio`, auditado), y por eso la recarga del catálogo de cada despliegue no lo pisa (`SOLO_AL_CREAR`).
-- **La cobertura del plan se pregunta en un solo sitio** (unidad 13). `servicios/cobertura.py` da, por
-  peludo, beneficio y fecha, el periodo de su cupo, lo usado y lo que queda, con el porcentaje, el copago
-  y el tope. El periodo es el mes o el año **de la fecha de la cita**, no el de hoy. Contando desde hoy, una
-  cita de enero gastaba diciembre y una de diciembre cerraba enero. Dice también desde cuándo vuelve a
-  haber cupo (`vuelve_a_haber`, el primer periodo sin gastar, aunque no sea el siguiente). Lo usan agendar y reprogramar, las
-  remisiones, el portal y la ficha, y nadie más cuenta usos. Al reprogramar, sin cobertura ese día no se
-  mueve. A un periodo sin cupo la familia no la mueve, y el equipo sí con `aunque_sin_cupo` (decidido con
-  el usuario el 2026-12-25). Movida así, la auditoría lo dice con el motivo. Dentro del mismo periodo no se
-  mira, porque ya contaba en él. `al_mover` responde lo mismo antes de moverla, con el mes que gasta y el
-  que libera, porque una cita que cambia de mes gasta el nuevo. **Quien gasta
-  un uso toma antes el turno del peludo** (`tomar_turno`, un candado de la transacción por peludo, lo que
-  admite PgBouncer). Sin él, dos citas a la vez veían el mismo uso libre y pasaban las dos. Va antes de
-  bloquear la franja o la solicitud, siempre en ese orden, para que dos que se esperan no se bloqueen.
-- **La carencia es parte de esa misma respuesta** (unidad 13, parte 3). El primer día que cubre un beneficio
-  (`cubre_desde`) es `AfiliacionMascota.afiliado_desde` más sus `carencia_dias`, en días enteros. Antes de ese
-  día `empieza` lo dice, y no se agenda, no se remite y no la mueve nadie, tampoco el equipo. Pasada la
-  carencia, `primer_dia` busca además el primer día con cupo. `afiliado_desde` es el inicio del contrato o el día
-  del alta, y no cambia al cambiar de plan. Quien vuelve tras cancelar entra con una fecha nueva (documento 03
-  de TIMU, I.1.10).
+- **La cobertura del plan se calcula en un solo sitio**, `servicios/cobertura.py` (unidades 72b y 13). Qué da un
+  plan, en qué periodo, desde cuándo y quién lo pregunta está entero en [cobertura](../cobertura.md). Lo que
+  no se puede saltar al tocarlo. El cupo se cuenta por beneficio (`TipoServicioCatalogo.beneficio_codigo`) y
+  nunca por tipo de servicio, y en el mes o el año de la fecha de la cita. Quien gasta un uso toma antes el
+  turno del peludo (`tomar_turno`, un candado de la transacción por peludo, lo que admite PgBouncer) y después
+  bloquea la franja o la solicitud, siempre en ese orden, para que dos que se esperan no se bloqueen. Lo que
+  gasta un tipo lo decide el Administrador de la plataforma (`PATCH
+  /catalogos/tipos-servicio/{codigo}/beneficio`, auditado), y por eso la recarga del catálogo de cada
+  despliegue no lo pisa (`SOLO_AL_CREAR`). Mover una cita a un periodo sin cupo es del equipo, con
+  `aunque_sin_cupo`, y la auditoría lo dice con el motivo.
 - **Todo motivo de `servicios.elegibilidad` lleva su texto para la familia** (unidad 8c, decidido con el
   usuario el 2026-12-15). Cada causa se construye con `Motivo(equipo, familia)`, que no admite uno sin
   el otro, y `Elegibilidad` da los dos (`motivos` para el panel y `para_la_familia` para el portal). La

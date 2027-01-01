@@ -74,6 +74,7 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
   (`TipoServicioCatalogo.beneficio_codigo`), y la consulta médica la gastan tres (unidad 72b). **Y en el mes o
   el año de la fecha de la cita, no en el de hoy**: solo lo cuenta `servicios/cobertura.py` (unidad 13).
   Quien va a gastarlo toma antes el turno del peludo (`cobertura.tomar_turno`), y después bloquea lo demás.
+  Todo lo de la cobertura, en [`docs/cobertura.md`](../docs/cobertura.md), que cambia con ella.
 - **La carencia cuenta desde `AfiliacionMascota.afiliado_desde`**, nunca desde `created_at`. Quien cree una línea
   por fuera de `cartera/contratos.py` (una importación, la unidad 60) la pone. No se carga ningún valor hasta
   cerrar la 14 y la 60 (unidad 13, parte 3).
