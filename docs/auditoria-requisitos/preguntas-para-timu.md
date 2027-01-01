@@ -253,6 +253,11 @@ hace TIMU.
 - **69.** Cuando TIMU mueve una visita de un mes a otro, ¿la consulta se le cuenta al mes en que estaba o
   al mes en que se hace? ¿Es igual si el cambio lo pide la familia?
 
+**Respondida el 2026-12-29** ([lo que
+respondió](respuestas-de-timu.md#la-69-las-preguntas-repetidas-la-cuenta-de-google-y-el-dmarc-recibidos-el-2026-12-29)).
+Las consultas no se acumulan. No dice qué pasa cuando la mueve TIMU, y se le dice nuestra lectura sin volver a
+preguntarlo.
+
 **Pregunta 70, sin enviar.** Se hace cuando TIMU responda la 12, que dice si hay carencia y de cuántos días
 (decidido con el usuario el 2026-12-25). Buscado ese día en todo lo recibido y lo entregado. De la carencia
 solo habla la 66, y el servicio particular lo ofrece la 48 a quien está sin cobertura.

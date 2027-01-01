@@ -303,6 +303,10 @@ suyos o amplía los que ya están.
      dashboard (8-11). Ninguna renovación sube el precio sola.
    - **Quien no renueva y sigue al día conserva el servicio** (provisional hasta la 7), con tarea a
      Comercial y vista de vencidas sin renovar: cobrar lo que no se da no lo pide ningún requisito.
+   - **La lista guarda también los beneficios** (decidido con el usuario el 2027-01-01). Editar un plan
+     cambiaba enseguida lo que cubre a quien ya había firmado (reproducido el 2026-12-30), y el contrato
+     dice «durante la vigencia». Cada contrato conserva los suyos hasta renovar, provisional hasta la
+     respuesta 6. Unidad 19.
    - **El retiro de un peludo es una regla** (desde la siguiente cuota o con ajuste prorrateado; la
      inicial, la de hoy, provisional hasta la 9), y el alta desde el panel usa la misma que la del
      portal. 6.3 sigue «Por decidir» hasta la 8.
@@ -578,7 +582,9 @@ suyos o amplía los que ya están.
       una aliada, que no tiene fecha. La solicitud guardaba los motivos de hoy y no los del día pedido.
       «Toda la familia» se daba por no cubierta con varios peludos. Y una cita que TIMU pasa a otro mes
       gasta el de ese mes, así que la familia puede quedarse sin la suya. El conteo no cambia, el equipo lo
-      lee antes de moverla, y a qué mes se cuenta es la pregunta 69.
+      lee antes de moverla, y a qué mes se cuenta es la pregunta 69. **TIMU respondió el 2026-12-29** que las
+      consultas no se acumulan, sin hablar de la visita que mueve ella. El conteo se queda, como lectura
+      nuestra que se le dice.
       **La parte 3, hecha el 2026-12-25**, con las decisiones y los textos aprobados por el usuario ese día.
       La carencia cuenta desde `afiliado_desde`, la fecha en que entró cada peludo. La toman del inicio del
       contrato o de su alta, y no del día en que se creó la fila. En carencia no agenda, no mueve y no remite

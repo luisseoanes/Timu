@@ -822,3 +822,71 @@ contra todo lo recibido y lo entregado, lo hecho y lo planeado. **Nada toca el e
 
 **El mensaje se envió el 2026-12-24** (literal en `entregas-timu/mensajes/`). Trata solo de Wompi, porque
 lo demás lo acaban de confirmar. Les pide también que no borren el usuario ni creen otro.
+
+## La 69, las preguntas repetidas, la cuenta de Google y el DMARC (recibidos el 2026-12-29)
+
+Cuatro mensajes y una captura, literales en `entregas-timu/recibidos/` (fuera de git), que llegaron entre el
+2026-12-25 y el 2026-12-30. Revisados el 2026-12-30 contra todo lo recibido y lo entregado, lo hecho y lo
+planeado.
+
+| Qué | Qué dice | Qué cambia |
+| --- | --- | --- |
+| La 69 | «Las consultas mensuales no son acumulables». El plan da una consulta al mes, y la que no se usa «no queda guardada ni se traslada al mes siguiente». No hay una fecha límite para tomarla dentro del mes | **La regla es oficial** y el código ya la cumple, porque el cupo se cuenta en el mes en que se hace la cita (6.5-06 y 6.5-07, `servicios/cobertura.py`). **No responde el caso que se preguntó**, cuando es TIMU quien pasa la visita a otro mes. Que valga igual es lectura nuestra |
+| Las preguntas repetidas | Algunas del documento adjunto ya estaban respondidas, y les cuesta tiempo volver a revisarlas. La captura es de sus respuestas 48 y 49 | Tienen razón. El mensaje del 2026-12-25 llevaba solo lo pendiente, y el adjunto era el documento del 2026-11-30 entero, con 13 de sus 46 ya respondidas |
+| Google Cloud | La cuenta para nosotros en `timu.com.co` existe, con Cloud Identity gratuito y los dos roles. La contraseña inicial iba por Bitwarden Send | Nadie la ha abierto. El enlace se borró al cumplirse el día que nosotros habíamos pedido, y Bitwarden no lo recupera. Se pide otro con siete días |
+| El DMARC | No lo nombran | Está en el DNS público desde el 2026-12-30, con el valor que se les dio. Con él están completos los registros del correo |
+
+No responden la 11, la 12, la 13 ni la 15, y de Wompi, Meta, GitHub y la 44 no dicen nada.
+
+**Ninguna fila cambia de estado** y no cambia ningún recuento.
+
+**Decidido con el usuario el 2027-01-01.**
+
+- **La 69.** La regla general pasa a oficial. El caso de la visita que mueve TIMU se le dice como lectura
+  nuestra («si prefieren que no le gaste a la familia la de enero, nos cuentan»), y no se le pregunta otra vez.
+- **No se repregunta nada respondido.** Cada pregunta lleva su estado y lo que TIMU ya dijo ([la
+  tabla](preguntas-para-timu.md#qué-está-respondido)), y `backend/scripts/preguntas_timu.py` revisa el mensaje
+  y sus adjuntos antes de cada envío.
+- **Al entrar a Google Cloud, lo primero son los límites** de Maps y de Gemini, prometidos el 2026-12-01 para
+  cuando hubiera acceso. La 55 y la 57 siguen esperando la región (44).
+
+La respuesta está en `entregas-timu/mensajes/` con fecha del 2027-01-01, y la envía el usuario.
+
+## El repaso de todo lo que ha respondido TIMU (2027-01-01)
+
+Pedido por el usuario para que la plataforma siga al pie de la letra la fuente de la verdad. Cada respuesta,
+contra el código de ese día y contra el plan. **En negrita, lo que no coincidía.**
+
+| Respuesta | En el código | En el plan |
+| --- | --- | --- |
+| 47, 48, 49 y 59. La mora, la espera y las cuotas | Hecho. En mora el día 1 con acceso a todo, congelada el 6 y cancelada sola el 30 (`reglas/datos.py`), congelada sigue emitiendo, y la cobertura vuelve 24 horas hábiles después del pago (`core/calendario.py`) | Suspender lo ya agendado al congelar, en la 18 |
+| 50. Los dos perfiles de la ruta | Hecho el auxiliar, y el carné dice quién aplicó. **La toma de muestras no tiene dónde registrarse** | **No tenía unidad.** Va en la 25, con los tipos de servicio |
+| 51. Quién hace qué | Hecho (59) | |
+| 52. Comercial aprueba cada afiliación | Hecho (66) | |
+| 53. Los once municipios donde se afilia | El catálogo los tiene activos. **Los planes sembrados solo se vendían en Bogotá y Medellín**, así que en local y en staging el registro le decía a los otros nueve que no hay planes, y sus familias no tenían agenda | Corregido el 2027-01-01 en la siembra. En producción, Administración da de alta cada plan con sus ciudades |
+| 54 y 61. Los dos números, empezando por uno | Hecho (63f) | |
+| 55, 62 y 66. Retirado, Fallecido y el familiar que continúa | Sin construir. El motivo de una baja es texto libre | La 60, antes de cargar una carencia |
+| 60. La congelada recibe recordatorios y no programa | Hecho en el portal y en el panel | Por WhatsApp, en la 36 |
+| 63. Girardota, Barbosa y Copacabana | Hecho (70 y 72a) | El reembolso es AD-01 |
+| 65. Los sectores sur, norte, oriente y occidente | Sin construir. **Una ruta es de una sola ciudad** (`agregar_parada`, `rutas/service.py`), y el cupo de las visitas en casa también (`_agenda`, `servicios/service.py`) | **La 71 lo entendía por ciudad.** TIMU habla de «varias comunas», y con sus municipios el sur es también Envigado, Sabaneta o Itagüí, y el norte, Bello. Un sector tiene que poder juntar municipios |
+| 67 y 68. La consulta es una sola | Hecho (72b). **El contrato no lo decía** | La parte 4 de la 13. El reembolso gasta la misma consulta, en AD-01 |
+| 69. Las consultas no se acumulan | Hecho (13). **El contrato lo decía debajo de «No cubre»** | La parte 4 de la 13 |
+| 41, 42, 43, 45, 46 y 56. Las herramientas, la nube y la disponibilidad | El mapa, el calendario, los formularios de anuncios y la conexión estándar, sin construir | 54 a 57 y 67 a 69. **La migración (Sección 10) y la política de datos no tenían unidad**, y ahora son la 74 y la 75 |
+| 57. Toda la parte III | Sin construir, salvo lo que ya pedía el documento | Los AD del [alcance adicional](../alcance-adicional.md), y los cuatro estados de lo autorizado en la 10 y la 11 |
+| El tope de campañas de US$ 15 (2026-12-02) | Sin construir, y es un valor oficial desde ese día | La 65 esperaba a la 63, que está hecha. No la frena nada |
+| Documento 03, I.1.2 e I.1.3. La afiliación y la bienvenida | Faltan los campos preventivos, el color, los antecedentes y por qué medio supieron de TIMU | 31 y 62 |
+| Documento 03, I.1.6. La confirmación de la visita | Hecha (9), sin el valor | El valor, con B1 |
+| Documento 03, I.1.10. Quien vuelve después de cancelar | Hecho, entra como nuevo y con la tarifa vigente (13, parte 3) | |
+
+**Lo que el contrato prometía y la plataforma no hace**, encontrado ese día al leer el PDF de los tres planes.
+
+- El porcentaje de una clínica aliada es el del plan, y se aplica el del convenio (6.22-10, que sigue en
+  Contradice). Es de la 15.
+- «Durante la vigencia del contrato». Editar un plan cambia enseguida lo que cubre a quien ya firmó. La 19, que
+  le guarda a cada contrato su lista de precios, le guarda también sus beneficios (decidido con el usuario el
+  2027-01-01, provisional hasta la 6, que pregunta qué cambia al renovar).
+- Al agregar un peludo o cambiar de plan no queda ningún documento. Se anota como la 76, y su forma (un anexo,
+  un contrato nuevo o una constancia) depende del contrato real, que TIMU no ha entregado.
+
+**Propuesto y por aprobar.** Que la 15 pase delante de la 18, porque es la única contradicción que la familia lee
+en su contrato.
