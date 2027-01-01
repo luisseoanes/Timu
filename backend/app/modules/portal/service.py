@@ -207,6 +207,9 @@ def plan(db: Session, familia: Familia) -> dict[str, Any]:
         "valor_mensual": dinero(contrato.valor_mensual),
         "fecha_inicio": contrato.fecha_inicio,
         "fecha_renovacion": contrato.fecha_renovacion,
+        # Uno creado por fuera de la afiliacion (la demostracion, o lo que llegue de Notarius) no
+        # tiene PDF: el portal no ofrece abrirlo.
+        "contrato_en_pdf": contrato.documento_archivo_id is not None,
     }
 
 

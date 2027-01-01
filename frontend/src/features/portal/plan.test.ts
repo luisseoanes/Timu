@@ -18,6 +18,7 @@ const plan = (estado: string, mascotas = ['Luna', 'Michi'], motivo: string | nul
   valor_mensual: '75000.00',
   fecha_inicio: '2026-01-01',
   fecha_renovacion: '2027-01-01',
+  contrato_en_pdf: true,
   mascotas: mascotas.map((m) => ({ mascota_id: m, mascota: m, plan: 'Plan Familiar', color: 'verde' as const, valor_mensual: '37500.00', beneficios: [] })),
 })
 

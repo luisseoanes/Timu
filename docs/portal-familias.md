@@ -31,6 +31,7 @@ El portal no ofrece lo que el backend va a rechazar, y no lo deduce: se lo pregu
 | Qué | Lo dice | Lo usa el panel |
 | --- | --- | --- |
 | Si la familia puede agendar, y por qué no | `motivo_sin_agendar` de `GET /portal/plan`, con las causas del contrato de `servicios.elegibilidad` (plan vencido, en pausa, cuotas vencidas) | `motivoSinAgendar` en `plan.ts` |
+| Si «Tu contrato» se ofrece | `contrato_en_pdf` de `GET /portal/plan`. Uno creado por fuera de la afiliación (la demostración, o lo que llegue de Notarius) no tiene PDF, y `/contrato` responde 404 | `PortalDatos` (`DatosPortal.tsx`) |
 | Si puede hablar con un veterinario, y por qué no | `motivo_sin_orientacion` de `GET /portal/plan`: sin cobertura (en pausa, o en las 24 horas hábiles después de pagar) no hay orientación virtual (unidad 64a) | el botón «Hablar con un veterinario» de `InicioPortal.tsx` |
 | Qué puede agendar sola | `tipos_agendables` de `GET /portal/plan` (`MODALIDADES_AUTOGESTION`: en casa, preventivos y en la clínica) | `AgendarModal` en `Agenda.tsx` |
 | Si la consulta en clínica es en una aliada, y cómo se pide | `consulta_en_aliada` de `GET /portal/plan`, el texto o null (`servicios.consulta_en_aliada`: el municipio no va a la clínica de TIMU y tiene una aliada activa con convenio vigente). Su tipo sale en `tipos_agendables` con modalidad `aliada`, no tiene horarios y se pide sin fecha con `POST /portal/solicitudes` (unidad 72b) | `AgendarModal`, que cambia el calendario por ese texto y «Pedir la consulta» |

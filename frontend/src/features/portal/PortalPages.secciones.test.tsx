@@ -63,6 +63,7 @@ const PLAN = {
   valor_mensual: '35500.00',
   fecha_inicio: '2026-01-01',
   fecha_renovacion: '2027-01-01',
+  contrato_en_pdf: true,
   mascotas: [
     {
       mascota_id: LUNA.id,
@@ -987,6 +988,21 @@ describe('mis datos', () => {
     renderizar(<PortalDatos />)
     expect(await screen.findByText(/Todavía no tienes documentos/)).not.toHaveTextContent(/contrato/i)
     expect(screen.queryByRole('button', { name: /tu contrato/i })).not.toBeInTheDocument()
+  })
+
+  it('con el contrato sin PDF tampoco ofrece abrirlo', async () => {
+    // «Tu contrato» salía igual y respondía «El contrato no tiene documento generado» (2026-12-30).
+    let respondido = false
+    server.use(
+      http.get(`${API}/portal/plan`, () => {
+        respondido = true
+        return HttpResponse.json({ ...PLAN, contrato_en_pdf: false })
+      }),
+    )
+    renderizar(<PortalDatos />)
+    await waitFor(() => expect(respondido).toBe(true))
+    await screen.findByText(/Todavía no tienes documentos/)
+    await expect(screen.findByRole('button', { name: /tu contrato/i }, { timeout: 300 })).rejects.toThrow()
   })
 
   it('abre el contrato en otra pestaña', async () => {

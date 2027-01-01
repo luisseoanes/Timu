@@ -15,8 +15,9 @@ import { DocumentosPortal } from './DocumentosPortal'
 export function PortalDatos() {
   const familia = useMiFamilia()
   const actualizar = useActualizarMisDatos()
-  // Sin contrato vigente no hay plan: el botón llevaría a un 404.
-  const conContrato = Boolean(useMiPlan().data)
+  // Sin contrato vigente no hay plan, y uno creado por fuera de la afiliación no tiene PDF: el botón
+  // llevaría a un 404.
+  const conContrato = Boolean(useMiPlan().data?.contrato_en_pdf)
   const [errorContrato, setErrorContrato] = useState<string | null>(null)
 
   async function abrirContrato() {

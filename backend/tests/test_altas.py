@@ -195,6 +195,7 @@ async def test_el_contrato_no_cambia_y_el_portal_dice_el_plan_y_el_valor_al_dia(
     await db.commit()
     h = portal["headers"]
     aceptado = (await client.get("/api/v1/portal/contrato", headers=h)).json()["sha256"]
+    assert (await client.get("/api/v1/portal/plan", headers=h)).json()["contrato_en_pdf"] is True
 
     mejor = await db.run_sync(fabricas.plan, "mejor", tarifas=[90_000, 80_000, 70_000, 60_000])
     primero = (await db.run_sync(contratos.lineas, contrato))[0].mascota_id
@@ -208,6 +209,14 @@ async def test_el_contrato_no_cambia_y_el_portal_dice_el_plan_y_el_valor_al_dia(
     peludos = (await client.get("/api/v1/portal/plan", headers=h)).json()["mascotas"]
     al_dia = {(p["mascota"] == "Kira", p["plan"], p["valor_mensual"]) for p in peludos}
     assert al_dia == {(True, "Plan amigo", "35000.00"), (False, "Plan mejor", "80000.00")}
+
+
+async def test_sin_pdf_el_portal_no_ofrece_el_contrato(client: AsyncClient, portal):
+    """Las familias de la demostracion no lo tienen, y las que lleguen de Notarius tampoco: «Tu
+    contrato» salia igual y respondia «El contrato no tiene documento generado»."""
+    h = portal["headers"]
+    assert (await client.get("/api/v1/portal/plan", headers=h)).json()["contrato_en_pdf"] is False
+    assert (await client.get("/api/v1/portal/contrato", headers=h)).status_code == 404
 
 
 async def test_en_mora_o_con_un_nombre_repetido_no_se_agrega(client: AsyncClient, db, portal):

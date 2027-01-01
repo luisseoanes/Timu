@@ -67,6 +67,8 @@ export interface PlanPortal {
   atencion_en_casa: string | null
   /** Donde la consulta en clínica es en una aliada (Bogotá), cómo se pide; null donde no. Lo dice el backend. */
   consulta_en_aliada: string | null
+  /** Si su contrato tiene el PDF para abrirlo: uno creado por fuera de la afiliación no lo tiene. */
+  contrato_en_pdf: boolean
   /** Lo que la familia puede agendar sola: en casa, preventivos y en la clínica. Sin domicilio, solo la clínica.
    * La consulta en una aliada (modalidad `aliada`) se pide, sin fecha. */
   tipos_agendables: { codigo: string; nombre: string; modalidad: string }[]
