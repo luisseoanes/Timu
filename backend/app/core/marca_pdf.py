@@ -9,8 +9,10 @@ por TIMU) e Inter va con su licencia OFL al lado.
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 from fpdf import FPDF
+from fpdf.enums import MethodReturnValue
 from fpdf.fonts import FontFace
 
 RECURSOS = Path(__file__).resolve().parents[1] / "recursos" / "marca"
@@ -111,9 +113,12 @@ def datos(pdf: PdfMarca, pares: list[tuple[str, str]], columnas: int = 4) -> Non
     pdf.ln(2)
 
 
-def titulo_seccion(pdf: PdfMarca, texto: str, color: tuple[int, int, int] = MARINO) -> None:
-    """Titulo de un bloque en GeosansLight, con el cuadrado de su color delante."""
-    if pdf.will_page_break(24):
+def titulo_seccion(
+    pdf: PdfMarca, texto: str, color: tuple[int, int, int] = MARINO, *, junto: float = 24
+) -> None:
+    """Titulo de un bloque en GeosansLight, con el cuadrado de su color delante. `junto`, lo que
+    miden el titulo y lo que no se puede separar de el: si no cabe, empieza en otra pagina."""
+    if pdf.will_page_break(junto):
         pdf.add_page()
     y = pdf.get_y()
     pdf.set_fill_color(*color)
@@ -158,6 +163,85 @@ def tabla(
             for celda in valores:
                 fila.cell(celda, style=estilo(celda))
     pdf.ln(6)
+
+
+def tabla_con_detalle(
+    pdf: PdfMarca,
+    titulo: str,
+    cabecera_tabla: tuple[str, ...],
+    filas: list[tuple[tuple[str, ...], str | None]],
+    anchos: tuple[int, ...],
+    color: tuple[int, int, int] = MARINO,
+) -> None:
+    """Una tabla con su titulo, en la que cada fila puede llevar debajo un detalle a todo lo ancho.
+    Una fila no se separa de su detalle al cambiar de pagina, y el titulo y la cabecera no se quedan
+    sin la primera. `anchos`, en porcentaje."""
+    ancho = pdf.ancho_util
+    columnas = [ancho * a / 100 for a in anchos]
+
+    def mide(texto: str, columna: float, linea: float) -> float:
+        return cast(
+            float,
+            pdf.multi_cell(columna, linea, texto, dry_run=True, output=MethodReturnValue.HEIGHT),
+        )
+
+    def alto_de_celdas(celdas: tuple[str, ...]) -> float:
+        """El de la que mas lineas ocupa, porque un nombre largo baja de linea en su columna."""
+        altos = []
+        for i, (celda, columna) in enumerate(zip(celdas, columnas, strict=True)):
+            pdf.set_font(CUERPO, "" if i else "B", 9)
+            altos.append(mide(celda, columna - 2, 5))
+        return max(altos) + 2
+
+    def alto(celdas: tuple[str, ...], detalle: str | None) -> float:
+        total = alto_de_celdas(celdas)
+        if detalle:
+            pdf.set_font(CUERPO, "", 8)
+            total += mide(detalle, ancho - 2, 4) + 2
+        return total
+
+    def cabecera_de_tabla() -> None:
+        pdf.set_font(CUERPO, "B", 9)
+        pdf.set_text_color(*MARINO)
+        pdf.set_fill_color(*LIENZO)
+        pdf.rect(MARGEN, pdf.get_y(), ancho, 7, style="F")
+        for celda, columna in zip(cabecera_tabla, columnas, strict=True):
+            pdf.cell(columna, 7, celda)
+        pdf.ln(7)
+
+    titulo_seccion(pdf, titulo, color, junto=9 + 7 + (alto(*filas[0]) if filas else 0))
+    cabecera_de_tabla()
+    for celdas, detalle in filas:
+        if pdf.will_page_break(alto(celdas, detalle)):
+            pdf.add_page()
+            cabecera_de_tabla()
+        arriba, alto_fila = pdf.get_y(), alto_de_celdas(celdas)
+        izquierda = float(MARGEN)
+        for i, (celda, columna) in enumerate(zip(celdas, columnas, strict=True)):
+            pdf.set_xy(izquierda, arriba + 1)
+            pdf.set_font(CUERPO, "" if i else "B", 9)
+            pdf.set_text_color(*(TEXTO if i else MARINO))
+            pdf.multi_cell(columna - 2, 5, celda, align="L")
+            izquierda += columna
+        pdf.set_xy(MARGEN, arriba + alto_fila)
+        if detalle:
+            pdf.set_font(CUERPO, "", 8)
+            pdf.set_text_color(*SUAVE)
+            pdf.multi_cell(ancho - 2, 4, detalle, align="L", new_x="LMARGIN", new_y="NEXT")
+            pdf.ln(2)
+        pdf.set_draw_color(*BORDE)
+        pdf.set_line_width(0.2)
+        pdf.line(MARGEN, pdf.get_y(), MARGEN + ancho, pdf.get_y())
+    pdf.ln(6)
+
+
+def nota(pdf: PdfMarca, titulo: str, texto: str) -> None:
+    """Un texto corto con su titulo encima, sin la linea de una seccion."""
+    pdf.set_font(CUERPO, "B", 9)
+    pdf.set_text_color(*MARINO)
+    pdf.cell(pdf.ancho_util, 5, titulo, new_x="LMARGIN", new_y="NEXT")
+    parrafo(pdf, texto)
+    pdf.ln(2)
 
 
 def parrafo(

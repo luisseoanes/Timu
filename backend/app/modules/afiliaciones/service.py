@@ -31,6 +31,7 @@ from app.modules.cartera import service as cartera
 from app.modules.cartera.models import Contrato, Pago
 from app.modules.cartera.periodos import centavos, dinero, formato_cop
 from app.modules.catalogos import service as catalogos
+from app.modules.catalogos.models import Especie
 from app.modules.comercial import service as comercial
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias import service as familias
@@ -472,6 +473,7 @@ def _al_embudo(db: Session, familia: Familia, etapa: str, origen: str, plan: str
 
 def _documento(db: Session, contrato: Contrato, familia: Familia, contratados: list[Plan]) -> None:
     nombres = {p.id: p.nombre for p in contratados}
+    especies = dict(db.execute(select(Especie.codigo, Especie.nombre)).tuples().all())
     peludos = []
     for linea in contratos.lineas(db, contrato):
         mascota = db.get(Mascota, linea.mascota_id)
@@ -479,7 +481,7 @@ def _documento(db: Session, contrato: Contrato, familia: Familia, contratados: l
         peludos.append(
             {
                 "nombre": mascota.nombre,
-                "especie": mascota.especie,
+                "especie": especies.get(mascota.especie, mascota.especie),
                 "raza": mascota.raza,
                 "plan": nombres.get(linea.plan_id) or planes.obtener(db, linea.plan_id).nombre,
                 "valor_mensual": linea.valor_mensual,

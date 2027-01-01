@@ -12,11 +12,12 @@ from typing import Any
 from app.core import marca_pdf as marca
 from app.modules.cartera.periodos import formato_cop
 from app.modules.planes.models import Plan
-from app.modules.planes.service import texto_carencia
+from app.modules.planes.service import en_frases, texto_carencia, texto_cubre, texto_cupo
 
 # 2026-12-17: el modelo dice que el plan empieza al aprobarse la afiliacion y que el contrato se
 # genera si se aprueba, sin firma (IB-55 e IB-56, unidad 8d-3, decidido con el usuario).
-TERMINOS_VERSION = "2026-12-17-provisional"
+# 2027-01-01: los topes, el copago y el detalle de cada beneficio (unidad 13, parte 4).
+TERMINOS_VERSION = "2027-01-01-provisional"
 
 CONDICIONES = [
     "El plan cubre los servicios y beneficios descritos para cada tipo de atención, con los "
@@ -37,8 +38,6 @@ CONDICIONES = [
     "(Ley 1581 de 2012).",
 ]
 
-_PERIODO_CUPO = {"mensual": "al mes", "anual": "al año"}
-
 
 def _telefono(e164: str) -> str:
     """«+57 300 111 2233», como lo escribe el panel: un celular colombiano en grupos."""
@@ -47,16 +46,10 @@ def _telefono(e164: str) -> str:
     return e164
 
 
-def _cupo(beneficio: dict[str, Any]) -> str:
-    """Lo que sí tiene un beneficio: nunca «ilimitado» (manual de marca, voz)."""
-    periodo = _PERIODO_CUPO.get(beneficio["periodo_cupo"], f"por {beneficio['periodo_cupo']}")
-    if beneficio["cupo"] is None:
-        return f"Sin tope de usos {periodo}"
-    return f"{beneficio['cupo']} {periodo}"
-
-
 def plan_del_contrato(plan: Plan) -> dict[str, Any]:
-    """Lo que el contrato dice de un plan: lo mismo que el catalogo y que la portada (R3-PUB-04)."""
+    """Lo que el contrato dice de un plan: lo mismo que su pagina, con sus palabras y en su orden
+    (R3-PUB-04). El detalle de cada beneficio lleva lo que lo limita (topes, dias de espera, quien
+    lo presta): sin el, el contrato prometia mas que la pagina (unidad 13, parte 4)."""
     return {
         "nombre": plan.nombre,
         "color": plan.color,
@@ -65,36 +58,25 @@ def plan_del_contrato(plan: Plan) -> dict[str, Any]:
         "beneficios": [
             {
                 "nombre": b.nombre,
-                "cupo": b.cupo,
-                "periodo_cupo": b.periodo_cupo,
-                "cobertura_pct": b.cobertura_pct,
-                "tope_episodio": b.tope_episodio,
-                "carencia_dias": b.carencia_dias,
+                "cupo": texto_cupo(b),
+                "cubre": texto_cubre(b),
+                "detalle": en_frases(texto_carencia(b.carencia_dias), b.detalle),
             }
-            for b in plan.beneficios
+            for b in sorted(plan.beneficios, key=lambda b: b.nombre)
         ],
         "adicionales": [
             {
                 "nombre": a.nombre,
                 "cubre": a.cubre,
-                "carencia_dias": a.carencia_dias,
-                "tercero": a.tercero,
+                "detalle": en_frases(
+                    "Lo presta un tercero" if a.tercero else None,
+                    texto_carencia(a.carencia_dias),
+                    a.detalle,
+                ),
             }
             for a in plan.adicionales
         ],
     }
-
-
-def _cobertura(beneficio: dict[str, Any]) -> str:
-    """«40 % · hasta $850.000 por episodio»."""
-    texto = f"{beneficio['cobertura_pct']} %"
-    if beneficio.get("tope_episodio") is not None:
-        texto += f" · hasta {formato_cop(beneficio['tope_episodio'])} por episodio"
-    return texto
-
-
-def _desde(dias: int | None) -> str:
-    return texto_carencia(dias) or "Desde la afiliación"
 
 
 def generar_contrato(
@@ -107,8 +89,8 @@ def generar_contrato(
     contrato: dict[str, Any],
     atencion_en_casa: str | None = None,
 ) -> bytes:
-    """`mascotas`: nombre, especie, raza, plan y valor_mensual de cada peludo. `planes`:
-    nombre, color y beneficios (con el nombre de su tipo de servicio) de cada plan contratado.
+    """`mascotas`: nombre, especie, raza, plan y valor_mensual de cada peludo. `planes`: cada plan
+    contratado, como lo da `plan_del_contrato`.
     `atencion_en_casa`: como es en el municipio de la familia, si no es a domicilio (unidad 70)."""
     pdf = marca.PdfMarca()
     pdf.set_title(f"Contrato de afiliación {numero}")
@@ -161,7 +143,7 @@ def _peludos_planes_y_condiciones(
         [
             (
                 m["nombre"],
-                f"{m['especie']} {m.get('raza') or ''}".strip(),
+                ", ".join(filter(None, (m["especie"], m.get("raza")))),
                 m["plan"],
                 formato_cop(m["valor_mensual"]),
             )
@@ -170,43 +152,30 @@ def _peludos_planes_y_condiciones(
         (25, 30, 25, 20),
     )
     for plan in planes:
-        if plan.get("beneficios"):
-            marca.titulo_seccion(
+        if plan["beneficios"]:
+            marca.tabla_con_detalle(
                 pdf,
                 f"Beneficios de {plan['nombre']}",
-                marca.COLOR_PLAN.get(plan.get("color") or "", marca.MARINO),
+                ("Servicio", "Cupo", "Cubre"),
+                [((b["nombre"], b["cupo"], b["cubre"]), b["detalle"]) for b in plan["beneficios"]],
+                (38, 22, 40),
+                marca.COLOR_PLAN.get(plan["color"], marca.MARINO),
             )
-            marca.tabla(
+        if plan["adicionales"]:
+            marca.tabla_con_detalle(
                 pdf,
-                ("Servicio", "Cupo", "Cobertura", "Aplica"),
-                [
-                    (b["nombre"], _cupo(b), _cobertura(b), _desde(b.get("carencia_dias")))
-                    for b in plan["beneficios"]
-                ],
-                (30, 22, 28, 20),
-            )
-        if plan.get("adicionales"):
-            marca.titulo_seccion(pdf, f"Beneficios adicionales de {plan['nombre']}")
-            marca.tabla(
-                pdf,
-                ("Beneficio", "Cubre", "Aplica"),
-                [
-                    (
-                        a["nombre"] + (" (lo presta un tercero)" if a["tercero"] else ""),
-                        a["cubre"],
-                        _desde(a["carencia_dias"]),
-                    )
-                    for a in plan["adicionales"]
-                ],
-                (45, 35, 20),
+                f"Beneficios adicionales de {plan['nombre']}",
+                ("Beneficio", "Cubre"),
+                [((a["nombre"], a["cubre"]), a["detalle"]) for a in plan["adicionales"]],
+                (60, 40),
             )
         # Las condiciones del plan que el registro dijo de frente (R3-PUB-02), si TIMU las escribio.
-        for etiqueta, texto in (
-            ("Carencia", plan.get("carencia")),
-            ("No cubre", plan.get("exclusiones")),
+        for titulo, texto in (
+            ("Carencia", plan["carencia"]),
+            ("Exclusiones y límites", plan["exclusiones"]),
         ):
             if texto:
-                marca.parrafo(pdf, f"{etiqueta}: {texto}")
+                marca.nota(pdf, titulo, texto)
     # 6.5 Respuesta 63 (unidad 70, D6): donde no se va a domicilio, lo que el plan da en casa no
     # se presta alli; se dice con el texto del portal.
     if atencion_en_casa:

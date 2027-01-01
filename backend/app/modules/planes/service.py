@@ -318,11 +318,35 @@ def _pesos(valor: Decimal) -> str:
     return "$" + f"{valor:,.0f}".replace(",", ".")
 
 
+def texto_cupo(b: Beneficio) -> str:
+    """«1 al mes», «4 al año» o «Sin tope de usos», nunca «ilimitado» (manual de marca, voz)."""
+    if b.cupo is None:
+        return "Sin tope de usos"
+    return f"{b.cupo} {'al mes' if b.periodo_cupo == 'mensual' else 'al año'}"
+
+
+def texto_cubre(b: Beneficio) -> str:
+    """Cuanto cubre, como lo dice el contrato, que da el porcentaje tambien cuando es todo:
+    «100 %», «50 %, con copago de $15.000», «40 %, hasta $850.000 por episodio»."""
+    partes = [f"{b.cobertura_pct}\u00a0%"]
+    if b.copago > 0:
+        partes.append(f"con copago de {_pesos(b.copago)}")
+    if b.tope_episodio is not None:
+        partes.append(f"hasta {_pesos(b.tope_episodio)} por episodio")
+    return ", ".join(partes)
+
+
+def en_frases(*partes: str | None) -> str | None:
+    """«Desde los 30 días. Hasta $850.000 por episodio.»: cada parte, una frase con su punto, como
+    en la pagina del plan (`frases`, PlanPage.tsx)."""
+    limpias = [p.strip().rstrip(".") for p in partes if p and p.strip()]
+    return " ".join(f"{p}." for p in limpias) or None
+
+
 def texto_beneficio(b: Beneficio) -> str:
-    """El beneficio en palabras, de frente y sin «ilimitado» (manual de marca): el cupo y su
-    periodo y, si no cubre todo, el porcentaje, el copago y hasta cuanto cubre por episodio."""
-    periodo = "al mes" if b.periodo_cupo == "mensual" else "al año"
-    partes = ["Sin tope de usos" if b.cupo is None else f"{b.cupo} {periodo}"]
+    """El beneficio en palabras, de frente, como lo dice la pagina del plan: el cupo y su periodo
+    y, si no cubre todo, el porcentaje, el copago y hasta cuanto cubre por episodio."""
+    partes = [texto_cupo(b)]
     if b.cobertura_pct < 100:
         # Espacio duro: el porcentaje no se separa de su signo al partirse la linea.
         partes.append(f"cubre el {b.cobertura_pct}\u00a0%")
