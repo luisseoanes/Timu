@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import nuevo_id
-from app.core.enums import Rol
+from app.core.enums import EstadoServicio, Rol
 from app.core.tiempo import ZONA_NEGOCIO, ahora, fecha_cercana_en_palabras, hoy
 from app.modules.afiliaciones import ciclo
 from app.modules.cartera import contratos
@@ -380,6 +380,27 @@ async def test_lo_de_este_mes_no_gasta_el_siguiente_ni_al_reves(db):
     gastada.programado_para = _a_las(_mes(1))
     await db.flush()
     assert await _motivos(db, familia) == []
+
+
+@pytest.mark.obligacion("6.5-07", parte="lo cancelado no gasta el cupo")
+async def test_lo_cancelado_no_gasta_el_cupo(db, agenda):
+    """Lo dice el contrato desde el 2027-01-01, «Si se cancela, no lo gasta»."""
+    familia, _ = await _afiliada(db, cupo=1)
+    cita = await _agenda(db, familia, _a_las(_mes(1)))
+    with pytest.raises(servicios.NoElegible):
+        await _agenda(db, familia, _a_las(_mes(1), 11))
+    await db.run_sync(servicios.cambiar_estado, cita, EstadoServicio.CANCELADO, "La familia viaja")
+    assert (await _agenda(db, familia, _a_las(_mes(1), 11))).estado == "agendado"
+
+
+@pytest.mark.obligacion("6.5-07", parte="lo que no se usa no pasa al periodo siguiente")
+async def test_lo_que_no_se_usa_no_pasa_al_mes_siguiente(db, agenda):
+    """Respuesta 69 de TIMU (2026-12-29): «no queda guardada ni se traslada al mes siguiente». Con
+    el mes 1 sin usar, el 2 sigue teniendo una sola consulta, no dos."""
+    familia, _ = await _afiliada(db, cupo=1)
+    await _agenda(db, familia, _a_las(_mes(2)))
+    with pytest.raises(servicios.NoElegible, match="ya gastó el cupo"):
+        await _agenda(db, familia, _a_las(_mes(2), 11))
 
 
 @pytest.mark.obligacion("6.5-07")
@@ -810,8 +831,8 @@ async def _al_mover(client, headers, servicio_id, para: datetime) -> dict:
 @pytest.mark.obligacion("6.5-06", parte="lo que pasa con el cupo al mover una cita")
 async def test_antes_de_mover_una_cita_dice_que_cupo_gasta(client, db, headers, agenda):
     """Una cita gasta el mes en que cae: si TIMU pasa a enero la unica de diciembre, la familia ya
-    no puede pedir la de enero (reproducido el 2026-12-25; la pregunta 69 es para TIMU). El equipo
-    lo lee antes de moverla."""
+    no puede pedir la de enero (reproducido el 2026-12-25). La respuesta 69 dice que no se acumulan
+    y no habla de la que mueve TIMU, asi que es lectura nuestra. El equipo lo lee antes."""
     familia, _ = await _afiliada(db)
     servicio_id = (await _usa(db, familia, _a_las(_mes(1)))).id
     await db.commit()

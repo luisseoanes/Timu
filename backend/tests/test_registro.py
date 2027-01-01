@@ -155,7 +155,7 @@ async def test_el_modelo_del_contrato_en_girardota_dice_que_no_hay_domicilio(
     }
     resp = await client.post(f"{API}/contrato-modelo", json=cuerpo)
     assert resp.status_code == 200, resp.text
-    assert recibido["atencion_en_casa"].startswith("En Girardota no tenemos atención a domicilio")
+    assert recibido["donde"].startswith("En Girardota no tenemos atención a domicilio")
 
 
 async def test_el_modelo_del_contrato_se_lee_antes_de_pagar_sin_guardar_nada(

@@ -50,6 +50,7 @@ def test_el_contrato_lleva_la_marca():
                     "color": "verde",
                     "carencia": None,
                     "exclusiones": None,
+                    "consulta": True,
                     "beneficios": [
                         {
                             "nombre": "Consulta médica",
@@ -98,6 +99,7 @@ def test_el_modelo_del_contrato_dice_lo_elegido_y_las_condiciones_del_plan(monke
                 "color": "verde",
                 "carencia": "Los servicios de clínica, desde los 30 días.",
                 "exclusiones": "Excluye preexistencias.",
+                "consulta": True,
                 "beneficios": [],
                 "adicionales": [],
             }
@@ -258,6 +260,7 @@ def test_el_contrato_y_su_modelo_dicen_como_es_la_atencion_en_casa(monkeypatch):
             "color": "verde",
             "carencia": None,
             "exclusiones": None,
+            "consulta": True,
             "beneficios": [],
             "adicionales": [],
         }
@@ -271,7 +274,7 @@ def test_el_contrato_y_su_modelo_dicen_como_es_la_atencion_en_casa(monkeypatch):
             "valor_periodo": Decimal("1"),
             "valor_mensual": Decimal("1"),
         },
-        atencion_en_casa=_ATENCION,
+        donde=_ATENCION,
     )
     assert _ATENCION in dicho
     dicho.clear()
@@ -295,6 +298,6 @@ def test_el_contrato_y_su_modelo_dicen_como_es_la_atencion_en_casa(monkeypatch):
             "fecha_inicio": date(2026, 12, 6),
             "fecha_renovacion": date(2027, 12, 6),
         },
-        atencion_en_casa=_ATENCION,
+        donde=_ATENCION,
     )
     assert _ATENCION in dicho

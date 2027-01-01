@@ -44,6 +44,7 @@ from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias.models import Familia, Mascota
 from app.modules.institucional import service as institucional
 from app.modules.planes import service as planes
+from app.modules.planes.models import Plan
 from app.modules.reglas import motor
 from app.modules.reglas import service as reglas
 from app.modules.reglas.contextos import (
@@ -296,6 +297,39 @@ def consulta_en_aliada(db: Session, ciudad: str) -> TipoServicioCatalogo | None:
     if tipo is None or not db.scalar(select(func.hay_clinica_aliada(ciudad, hoy()))):
         return None
     return tipo
+
+
+def donde_se_atiende(db: Session, ciudad: str, contratados: list[Plan]) -> str | None:
+    """6.5 Lo que el contrato dice de donde se presta en `ciudad` (nombre canonico): el aviso del
+    municipio donde no se va a domicilio sin mas (respuesta 63) o, en los demas, donde es la
+    consulta (respuestas 67 y 68). None si sus planes no la dan."""
+    clinica = institucional.ciudad_de_la_clinica(db)
+    if (en_casa := catalogos.atencion_en_casa_de(db, ciudad, clinica)) is not None:
+        return en_casa
+    if not any(planes.da_consulta(p) for p in contratados):
+        return None
+    modalidades = set(
+        db.scalars(
+            select(TipoServicioCatalogo.modalidad).where(
+                TipoServicioCatalogo.beneficio_codigo == planes.CONSULTA_MEDICA,
+                TipoServicioCatalogo.activo.is_(True),
+            )
+        )
+    )
+    en_aliada = consulta_en_aliada(db, ciudad) is not None
+    lugares = []
+    if TipoServicio.DOMICILIARIO in modalidades:
+        lugares.append("a domicilio")
+    if TipoServicio.CLINICO in modalidades and sin_la_clinica(db, ciudad) is None:
+        lugares.append(f"en nuestra clínica de {clinica}")
+    if en_aliada:
+        lugares.append("en una clínica aliada")
+    if not lugares:
+        return None
+    frase = f"La consulta médica es {' o '.join(lugares)}."
+    if en_aliada:
+        frase += " La de la clínica aliada se pide antes a TIMU, que la gestiona."
+    return frase
 
 
 def _agenda(db: Session, ciudad: str, modalidad: str) -> str | None:

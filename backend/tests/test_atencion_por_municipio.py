@@ -10,12 +10,14 @@ from sqlalchemy import select
 from app.core.tiempo import hoy
 from app.modules.afiliaciones import documento
 from app.modules.afiliaciones import service as afiliaciones
+from app.modules.aliadas.models import ClinicaAliada, ConvenioAliada
 from app.modules.cartera import contratos
 from app.modules.catalogos import service as catalogos
 from app.modules.catalogos.models import Ciudad
 from app.modules.institucional import service as institucional
 from app.modules.institucional.models import DatosTimu
 from app.modules.planes import service as planes
+from app.modules.servicios import service as servicios
 from app.modules.servicios.models import Franja
 from tests import fabricas
 
@@ -199,35 +201,64 @@ async def test_a_domicilio_ni_bloquea_ni_avisa(client: AsyncClient, db, headers)
     assert (respuesta["avisos"], respuesta["en_su_lugar"]) == ([], None)
 
 
+_EN_LA_CLINICA = "La consulta médica es a domicilio o en nuestra clínica de Medellín."
+
+
 @pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
-async def test_el_contrato_de_una_familia_de_girardota_dice_que_no_hay_domicilio(
-    db, monkeypatch, almacenamiento
+@pytest.mark.parametrize(
+    ("ciudad", "aliada", "dice"),
+    [
+        ("Medellín", None, _EN_LA_CLINICA),
+        ("Envigado", "Envigado", _EN_LA_CLINICA),
+        (
+            "Bogotá",
+            "Bogotá",
+            "La consulta médica es a domicilio o en una clínica aliada. La de la clínica aliada se"
+            " pide antes a TIMU, que la gestiona.",
+        ),
+        ("Bogotá", None, "La consulta médica es a domicilio."),
+        ("Girardota", None, "En Girardota no tenemos atención a domicilio"),
+        ("Copacabana", None, "En Copacabana vamos a domicilio solo en la zona céntrica"),
+    ],
+)
+async def test_el_contrato_dice_donde_se_atiende_en_el_municipio(
+    db, monkeypatch, almacenamiento, ciudad, aliada, dice
 ):
-    """Quien genera el contrato al afiliar le pasa el texto del municipio de la familia."""
+    """Respuestas 63, 67 y 68 de TIMU. Decia «según tu municipio» en un contrato que sabe cual es, y
+    en Bogota, nada de la clinica aliada ni de que se pide a TIMU."""
     recibido: dict = {}
     original = documento.generar_contrato
     monkeypatch.setattr(
-        documento,
-        "generar_contrato",
-        lambda **kw: (recibido.update(kw), original(**kw))[1],
+        documento, "generar_contrato", lambda **kw: (recibido.update(kw), original(**kw))[1]
     )
-    familia, contrato = await fabricas.afiliada(db, hoy(), ciudad="Girardota")
+    datos = await db.scalar(select(DatosTimu))
+    datos.clinica_ciudad = "Medellín"
+    if aliada:
+        clinica = ClinicaAliada(nombre="Clínica Norte", ciudad=aliada, tipos=["clinica"])
+        db.add(clinica)
+        await db.flush()
+        db.add(
+            ConvenioAliada(
+                clinica_id=clinica.id,
+                beneficio="Consulta",
+                cobertura_pct=80,
+                vigente_desde=hoy() - timedelta(days=1),
+            )
+        )
+    familia, contrato = await fabricas.afiliada(db, hoy(), ciudad=ciudad)
     linea = (await db.run_sync(contratos.lineas, contrato))[0]
     plan = await db.run_sync(planes.obtener, linea.plan_id)
     await db.run_sync(lambda s: afiliaciones._documento(s, contrato, familia, [plan]))
-    assert recibido["atencion_en_casa"].startswith("En Girardota no tenemos atención a domicilio")
+    assert recibido["donde"].startswith(dice)
 
 
-async def test_el_contrato_a_domicilio_no_dice_nada_del_municipio(db, monkeypatch, almacenamiento):
-    recibido: dict = {}
-    original = documento.generar_contrato
-    monkeypatch.setattr(
-        documento,
-        "generar_contrato",
-        lambda **kw: (recibido.update(kw), original(**kw))[1],
+async def test_sin_consulta_en_el_plan_el_contrato_no_dice_donde_se_presta(db):
+    datos = await db.scalar(select(DatosTimu))
+    datos.clinica_ciudad = "Medellín"
+    plan = await db.run_sync(
+        fabricas.plan, "solo_vacunas", beneficios=[{"beneficio_codigo": "vacunacion"}]
     )
-    familia, contrato = await fabricas.afiliada(db, hoy(), ciudad="Medellín")
-    linea = (await db.run_sync(contratos.lineas, contrato))[0]
-    plan = await db.run_sync(planes.obtener, linea.plan_id)
-    await db.run_sync(lambda s: afiliaciones._documento(s, contrato, familia, [plan]))
-    assert recibido["atencion_en_casa"] is None
+    donde = lambda ciudad: db.run_sync(servicios.donde_se_atiende, ciudad, [plan])  # noqa: E731
+    assert await donde("Medellín") is None
+    # Las vacunas van a casa: donde no hay domicilio hay que decirlo igual.
+    assert (await donde("Girardota")).startswith("En Girardota no tenemos atención a domicilio")

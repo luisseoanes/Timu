@@ -213,6 +213,55 @@ PROMESAS: list[Promesa] = [
         fila="IB-51",
         unidad="18",
     ),
+    # Unidad 13, parte 4: lo que el contrato dice de como se cuentan los cupos y donde se atiende.
+    Promesa(
+        "backend/app/modules/afiliaciones/documento.py",
+        "Un cupo al mes es del mes calendario.",
+        "verdad",
+        prueba="backend/tests/test_cobertura.py::test_una_cita_gasta_el_cupo_de_su_mes_y_no_el_de_otro",
+    ),
+    Promesa(
+        "backend/app/modules/servicios/cobertura.py",
+        "Uno al año va de enero a diciembre, empiece cuando empiece la afiliación.",
+        "verdad",
+        prueba="backend/tests/test_cobertura.py::test_un_cupo_anual_se_cuenta_en_el_ano_de_la_cita",
+    ),
+    Promesa(
+        "backend/app/modules/servicios/cobertura.py",
+        "Uno al año se cuenta desde el inicio del contrato, y otra vez en cada aniversario.",
+        "verdad",
+        prueba="backend/tests/test_cobertura.py::test_el_ano_puede_empezar_en_la_afiliacion",
+    ),
+    Promesa(
+        "backend/app/modules/afiliaciones/documento.py",
+        "Cada cita gasta el cupo del mes o del año en que se hace, desde que se programa. Si se cancela, no lo gasta.",
+        "verdad",
+        prueba="backend/tests/test_cobertura.py::test_lo_cancelado_no_gasta_el_cupo",
+    ),
+    Promesa(
+        "backend/app/modules/afiliaciones/documento.py",
+        "Lo que no se usa en su mes o en su año no pasa al siguiente.",
+        "verdad",
+        prueba="backend/tests/test_cobertura.py::test_lo_que_no_se_usa_no_pasa_al_mes_siguiente",
+    ),
+    Promesa(
+        "backend/app/modules/afiliaciones/documento.py",
+        "La consulta médica es una sola del plan. Gasta el mismo cupo a domicilio, en nuestra clínica o en una clínica aliada.",
+        "verdad",
+        prueba="backend/tests/test_consulta_medica.py::test_cada_consulta_gasta_el_cupo_de_todas",
+    ),
+    Promesa(
+        "backend/app/modules/afiliaciones/documento.py",
+        "los días se cuentan desde que el peludo entra al plan. Si no lo dice, se puede usar desde que entra.",
+        "verdad",
+        prueba="backend/tests/test_cobertura.py::test_la_carencia_es_de_cada_peludo_y_no_vuelve_al_cambiar_de_plan",
+    ),
+    Promesa(
+        "backend/app/modules/servicios/service.py",
+        " La de la clínica aliada se pide antes a TIMU, que la gestiona.",
+        "verdad",
+        prueba="backend/tests/test_portal.py::test_la_familia_de_bogota_pide_la_consulta_en_la_aliada",
+    ),
     Promesa(
         "backend/app/modules/afiliaciones/enlaces.py",
         "Recibimos tu pago. Para que revisemos tu afiliacion, completa ",

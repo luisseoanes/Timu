@@ -12,7 +12,14 @@ from typing import Any
 from app.core import marca_pdf as marca
 from app.modules.cartera.periodos import formato_cop
 from app.modules.planes.models import Plan
-from app.modules.planes.service import en_frases, texto_carencia, texto_cubre, texto_cupo
+from app.modules.planes.service import (
+    da_consulta,
+    en_frases,
+    texto_carencia,
+    texto_cubre,
+    texto_cupo,
+)
+from app.modules.servicios.cobertura import como_se_cuenta_el_ano
 
 # 2026-12-17: el modelo dice que el plan empieza al aprobarse la afiliacion y que el contrato se
 # genera si se aprueba, sin firma (IB-55 e IB-56, unidad 8d-3, decidido con el usuario).
@@ -39,6 +46,27 @@ CONDICIONES = [
 ]
 
 
+def _cupos(planes: list[dict[str, Any]]) -> list[str]:
+    """Como cuenta los cupos la plataforma (6.5-07), que el contrato no decia: el mes y el ano, lo
+    que los gasta y desde cuando (unidad 13, parte 4; textos aprobados por el usuario el
+    2027-01-01). Que no se acumulan es la respuesta 69 de TIMU, y que la consulta es una, la 68."""
+    frases = [
+        f"Un cupo al mes es del mes calendario. {como_se_cuenta_el_ano()}",
+        "Cada cita gasta el cupo del mes o del año en que se hace, desde que se programa. Si se "
+        "cancela, no lo gasta.",
+        "Lo que no se usa en su mes o en su año no pasa al siguiente.",
+        "Cuando un beneficio dice desde qué día aplica, los días se cuentan desde que el peludo "
+        "entra al plan. Si no lo dice, se puede usar desde que entra.",
+    ]
+    if any(p["consulta"] for p in planes):
+        frases.insert(
+            3,
+            "La consulta médica es una sola del plan. Gasta el mismo cupo a domicilio, en nuestra "
+            "clínica o en una clínica aliada.",
+        )
+    return frases
+
+
 def _telefono(e164: str) -> str:
     """«+57 300 111 2233», como lo escribe el panel: un celular colombiano en grupos."""
     if len(e164) == 13 and e164.startswith("+57"):
@@ -55,6 +83,7 @@ def plan_del_contrato(plan: Plan) -> dict[str, Any]:
         "color": plan.color,
         "carencia": plan.carencia,
         "exclusiones": plan.exclusiones,
+        "consulta": da_consulta(plan),
         "beneficios": [
             {
                 "nombre": b.nombre,
@@ -87,11 +116,11 @@ def generar_contrato(
     mascotas: list[dict[str, Any]],
     planes: list[dict[str, Any]],
     contrato: dict[str, Any],
-    atencion_en_casa: str | None = None,
+    donde: str | None = None,
 ) -> bytes:
     """`mascotas`: nombre, especie, raza, plan y valor_mensual de cada peludo. `planes`: cada plan
     contratado, como lo da `plan_del_contrato`.
-    `atencion_en_casa`: como es en el municipio de la familia, si no es a domicilio (unidad 70)."""
+    `donde`: donde se atiende en el municipio de la familia (`servicios.donde_se_atiende`)."""
     pdf = marca.PdfMarca()
     pdf.set_title(f"Contrato de afiliación {numero}")
     pdf.set_author("TIMU")
@@ -124,7 +153,7 @@ def generar_contrato(
         ],
         columnas=3,
     )
-    _peludos_planes_y_condiciones(pdf, mascotas, planes, atencion_en_casa)
+    _peludos_planes_y_condiciones(pdf, mascotas, planes, familia["ciudad"], donde)
     return bytes(pdf.output())
 
 
@@ -132,7 +161,8 @@ def _peludos_planes_y_condiciones(
     pdf: marca.PdfMarca,
     mascotas: list[dict[str, Any]],
     planes: list[dict[str, Any]],
-    atencion_en_casa: str | None = None,
+    ciudad: str,
+    donde: str | None,
 ) -> None:
     """Lo que comparten el contrato y su modelo: los peludos, lo que cubre cada plan con sus
     condiciones y las condiciones generales con su version."""
@@ -176,11 +206,15 @@ def _peludos_planes_y_condiciones(
         ):
             if texto:
                 marca.nota(pdf, titulo, texto)
-    # 6.5 Respuesta 63 (unidad 70, D6): donde no se va a domicilio, lo que el plan da en casa no
-    # se presta alli; se dice con el texto del portal.
-    if atencion_en_casa:
-        marca.titulo_seccion(pdf, "Atención en casa")
-        marca.parrafo(pdf, atencion_en_casa)
+    # 6.5 Respuestas 63, 67 y 68: donde no se va a domicilio, lo que el plan da en casa no se presta
+    # alli, y en Bogota la consulta en clinica es en una aliada.
+    if donde:
+        marca.titulo_seccion(pdf, f"Dónde se atiende en {ciudad}")
+        marca.parrafo(pdf, donde)
+    if any(p["beneficios"] for p in planes):
+        marca.titulo_seccion(pdf, "Cómo se cuentan los cupos")
+        for frase in _cupos(planes):
+            marca.parrafo(pdf, f"• {frase}")
     marca.titulo_seccion(pdf, "Condiciones generales")
     for i, condicion in enumerate(CONDICIONES, start=1):
         marca.parrafo(pdf, f"{i}. {condicion}")
@@ -199,7 +233,7 @@ def generar_modelo(
     mascotas: list[dict[str, Any]],
     planes: list[dict[str, Any]],
     afiliacion: dict[str, Any],
-    atencion_en_casa: str | None = None,
+    donde: str | None = None,
 ) -> bytes:
     """El contrato antes de pagar (R3-PUB-02): lo que la familia eligio, con las mismas
     condiciones que firmara, y sin sus datos, que se piden despues del pago. Asi acepta un
@@ -228,5 +262,5 @@ def generar_modelo(
         ],
         columnas=3,
     )
-    _peludos_planes_y_condiciones(pdf, mascotas, planes, atencion_en_casa)
+    _peludos_planes_y_condiciones(pdf, mascotas, planes, afiliacion["ciudad"], donde)
     return bytes(pdf.output())

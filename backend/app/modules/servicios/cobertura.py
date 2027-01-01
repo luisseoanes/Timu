@@ -196,8 +196,8 @@ def tomar_turno(db: Session, mascota_id: UUID) -> None:
 
 def periodo_del_cupo(periodo: str, dia: date, afiliacion: date) -> tuple[date, date]:
     """El primer y el ultimo dia del mes o del ano del cupo en que cae `dia`. El ano empieza en
-    enero o cada aniversario de la afiliacion, segun `CUPO_ANUAL_EMPIEZA`: es el unico sitio que lo
-    lee, y es provisional hasta la respuesta 11 de TIMU."""
+    enero o cada aniversario de la afiliacion, segun `CUPO_ANUAL_EMPIEZA`: solo lo
+    lee este fichero, y es provisional hasta la respuesta 11 de TIMU."""
     if periodo == PeriodoCupo.MENSUAL:
         desde = dia.replace(day=1)
         siguiente = sumar_meses(desde, 1)
@@ -211,6 +211,14 @@ def periodo_del_cupo(periodo: str, dia: date, afiliacion: date) -> tuple[date, d
         desde = sumar_meses(afiliacion, 12 * anios)
         siguiente = sumar_meses(afiliacion, 12 * (anios + 1))
     return desde, siguiente - timedelta(days=1)
+
+
+def como_se_cuenta_el_ano() -> str:
+    """El ano de un cupo anual, como lo dice el contrato: sale de la misma configuracion con que se
+    cuenta, para que la respuesta 11 de TIMU cambie las dos cosas a la vez."""
+    if settings.CUPO_ANUAL_EMPIEZA == "enero":
+        return "Uno al año va de enero a diciembre, empiece cuando empiece la afiliación."
+    return "Uno al año se cuenta desde el inicio del contrato, y otra vez en cada aniversario."
 
 
 def _usos(db: Session, mascota_id: UUID, beneficio_codigo: str, desde: date, hasta: date) -> int:

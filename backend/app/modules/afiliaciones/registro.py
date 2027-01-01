@@ -44,9 +44,9 @@ from app.modules.comunicaciones import service as comunicaciones
 from app.modules.familias import service as familias
 from app.modules.familias.models import Familia, Mascota
 from app.modules.familias.schemas import ContactoIn, FormularioFamilia, MascotaAlta
-from app.modules.institucional import service as institucional
 from app.modules.planes import service as planes
 from app.modules.planes.models import CiudadPlan, Plan
+from app.modules.servicios import service as servicios
 from app.modules.tareas import service as tareas
 
 RECORDAR_DESPUES = timedelta(hours=24)
@@ -99,9 +99,9 @@ def modelo_contrato(db: Session, ciudad: str, peludos: list["Peludo"], periodici
             "valor_periodo": cotizacion.valor_periodo,
             "valor_mensual": cotizacion.valor_mensual,
         },
-        # La ciudad llega como la escribe la familia: el modo se busca por su nombre canonico.
-        atencion_en_casa=catalogos.atencion_en_casa_de(
-            db, catalogos.ciudad_valida(db, ciudad), institucional.ciudad_de_la_clinica(db)
+        # La ciudad llega como la escribe la familia: se busca por su nombre canonico.
+        donde=servicios.donde_se_atiende(
+            db, catalogos.ciudad_valida(db, ciudad), list(elegidos.values())
         ),
     )
 

@@ -67,8 +67,9 @@ los registros que agregan dominios (`app/models.py`, `app/transiciones.py`), en 
 - **Cada `turno.decir` del bot es un mensaje de WhatsApp** (cuenta en 360dialog y en las pruebas de
   orden): lo que va junto se une en un solo `decir`.
 - **Lo que se le dice a la familia de la atención en casa sale de `catalogos.atencion_en_casa_de`**
-  (portal, web pública, bot y contrato), con la ciudad de la clínica que el llamador lee de
-  `institucional` (catalogos no puede: cerraría un ciclo): nunca escrito en el panel ni en un documento.
+  (portal, web pública y bot), con la ciudad de la clínica que el llamador lee de `institucional`
+  (catalogos no puede: cerraría un ciclo), y en el contrato, de `servicios.donde_se_atiende`, que la usa y
+  añade dónde es la consulta: nunca escrito en el panel ni en un documento.
 - **El cupo del plan se cuenta por beneficio, nunca por tipo de servicio**: el tipo dice cuál gasta
   (`TipoServicioCatalogo.beneficio_codigo`), y la consulta médica la gastan tres (unidad 72b). **Y en el mes o
   el año de la fecha de la cita, no en el de hoy**: solo lo cuenta `servicios/cobertura.py` (unidad 13).

@@ -138,8 +138,9 @@ Reglas que atraviesan todo el backend:
   con un `decir` por aviso salían tres mensajes de más).
 - **La atención en casa de cada municipio se le dice a la familia con un solo texto**,
   `catalogos.atencion_en_casa_de(db, ciudad, clinica_ciudad)` (unidad 70, respuesta 63): lo usan el plan
-  del portal, la ruta pública del registro, el bot y el contrato con su modelo. Escrito aparte en el
-  panel o en un PDF, los textos se separan; el panel lo recibe de la API. Sin domicilio, también ofrece
+  del portal, la ruta pública del registro y el bot. El contrato y su modelo lo toman de
+  `servicios.donde_se_atiende`, que en los demás municipios dice dónde es la consulta (en casa, en la clínica
+  o en una aliada, unidad 13, parte 4). Escrito aparte en el panel o en un PDF, los textos se separan; el panel lo recibe de la API. Sin domicilio, también ofrece
   la consulta en la clínica si el municipio va a ella (unidad 72a, respuesta 67). La ciudad de la
   clínica la pasa quien llama, desde `institucional.ciudad_de_la_clinica`: `catalogos` no puede leerla,
   porque `institucional` valida esa ciudad con el catálogo y la dependencia cerraría un ciclo.

@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from app.core.config import settings
 from app.core.tiempo import hoy
 from app.modules.afiliaciones import documento
 from app.modules.afiliaciones import service as afiliaciones
@@ -32,7 +33,11 @@ NOMBRES = {
 
 def _beneficio(codigo: str, **datos: Any) -> SimpleNamespace:
     base = {"copago": Decimal(0), "tope_episodio": None, "carencia_dias": None, "detalle": None}
-    return SimpleNamespace(nombre=NOMBRES[codigo], **{**base, "cobertura_pct": 100, **datos})
+    return SimpleNamespace(
+        nombre=NOMBRES[codigo],
+        beneficio_codigo=codigo,
+        **{**base, "cobertura_pct": 100, **datos},
+    )
 
 
 def _plan(codigo: str, **cambios: dict[str, Any]) -> Any:
@@ -160,6 +165,48 @@ def test_los_beneficios_van_en_el_orden_de_la_pagina_y_el_peludo_con_su_especie(
     servicios = [t for t in dibujado if t in NOMBRES.values()]
     assert servicios == sorted(NOMBRES.values())
     assert "Canino, Criolla" in dibujado
+
+
+@pytest.mark.obligacion("6.5-07", parte="el contrato dice el periodo del cupo")
+@pytest.mark.parametrize(
+    ("empieza", "ano"),
+    [
+        ("enero", "Uno al año va de enero a diciembre, empiece cuando empiece la afiliación."),
+        (
+            "afiliacion",
+            "Uno al año se cuenta desde el inicio del contrato, y otra vez en cada aniversario.",
+        ),
+    ],
+)
+def test_dice_como_se_cuentan_los_cupos(escrito, monkeypatch, empieza, ano):
+    """Decia «1 al mes» y «4 al año», sin decir de que mes ni de que ano. El ano sale de la misma
+    configuracion con que se cuenta, asi que la respuesta 11 de TIMU cambia las dos cosas."""
+    monkeypatch.setattr(settings, "CUPO_ANUAL_EMPIEZA", empieza)
+    dibujado = _modelo(escrito, _plan("mi_amigo_fiel"))
+    titulo = dibujado.index("Cómo se cuentan los cupos")
+    assert dibujado[titulo + 1 : titulo + 6] == [
+        f"• Un cupo al mes es del mes calendario. {ano}",
+        "• Cada cita gasta el cupo del mes o del año en que se hace, desde que se programa. Si se"
+        " cancela, no lo gasta.",
+        "• Lo que no se usa en su mes o en su año no pasa al siguiente.",
+        "• La consulta médica es una sola del plan. Gasta el mismo cupo a domicilio, en nuestra"
+        " clínica o en una clínica aliada.",
+        "• Cuando un beneficio dice desde qué día aplica, los días se cuentan desde que el peludo"
+        " entra al plan. Si no lo dice, se puede usar desde que entra.",
+    ]
+
+
+def test_sin_consulta_en_el_plan_no_habla_de_ella(escrito):
+    plan = _plan("mi_amigo_fiel")
+    plan.beneficios = [b for b in plan.beneficios if b.beneficio_codigo != "consulta_medica"]
+    dibujado = _modelo(escrito, plan)
+    assert "Cómo se cuentan los cupos" in dibujado
+    assert not [t for t in dibujado if "La consulta médica es una sola" in t]
+
+
+def test_los_cupos_se_explican_una_vez_aunque_haya_dos_planes(escrito):
+    dibujado = _modelo(escrito, _plan("mi_amigo_fiel"), _plan("colita_feliz"))
+    assert dibujado.count("Cómo se cuentan los cupos") == 1
 
 
 def test_un_nombre_largo_baja_de_linea_y_no_pisa_la_columna_de_al_lado():

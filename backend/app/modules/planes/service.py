@@ -318,6 +318,15 @@ def _pesos(valor: Decimal) -> str:
     return "$" + f"{valor:,.0f}".replace(",", ".")
 
 
+# El beneficio de la consulta: una sola del plan, en casa, en la clinica o en una aliada (respuesta
+# 68 de TIMU).
+CONSULTA_MEDICA = "consulta_medica"
+
+
+def da_consulta(plan: Plan) -> bool:
+    return any(b.beneficio_codigo == CONSULTA_MEDICA for b in plan.beneficios)
+
+
 def texto_cupo(b: Beneficio) -> str:
     """«1 al mes», «4 al año» o «Sin tope de usos», nunca «ilimitado» (manual de marca, voz)."""
     if b.cupo is None:
