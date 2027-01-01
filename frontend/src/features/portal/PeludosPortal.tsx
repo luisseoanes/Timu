@@ -23,6 +23,7 @@ import {
   useMiPlan,
   useMisServicios,
   type BeneficioPortal,
+  type PlanPortal,
 } from './api'
 import { AvisoSinActivar } from './AvisoAfiliacion'
 import { ConWhatsApp } from './Contacto'
@@ -171,12 +172,7 @@ export function PortalMascota() {
                     valor: 'plan',
                     titulo: 'Su plan',
                     contenido: (
-                      <PlanPeludo
-                        nombre={mascota.nombre}
-                        plan={delPlan}
-                        aviso={plan.data?.aviso_pausa ?? null}
-                        sinActivar={afiliacionSinActivar(familia.data)}
-                      />
+                      <SuPlan mascotaId={mascota.id} nombre={mascota.nombre} sinActivar={afiliacionSinActivar(familia.data)} />
                     ),
                   },
                 ]}
@@ -333,6 +329,29 @@ function HistoriaPortal({ mascotaId }: { mascotaId: string }) {
         )}
       </Consulta>
     </section>
+  )
+}
+
+/**
+ * «Su plan». Mientras carga o si falla no se sabe si está en uno, y no se niega. Pregunta él mismo por
+ * el plan: la ficha solo escucha sus datos, así que no se entera de un fallo y le pasaría uno a medias.
+ */
+function SuPlan({ mascotaId, nombre, sinActivar }: { mascotaId: string; nombre: string; sinActivar: SinActivar | null }) {
+  const consulta = useMiPlan()
+  const suyo = (plan: PlanPortal | null) => (
+    <PlanPeludo
+      nombre={nombre}
+      plan={plan?.mascotas.find((m) => m.mascota_id === mascotaId)}
+      aviso={plan?.aviso_pausa ?? null}
+      sinActivar={sinActivar}
+    />
+  )
+  // Al abrir la pestaña se vuelve a pedir: si esa recarga falla, el plan que ya se tenía sigue valiendo.
+  if (consulta.data !== undefined) return suyo(consulta.data)
+  return (
+    <Consulta consulta={consulta} cargando="Cargando su plan…" error="No pudimos cargar su plan.">
+      {suyo}
+    </Consulta>
   )
 }
 

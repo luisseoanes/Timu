@@ -107,3 +107,7 @@ son relativas a `frontend/`. Una trampa nueva se añade aquí.
 - Un botón que depende de una consulta se enciende con `isSuccess` y sin `isPlaceholderData`
   (`respondio`, en `servicios/api.ts`). Con «si no es que no», se enciende también cuando la consulta no
   llegó o falló.
+- **Una consulta pasada a un hijo que se monta después llega a medias.** React Query solo vuelve a pintar un
+  componente por lo que ese componente lee. La ficha de un peludo leía `plan.data`, la consulta falló y no se
+  enteró, y al abrir la pestaña «Su plan» le pasaba a `Consulta` el resultado de cuando cargaba, que se quedaba
+  cargando para siempre (2027-01-01). Lo que va en una pestaña o en una ventana pide su propia consulta.

@@ -347,6 +347,57 @@ describe('mascotas', () => {
     expect(screen.queryByText(/Diagnóstico:/)).not.toBeInTheDocument()
   })
 
+  it('mientras carga su plan no dice que no está en uno, y después lo muestra', async () => {
+    // Se leía «Luna no está en un plan vigente.» un instante en cada carga (visto el 2026-12-30).
+    let responder = () => {}
+    const espera = new Promise<void>((r) => (responder = r))
+    server.use(carnet(), http.get(`${API}/portal/plan`, async () => { await espera; return HttpResponse.json(PLAN) }))
+    const user = abrirMascota()
+    await user.click(await screen.findByRole('tab', { name: 'Su plan' }))
+    const panel = screen.getByRole('tabpanel', { name: 'Su plan' })
+    expect(within(panel).getByRole('status')).toHaveTextContent('Cargando su plan…')
+    expect(screen.queryByText(/no está en un plan vigente/)).not.toBeInTheDocument()
+    responder()
+    expect(await within(panel).findByRole('heading', { name: /Colita Feliz/ })).toBeInTheDocument()
+  })
+
+  it('si su plan no se pudo cargar lo dice, en vez de negar que lo tenga', async () => {
+    server.use(carnet(), http.get(`${API}/portal/plan`, () => HttpResponse.json({ detail: 'Caído' }, { status: 503 })))
+    const user = abrirMascota()
+    await user.click(await screen.findByRole('tab', { name: 'Su plan' }))
+    const panel = screen.getByRole('tabpanel', { name: 'Su plan' })
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('No pudimos cargar su plan.')
+    expect(screen.queryByText(/no está en un plan vigente/)).not.toBeInTheDocument()
+  })
+
+  it('si al abrir la pestaña falla la recarga, sigue enseñando el plan que ya tenía', async () => {
+    let cae = false
+    let caidas = 0
+    server.use(
+      carnet(),
+      http.get(`${API}/portal/plan`, () => {
+        if (!cae) return HttpResponse.json(PLAN)
+        caidas += 1
+        return HttpResponse.json(null, { status: 503 })
+      }),
+    )
+    const user = abrirMascota()
+    await screen.findByText(/Colita Feliz/)
+    cae = true
+    await user.click(screen.getByRole('tab', { name: 'Su plan' }))
+    await waitFor(() => expect(caidas).toBeGreaterThan(0))
+    const panel = screen.getByRole('tabpanel', { name: 'Su plan' })
+    await expect(within(panel).findByRole('alert', {}, { timeout: 300 })).rejects.toThrow()
+    expect(within(panel).getByRole('heading', { name: /Colita Feliz/ })).toBeInTheDocument()
+  })
+
+  it('sin un plan vigente sí lo dice', async () => {
+    server.use(carnet(), http.get(`${API}/portal/plan`, () => HttpResponse.json({ detail: 'Sin plan' }, { status: 404 })))
+    const user = abrirMascota()
+    await user.click(await screen.findByRole('tab', { name: 'Su plan' }))
+    expect(await screen.findByText('Luna no está en un plan vigente.')).toBeInTheDocument()
+  })
+
   it('su plan dice el cupo de frente, sin «ilimitado», y lo que no cubre entero', async () => {
     server.use(carnet(), http.get(`${API}/portal/plan`, () => HttpResponse.json(PLAN)))
     const user = abrirMascota()
