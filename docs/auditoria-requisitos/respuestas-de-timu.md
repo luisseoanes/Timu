@@ -850,7 +850,7 @@ No responden la 11, la 12, la 13 ni la 15, y de Wompi, Meta, GitHub y la 44 no d
 - **Al entrar a Google Cloud, lo primero son los límites** de Maps y de Gemini, prometidos el 2026-12-01 para
   cuando hubiera acceso. La 55 y la 57 siguen esperando la región (44).
 
-La respuesta está en `entregas-timu/mensajes/` con fecha del 2027-01-01, y la envía el usuario.
+La respuesta **se envió el 2027-01-01**, tal como está en `entregas-timu/mensajes/` con esa fecha.
 
 ## El repaso de todo lo que ha respondido TIMU (2027-01-01)
 

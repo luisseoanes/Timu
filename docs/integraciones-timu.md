@@ -26,10 +26,10 @@ Todas las cuentas quedan a nombre de TIMU: si algún día cambia de proveedor de
 | --- | --- | --- | --- |
 | WhatsApp | Avisos, recordatorios, encuestas, bot comercial y campañas | **Decidida** (360dialog, con el número de Atención al Afiliado; ver 3.1) | TIMU: abrir la cuenta de 360dialog y conectar el número (pasos enviados el 5 de diciembre) |
 | Pagos con Wompi | Afiliación en línea, pagos del portal y cobro automático de cuotas | **Decidida** | TIMU: la captura de cómo sale nuestro usuario en «Roles y Usuarios». Después, nosotros sacamos las llaves de pruebas y probamos los cobros |
-| Correo con Google Workspace | Enlaces de acceso y reportes por correo | **Decidida** | TIMU: el registro DMARC. La cuenta de envío, el SPF y el DKIM ya están |
-| Google Maps (direcciones y rutas) | Ubicar direcciones y ordenar las rutas | **Decidida** | TIMU: nuestra cuenta en timu.com.co con los dos roles. El proyecto y su facturación ya están |
-| Inteligencia artificial (Gemini) | Bot comercial y borradores de orientación virtual | **Decidida** | TIMU: ese mismo acceso. Comprar el saldo, cuando les avisemos |
-| Mapa visual de las rutas | Ver servicios y recorrido en un mapa | **Decidida** (Google Maps, sección 4.1) | TIMU: ese mismo acceso. La API y su clave las ponemos nosotros |
+| Correo con Google Workspace | Enlaces de acceso y reportes por correo | **Decidida** | Nosotros: repetir la prueba de envío. La cuenta de envío y todos los registros del dominio ya están |
+| Google Maps (direcciones y rutas) | Ubicar direcciones y ordenar las rutas | **Decidida** | TIMU: un enlace nuevo de Bitwarden con la contraseña de nuestra cuenta (pedido el 1 de enero). La cuenta, sus dos roles, el proyecto y su facturación ya están |
+| Inteligencia artificial (Gemini) | Bot comercial y borradores de orientación virtual | **Decidida** | TIMU: ese mismo enlace. Comprar el saldo, cuando les avisemos |
+| Mapa visual de las rutas | Ver servicios y recorrido en un mapa | **Decidida** (Google Maps, sección 4.1) | TIMU: ese mismo enlace. La API y su clave las ponemos nosotros |
 | Calendario | Agenda del equipo y confirmaciones | **Decidida** el 4 de diciembre: A y C (sección 4.2) | Nosotros: construirla |
 | Portada pública en timu.com.co | La web de TIMU, con los planes y la afiliación | **Decidida** el 14 de diciembre, la A (sección 4.3) | Aplicar nosotros el diseño definitivo, y TIMU revisarla y entregar lo que falta |
 | Hojas de cálculo | Exportar, importar y migrar datos | **Decidida** el 4 de diciembre: A (sección 4.4) | TIMU: una muestra de lo que exporta de Notarius y de Excel |
@@ -174,7 +174,7 @@ Cada plantilla suele aprobarse en horas, si Meta rechaza una, se ajusta el texto
 
 ### 3.3 Correo con Google Workspace
 
-> **El 14 de diciembre de 2026** TIMU preguntó si el correo sale por Google Workspace con la cuenta de notificaciones. Sí, y el 15 se le repitieron los pasos de abajo, con los registros concretos. El DKIM de Google ya está publicado, el SPF no incluye a Google y se le dio el corregido, y el DMARC se crea dos días después con `p=none`. La contraseña de aplicación llega por Bitwarden Send. No dependen del servidor de la plataforma. Al 23 de diciembre la cuenta existe, tenemos su contraseña de aplicación y el SPF está corregido. Falta el DMARC, desde el 24.
+> **El 14 de diciembre de 2026** TIMU preguntó si el correo sale por Google Workspace con la cuenta de notificaciones. Sí, y el 15 se le repitieron los pasos de abajo, con los registros concretos. El DKIM de Google ya está publicado, el SPF no incluye a Google y se le dio el corregido, y el DMARC se crea dos días después con `p=none`. La contraseña de aplicación llega por Bitwarden Send. No dependen del servidor de la plataforma. Al 23 de diciembre la cuenta existe, tenemos su contraseña de aplicación y el SPF está corregido. El DMARC está publicado desde el 30 de diciembre.
 
 > **Precisión del 1 de diciembre de 2026** (dicha a TIMU ese día): se empieza con la contraseña de aplicación. Google recomienda la retransmisión, que puede necesitar una dirección fija del servidor: se pasa a ella si el definitivo la tiene. Revisar si ya existe un SPF antes de crear otro, y publicar DMARC al menos 48 horas después de SPF y DKIM.
 
@@ -578,9 +578,8 @@ Lo que la plataforma ya hace (por ejemplo, las tareas de cobro del 6.2) se deja 
 
 **Esta semana**
 
-- Crear una cuenta para nosotros en timu.com.co y darle los dos roles en el proyecto de Google Cloud (Escritor y Administrador de IAM de proyecto), porque su organización no admite correos de otro dominio. Las API de Maps y Gemini ya están activadas, y Maps JavaScript API la activamos nosotros con ese acceso.
+- Enviarnos un enlace nuevo de Bitwarden con la contraseña inicial de nuestra cuenta de Google Cloud (pedido el 1 de enero de 2027). El anterior venció antes de abrirlo. La cuenta y sus dos roles ya están. Las API de Maps y Gemini ya están activadas, y Maps JavaScript API la activamos nosotros con ese acceso.
 - Crear la cuenta de GitHub y, desde ella, la organización de TIMU.
-- Publicar el DMARC en el dominio, desde el 24 de diciembre. La cuenta de envío, su contraseña, el SPF y el DKIM ya están.
 - El dominio timu.com.co se administra en Hostinger (respondido el 14 de diciembre de 2026). El día del cambio, quien administra la cuenta apunta timu.com.co y www.timu.com.co a la plataforma sin tocar los registros del correo. El alojamiento de la web actual se cancela cuando les avisemos, después del cambio.
 
 **Para decidir**
