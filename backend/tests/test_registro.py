@@ -104,7 +104,9 @@ async def _iniciar_y_pagar(client, db, timu, **cambios) -> dict:
 
 
 async def test_la_ciudad_y_los_planes_salen_del_catalogo(client: AsyncClient, timu):
-    assert (await client.get(f"{API}/ciudades")).json() == ["Bogotá", "Medellín"]
+    # Las once donde TIMU afilia (respuesta 53): a las demas se les dice que aun no hay planes.
+    ciudades = (await client.get(f"{API}/ciudades")).json()
+    assert ciudades == sorted(seed.MUNICIPIOS) and "Envigado" in ciudades and len(ciudades) == 11
     bogota = (await client.get(f"{API}/planes", params={"ciudad": "bogota"})).json()
     assert [p["codigo"] for p in bogota] == ["colita_feliz", "mi_amigo_fiel"]
     assert bogota[0]["tarifas"][0] == {"peludos": 1, "valor": "35500.00"}
@@ -136,14 +138,11 @@ async def test_la_web_publica_sabe_donde_no_se_va_a_domicilio(client: AsyncClien
 
 @pytest.mark.obligacion("6.5-06", parte="la atención según el municipio")
 async def test_el_modelo_del_contrato_en_girardota_dice_que_no_hay_domicilio(
-    client: AsyncClient, db, timu, monkeypatch
+    client: AsyncClient, timu, monkeypatch
 ):
     """La familia escribe la ciudad como quiere: el modelo busca el municipio por su nombre."""
     from app.modules.afiliaciones import documento
-    from app.modules.planes.models import CiudadPlan
 
-    db.add(CiudadPlan(plan_id=timu["mi_amigo_fiel"], ciudad="Girardota", activa=True))
-    await db.commit()
     recibido: dict = {}
     original = documento.generar_modelo
     monkeypatch.setattr(

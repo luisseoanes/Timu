@@ -224,6 +224,28 @@ async def test_los_planes_que_siembra_el_seed_se_pueden_cotizar(db):
         )
 
 
+def test_los_planes_que_siembra_el_seed_se_venden_donde_timu_afilia():
+    """Respuesta 53 de TIMU (2026-12-04): Bogota y los diez municipios del Valle de Aburra. Hasta el
+    2027-01-01 solo se vendian en Bogota y Medellin, y a los otros nueve el registro les decia que
+    no hay planes en su ciudad. Ninguno del valle se queda con menos planes que Medellin."""
+    valle = {
+        "Medellín",
+        "Envigado",
+        "Itagüí",
+        "Sabaneta",
+        "Bello",
+        "La Estrella",
+        "Caldas",
+        "Copacabana",
+        "Girardota",
+        "Barbosa",
+    }
+    ciudades = {codigo: set(donde) for codigo, _, _, donde, _, _ in seed.PLANES_TIMU}
+    assert set().union(*ciudades.values()) == valle | {"Bogotá"}
+    for codigo, donde in ciudades.items():
+        assert valle <= donde, f"{codigo} no se vende en {valle - donde}"
+
+
 async def test_los_planes_que_siembra_el_seed_traen_sus_beneficios(db):
     """Un clon limpio, solo con `docker compose up`, publica los tres planes con lo que dan: sin
     beneficios no cubren nada (unidad 13, parte 3). Son los mismos que pone `datos_demo`."""
@@ -387,7 +409,7 @@ async def test_quien_se_afilia_ve_cada_beneficio_en_palabras_y_las_condiciones(
 
 async def test_un_plan_guarda_sus_tarifas_y_sus_ciudades(client: AsyncClient, headers, timu):
     plan = (await client.get(f"/api/v1/planes/{timu['colita_feliz']}", headers=headers)).json()
-    assert plan["ciudades"] == ["Bogotá", "Medellín"]
+    assert sorted(plan["ciudades"]) == sorted(seed.MUNICIPIOS)
     assert [(t["peludos"], t["valor"]) for t in plan["tarifas"]] == [
         (1, "35500.00"),
         (2, "30500.00"),
@@ -519,7 +541,8 @@ async def test_el_administrador_cambia_tarifas_y_ciudades_sin_borrar_nada(
     filas = await db.scalar(
         text("SELECT count(*) FROM ciudades_plan WHERE plan_id = :p"), {"p": plan}
     )
-    assert filas == 2  # Bogota volvio a activarse; no se creo otra fila
+    # Bogota volvio a activarse y las que se quitaron siguen: no se creo ni se borro ninguna fila.
+    assert filas == len(seed.MUNICIPIOS)
 
     tres = await client.put(
         f"/api/v1/planes/{plan}/tarifas",

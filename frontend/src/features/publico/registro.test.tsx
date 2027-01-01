@@ -306,6 +306,16 @@ describe('Registro en línea', () => {
     expect(screen.queryByRole('region', { name: /^Peludo 1/ })).not.toBeInTheDocument()
   })
 
+  it('con varias ciudades las separa con comas', async () => {
+    catalogo()
+    server.use(http.get(`${REGISTRO}/ciudades`, () => HttpResponse.json(['Bello', 'Bogotá', 'Envigado'])))
+    const user = userEvent.setup()
+    renderizar(<RegistroPage />, { ruta: '/afiliacion' })
+    await screen.findByRole('option', { name: 'Envigado' })
+    await user.selectOptions(screen.getByLabelText('¿En qué ciudad vives?'), 'otra')
+    expect(screen.getByRole('status')).toHaveTextContent('Por ahora solo atendemos en Bello, Bogotá y Envigado.')
+  })
+
   it('pide un nombre distinto para cada peludo y no deja seguir', async () => {
     catalogo()
     const user = userEvent.setup()

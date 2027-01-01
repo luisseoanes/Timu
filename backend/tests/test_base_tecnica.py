@@ -240,6 +240,7 @@ class _PlanesDeLaApi:
 
     def put(self, ruta, cuerpo):
         self.pedido.append(("put", ruta))
+        self.cuerpos.append(cuerpo)
 
     def patch(self, ruta, cuerpo):
         self.pedido.append(("patch", ruta))
@@ -267,7 +268,12 @@ def test_datos_demo_completa_y_activa_un_plan_de_timu_vacio():
     from scripts import datos_demo
 
     c = _PlanesDeLaApi(
-        {"codigo": "colita_feliz", "activo": False, **datos_demo.CONDICIONES},
+        {
+            "codigo": "colita_feliz",
+            "activo": False,
+            "ciudades": datos_demo.MUNICIPIOS,
+            **datos_demo.CONDICIONES,
+        },
         {"codigo": "mi_amigo_fiel", "activo": False, "beneficios": [{}]},
         {"codigo": "amigos_por_siempre", "activo": False, "beneficios": [{}]},
     )
@@ -291,14 +297,35 @@ def test_datos_demo_quita_la_carencia_que_se_negaba():
                 **datos_demo.CONDICIONES,
                 "codigo": codigo,
                 "beneficios": datos_demo.beneficios_de(codigo),
+                "ciudades": ciudades,
                 "carencia": "Sin periodo de carencia.",
             }
-            for codigo in codigos
+            for codigo, _, _, ciudades, _, _ in datos_demo.PLANES_TIMU
         )
     )
     datos_demo.planes_de_timu(c)
     assert c.pedido == [("patch", f"/planes/{codigo}") for codigo in codigos]
     assert {cuerpo["carencia"] for cuerpo in c.cuerpos} == {None}
+
+
+def test_datos_demo_vende_en_los_once_municipios_un_plan_ya_creado():
+    """En staging los tres ya existian y solo se vendian en Bogota y Medellin (respuesta 53)."""
+    from scripts import datos_demo
+
+    c = _PlanesDeLaApi(
+        {
+            **datos_demo.CONDICIONES,
+            "codigo": "colita_feliz",
+            "activo": True,
+            "beneficios": datos_demo.beneficios_de("colita_feliz"),
+            "ciudades": ["Bogotá", "Medellín"],
+        },
+        {"codigo": "mi_amigo_fiel", "activo": False, "beneficios": [{}]},
+        {"codigo": "amigos_por_siempre", "activo": False, "beneficios": [{}]},
+    )
+    datos_demo.planes_de_timu(c)
+    assert c.pedido == [("put", "/planes/colita_feliz/ciudades")]
+    assert c.cuerpos[-1] == datos_demo.MUNICIPIOS and len(datos_demo.MUNICIPIOS) == 11
 
 
 def test_los_scripts_de_demostracion_esperan_al_limite_de_la_api(monkeypatch):

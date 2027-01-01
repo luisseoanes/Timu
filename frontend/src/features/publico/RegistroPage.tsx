@@ -14,6 +14,9 @@ import { PagoRegistro } from './PagoRegistro'
 import { Contacto } from './Contacto'
 import { useCiudadesRegistro, useCotizacionRegistro, usePlanesRegistro, type PeludoRegistro } from './registro'
 
+/** «Barbosa, Bello y Bogotá»: con once ciudades, unirlas con «y» se leía mal. */
+const LISTA = new Intl.ListFormat('es', { type: 'conjunction' })
+
 const MAX_PELUDOS = 10
 const PELUDO_NUEVO: PeludoRegistro = { nombre: '', especie: 'canino', plan_id: '' }
 
@@ -209,7 +212,7 @@ function Ciudad({ ciudad, onElegir }: { ciudad: string; onElegir: (ciudad: strin
           <Icono nombre="info" size={16} />{' '}
           {/* Las ciudades salen del catálogo: sin él, no se nombran de memoria. */}
           {ciudades.data?.length
-            ? `Por ahora solo atendemos en ${ciudades.data.join(' y ')}. Pronto llegaremos a más ciudades.`
+            ? `Por ahora solo atendemos en ${LISTA.format(ciudades.data)}. Pronto llegaremos a más ciudades.`
             : 'Por ahora no tenemos cobertura en otras ciudades. Pronto llegaremos a más.'}
         </p>
       )}

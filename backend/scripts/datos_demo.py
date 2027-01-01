@@ -29,11 +29,12 @@ from app.core.config import Settings, settings
 from app.core.database import sesion_worker
 from app.core.enums import Rol
 from app.main import app as api_app
+from app.modules.catalogos.datos import CIUDADES
 from app.modules.comunicaciones import service as comunicaciones
 from app.modules.comunicaciones.models import Mensaje
 from app.workers.tasks import cartera as tareas_cartera
 from scripts.datos_portada import ADICIONALES, ALIADAS, DATOS_TIMU
-from scripts.seed import PLANES_TIMU, beneficios_de, clave_inicial
+from scripts.seed import MUNICIPIOS, PLANES_TIMU, beneficios_de, clave_inicial
 
 API = os.environ.get("DEMO_API", "http://localhost:8000/api/v1")
 # Donde se siembran datos de demostracion: nunca en produccion, que tiene datos reales.
@@ -170,7 +171,9 @@ UBICACIONES = [
     (4.7239, -74.0402),
 ]
 
-FRANJAS_MEDELLIN = ("domiciliario", "preventivo", "clinico")
+EN_CASA = ("domiciliario", "preventivo")
+# Sin personal a domicilio: lo del plan se atiende por reembolso o en la clinica (respuesta 63).
+SIN_DOMICILIO = {c["nombre"] for c in CIUDADES if c.get("modo_atencion") == "sin_domicilio"}
 
 # Condiciones provisionales del plan (R3-PUB-02), PENDIENTES como las coberturas: las
 # exclusiones son la nota legal del manual de marca de TIMU. De la carencia no se dice nada hasta
@@ -871,6 +874,8 @@ def planes_de_timu(c: Cliente) -> dict[str, dict[str, Any]]:
             _clave_beneficio(b) for b in deseados
         }:
             c.put(f"/planes/{plan['id']}/beneficios", deseados)
+        if set(plan["ciudades"]) != set(ciudades):
+            c.put(f"/planes/{plan['id']}/ciudades", ciudades)
         condiciones = {**CONDICIONES, "activo": True}
         if any(plan[campo] != valor for campo, valor in condiciones.items()):
             c.patch(f"/planes/{plan['id']}", condiciones)
@@ -887,8 +892,12 @@ def main() -> None:
 
     print("Franjas de agenda")
     existentes = {(f["ciudad"], f["dia_semana"], f["modalidad"]) for f in c.get("/agenda/franjas")}
-    # En la clinica, solo Medellin: la unica sede de TIMU es la de Laureles (DEU-14).
-    modalidades = {"Bogotá": ("domiciliario", "preventivo"), "Medellín": FRANJAS_MEDELLIN}
+    # Donde se afilia una familia se la visita (respuestas 53 y 63), salvo en Girardota y Barbosa,
+    # sin personal a domicilio. En la clinica, solo Medellin: la unica sede de TIMU es la de
+    # Laureles (DEU-14), y a ella van las familias de los diez municipios del valle.
+    modalidades = {
+        municipio: EN_CASA for municipio in MUNICIPIOS if municipio not in SIN_DOMICILIO
+    } | {"Medellín": (*EN_CASA, "clinico")}
     for ciudad, de_la_ciudad in modalidades.items():
         for modalidad in de_la_ciudad:
             for dia_semana in range(6):

@@ -161,7 +161,7 @@ ssh_api tail -n 3 /tmp/operacion.log   # ~10 min, hasta «Listo: … rutas, … 
   sembrar. Pasó el 2026-12-09.
 - **Los planes los crea `datos_demo`**: desplegado, `seed` no los crea (los da de alta
   Administración). El script crea por la API el de TIMU que falte, completa y activa el que esté vacío, y
-  devuelve a los activos los beneficios, adicionales y condiciones de la siembra. **Pisa lo que TIMU haya
+  devuelve a los activos los beneficios, adicionales, condiciones y ciudades de la siembra. **Pisa lo que TIMU haya
   editado en esos tres**, así que antes de correrlo se mira la auditoría de los planes.
 - `operacion_demo` va en segundo plano porque la sesión SSH se corta antes de que termine. El
   contenedor no tiene `ps` ni `pgrep`: se sabe que terminó por el registro. «Listo» sale antes de

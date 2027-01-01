@@ -19,21 +19,29 @@ from app.core.database import CLAVE_CONTEXTO, SISTEMA, SessionLocal
 from app.core.enums import ColorPlan, Rol
 from app.core.security import hash_password
 from app.models import Plan, Usuario
+from app.modules.catalogos.datos import CIUDADES
 from app.modules.planes import service as planes
 
 ADMIN_EMAIL = "admin@timu.co"
 ADMIN_PASSWORD = "cambiar123"  # noqa: S105  solo en local
 MIN_CLAVE_DESPLEGADA = 12
 
+# Donde se afilia una familia: Bogota y los diez municipios del Valle de Aburra (respuesta 53 de
+# TIMU, 2026-12-04), que son las ciudades que el catalogo crea activas.
+MUNICIPIOS: list[str] = [c["nombre"] for c in CIUDADES if c["activa"]]
+VALLE_DE_ABURRA = [m for m in MUNICIPIOS if m != "Bogotá"]
+
 # Los planes que publica TIMU: (codigo, nombre, color del manual de marca, ciudades, tarifa
 # por peludo con 1 a 4 peludos, precio de cada periodo largo para un peludo). El trimestral
-# es tentativo. En un ambiente desplegado los da de alta el administrador desde el panel.
+# es tentativo. Que Amigos por Siempre no se venda en Bogota es provisional y no sale de nada que
+# haya dicho TIMU (docs/pendientes-externos.md). En un ambiente desplegado los da de alta el
+# administrador desde el panel.
 PLANES_TIMU = [
     (
         "colita_feliz",
         "Colita Feliz",
         "naranja",
-        ["Bogotá", "Medellín"],
+        MUNICIPIOS,
         ["35500", "30500", "26000", "24000"],
         {"trimestral": "103800", "semestral": "202350", "anual": "378000"},
     ),
@@ -41,7 +49,7 @@ PLANES_TIMU = [
         "mi_amigo_fiel",
         "Mi Amigo Fiel",
         "verde",
-        ["Bogotá", "Medellín"],
+        MUNICIPIOS,
         ["69000", "61000", "57500", "57000"],
         {"trimestral": "201800", "semestral": "393300", "anual": "745200"},
     ),
@@ -49,7 +57,7 @@ PLANES_TIMU = [
         "amigos_por_siempre",
         "Amigos por Siempre",
         "azul",
-        ["Medellín"],
+        VALLE_DE_ABURRA,
         ["98000", "88000", "83500", "82000"],
         {"trimestral": "286650", "semestral": "558600", "anual": "1058400"},
     ),
