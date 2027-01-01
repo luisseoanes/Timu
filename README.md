@@ -65,7 +65,7 @@ docker compose run --rm inicializar
 ```
 
 `datos_demo` crea familias, servicios, rutas y campañas, un usuario por perfil del equipo, la
-clínica aliada y dos familias con acceso al portal, todos con la clave `demo12345` (la tabla
+clínica aliada y tres familias con acceso al portal, todos con la clave `demo12345` (la tabla
 de usuarios está en [datos de demostración](docs/datos-de-demostracion.md)). Solo crea lo que
 falta y no actualiza lo ya sembrado, salvo los tres planes de TIMU, que devuelve a los valores de la siembra. `operacion_demo`, después, siembra dos meses de historia: cartera en cada estado,
 rutas pasadas con sus consultas, preventivos, encuestas, comercial, tareas, remisiones y una
