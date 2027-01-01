@@ -151,6 +151,29 @@ FAMILIAS: list[dict[str, Any]] = [
         ],
         "plan": None,
     },
+    # De Envigado, uno de los municipios de la respuesta 53, y afiliada por Comercial como en la
+    # operacion real: es la unica de la siembra con su contrato en PDF.
+    {
+        "titular_nombre": "Beatriz Osorio",
+        "documento": "43567890",
+        "telefono": "3045551122",
+        "email": "beatriz@example.com",
+        "ciudad": "Envigado",
+        "barrio": "Zúñiga",
+        "direccion": "Calle 20 sur # 27-55",
+        "mascotas": [
+            {
+                "nombre": "Bruno",
+                "especie": "canino",
+                "sexo": "macho",
+                "raza": "Cocker",
+                "fecha_nacimiento": "2021-04-12",
+                "peso_kg": 13.2,
+            }
+        ],
+        "plan": "amigos_por_siempre",
+        "por_comercial": True,
+    },
 ]
 
 # Paula llega por WhatsApp: escribe al asistente (ESCRIBE_PAULA), que la crea con su conversación.
@@ -688,6 +711,27 @@ def corte_de_ana(hoy: date) -> date:
     )
 
 
+def afiliar(c: Cliente, familia: dict[str, Any], planes: list[str]) -> None:
+    """La afiliacion asistida con su pago, que genera el contrato en PDF y abre el portal. Las demas
+    familias tienen el contrato directo, porque empieza en el pasado para que haya cuotas."""
+    inicio = c.post(
+        "/afiliaciones/asistida",
+        {
+            "familia_id": familia["id"],
+            "peludos": [
+                {"mascota_id": m["id"], "plan_id": plan}
+                for m, plan in zip(familia["mascotas"], planes, strict=True)
+            ],
+            "medio_aceptacion": "whatsapp",
+        },
+    )
+    if inicio:
+        c.post(
+            f"/afiliaciones/{inicio['solicitud_id']}/pago-manual",
+            {"medio": "transferencia", "comprobante": f"DEMO-{familia['documento']}"},
+        )
+
+
 def pagar_lo_vencido(c: Cliente, familia: dict[str, Any]) -> None:
     """Registra el pago de todo lo vencido, como lo haria cartera: la familia queda al dia."""
     resp = c.http.get(f"/cartera/familias/{familia['id']}/estado-cuenta")
@@ -921,7 +965,7 @@ def main() -> None:
         if encontrada:
             familia = encontrada[0]
         else:
-            cuerpo = {k: v for k, v in datos.items() if k != "plan"}
+            cuerpo = {k: v for k, v in datos.items() if k not in ("plan", "por_comercial")}
             familia = c.post("/familias", cuerpo)
         familias.append(familia)
         if datos["plan"]:
@@ -935,6 +979,9 @@ def main() -> None:
                 elegidos = [planes[datos["plan"]]["id"]] * len(familia["mascotas"])
                 if len(elegidos) == 2 and datos["plan"] == "mi_amigo_fiel":
                     elegidos[1] = planes["colita_feliz"]["id"]
+                if datos.get("por_comercial"):
+                    afiliar(c, familia, elegidos)
+                    continue
                 c.post(
                     "/cartera/contratos",
                     {
@@ -1203,23 +1250,23 @@ def main() -> None:
             },
         )
 
-    # Dos familias en el portal: Ana, con el plan en pausa por cuotas vencidas, y Jorge, al dia
-    # (DEU-14). A Jorge se le paga lo vencido en cada pasada, para que siga al dia aunque el
-    # stack lleve semanas arriba.
+    # Tres familias en el portal: Ana, con el plan en pausa por cuotas vencidas, Jorge, al dia
+    # (DEU-14), y Beatriz, recien afiliada y con su contrato en PDF. A Jorge se le paga lo vencido
+    # en cada pasada, para que siga al dia aunque el stack lleve semanas arriba.
     print("Portada pública")
     portada(c)
 
-    print("Portal de Ana Ruiz y de Jorge Ramírez")
+    print("Portal de Ana Ruiz, de Jorge Ramírez y de Beatriz Osorio")
     pagar_lo_vencido(c, familias[3])
-    for familia in (familias[0], familias[3]):
+    for familia in (familias[0], familias[3], familias[5]):
         acceso_portal(c, familia["id"])
 
     clave_admin = "ADMIN_PASSWORD_INICIAL" if settings.es_desplegado else clave_inicial(settings)
     print(f"Listo. Ingresa a {settings.FRONTEND_URL} con admin@timu.co / {clave_admin}")
     print(f"Equipo de prueba (clave {CLAVE_EQUIPO}): " + ", ".join(e for e, *_ in EQUIPO))
     print(
-        "Clínica aliada: aliada@timu.co · Portal: ana@example.com (en pausa) y "
-        f"jorge@example.com (al día), clave {CLAVE_EQUIPO}"
+        "Clínica aliada: aliada@timu.co · Portal: ana@example.com (en pausa), jorge@example.com "
+        f"(al día) y beatriz@example.com (con su contrato en PDF), clave {CLAVE_EQUIPO}"
     )
 
 
