@@ -31,6 +31,10 @@ Lo que lee cualquiera sin sesión: `GET /contacto` (el WhatsApp de TIMU, si est�
   «1 al mes», «2 al año · cubre el 40 %», «Sin tope de usos»), en el orden del catálogo, y las
   condiciones del plan (`carencia`, `exclusiones`, `terminos_url`) cuando Administración → Planes
   las escribió. Sin ellas, el registro no las inventa ni las muestra.
+  Debajo de cada beneficio va lo que lo limita (desde cuándo cubre, sus topes y quién lo presta), con las
+  mismas palabras que la página del plan y el contrato (`detalleDe`), y los adicionales, plegados en «Además,
+  otros beneficios, algunos con días de espera». Desde el 2027-01-01, porque aquí se aceptan las condiciones «con su carencia» y no se
+  enseñaba la de ninguno.
 - **El contrato antes de pagar**: `POST /contrato-modelo` genera, sin guardar nada, el mismo
   contrato que se firma (`afiliaciones/documento.py`) con lo elegido y sin datos de la familia.
 - **El estado del registro** (`/consulta`): `pendiente_pago` (esperando la pasarela, o rechazado si

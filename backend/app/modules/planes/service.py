@@ -347,7 +347,7 @@ def texto_cubre(b: Beneficio) -> str:
 
 def en_frases(*partes: str | None) -> str | None:
     """«Desde los 30 días. Hasta $850.000 por episodio.»: cada parte, una frase con su punto, como
-    en la pagina del plan (`frases`, PlanPage.tsx)."""
+    en la pagina del plan (`detalleDe`, registro.ts)."""
     limpias = [p.strip().rstrip(".") for p in partes if p and p.strip()]
     return " ".join(f"{p}." for p in limpias) or None
 

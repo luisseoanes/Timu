@@ -1657,7 +1657,7 @@ Administración → «Datos de TIMU»: la portada no escribe ninguno.
   la carencia y el detalle, cada uno una frase con su punto («Lo presta un tercero» si es de un
   tercero). A la derecha, «Lo que pagas»: un panel blanco con hilo, esquina de panel y 20 px de
   relleno, con la ciudad, una fila por número de peludos («2 peludos · $ 61.000 al mes cada uno») y
-  los pagos por adelantado si los hay; y «Condiciones» (Carencia, No cubre y los términos) solo si
+  los pagos por adelantado si los hay; y «Condiciones» (Carencia, Exclusiones y límites y los términos) solo si
   el catálogo trae alguna. Cierra un enlace «Compararlo con los otros planes». Un plan que no se
   vende en la ciudad: «Este plan no está a la venta en Medellín» con el camino a los planes.
 - **En Administración:** lo que dice la portada se edita como lectura con su ventana, y cada vacío
@@ -1719,14 +1719,18 @@ salen del catálogo público de la API; el panel no escribe ninguno.
   esquina de campo. La cabecera «Lo que cubre Mi Amigo Fiel» va llena del color del plan con su par
   de texto. Después, una fila por servicio con hilo entre ellas: el servicio a la izquierda y lo que
   dice la API (`texto` del beneficio: «1 al mes», «2 al año · cubre el 40 %») a la derecha en 600,
-  marino y cifras tabulares. Al pie, sobre el lienzo, las condiciones como pares de etiqueta en
-  mayúsculas y valor: Carencia, No cubre y Términos (enlace «Términos y condiciones de <plan>»).
+  marino y cifras tabulares. Debajo, a todo lo ancho y en texto suave de 13 px, lo que lo limita («Desde
+  los 30 días. Hasta $850.000 por episodio.»), con las palabras de la página del plan y del contrato. Los
+  adicionales van plegados en un `details` en enlace, «Además, otros beneficios, algunos con días de
+  espera» (la espera, solo si alguno la tiene, y sin contarlos), con las mismas filas. Al
+  pie, sobre el lienzo, las condiciones como pares de etiqueta en mayúsculas y valor: Carencia, Exclusiones y
+  límites y Términos (enlace «Términos y condiciones de <plan>»).
   Cada una solo si el catálogo la trae; sin ninguna, no hay pie. Sin plan elegido, una nota: «Elige
   un plan para ver todo lo que cubre y sus condiciones.».
 - **Comparar los planes** (botón plano con la flecha, «Comparar los 3 planes» / «Cerrar la
   comparación», `aria-expanded`): despliega dentro de la ficha una `tabla` con las mismas filas para
   todos los planes, en el orden del catálogo: «Al mes», cada servicio que trae alguno (el que un plan
-  no trae dice «No incluye») y, si alguno las tiene, Carencia y No cubre. Las cabeceras de plan van
+  no trae dice «No incluye») y, si alguno las tiene, Carencia y Exclusiones y límites. Las cabeceras de plan van
   llenas de su color, sin mayúsculas. Una fila igual en todos ocupa todas las columnas y se dice una
   vez: «4 al año · igual en los 3» (la nota en texto suave). En un contenedor de menos de 480 px se
   apila: cada servicio es un bloque con hilo y cada valor lleva delante su plan con su marcador de

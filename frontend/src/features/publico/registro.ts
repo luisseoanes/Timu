@@ -133,6 +133,19 @@ export function useContactoRegistro() {
 }
 
 /**
+ * Lo que va debajo de un beneficio: quién lo presta, desde cuándo cubre y qué lo limita, cada parte
+ * en una frase con su punto («Desde los 30 días. Hasta $850.000 por episodio.»). Lo dicen igual la
+ * página del plan, el registro y el contrato (`en_frases`, `planes/service.py`).
+ */
+export function detalleDe({ carencia, detalle, tercero }: { carencia: string | null; detalle?: string | null; tercero?: boolean }): string {
+  return [tercero ? 'Lo presta un tercero' : null, carencia, detalle]
+    .map((p) => p?.trim().replace(/\.+$/, ''))
+    .filter(Boolean)
+    .map((p) => `${p}.`)
+    .join(' ')
+}
+
+/**
  * Abre el modelo del contrato con lo elegido (R3-PUB-02): la familia lee lo que acepta antes de
  * pagar. La API lo genera sin guardar nada.
  */

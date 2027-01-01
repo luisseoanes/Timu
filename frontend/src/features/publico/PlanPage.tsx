@@ -7,17 +7,9 @@ import { moneda } from '@/lib/formato'
 import { AvisoMunicipio } from './AvisoMunicipio'
 import { MarcoPublico } from './MarcoPublico'
 import { codigoDeRuta, enlaceAfiliacion, useDatosTimu } from './portada'
-import { useCiudadesRegistro, usePlanesRegistro } from './registro'
+import { detalleDe, useCiudadesRegistro, usePlanesRegistro } from './registro'
 
 const MESES = { trimestral: 3, semestral: 6, anual: 12 } as const
-
-/** «Desde los 30 días. Hasta $850.000 por episodio.»: cada parte, una frase con su punto. */
-const frases = (...partes: (string | null | undefined)[]) =>
-  partes
-    .map((p) => p?.trim().replace(/\.+$/, ''))
-    .filter(Boolean)
-    .map((p) => `${p}.`)
-    .join(' ')
 
 /**
  * La página de un plan (R3-PUB-04, `/planes/colita-feliz`): todo lo que cubre, de frente, con su
@@ -96,7 +88,7 @@ export function PlanPage() {
                   <li key={b.beneficio_codigo}>
                     <span className="plan-lista-nombre">{b.nombre}</span>
                     <span className="plan-lista-valor">{b.texto}</span>
-                    {(b.carencia || b.detalle) && <span className="plan-lista-detalle">{frases(b.carencia, b.detalle)}</span>}
+                    {detalleDe(b) && <span className="plan-lista-detalle">{detalleDe(b)}</span>}
                   </li>
                 ))}
               </ul>
@@ -112,11 +104,7 @@ export function PlanPage() {
                     <li key={a.nombre}>
                       <span className="plan-lista-nombre">{a.nombre}</span>
                       <span className="plan-lista-valor">{a.cubre}</span>
-                      {(a.carencia || a.detalle || a.tercero) && (
-                        <span className="plan-lista-detalle">
-                          {frases(a.tercero ? 'Lo presta un tercero' : null, a.carencia, a.detalle)}
-                        </span>
-                      )}
+                      {detalleDe(a) && <span className="plan-lista-detalle">{detalleDe(a)}</span>}
                     </li>
                   ))}
                 </ul>
@@ -179,7 +167,7 @@ export function PlanPage() {
                     )}
                     {plan.exclusiones && (
                       <div>
-                        <dt>No cubre</dt>
+                        <dt>Exclusiones y límites</dt>
                         <dd>{plan.exclusiones}</dd>
                       </div>
                     )}

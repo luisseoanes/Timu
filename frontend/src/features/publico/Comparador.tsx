@@ -38,7 +38,7 @@ export function Comparador({
   for (const nombre of adicionales)
     filas.push([`adicional:${nombre}`, nombre, (p) => p.adicionales.find((a) => a.nombre === nombre)?.cubre ?? 'No incluye'])
   if (planes.some((p) => p.carencia)) filas.push(['carencia', 'Carencia', (p) => p.carencia ?? '—'])
-  if (planes.some((p) => p.exclusiones)) filas.push(['exclusiones', 'No cubre', (p) => p.exclusiones ?? '—'])
+  if (planes.some((p) => p.exclusiones)) filas.push(['exclusiones', 'Exclusiones y límites', (p) => p.exclusiones ?? '—'])
   return (
     <div id={id} className="registro-comparador">
       <table className="tabla">

@@ -295,6 +295,37 @@ describe('Registro en línea', () => {
     expect(screen.getByRole('radio', { name: /Trimestral/ }).closest('label')).toHaveTextContent(/Ahorras\s\$\s5\.200/)
   })
 
+  it('donde se acepta el plan se lee desde cuándo cubre cada beneficio y qué lo limita', async () => {
+    // Hacía aceptar las condiciones «con su carencia» y no enseñaba la de ningún beneficio, ni los
+    // topes, que estaban solo en la página del plan (2026-12-30).
+    catalogo([
+      {
+        ...plan('p-fiel', 'Mi Amigo Fiel', [], '69000.00', 'verde', [
+          { ...beneficio('consulta_medica', 'Consulta médica', '1 al mes'), carencia: 'Desde los 30 días', detalle: 'A domicilio o en nuestra clínica.' },
+          { ...beneficio('vacunacion', 'Vacunación', '4 al año'), carencia: null, detalle: null },
+        ]),
+        exclusiones: 'Excluye preexistencias.',
+        adicionales: [
+          { nombre: 'Cirugía', cubre: '40\u00a0%', detalle: 'Hasta $850.000 por episodio.', carencia: 'Desde los 30 días', tercero: false },
+          { nombre: 'Baño y peluquería', cubre: '30\u00a0%', detalle: 'TIMU no garantiza siempre su disponibilidad.', carencia: null, tercero: true },
+        ],
+      },
+    ])
+    const user = userEvent.setup()
+    const ficha = await hastaLaManada(user)
+    await user.click(within(ficha).getByRole('radio', { name: /Mi Amigo Fiel/ }))
+    expect(within(ficha).getByText('Desde los 30 días. A domicilio o en nuestra clínica.')).toBeInTheDocument()
+    // Lo que no espera ni tiene detalle no deja una línea vacía.
+    expect(within(ficha).getByText('Vacunación').parentElement).toHaveTextContent(/^Vacunación4 al año$/)
+    // Plegado, tiene que decir que hay esperas: es lo que se acepta. Y sin contarlos, porque a un gato le
+    // sumaba el desparasitante que es solo para perros.
+    expect(within(ficha).getByText('Además, otros beneficios, algunos con días de espera')).toBeInTheDocument()
+    expect(within(ficha).getByText('Desde los 30 días. Hasta $850.000 por episodio.')).toBeInTheDocument()
+    expect(within(ficha).getByText('Lo presta un tercero. TIMU no garantiza siempre su disponibilidad.')).toBeInTheDocument()
+    // «No cubre: Excluye preexistencias» negaba dos veces.
+    expect(within(ficha).getByText('Exclusiones y límites')).toBeInTheDocument()
+  })
+
   it('sin cobertura en la ciudad solo informa', async () => {
     catalogo()
     const user = userEvent.setup()

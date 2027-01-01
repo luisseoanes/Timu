@@ -810,10 +810,17 @@ fieldset.segmento { margin: 0; min-inline-size: 0; }
 .registro-cobertura[data-color="naranja"] .registro-cobertura-cabeza { background: var(--plan-naranja); color: var(--plan-naranja-texto); }
 .registro-cobertura[data-color="azul"] .registro-cobertura-cabeza { background: var(--plan-azul); color: var(--plan-azul-texto); }
 .registro-filas, .registro-condiciones { margin: 0; }
-.registro-filas div { display: flex; justify-content: space-between; gap: var(--e4); padding: var(--e3) var(--e4); border-top: 1px solid var(--borde); }
+.registro-filas div { display: grid; grid-template-columns: minmax(40%, 1fr) fit-content(55%); gap: 2px var(--e4); padding: var(--e3) var(--e4); border-top: 1px solid var(--borde); }
 .registro-filas div:first-child { border-top: 0; }
 .registro-filas dt { color: var(--texto); }
-.registro-filas dd { margin: 0; font-weight: 600; color: var(--texto-titulo); text-align: right; font-variant-numeric: tabular-nums; }
+.registro-filas dd { margin: 0; font-weight: 600; color: var(--texto-titulo); text-align: right; text-wrap: balance; font-variant-numeric: tabular-nums; }
+.registro-filas .registro-detalle { grid-column: 1 / -1; max-width: 65ch; font-size: var(--t-menor); font-weight: 400; color: var(--texto-suave); text-align: left; text-wrap: pretty; }
+.registro-ademas { border-top: 1px solid var(--borde); }
+.registro-ademas > summary { width: fit-content; padding: var(--e3) var(--e4); font-weight: 600; color: var(--texto-enlace); cursor: pointer; }
+.registro-ademas > summary:hover { color: var(--texto-enlace-hover); }
+/* El anillo por dentro: la ficha recorta lo que sale de su borde. */
+.registro-ademas > summary:focus-visible { outline-offset: -2px; }
+.registro-ademas > .registro-filas { border-top: 1px solid var(--borde); }
 .registro-condiciones { display: grid; gap: var(--e3); padding: var(--e4); background: var(--superficie-lienzo); border-top: 1px solid var(--borde); }
 .registro-condiciones div { display: grid; gap: 2px; }
 .registro-condiciones dt { font-size: var(--t-etiqueta); letter-spacing: var(--tracking-etiqueta); text-transform: uppercase; font-weight: 700; color: var(--texto-suave); }

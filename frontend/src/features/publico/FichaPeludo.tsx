@@ -5,7 +5,7 @@ import { moneda } from '@/lib/formato'
 import type { PlanPublico } from '@/types'
 
 import { Comparador } from './Comparador'
-import { ESPECIES_REGISTRO, planesPara, tarifaCon, type PeludoRegistro } from './registro'
+import { detalleDe, ESPECIES_REGISTRO, planesPara, tarifaCon, type PeludoRegistro } from './registro'
 
 /**
  * Un peludo de la manada (R3-PUB-02): su nombre, su especie y su plan. Los planes son pastillas
@@ -139,13 +139,32 @@ function Cobertura({ plan }: { plan: PlanPublico }) {
       <p className="registro-cobertura-cabeza">Lo que cubre {plan.nombre}</p>
       <dl className="registro-filas">
         {plan.beneficios.map((b) => (
-          <div key={b.beneficio_codigo}>
-            <dt>{b.nombre}</dt>
-            <dd>{b.texto}</dd>
-          </div>
+          <Beneficio key={b.beneficio_codigo} nombre={b.nombre} cubre={b.texto} detalle={detalleDe(b)} />
         ))}
       </dl>
+      {plan.adicionales.length > 0 && (
+        <details className="registro-ademas">
+          {/* Plegado también dice que hay esperas: es lo que se acepta. No los cuenta, porque alguno es solo para perros. */}
+          <summary>Además, otros beneficios{plan.adicionales.some((a) => a.carencia) && ', algunos con días de espera'}</summary>
+          <dl className="registro-filas">
+            {plan.adicionales.map((a) => (
+              <Beneficio key={a.nombre} nombre={a.nombre} cubre={a.cubre} detalle={detalleDe(a)} />
+            ))}
+          </dl>
+        </details>
+      )}
       <Condiciones plan={plan} />
+    </div>
+  )
+}
+
+/** Un beneficio con lo que cubre y, debajo, desde cuándo y qué lo limita: se acepta al pagar. */
+function Beneficio({ nombre, cubre, detalle }: { nombre: string; cubre: string; detalle: string }) {
+  return (
+    <div>
+      <dt>{nombre}</dt>
+      <dd>{cubre}</dd>
+      {detalle && <dd className="registro-detalle">{detalle}</dd>}
     </div>
   )
 }
@@ -163,7 +182,7 @@ function Condiciones({ plan }: { plan: PlanPublico }) {
       )}
       {plan.exclusiones && (
         <div>
-          <dt>No cubre</dt>
+          <dt>Exclusiones y límites</dt>
           <dd>{plan.exclusiones}</dd>
         </div>
       )}
