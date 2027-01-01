@@ -56,7 +56,11 @@ su respuesta 57 (2026-12-04), y cada proceso se acuerda antes de construirlo
 - **Una respuesta de TIMU se anota en cuatro sitios**, y no solo en [lo que
   respondió](docs/auditoria-requisitos/respuestas-de-timu.md): su obligación, el valor en pendientes
   externos (que sigue pendiente hasta que TIMU lo dé por oficial), la decisión de su problema de diseño,
-  y una fila en lo que falta en el código.
+  y una fila en lo que falta en el código. **Y ese día cambia su estado en la [tabla de
+  preguntas](docs/auditoria-requisitos/preguntas-para-timu.md#qué-está-respondido)**.
+- **A TIMU no se le pregunta lo que ya respondió**, tampoco dentro de un adjunto (2027-01-01). Antes de
+  cada envío, la tabla de preguntas y `backend/scripts/preguntas_timu.py` con el mensaje y sus adjuntos,
+  que falla si alguna ya está respondida.
 - **Las citas `fichero:línea` se ponen al día después del commit**, nunca sobre cambios sin commit, y
   cada movimiento se comprueba, porque la herramienta propone alguno falso. El procedimiento, en el
   [punto 5 del método](docs/auditoria-requisitos/README.md#método).

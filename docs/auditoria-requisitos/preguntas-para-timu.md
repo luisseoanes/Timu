@@ -261,75 +261,93 @@ solo habla la 66, y el servicio particular lo ofrece la 48 a quien está sin cob
   como nos dijeron para un plan congelado? ¿TIMU hace excepciones? Y si la familia cambia a un plan mayor,
   ¿cuenta el tiempo que ya lleva afiliada, o empieza otra vez para lo que antes no tenía?
 
-| N.º | De qué depende |
-| ---: | --- |
-| 1 | 6.2 (política de mora) |
-| 2 | 6.2-02 |
-| 3 | 6.2-05, 6.2-06 |
-| 4 | 6.2-10, 9-05 |
-| 5 | Pendientes externos |
-| 6 | 6.4-04 |
-| 7 | 6.4 |
-| 8 | 6.3, 6.16-07 |
-| 9 | 6.3-04 |
-| 10 | 6.23-05 |
-| 11 | 6.5-07 |
-| 12 | 6.5-06, 6.22-08, pendientes externos |
-| 13 | 6.22-08 |
-| 14 | 6.22-01, 6.22-02, 6.22-11 |
-| 15 | 6.22-10 |
-| 16 | 6.22-07 |
-| 17 | 6.22, 6.22-06, pendientes externos |
-| 18 | 6.22, pendientes externos |
-| 19 | 6.11-02, 6.17-01, 6.19 |
-| 20 | 6.11, pendientes externos |
-| 21 | 6.12-06, 6.13, 6.1-27, 6.9 |
-| 22 | 6.8-05 |
-| 23 | 6.8-14 |
-| 24 | 6.14 |
-| 25 | 6.17 |
-| 26 | 6.6 |
-| 27 | 6.5-09, 6.7 |
-| 28 | D-05 |
-| 29 | 12 |
-| 30 | 13 |
-| 31 | Pendientes externos (Gerencia) |
-| 32 | 6.1-03 |
-| 33 | 8-04 |
-| 34 | 8-08 |
-| 35 | 8 |
-| 36 | 7 |
-| 37 | 6.20 |
-| 38 | 6.21 |
-| 39 | Pendientes externos (6.16, 6.18) |
-| 40 | Pendientes externos |
-| 41 | 10 |
-| 42 | 11 |
-| 43 | C-09, 3-14, 11-15 |
-| 44 | 11 |
-| 45 | 4, 11 |
-| 46 | 9 |
-| 47 | 6.2-05, 6.23-02, 6.23-03, 6.23-04 |
-| 48 | 6.2-06, 6.23-08 |
-| 49 | 6.2-05, 6.2-06, 6.2-14 |
-| 50 | 12-07, 6.8 |
-| 51 | 12-09 |
-| 52 | 6.12 |
-| 53 | 6.11-12, pendientes externos |
-| 54 | 6.11-02, 6.19 |
-| 55 | 6.23-05, 6.23-07 |
-| 56 | 9-10, 10 |
-| 57 | [Alcance adicional](../alcance-adicional.md) |
-| 58 | Los documentos 01 y 02 |
-| 59 | 6.2-06, 6.23-08 |
-| 60 | 6.8, 6.23-08 |
-| 61 | 6.19, 6.11-02 |
-| 62 | 6.23-05 |
-| 63 | 6.11-12, AD-01 |
-| 64 | 4-03, 11-09 |
-| 65 | 6.7-03 |
-| 66 | 6.23-05 |
-| 67 | 6.5-10, 6.5-12, pendientes externos |
-| 68 | 6.5-10, 6.22-08, pendientes externos |
-| 69 | 6.5-06, 6.5-07, pendientes externos |
-| 70 | 6.5-06, 6.22-08, pendientes externos |
+## Qué está respondido
+
+**Se mira antes de escribirle a TIMU**, y se cambia el mismo día en que llega una respuesta. TIMU se quejó el
+2026-12-29 de que le preguntábamos lo que ya había respondido, y tenía razón. El mensaje del 25 llevaba solo
+lo pendiente, pero adjuntaba entero el documento del 2026-11-30, con 13 de sus 46 preguntas ya respondidas.
+
+- **Respondida** no se vuelve a preguntar, tampoco dentro de un adjunto.
+- **En parte** se pregunta solo lo que falta, diciendo antes lo que ya respondió.
+- **Abierta** se busca otra vez en todo lo recibido antes de mandarla, y si hay algo cerca, se cita.
+- Un documento de preguntas ya enviado **no se reenvía**. Se escribe uno con lo que falta.
+
+Lo comprueba un comando, que falla si el mensaje o un adjunto pregunta algo respondido, y enseña lo que ya
+dijo TIMU de lo que está en parte o abierto.
+
+```bash
+backend/.venv/bin/python backend/scripts/preguntas_timu.py <mensaje.txt> [<adjunto.pdf> …]
+```
+
+| N.º | De qué depende | Estado | Qué dijo ya TIMU |
+| ---: | --- | --- | --- |
+| 1 | 6.2 (política de mora) | En parte | Los días de gracia, el congelamiento y la cancelación (47). Administración revisa la cartera cada día y cobra por WhatsApp (doc. 03, I.1.10). **Falta** en qué días sale cada aviso y qué dice |
+| 2 | 6.2-02 | Abierta | Nada. El cobro que describe el doc. 03 (I.1.10) es siempre después de la fecha de corte |
+| 3 | 6.2-05, 6.2-06 | Respondida | 47 y 49. Congelado se siguen generando las cuotas, y se pagan todas las vencidas |
+| 4 | 6.2-10, 9-05 | En parte | Qué hace Administración cada día (doc. 03, I.1.9 y I.1.10), y que los pagos llegan por WhatsApp (51). **Falta** si alguna familia paga con débito automático |
+| 5 | Pendientes externos | Respondida | 47, 60 y el mensaje del 2026-12-04. En los días de gracia, todo. Congelado, nada, y los recordatorios siguen llegando |
+| 6 | 6.4-04 | Abierta | Solo que quien vuelve después de cancelado paga la tarifa vigente (doc. 03, I.1.10), que no es renovar |
+| 7 | 6.4 | Abierta | Nada |
+| 8 | 6.3, 6.16-07 | Abierta | Nada |
+| 9 | 6.3-04 | Abierta | Solo que a la mascota que fallece se le desactiva el perfil (doc. 03, I.1.11). De lo que paga la familia, nada |
+| 10 | 6.23-05 | Respondida | 55 |
+| 11 | 6.5-07 | Abierta | Nada |
+| 12 | 6.5-06, 6.22-08, pendientes externos | Abierta | Que la carencia existe (66), y que quien vuelve después de cancelado entra como nuevo (doc. 03, I.1.10). De los días y los beneficios, nada |
+| 13 | 6.22-08 | Abierta | Que imagenología, especialistas y cirugías se autorizan y se siguen aparte (doc. 03, I.7). De sus cupos y topes, nada |
+| 14 | 6.22-01, 6.22-02, 6.22-11 | En parte | La consulta se pide a TIMU, que la gestiona en la aliada (68). Por reembolso hay que avisar antes de ir, y sin avisar no procede (doc. 03, I.2.2). **Falta** la hospitalización y la urgencia en una aliada, y quién registra la solicitud |
+| 15 | 6.22-10 | Abierta | Que la consulta en una aliada aplica como consulta médica del plan (68). De lo demás que se atiende allí, nada |
+| 16 | 6.22-07 | Respondida | 47. En los días de gracia conserva todos los servicios |
+| 17 | 6.22, 6.22-06, pendientes externos | En parte | Congelado no sirve ninguna remisión (mensaje del 2026-12-04). El código de un reembolso vale cinco días calendario y un solo episodio (doc. 03, I.2.2), que no es una remisión. **Falta** qué pasa con la baja y los plazos de una remisión |
+| 18 | 6.22, pendientes externos | Abierta | Nada |
+| 19 | 6.11-02, 6.17-01, 6.19 | Respondida | 51, 54 y 61 |
+| 20 | 6.11, pendientes externos | En parte | Comercial identifica la necesidad y si quiere afiliarse o un servicio particular (doc. 03, I.1.1), y pregunta por qué medio supo de TIMU (I.1.2). **Falta** qué plan recomiendan según la ciudad, la especie y las mascotas |
+| 21 | 6.12-06, 6.13, 6.1-27, 6.9 | En parte | Los campos del formulario de afiliación y quién lo revisa (doc. 03, I.1.2 y I.1.3; 52). Los preventivos se ofrecen por WhatsApp (I.1.5). **Falta** el inventario de los formularios (46) |
+| 22 | 6.8-05 | Abierta | Solo que usan Bravecto (doc. 03, II.3) y quién aplica (50). De los productos y cada cuánto, nada |
+| 23 | 6.8-14 | Abierta | De un servicio que no se hizo, que si no quiere reprogramarlo no se agenda (doc. 03, I.1.8). De un preventivo, nada |
+| 24 | 6.14 | En parte | La historia clínica está en Notarius, con adjuntos (41). **Falta** si hospitalizan y cómo registran lo administrado, los procedimientos y las órdenes |
+| 25 | 6.17 | Abierta | Solo que con el plan congelado no hay orientación (mensaje del 2026-12-04) |
+| 26 | 6.6 | En parte | Qué queda pendiente (doc. 03, I.1.7 y I.7), y que Atención dice el valor al confirmar la visita (I.1.6). **Falta** cómo lo dicen cuando el plan cubre una parte |
+| 27 | 6.5-09, 6.7 | En parte | Las rutas van por sectores (doc. 03, I.1.6; 65). **Falta** si llevan los horarios y los días libres de cada médico |
+| 28 | D-05 | Abierta | Nada |
+| 29 | 12 | Respondida | 51, y el doc. 03 (partes I y IV) |
+| 30 | 13 | En parte | Quiénes son (50 y 51). **Falta** desde qué dispositivo, y quién mantiene los mensajes del bot |
+| 31 | Pendientes externos (Gerencia) | En parte | Gerencia hace los pagos y las transferencias (51) y ve en el tablero lo que pide su decisión (doc. 03, I.8.4). **Falta** si quiere recibir tareas |
+| 32 | 6.1-03 | Abierta | Nada |
+| 33 | 8-04 | Abierta | Nada |
+| 34 | 8-08 | Abierta | El tablero cuenta «afiliados activos y nuevos» (doc. 03, I.8.4), sin decir quién es activo |
+| 35 | 8 | Respondida | Doc. 03, I.8. Un tablero mensual en cuatro áreas, listo el día 5 |
+| 36 | 7 | En parte | Los avisos salen hoy de fórmulas de Excel (doc. 03, I.1.5), y la parte III dice qué quieren mejorar. **Falta** qué automatizaciones crearían ellos |
+| 37 | 6.20 | Abierta | Nada |
+| 38 | 6.21 | Abierta | Nada |
+| 39 | Pendientes externos (6.16, 6.18) | Abierta | Nada |
+| 40 | Pendientes externos | Respondida | 54. El de Comercial atiende también las urgencias |
+| 41 | 10 | Respondida | 41 y 56 |
+| 42 | 11 | Respondida | 42. Google Cloud, a nombre de TIMU |
+| 43 | C-09, 3-14, 11-15 | Respondida | 43. Una cuenta con su correo corporativo |
+| 44 | 11 | Abierta | Que lo decide su asesor jurídico (44, y el mensaje del 2026-12-23) |
+| 45 | 4, 11 | Respondida | 45. Siempre disponible, con 2 o 3 horas de interrupción y un día de datos como máximo |
+| 46 | 9 | Respondida | 46, y la portada el 2026-12-14 |
+| 47 | 6.2-05, 6.23-02, 6.23-03, 6.23-04 | Respondida | 2026-12-02 |
+| 48 | 6.2-06, 6.23-08 | Respondida | 2026-12-02 y 2026-12-04 |
+| 49 | 6.2-05, 6.2-06, 6.2-14 | Respondida | 2026-12-02 |
+| 50 | 12-07, 6.8 | Respondida | 2026-12-02 |
+| 51 | 12-09 | Respondida | 2026-12-02 |
+| 52 | 6.12 | Respondida | 2026-12-04 |
+| 53 | 6.11-12, pendientes externos | Respondida | 2026-12-04 |
+| 54 | 6.11-02, 6.19 | Respondida | 2026-12-04 |
+| 55 | 6.23-05, 6.23-07 | Respondida | 2026-12-04 |
+| 56 | 9-10, 10 | Respondida | 2026-12-04 |
+| 57 | [Alcance adicional](../alcance-adicional.md) | Respondida | 2026-12-04 |
+| 58 | Los documentos 01 y 02 | Respondida | 2026-12-14 |
+| 59 | 6.2-06, 6.23-08 | Respondida | 2026-12-04 |
+| 60 | 6.8, 6.23-08 | Respondida | 2026-12-04 |
+| 61 | 6.19, 6.11-02 | Respondida | 2026-12-04 |
+| 62 | 6.23-05 | Respondida | 2026-12-04 |
+| 63 | 6.11-12, AD-01 | Respondida | 2026-12-04 |
+| 64 | 4-03, 11-09 | Abierta | Que tiene que estar disponible siempre y volver en 2 o 3 horas (45). De quién responde de noche o en festivo, nada |
+| 65 | 6.7-03 | Respondida | 2026-12-04 |
+| 66 | 6.23-05 | Respondida | 2026-12-05 |
+| 67 | 6.5-10, 6.5-12, pendientes externos | Respondida | 2026-12-10 |
+| 68 | 6.5-10, 6.22-08, pendientes externos | Respondida | 2026-12-10 |
+| 69 | 6.5-06, 6.5-07, pendientes externos | Respondida | 2026-12-29. No se acumulan. Que valga igual cuando la cita la mueve TIMU es lectura nuestra, y se le dice |
+| 70 | 6.5-06, 6.22-08, pendientes externos | Sin enviar | De la carencia, lo de la 12. El servicio particular lo ofrece la 48 a quien está sin cobertura |
