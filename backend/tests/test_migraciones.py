@@ -2305,13 +2305,36 @@ def base_en_0112():
     yield from _base_en("0112")
 
 
-def test_los_planes_funcionan_sin_la_columna_que_se_borra_en_el_despliegue_siguiente(base_en_0112):
-    """`beneficios_plan.tipo_servicio_codigo`: se borrara con esta version aun sirviendo, asi que no
-    puede ni leerla ni escribirla."""
-    _, engine = base_en_0112
+def test_0113_borra_lo_que_quedo_sin_uso_y_se_deshace(base_en_0112):
+    """Una linea sin `afiliado_desde` tomaba la fecha de ese dia y entraba en carencia en silencio:
+    ahora no entra. Y los planes funcionan sin la columna del tipo de servicio."""
+    cfg, engine = base_en_0112
+
+    def columnas() -> set[str]:
+        with engine.connect() as conn:
+            return set(
+                conn.scalars(
+                    text(
+                        "SELECT column_name FROM information_schema.columns"
+                        " WHERE table_name = 'beneficios_plan'"
+                    )
+                )
+            )
+
+    def por_defecto() -> str | None:
+        with engine.connect() as conn:
+            return conn.scalar(
+                text(
+                    "SELECT column_default FROM information_schema.columns WHERE table_name ="
+                    " 'afiliaciones_mascota' AND column_name = 'afiliado_desde'"
+                )
+            )
+
+    assert "tipo_servicio_codigo" in columnas() and por_defecto()
+    command.upgrade(cfg, "0113")
+    assert "tipo_servicio_codigo" not in columnas() and por_defecto() is None
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO tipos_beneficio (codigo, nombre) VALUES ('v', 'V')"))
-        conn.execute(text("ALTER TABLE beneficios_plan DROP COLUMN tipo_servicio_codigo"))
     with Session(engine) as db:
         plan = Plan(codigo="p", nombre="P", especies=[])
         plan.beneficios = [Beneficio(beneficio_codigo="v")]
@@ -2321,3 +2344,6 @@ def test_los_planes_funcionan_sin_la_columna_que_se_borra_en_el_despliegue_sigui
         beneficio.cupo = 3
         db.commit()
         assert db.scalar(select(Beneficio.cupo)) == 3
+    command.downgrade(cfg, "0112")
+    assert "tipo_servicio_codigo" in columnas() and por_defecto()
+    command.upgrade(cfg, "0113")

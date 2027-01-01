@@ -4,7 +4,6 @@ from uuid import UUID
 
 from sqlalchemy import (
     Boolean,
-    Column,
     Date,
     ForeignKey,
     Integer,
@@ -163,15 +162,6 @@ class Beneficio(Base, UUIDMixin, TimestampMixin, Auditable):
     def nombre(self) -> str:
         """Como se llama en el catalogo: «Consulta médica»."""
         return self.catalogo.nombre
-
-
-# Hasta la 0101 el beneficio era de un tipo de servicio. La columna esta en la base hasta el
-# despliegue siguiente al de la 0112 (docs/pendiente-en-el-codigo.md) y aqui solo para que la guarda
-# de las migraciones la conozca: fuera de la clase, el modelo ni la lee ni la escribe, y se puede
-# borrar con esta version sirviendo, como se hizo con las de los aliados (0108 y 0109).
-Base.metadata.tables[Beneficio.__tablename__].append_column(
-    Column("tipo_servicio_codigo", ForeignKey("tipos_servicio.codigo"), index=True)
-)
 
 
 class BeneficioAdicional(Base, UUIDMixin, TimestampMixin, Auditable):
